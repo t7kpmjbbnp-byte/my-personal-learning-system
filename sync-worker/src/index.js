@@ -170,7 +170,9 @@ async function handle(request, env) {
     let input;
     try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
     const required = ["eventId", "topicId", "type", "occurredAt", "state", "baseRevision"];
-    if (!input || required.some(k => !input[k])) return json({ error: "missing_required_fields", required }, 400);
+    if (!input || required.some(k => input[k] === undefined || input[k] === null || input[k] === "")) {
+      return json({ error: "missing_required_fields", required }, 400);
+    }
     if (!EVENT_TYPES.includes(input.type)) return json({ error: "invalid_event_type" }, 400);
     const next = input.state;
     if (!next || typeof next !== "object" || Array.isArray(next)) return json({ error: "invalid_state" }, 400);
@@ -210,19 +212,18 @@ async function handle(request, env) {
         return json({ error: "event_id_conflict" }, 409);
       }
       const targetRevision = Number(saved.baseRevision || 0) + 1;
-        if (currentRevision === Number(saved.baseRevision || 0)) {
-          const reconciledProperties = makeSnapshot(saved, current, targetRevision);
-          if (oversizedRichText(reconciledProperties).length) {
-            return json({ error: "stored_payload_too_large" }, 409);
-          }
-          await writeSnapshot(env, existingStatePage, reconciledProperties);
-          return json({ ok: true, duplicate: true, reconciled: true, eventId: input.eventId, revision: targetRevision });
+      if (currentRevision === Number(saved.baseRevision || 0)) {
+        const reconciledProperties = makeSnapshot(saved, current, targetRevision);
+        if (oversizedRichText(reconciledProperties).length) {
+          return json({ error: "stored_payload_too_large" }, 409);
         }
-        if (currentRevision >= targetRevision) {
-          return json({ ok: true, duplicate: true, reconciled: false, eventId: input.eventId, revision: currentRevision });
-        }
+        await writeSnapshot(env, existingStatePage, reconciledProperties);
+        return json({ ok: true, duplicate: true, reconciled: true, eventId: input.eventId, revision: targetRevision });
       }
-      return json({ ok: true, duplicate: true, eventId: input.eventId, revision: currentRevision });
+      if (currentRevision >= targetRevision) {
+        return json({ ok: true, duplicate: true, reconciled: false, eventId: input.eventId, revision: currentRevision });
+      }
+      return json({ error: "event_reconciliation_conflict", currentRevision, expectedRevision: targetRevision }, 409);
     }
     if (baseRevision !== currentRevision) {
       return json({ error: "revision_conflict", currentRevision, currentState: current }, 409);
