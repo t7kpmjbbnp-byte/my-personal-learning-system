@@ -204,10 +204,18 @@ async function handle(request, env) {
         saved.baseRevision === baseRevision &&
         saved.occurredAt === input.occurredAt &&
         saved.device === (input.device || "unknown") &&
+        saved.beforeLevel === (input.beforeLevel ?? current?.lightLevel ?? 0) &&
+        saved.afterLevel === (input.afterLevel ?? next.lightLevel) &&
+        saved.evidence === (input.evidence || "") &&
+        saved.appVersion === (input.appVersion || "") &&
         sameJson(saved.state, next) &&
         sameJson(saved.userPayload || {}, input.payload || {}) &&
         pageSelectName(existingEvent, "Loại sự kiện") === input.type &&
-        (existingEvent.properties["Thời điểm"]?.date?.start || null) === input.occurredAt;
+        (existingEvent.properties["Thời điểm"]?.date?.start || null) === input.occurredAt &&
+        (existingEvent.properties["Cấp trước"]?.number ?? null) === (input.beforeLevel ?? current?.lightLevel ?? 0) &&
+        (existingEvent.properties["Cấp sau"]?.number ?? null) === (input.afterLevel ?? next.lightLevel) &&
+        richTextValue(existingEvent, "Bằng chứng") === (input.evidence || "") &&
+        richTextValue(existingEvent, "App version") === (input.appVersion || "");
       if (!duplicateMatches) {
         return json({ error: "event_id_conflict" }, 409);
       }
@@ -236,7 +244,12 @@ async function handle(request, env) {
       topicId: input.topicId,
       baseRevision,
       occurredAt: input.occurredAt,
-      device: input.device || "unknown"
+      device: input.device || "unknown",
+      type: input.type,
+      beforeLevel: input.beforeLevel ?? current?.lightLevel ?? 0,
+      afterLevel: input.afterLevel ?? next.lightLevel,
+      evidence: input.evidence || "",
+      appVersion: input.appVersion || ""
     };
     const eventProperties = {
       "Event ID": { title: richText(input.eventId) },
