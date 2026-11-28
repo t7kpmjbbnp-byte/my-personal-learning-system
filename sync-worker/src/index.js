@@ -204,7 +204,7 @@ async function handle(request, env) {
         saved.baseRevision === baseRevision &&
         saved.occurredAt === input.occurredAt &&
         saved.device === (input.device || "unknown") &&
-        saved.beforeLevel === (input.beforeLevel ?? current?.lightLevel ?? 0) &&
+        saved.beforeLevel === (input.beforeLevel ?? saved.beforeLevel) &&
         saved.afterLevel === (input.afterLevel ?? next.lightLevel) &&
         saved.evidence === (input.evidence || "") &&
         saved.appVersion === (input.appVersion || "") &&
@@ -212,7 +212,7 @@ async function handle(request, env) {
         sameJson(saved.userPayload || {}, input.payload || {}) &&
         pageSelectName(existingEvent, "Loại sự kiện") === input.type &&
         (existingEvent.properties["Thời điểm"]?.date?.start || null) === input.occurredAt &&
-        (existingEvent.properties["Cấp trước"]?.number ?? null) === (input.beforeLevel ?? current?.lightLevel ?? 0) &&
+        (existingEvent.properties["Cấp trước"]?.number ?? null) === saved.beforeLevel &&
         (existingEvent.properties["Cấp sau"]?.number ?? null) === (input.afterLevel ?? next.lightLevel) &&
         richTextValue(existingEvent, "Bằng chứng") === (input.evidence || "") &&
         richTextValue(existingEvent, "App version") === (input.appVersion || "");
