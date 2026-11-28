@@ -16,7 +16,23 @@ function corsHeaders(origin, env) {
   };
 }
 function richText(value) {
-  return [{ type: "text", text: { content: String(value ?? "").slice(0, 1900) } }];
+  return [{ type: "text", text: { content: String(value ?? "") } }];
+}
+function oversizedRichText(properties) {
+  return Object.entries(properties).flatMap(([name, value]) => {
+    const items = value?.rich_text || value?.title || [];
+    return items.some(item => String(item?.text?.content ?? "").length > 1900) ? [name] : [];
+  });
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return value.map(stableJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableJson(value[key])]));
+  }
+  return value;
+}
+function sameJson(a, b) {
+  return JSON.stringify(stableJson(a)) === JSON.stringify(stableJson(b));
 }
 async function notion(env, path, method = "GET", body) {
   const response = await fetch("https://api.notion.com/v1" + path, {
@@ -45,6 +61,9 @@ function richTextValue(page, property) {
 }
 function numberValue(page, property) {
   return page?.properties?.[property]?.number ?? 0;
+}
+function pageSelectName(page, property) {
+  return page?.properties?.[property]?.select?.name || "";
 }
 async function queryFirst(env, sourceId, property, kind, value) {
   const filter = kind === "title"
@@ -150,16 +169,18 @@ async function handle(request, env) {
   if (request.method === "POST" && url.pathname === "/v1/events") {
     let input;
     try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
-    const required = ["eventId", "topicId", "type", "occurredAt", "state"];
+    const required = ["eventId", "topicId", "type", "occurredAt", "state", "baseRevision"];
     if (!input || required.some(k => !input[k])) return json({ error: "missing_required_fields", required }, 400);
     if (!EVENT_TYPES.includes(input.type)) return json({ error: "invalid_event_type" }, 400);
     const next = input.state;
+    if (!next || typeof next !== "object" || Array.isArray(next)) return json({ error: "invalid_state" }, 400);
     if (!Number.isInteger(next.lightLevel) || next.lightLevel < 0 || next.lightLevel > 5 ||
         !Number.isInteger(next.forgetCount) || next.forgetCount < 0) {
       return json({ error: "invalid_state" }, 400);
     }
     if (typeof input.eventId !== "string" || input.eventId.length > 200 ||
-        typeof input.topicId !== "string" || input.topicId.length > 200) {
+        typeof input.topicId !== "string" || input.topicId.length > 200 ||
+        !Number.isInteger(input.baseRevision) || input.baseRevision < 0) {
       return json({ error: "invalid_identifier" }, 400);
     }
 
@@ -167,7 +188,7 @@ async function handle(request, env) {
     const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
     const existingStatePage = existingRows[0] || null;
     const current = existingStatePage ? statePayload(existingStatePage) : null;
-    const baseRevision = Number.isInteger(input.baseRevision) ? input.baseRevision : 0;
+    const baseRevision = input.baseRevision;
     const currentRevision = current?.revision || 0;
 
     // If a previous request wrote the event but failed before updating the snapshot,
@@ -175,10 +196,26 @@ async function handle(request, env) {
     if (existingEvent) {
       let saved = {};
       try { saved = JSON.parse(richTextValue(existingEvent, "Payload JSON") || "{}"); } catch {}
-      if (saved.state && saved.topicId === input.topicId) {
-        const targetRevision = Number(saved.baseRevision || 0) + 1;
+      const duplicateMatches =
+        saved.state &&
+        saved.topicId === input.topicId &&
+        saved.baseRevision === baseRevision &&
+        saved.occurredAt === input.occurredAt &&
+        saved.device === (input.device || "unknown") &&
+        sameJson(saved.state, next) &&
+        sameJson(saved.userPayload || {}, input.payload || {}) &&
+        pageSelectName(existingEvent, "Loại sự kiện") === input.type &&
+        (existingEvent.properties["Thời điểm"]?.date?.start || null) === input.occurredAt;
+      if (!duplicateMatches) {
+        return json({ error: "event_id_conflict" }, 409);
+      }
+      const targetRevision = Number(saved.baseRevision || 0) + 1;
         if (currentRevision === Number(saved.baseRevision || 0)) {
-          await writeSnapshot(env, existingStatePage, makeSnapshot(saved, current, targetRevision));
+          const reconciledProperties = makeSnapshot(saved, current, targetRevision);
+          if (oversizedRichText(reconciledProperties).length) {
+            return json({ error: "stored_payload_too_large" }, 409);
+          }
+          await writeSnapshot(env, existingStatePage, reconciledProperties);
           return json({ ok: true, duplicate: true, reconciled: true, eventId: input.eventId, revision: targetRevision });
         }
         if (currentRevision >= targetRevision) {
@@ -192,6 +229,14 @@ async function handle(request, env) {
     }
 
     const revision = currentRevision + 1;
+    const eventPayload = {
+      userPayload: input.payload || {},
+      state: next,
+      topicId: input.topicId,
+      baseRevision,
+      occurredAt: input.occurredAt,
+      device: input.device || "unknown"
+    };
     const eventProperties = {
       "Event ID": { title: richText(input.eventId) },
       "Topic ID": { rich_text: richText(input.topicId) },
@@ -203,16 +248,22 @@ async function handle(request, env) {
       "Số lần quên": { number: next.forgetCount },
       "Thiết bị": { rich_text: richText(input.device || "unknown") },
       "Bằng chứng": { rich_text: richText(input.evidence || "") },
-      "Payload JSON": { rich_text: richText(JSON.stringify({
-        userPayload: input.payload || {}, state: next, topicId: input.topicId, baseRevision
-      })) },
+      "Payload JSON": { rich_text: richText(JSON.stringify(eventPayload)) },
       "App version": { rich_text: richText(input.appVersion || "") }
     };
+    const snapshotProperties = makeSnapshot(input, current, revision);
+    const oversized = [
+      ...oversizedRichText(eventProperties).map(property => "event:" + property),
+      ...oversizedRichText(snapshotProperties).map(property => "snapshot:" + property)
+    ];
+    if (oversized.length) {
+      return json({ error: "text_field_too_large", properties: oversized, maxCharacters: 1900 }, 413);
+    }
     await notion(env, "/pages", "POST", {
       parent: { type: "data_source_id", data_source_id: env.EVENT_LOG_SOURCE_ID },
       properties: eventProperties
     });
-    await writeSnapshot(env, existingStatePage, makeSnapshot(input, current, revision));
+    await writeSnapshot(env, existingStatePage, snapshotProperties);
     return json({ ok: true, eventId: input.eventId, revision });
   }
   return json({ error: "not_found" }, 404);
