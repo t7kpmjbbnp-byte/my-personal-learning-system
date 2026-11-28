@@ -283,6 +283,18 @@ async function handle(request, env) {
   return json({ error: "not_found" }, 404);
 }
 
+export class SyncWriteCoordinator {
+  constructor(ctx, env) {
+    this.env = env;
+    this.tail = Promise.resolve();
+  }
+  fetch(request) {
+    const operation = this.tail.then(() => handle(request, this.env));
+    this.tail = operation.then(() => undefined, () => undefined);
+    return operation;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("origin") || "";
@@ -291,7 +303,14 @@ export default {
     const cors = corsHeaders(origin, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     try {
-      const response = await handle(request, env);
+      const url = new URL(request.url);
+      let response;
+      if (request.method === "POST" && url.pathname === "/v1/events") {
+        const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
+        response = await env.SYNC_WRITE_COORDINATOR.get(id).fetch(request);
+      } else {
+        response = await handle(request, env);
+      }
       const headers = new Headers(response.headers);
       Object.entries(cors).forEach(([k, v]) => headers.set(k, v));
       return new Response(response.body, { status: response.status, headers });
