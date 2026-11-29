@@ -44,6 +44,9 @@ test("explicit sync action pages cloud snapshots, backs up locally, and preserve
   assert.ok(html.includes('fetch(SYNC_API+"/v1/events",{method:"POST"'));
   assert.match(html, /SYNC_QUEUE_KEY/);
   assert.match(html, /Xung đột revision/);
+  assert.match(html, /conflictLabels=conflicts\.map/);
+  assert.match(html, /conflictSummary/);
+  assert.match(html, /chưa bị ghi đè/);
   assert.match(html, /\$\("export"\)\.click\(\)/);
 });
 
