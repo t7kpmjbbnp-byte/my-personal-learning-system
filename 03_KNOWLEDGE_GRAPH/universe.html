@@ -294,27 +294,42 @@ async function submitQueuedEvent(id,pending,meta,queue){
  writeSyncJson(SYNC_META_KEY,meta);
  return data.revision;
 }
+async function submitQueuedSnapshot(id,pending,meta,queue){
+ const response=await fetch(SYNC_API+"/v1/state",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+ if(response.status===409)throw new Error("Xung đột revision ở "+id+" · cần đối chiếu trước khi ghi");
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ delete queue[id];writeSyncJson(SYNC_QUEUE_KEY,queue);
+ meta.revisions[id]=data.revision;meta.lastSynced[id]=pending.hash;
+ writeSyncJson(SYNC_META_KEY,meta);
+ return data.revision;
+}
 async function postTopicSnapshot(id,record,remote,meta,queue){
  const hash=stableJson(record);
  let pending=queue[id];
+ // Complete any legacy event-backed snapshot already queued before this version.
+ if(pending&&pending.body?.eventId){
+  const previousRevision=await submitQueuedEvent(id,pending,meta,queue);
+  remote={revision:previousRevision,lightLevel:pending.body.state.lightLevel};
+  pending=null;
+ }
  if(pending&&pending.hash!==hash){
-  const previous=pending;
-  const previousRevision=await submitQueuedEvent(id,previous,meta,queue);
-  remote={revision:previousRevision,lightLevel:previous.body.state.lightLevel};
+  const previousRevision=await submitQueuedSnapshot(id,pending,meta,queue);
+  remote={revision:previousRevision,lightLevel:pending.body.state.lightLevel};
   pending=null;
  }
  if(!pending){
-  const descriptor=topicDescriptor(id),occurredAt=new Date().toISOString();
-  pending={hash,body:{
-   eventId:crypto.randomUUID(),topicId:id,type:"Điều chỉnh cấp",occurredAt,
-   baseRevision:remote?.revision||0,device:deviceId(),beforeLevel:remote?.lightLevel??0,
-   afterLevel:Number(record.level)||0,evidence:"Đồng bộ tiến trình SÁCH TRỜI giữa các thiết bị",
-   appVersion:"1",state:{title:descriptor.title,map:descriptor.map,lightLevel:Number(record.level)||0,
+  const descriptor=topicDescriptor(id),requestId=crypto.randomUUID();
+  pending={hash,operationId:requestId,body:{
+   requestId,topicId:id,baseRevision:remote?.revision||0,
+   occurredAt:new Date().toISOString(),device:deviceId(),
+   state:{title:descriptor.title,map:descriptor.map,lightLevel:Number(record.level)||0,
     forgetCount:Number(record.forgets)||0,learned:Boolean(record.studied),status:"Đang học",payload:{appRecord:record}}
   }};
   queue[id]=pending;writeSyncJson(SYNC_QUEUE_KEY,queue);
  }
- return submitQueuedEvent(id,pending,meta,queue);
+ return submitQueuedSnapshot(id,pending,meta,queue);
 }
 
 function backupLocalStateForSync(){
