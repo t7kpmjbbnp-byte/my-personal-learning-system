@@ -125,6 +125,11 @@ async function queryAll(env, sourceId, property, value, cursor) {
   if (cursor) body.start_cursor = cursor;
   return notion(env, `/data_sources/${sourceId}/query`, "POST", body);
 }
+async function querySnapshots(env, cursor) {
+  const body = { page_size: 100 };
+  if (cursor) body.start_cursor = cursor;
+  return notion(env, `/data_sources/${env.TOPIC_STATE_SOURCE_ID}/query`, "POST", body);
+}
 export function parseStoredJson(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return { value: {}, valid: true };
@@ -218,6 +223,15 @@ async function handle(request, env) {
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!(await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET))) return json({ error: "unauthorized" }, 401);
 
+  if (request.method === "GET" && url.pathname === "/v1/states") {
+    const cursor = url.searchParams.get("cursor") || undefined;
+    const result = await querySnapshots(env, cursor);
+    return json({
+      states: (result.results || []).map(statePayload),
+      hasMore: Boolean(result.has_more),
+      nextCursor: result.next_cursor || null
+    });
+  }
   if (request.method === "GET" && url.pathname === "/v1/state") {
     const topicId = url.searchParams.get("topicId");
     if (!topicId) return json({ error: "topicId_required" }, 400);
