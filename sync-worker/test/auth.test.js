@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSessionToken, verifySessionToken } from "../src/index.js";
 
-const secret = "test-session-signing-secret-with-at-least-32-characters";
+const secret = "test-session-signing-secret-with-at-least-29-characters";
 const now = Date.UTC(2026, 10, 29, 6, 0, 0);
 
 test("creates an owner session accepted by the verifier", async () => {
@@ -24,7 +24,10 @@ test("rejects expired, malformed, and non-owner tokens", async () => {
   assert.equal(await verifySessionToken("", secret, now), false);
 });
 
-test("requires a sufficiently long signing secret", async () => {
-  await assert.rejects(() => createSessionToken("too-short", now), /session_secret_too_short/);
-  assert.equal(await verifySessionToken("a.b.c", "too-short", now), false);
+test("accepts a 29-character signing secret and rejects shorter secrets", async () => {
+  const minimumSecret = "A".repeat(29);
+  const token = await createSessionToken(minimumSecret, now);
+  assert.equal(await verifySessionToken(token, minimumSecret, now), true);
+  await assert.rejects(() => createSessionToken("A".repeat(28), now), /session_secret_too_short/);
+  assert.equal(await verifySessionToken("a.b.c", "A".repeat(28), now), false);
 });
