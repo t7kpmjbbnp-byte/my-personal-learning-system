@@ -119,3 +119,25 @@ Important known engineering gaps before production:
 - Event listing currently requests one page (max 100); implement cursor pagination before long-term use.
 - App bearer token is a shared secret and requires secure private configuration on both devices; consider a stronger per-user login/session design before broad exposure.
 - Confirm Notion API version and data_source query/parent compatibility in the live Worker environment.
+
+
+## Append-only app activity events (v1.3, 2026-11-29)
+
+The Knowledge Universe app now appends a per-topic `events` array for newly confirmed learning actions. Each event has:
+
+- `eventId`: unique event identifier (UUID where supported; collision-resistant fallback otherwise).
+- `occurredAt`: ISO-8601 timestamp.
+- `topicId`: stable curriculum topic ID.
+- `type`: `study`, `assessment`, `recall`, `needs_review`, `forget`, or `satellite_assessment`.
+- `beforeLevel` / `afterLevel`: parent-topic level before and after the action.
+- `details`: action-specific evidence, evaluator/method, review interval, or satellite lesson details. Satellite-level before/after values are separately recorded in `details.lessonBeforeLevel` and `details.lessonAfterLevel`.
+
+The event array is stored inside each topic record, so the existing topic snapshot and sync payload preserve it without a separate Notion write path. JSON backup/export/import also carries these events.
+
+### Backward compatibility and provenance
+
+- Existing records without `events` remain valid; the array is created only when a new action is explicitly confirmed.
+- No historical event is fabricated from aggregate fields such as `studiedAt`, `history`, `assessments`, or `reviewHistory`. Those legacy fields remain intact.
+- Events are append-only in the app UI flow; this change does not add event deletion or editing.
+- The current Worker sync still transports a topic snapshot containing the event array. It does **not** yet create one separate Notion event-log row for every app action. That backend mapping remains a follow-up task.
+- Cross-device appearance of these events is not considered verified until authenticated Notion read/write and the iPhone/laptop acceptance test pass.
