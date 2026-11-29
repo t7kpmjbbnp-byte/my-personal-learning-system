@@ -87,3 +87,26 @@ test("activity types map only to existing Notion select options", () => {
   assert.equal(mapper({ type: "satellite_assessment", details: { result: "not_passed" } }), "Điều chỉnh cấp");
   assert.equal(mapper("unknown"), "Điều chỉnh cấp");
 });
+
+test("activity sync refuses duplicate event IDs in local history or the cloud log", () => {
+  const start = html.indexOf("function assertUniqueEventIds(");
+  const end = html.indexOf("async function syncTopicActivityEvents", start);
+  assert.ok(start >= 0 && end > start, "event ID integrity guard exists");
+  const guard = runInNewContext("(" + html.slice(start, end).trim() + ")");
+  assert.deepEqual(Array.from(guard([
+    { eventId: "event-a" },
+    { eventId: "event-b" }
+  ], "local history")), ["event-a", "event-b"]);
+  assert.throws(
+    () => guard([{ eventId: "same" }, { eventId: "same" }], "local history"),
+    /eventId trùng/
+  );
+  assert.throws(
+    () => guard([{ eventId: "same" }, { eventId: "same" }], "cloud log", true),
+    /eventId trùng/
+  );
+  assert.throws(
+    () => guard([{ eventId: "" }], "cloud log", true),
+    /thiếu eventId/
+  );
+});
