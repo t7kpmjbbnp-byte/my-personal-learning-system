@@ -197,7 +197,7 @@ const curriculum=[
 ];
 const KEY="sach_troi_universe_v1",BACKUP_PREFIX=KEY+"_local_backup_";let state={version:1,topics:{}};let activeGalaxy=null,activeTopic=null,mapScene="universe";
 const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev";
-let syncAccessToken="";
+let syncAccessToken=sessionStorage.getItem("sach_troi_session")||"";
 
 const $=id=>document.getElementById(id);
 function setStorageStatus(message,isError=false){const el=$("storageStatus");if(el){el.textContent=message;el.style.color=isError?"#ffb3a7":"#a9d7f2"}}
@@ -208,59 +208,58 @@ function stableJson(value){
  return JSON.stringify(value);
 }
 
-// Cloud check is deliberately read-only. The access token exists only in this page's memory.
+// Single-owner login. The password is exchanged for a short-lived signed session; no shared API secret is placed in the public app.
 async function checkCloudState(){
  const status=$("cloudSyncStatus"),button=$("cloudSyncCheck");
  if(!status||!button)return;
  if(syncAccessToken){
   syncAccessToken="";
-  status.textContent="Cloud: đã ngắt phiên";
-  button.textContent="Đối chiếu Cloud";
+  sessionStorage.removeItem("sach_troi_session");
+  status.textContent="Cloud: đã đăng xuất";
+  button.textContent="Đăng nhập Cloud";
   return;
  }
- const entered=window.prompt("Nhập APP_ACCESS_TOKEN để kiểm tra Cloud. Token chỉ giữ trong bộ nhớ trang và sẽ mất khi tải lại.");
- if(!entered)return;
- syncAccessToken=entered.trim();
- if(!syncAccessToken){status.textContent="Cloud: chưa có token";return}
- button.disabled=true;status.textContent="Cloud: đang kiểm tra quyền đọc…";
+ const password=window.prompt("Nhập mật khẩu SÁCH TRỜI để đăng nhập trên thiết bị này.");
+ if(!password)return;
+ button.disabled=true;status.textContent="Cloud: đang xác thực…";
  try{
+  const login=await fetch(SYNC_API+"/auth/login",{
+   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"
+  });
+  const loginData=await login.json().catch(()=>({}));
+  if(!login.ok)throw new Error(loginData.error==="unauthorized"?"Mật khẩu không đúng":loginData.error||("HTTP "+login.status));
+  syncAccessToken=loginData.token;
+  if(!syncAccessToken)throw new Error("Không nhận được phiên đăng nhập");
+  sessionStorage.setItem("sach_troi_session",syncAccessToken);
   const topicId=activeTopic||"__SACH_TROI_AUTH_CHECK__";
   const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(topicId),{
-   method:"GET",
-   headers:{Authorization:"Bearer "+syncAccessToken},
-   cache:"no-store"
+   method:"GET",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"
   });
   const data=await response.json().catch(()=>({}));
-  if(response.status===401){
-   syncAccessToken="";
-   status.textContent="Cloud: token không hợp lệ · phiên đã hủy";
-   button.textContent="Đối chiếu Cloud";
-   return;
-  }
+  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn hoặc không hợp lệ");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
   if(!activeTopic){
-   status.textContent="Cloud: xác thực đọc thành công · "+Object.keys(state.topics).length+" chủ đề cục bộ · chưa chọn chủ đề";
+   status.textContent="Cloud: đăng nhập thành công · "+Object.keys(state.topics).length+" chủ đề cục bộ · chưa chọn chủ đề";
   }else if(!data.state){
-   status.textContent="Cloud: đọc thành công · chủ đề này chưa có bản ghi trên Notion · local cấp "+(rec(activeTopic).level||0);
+   status.textContent="Cloud: đăng nhập thành công · chủ đề chưa có bản ghi trên Notion · local cấp "+(rec(activeTopic).level||0);
   }else{
-   const remote=data.state,local=rec(activeTopic);
-   const payload=remote.payload;
+   const remote=data.state,local=rec(activeTopic),payload=remote.payload;
    const remoteRecord=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload.appRecord:null;
    const comparable=remoteRecord&&typeof remoteRecord==="object";
    const same=comparable&&stableJson(remoteRecord)===stableJson(local);
    const remoteLevel=Number.isFinite(remote.lightLevel)?remote.lightLevel:"?";
-   status.textContent="Cloud: đọc thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
-   status.title="Chế độ chỉ đọc. Không có dữ liệu nào được gửi lên Cloud.";
+   status.textContent="Cloud: đăng nhập thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
   }
-  button.textContent="Ngắt phiên Cloud";
+  button.textContent="Đăng xuất Cloud";
  }catch(error){
-  status.textContent="Cloud: lỗi đọc · "+String(error.message||error).slice(0,100);
   syncAccessToken="";
-  button.textContent="Đối chiếu Cloud";
+  sessionStorage.removeItem("sach_troi_session");
+  status.textContent="Cloud: "+String(error.message||error).slice(0,110);
+  button.textContent="Đăng nhập Cloud";
  }finally{button.disabled=false}
 }
 $("cloudSyncCheck")?.addEventListener("click",checkCloudState);
-
+if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
 function validState(v){return !!v&&typeof v==="object"&&v.version===1&&v.topics&&typeof v.topics==="object"&&!Array.isArray(v.topics)}
 function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v))return v}catch(e){}}return null}
 function load(){
