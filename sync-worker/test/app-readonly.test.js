@@ -5,35 +5,36 @@ import { runInNewContext } from "node:vm";
 
 const html = await readFile(new URL("../../03_KNOWLEDGE_GRAPH/universe.html", import.meta.url), "utf8");
 
-test("universe app exposes an explicit read-only cloud check", () => {
+test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /id="cloudSyncCheck"/);
-  assert.match(html, /SYNC_API="https:\/\/sach-troi-sync\.h4grph4ms2\.workers\.dev"/);
-  assert.match(html, /method:"GET"/);
+  assert.match(html, /SYNC_API="https:\\/\\/sach-troi-sync\\.h4grph4ms2\\.workers\\.dev"/);
+  assert.match(html, /fetch\(SYNC_API\+"\\/auth\\/login"/);
+  assert.match(html, /sessionStorage\.setItem\("sach_troi_session"/);
   assert.match(html, /Authorization:"Bearer "\+syncAccessToken/);
 });
 
-test("cloud credential is memory-only and never persisted", () => {
-  assert.match(html, /let syncAccessToken=""/);
+test("session token is not persisted with learning progress", () => {
+  assert.match(html, /sessionStorage\.getItem\("sach_troi_session"\)/);
+  assert.match(html, /sessionStorage\.removeItem\("sach_troi_session"\)/);
   assert.doesNotMatch(html, /localStorage\.(?:setItem|getItem)\([^\n]*syncAccessToken/);
-  assert.match(html, /syncAccessToken="";/);
+  assert.doesNotMatch(html, /APP_ACCESS_TOKEN/);
 });
 
-test("cloud check never writes learning data", () => {
+test("cloud check remains read-only until migration and conflict rules are implemented", () => {
   const start = html.indexOf("async function checkCloudState()");
-  const end = html.indexOf('function validState(v)', start);
-  assert.ok(start >= 0, "read-only cloud check exists");
-  const section = html.slice(start, end > start ? end : start + 5000);
+  const end = html.indexOf("function validState(v)", start);
+  assert.ok(start >= 0 && end > start, "cloud login/read check exists");
+  const section = html.slice(start, end);
   assert.match(section, /method:"GET"/);
-  assert.doesNotMatch(section, /method:"POST"|method:\s*"POST"/);
+  assert.doesNotMatch(section, /method:"POST".*v1\/events|method:\s*"POST".*v1\/events/);
   assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
 });
 
 test("record comparison ignores object key order but preserves array order", () => {
   const start = html.indexOf("function stableJson(value){");
-  const end = html.indexOf("// Cloud check", start);
+  const end = html.indexOf("// Single-owner login", start);
   assert.ok(start >= 0 && end > start, "stable JSON helper exists");
   const stableJson = runInNewContext("(" + html.slice(start, end).trim() + ")");
   assert.equal(stableJson({ a: 1, b: { y: 2, x: 3 } }), stableJson({ b: { x: 3, y: 2 }, a: 1 }));
   assert.notEqual(stableJson([1, 2]), stableJson([2, 1]));
-  assert.match(html, /stableJson\(remoteRecord\)===stableJson\(local\)/);
 });
