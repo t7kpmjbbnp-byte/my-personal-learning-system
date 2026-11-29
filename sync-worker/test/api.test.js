@@ -109,12 +109,13 @@ test("event write appends the event and advances the Notion snapshot revision", 
   const env = makeEnv();
   const writes = [];
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async request => {
+  globalThis.fetch = async (request, init = {}) => {
     const url = new URL(request.url || request);
-    if (request.method === "POST" && url.pathname.endsWith("/query")) {
+    const method = init.method || request.method || "GET";
+    if (method === "POST" && url.pathname.endsWith("/query")) {
       return notionResponse({ results: [], has_more: false });
     }
-    if (request.method === "POST" && url.pathname === "/v1/pages") {
+    if (method === "POST" && url.pathname === "/v1/pages") {
       writes.push("write");
       return notionResponse({ id: "created-page" });
     }
