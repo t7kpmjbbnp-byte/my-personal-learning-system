@@ -77,8 +77,23 @@ async function queryAll(env, sourceId, property, value, cursor) {
   if (cursor) body.start_cursor = cursor;
   return notion(env, `/data_sources/${sourceId}/query`, "POST", body);
 }
+function parseStoredJson(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return { value: {}, valid: true };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { value: null, valid: false };
+    }
+    return { value: parsed, valid: true };
+  } catch {
+    return { value: null, valid: false };
+  }
+}
+
 function statePayload(page) {
   const p = page.properties || {};
+  const storedPayload = parseStoredJson(richTextValue(page, "Payload JSON"));
   return {
     pageId: page.id,
     topicId: titleText(page, "Topic ID"),
@@ -92,7 +107,8 @@ function statePayload(page) {
     device: richTextValue(page, "Thiết bị cập nhật"),
     revision: numberValue(page, "Revision"),
     schemaVersion: numberValue(page, "Schema version"),
-    payload: richTextValue(page, "Payload JSON") || "{}"
+    payload: storedPayload.value,
+    payloadValid: storedPayload.valid
   };
 }
 function makeSnapshot(input, current, revision) {
@@ -160,7 +176,8 @@ async function handle(request, env) {
         forgetCount: page.properties["Số lần quên"]?.number ?? 0,
         device: richTextValue(page, "Thiết bị"),
         evidence: richTextValue(page, "Bằng chứng"),
-        payload: richTextValue(page, "Payload JSON") || "{}"
+        payload: parseStoredJson(richTextValue(page, "Payload JSON")).value,
+        payloadValid: parseStoredJson(richTextValue(page, "Payload JSON")).valid
       })),
       hasMore: Boolean(result.has_more),
       nextCursor: result.next_cursor || null
