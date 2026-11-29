@@ -310,8 +310,10 @@ async function syncCloudProgress(){
   }
   meta.initialized=true;writeSyncJson(SYNC_META_KEY,meta);
   if(pulled){save();renderMap();renderDetail();renderReviewQueue();renderJourney()}
-  status.textContent="Cloud: hoàn tất · tải lên "+pushed+" · nhận về "+pulled+" · trùng "+same+" · xung đột "+conflicts.length;
-  if(conflicts.length)alert("Có "+conflicts.length+" chủ đề xung đột, chưa bị ghi đè. Hãy sao lưu và xử lý từng chủ đề trước khi đồng bộ tiếp.");
+  const conflictLabels=conflicts.map(id=>{const descriptor=topicDescriptor(id);return descriptor.title+" ("+id+")"});
+  const conflictSummary=conflictLabels.slice(0,5).join("; ")+(conflictLabels.length>5?"; +"+(conflictLabels.length-5)+" chủ đề khác":"");
+  status.textContent="Cloud: hoàn tất · tải lên "+pushed+" · nhận về "+pulled+" · trùng "+same+" · xung đột "+conflicts.length+(conflictSummary?" · "+conflictSummary:"");
+  if(conflicts.length)alert("Có "+conflicts.length+" chủ đề xung đột, chưa bị ghi đè:\n"+conflictSummary+"\nHãy sao lưu và xử lý từng chủ đề trước khi đồng bộ tiếp.");
  }catch(error){status.textContent="Cloud: đồng bộ chưa hoàn tất · "+String(error.message||error).slice(0,110)}
  finally{button.disabled=false}
 }
