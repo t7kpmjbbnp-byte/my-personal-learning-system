@@ -26,7 +26,7 @@ test("login check remains read-only; writes happen only through the explicit syn
   assert.ok(start >= 0 && end > start, "cloud login/read check exists");
   const section = html.slice(start, end);
   assert.match(section, /method:"GET"/);
-  assert.ok(html.includes('fetch(SYNC_API+"/v1/events",{method:"POST"'));
+  assert.doesNotMatch(section, /method:"POST".*v1\\/events|method:\\s*"POST".*v1\\/events/);
   assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
 });
 
@@ -36,7 +36,7 @@ test("explicit sync action pages cloud snapshots, backs up locally, and preserve
   assert.match(html, /async function getCloudStates\(\)/);
   assert.match(html, /\/v1\/states/);
   assert.match(html, /async function syncCloudProgress\(\)/);
-  assert.match(html, /method:"POST".*\/v1\/events/);
+  assert.ok(html.includes('fetch(SYNC_API+"/v1/events",{method:"POST"'));
   assert.match(html, /SYNC_QUEUE_KEY/);
   assert.match(html, /Xung đột revision/);
   assert.match(html, /\$\("export"\)\.click\(\)/);
