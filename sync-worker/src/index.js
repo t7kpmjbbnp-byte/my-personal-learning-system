@@ -304,6 +304,49 @@ async function handle(request, env) {
     const rows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", topicId);
     return json({ state: rows[0] ? statePayload(rows[0]) : null });
   }
+  if (request.method === "POST" && url.pathname === "/v1/state") {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_RICH_TEXT_CHARS + 8192) return json({ error: "request_too_large" }, 413);
+    let input;
+    try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    const required = ["requestId", "topicId", "occurredAt", "state", "baseRevision"];
+    if (!input || required.some(k => input[k] === undefined || input[k] === null || input[k] === "")) {
+      return json({ error: "missing_required_fields", required }, 400);
+    }
+    const validationError = validateEventInput({ state: input.state, occurredAt: input.occurredAt, device: input.device });
+    if (validationError) return json({ error: validationError }, validationError === "payload_too_large" ? 413 : 400);
+    if (typeof input.requestId !== "string" || input.requestId.length > 200 ||
+        typeof input.topicId !== "string" || input.topicId.length > 200 ||
+        !Number.isInteger(input.baseRevision) || input.baseRevision < 0) {
+      return json({ error: "invalid_identifier" }, 400);
+    }
+
+    const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
+    const existingStatePage = existingRows[0] || null;
+    const current = existingStatePage ? statePayload(existingStatePage) : null;
+    const currentRevision = current?.revision || 0;
+
+    // A retry after a successful write is safe: the operation ID is stored with the snapshot.
+    if (current?.payload?.syncRequestId === input.requestId && currentRevision === input.baseRevision + 1) {
+      return json({ ok: true, duplicate: true, requestId: input.requestId, revision: currentRevision });
+    }
+    if (input.baseRevision !== currentRevision) {
+      return json({ error: "revision_conflict", currentRevision, currentState: current }, 409);
+    }
+
+    const revision = currentRevision + 1;
+    const next = {
+      ...input.state,
+      payload: { ...(input.state.payload || {}), syncRequestId: input.requestId }
+    };
+    const snapshotProperties = makeSnapshot({ ...input, state: next }, current, revision);
+    const oversized = oversizedRichText(snapshotProperties);
+    if (oversized.length) {
+      return json({ error: "text_field_too_large", properties: oversized, maxCharacters: MAX_RICH_TEXT_CHARS }, 413);
+    }
+    await writeSnapshot(env, existingStatePage, snapshotProperties);
+    return json({ ok: true, requestId: input.requestId, revision });
+  }
   if (request.method === "GET" && url.pathname === "/v1/events") {
     const topicId = url.searchParams.get("topicId");
     if (!topicId) return json({ error: "topicId_required" }, 400);
@@ -506,6 +549,7 @@ export default {
       const url = new URL(request.url);
       let response;
       if ((request.method === "POST" && url.pathname === "/v1/events") ||
+          (request.method === "POST" && url.pathname === "/v1/state") ||
           (request.method === "POST" && url.pathname === "/auth/login")) {
         const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
         const coordinator = env.SYNC_WRITE_COORDINATOR.get(id);

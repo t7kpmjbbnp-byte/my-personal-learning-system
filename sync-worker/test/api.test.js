@@ -165,6 +165,64 @@ test("event write appends the event and advances the Notion snapshot revision", 
 });
 
 
+test("snapshot-only sync writes Topic State without appending an Event Log row", async t => {
+  const env = makeEnv();
+  const writes = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (request, init = {}) => {
+    const url = new URL(request.url || request);
+    const method = init.method || request.method || "GET";
+    if (method === "POST" && url.pathname.endsWith("/query")) {
+      return notionResponse({ results: [], has_more: false });
+    }
+    if (method === "POST" && url.pathname === "/v1/pages") {
+      writes.push(JSON.parse(init.body));
+      return notionResponse({ id: "created-snapshot" });
+    }
+    return notionResponse({ id: "created-snapshot" });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const token = await createSessionToken(SECRET);
+  const input = {
+    requestId: "snapshot-op-1",
+    topicId: "topic-snapshot-only",
+    baseRevision: 0,
+    occurredAt: "2026-11-29T11:05:00.000Z",
+    device: "Laptop",
+    state: {
+      title: "Chủ đề chỉ lưu snapshot",
+      map: "Nhóm thử nghiệm",
+      lightLevel: 0,
+      forgetCount: 0,
+      learned: false,
+      status: "Đang học",
+      payload: { appRecord: { level: 0, studied: false } }
+    }
+  };
+
+  const response = await worker.fetch(new Request("https://worker.test/v1/state", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      authorization: "Bearer " + token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(input)
+  }), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    requestId: "snapshot-op-1",
+    revision: 1
+  });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].parent.data_source_id, STATE_SOURCE);
+  assert.equal(writes[0].properties["Topic ID"].title[0].text.content, "topic-snapshot-only");
+  assert.equal(writes[0].properties["Payload JSON"].rich_text[0].text.content.includes("snapshot-op-1"), true);
+});
+
 test("owner login is rate-limited after five failed attempts per IP", async t => {
   const env = makeEnv();
   mockFetch(t, async () => notionResponse({ results: [] }));
