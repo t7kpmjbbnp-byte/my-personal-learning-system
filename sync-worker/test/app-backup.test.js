@@ -41,7 +41,7 @@ test("JSON backup helper reports download creation failures to its caller", () =
   assert.match(helper, /new Blob\(/);
   assert.match(helper, /URL\.createObjectURL\(blob\)/);
   assert.match(helper, /a\.click\(\)/);
-  assert.match(helper, /requireConfirmation&&!confirm\\(/);
+  assert.match(helper, /requireConfirmation&&!confirm\(/);
   assert.match(helper, /Chưa xác nhận có tệp JSON trong mục Tải xuống/);
   assert.match(helper, /Đã gửi yêu cầu tải xuống JSON/);
   assert.match(helper, /throw new Error\("Không thể tạo tệp sao lưu JSON:/);
