@@ -34,6 +34,10 @@ The old `APP_ACCESS_TOKEN` shared frontend bearer secret is retired. The browser
 
 The event row and topic snapshot are two separate Notion API writes, not a cross-resource transaction. If the event write succeeds but the snapshot write fails, retry the exact same event ID and payload. Never retry an event ID with changed contents.
 
+## Notion rich-text payload storage
+
+Long JSON payloads are split into ordered rich-text fragments (1,800 Unicode code points each) and joined again on reads. This avoids silently truncating app records that exceed a single Notion rich-text fragment. A property is rejected before writes if it would require more than 90 fragments; the Worker returns HTTP 413 instead of partially storing it.
+
 ## API
 
 - `GET /health` — public liveness check.
