@@ -8,7 +8,7 @@ const html = await readFile(new URL("../../03_KNOWLEDGE_GRAPH/universe.html", im
 test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /id="cloudSyncCheck"/);
   assert.match(html, /SYNC_API="https:\\/\\/sach-troi-sync\\.h4grph4ms2\\.workers\\.dev"/);
-  assert.match(html, /fetch\(SYNC_API\+"\\/auth\\/login"/);
+  assert.ok(html.includes('fetch(SYNC_API+"/auth/login"'));
   assert.match(html, /sessionStorage\.setItem\("sach_troi_session"/);
   assert.match(html, /Authorization:"Bearer "\+syncAccessToken/);
 });
