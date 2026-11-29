@@ -1,9 +1,6 @@
 name: Deploy SÁCH TRỜI Sync Worker
 
 on:
-  push:
-    branches:
-      - feat/sach-troi-cloud-sync
   workflow_dispatch:
     inputs:
       confirm:
@@ -17,7 +14,7 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' || inputs.confirm }}
+    if: ${{ inputs.confirm }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the approved Worker branch
