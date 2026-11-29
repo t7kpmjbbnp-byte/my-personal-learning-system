@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/index.html"
       - ".github/workflows/universe-static-check.yml"
   workflow_dispatch:
 
@@ -25,13 +26,24 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          html = Path("03_KNOWLEDGE_GRAPH/universe.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
-          inline = [body for attrs, body in scripts if "src=" not in attrs.lower()]
-          if len(inline) != 1 or not inline[0].strip():
-              raise SystemExit(f"Expected exactly one non-empty inline script; found {len(inline)}")
-          Path("/tmp/universe-inline.js").write_text(inline[0], encoding="utf-8")
-          print(f"Extracted {len(inline[0])} characters of inline JavaScript")
+          files = [
+              Path("03_KNOWLEDGE_GRAPH/index.html"),
+              Path("03_KNOWLEDGE_GRAPH/universe.html"),
+          ]
+          for source in files:
+              html = source.read_text(encoding="utf-8")
+              scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
+              inline = [body for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
+              if not inline:
+                  raise SystemExit(f"No inline JavaScript found in {source}")
+              for index, body in enumerate(inline, start=1):
+                  target = Path(f"/tmp/{source.stem}-inline-{index}.js")
+                  target.write_text(body, encoding="utf-8")
+                  print(f"Extracted {len(body)} characters from {source} -> {target}")
           PY
       - name: Check JavaScript syntax
-        run: node --check /tmp/universe-inline.js
+        run: |
+          for file in /tmp/*-inline-*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
