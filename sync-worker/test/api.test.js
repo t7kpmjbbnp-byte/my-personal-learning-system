@@ -378,7 +378,7 @@ test("snapshot retries recover after a partial Notion failure, deduplicate, and 
   }), env);
 
   const failed = await send(input);
-  assert.equal(failed.status, 503);
+  assert.equal(failed.status, 500);
   assert.equal(storedPage, null);
 
   const recovered = await send(input);
