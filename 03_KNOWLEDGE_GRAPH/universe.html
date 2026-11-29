@@ -248,18 +248,19 @@ async function hydrateCloudTopic(topicId){
   if(remoteLessons.length){
    const localLessons=Array.isArray(current.lessons)?current.lessons:[];
    const localById=new Map(localLessons.map(item=>[item?.id,item]));
-   current.lessons=remoteLessons.map(remoteLesson=>{
+   const remoteIds=new Set(remoteLessons.map(item=>item?.id));
+   const mergedLessons=remoteLessons.map(remoteLesson=>{
     const localLesson=localById.get(remoteLesson?.id);
-    if(!localLesson)return remoteLesson;
-    const rp=remoteLesson.progress||{},lp=localLesson.progress||{};
+    const rp=remoteLesson.progress||{},lp=localLesson?.progress||{};
     const level=Math.max(Number(rp.level)||0,Number(lp.level)||0);
     const history=[...(Array.isArray(rp.history)?rp.history:[])];
     for(const item of Array.isArray(lp.history)?lp.history:[]){
      const key=item?.eventId||stableJson(item);
      if(!history.some(existing=>(existing?.eventId||stableJson(existing))===key))history.push(item);
     }
-    return {...remoteLesson,...localLesson,progress:{...rp,...lp,level,completed:Boolean(rp.completed||lp.completed||level===5),history:[...(Array.isArray(rp.history)?rp.history:[]),...(Array.isArray(lp.history)?lp.history.filter(item=>!(rp.history||[]).some(existing=>(existing?.eventId||stableJson(existing))===(item?.eventId||stableJson(item)))):[])]}};
+    return {...remoteLesson,...(localLesson||{}),progress:{...rp,...lp,level,completed:level===5,history}};
    });
+   current.lessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
    changed=true;
   }
  }
@@ -267,9 +268,12 @@ async function hydrateCloudTopic(topicId){
  const byId=new Map(existing.filter(e=>e?.eventId).map(e=>[e.eventId,e]));
  for(const row of cloudEvents){
   if(!row?.eventId||byId.has(row.eventId))continue;
-  const appEvent=row.payload?.appEvent;
+  if(row.payloadValid===false)throw new Error("Event Log có Payload JSON không hợp lệ; đã dừng nạp lịch sử.");
+  const payload=row.payload||{};
+  const userPayload=payload.userPayload&&typeof payload.userPayload==="object"?payload.userPayload:payload;
+  const appEvent=userPayload.appEvent||payload.appEvent;
   const details=appEvent?.details&&typeof appEvent.details==="object"?appEvent.details:{};
-  byId.set(row.eventId,appEvent?{...appEvent,eventId:row.eventId,occurredAt:appEvent.occurredAt||row.occurredAt,topicId}:{eventId:row.eventId,occurredAt:row.occurredAt,topicId,type:row.type,beforeLevel:row.beforeLevel,afterLevel:row.afterLevel,details:{...details,evidence:row.evidence||details.evidence},cloudPayload:row.payload||{},cloudEvidence:row.evidence||""});
+  byId.set(row.eventId,appEvent?{...appEvent,eventId:row.eventId,occurredAt:appEvent.occurredAt||row.occurredAt,topicId}:{eventId:row.eventId,occurredAt:row.occurredAt,topicId,type:row.type,beforeLevel:row.beforeLevel,afterLevel:row.afterLevel,details:{...details,evidence:row.evidence||details.evidence},cloudPayload:payload,cloudUserPayload:userPayload,cloudEvidence:row.evidence||""});
   changed=true;
  }
  current.events=[...byId.values()].sort((a,b)=>Date.parse(a.occurredAt||0)-Date.parse(b.occurredAt||0));
@@ -580,6 +584,10 @@ async function checkCloudState(){
    const same=comparable&&stableJson(remoteRecord)===stableJson(local);
    const remoteLevel=Number.isFinite(remote.lightLevel)?remote.lightLevel:"?";
    status.textContent="Cloud: đăng nhập thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
+  }
+  if(activeTopic){
+   try{await hydrateCloudTopic(activeTopic)}
+   catch(hydrateError){status.textContent="Cloud: đăng nhập thành công nhưng chưa tải được lịch sử · "+String(hydrateError.message||hydrateError).slice(0,90)}
   }
   button.textContent="Đăng xuất Cloud";
   $("cloudSyncRun").disabled=false;
@@ -1032,11 +1040,11 @@ function renderPlanetPanel(id){
   (Array.isArray(r.assessments)?r.assessments:[]).slice(-4).reverse().forEach(a=>events.push({kind:"assessment",title:"Đánh giá cấp "+(a.level||"—")+" · "+(a.method||"Đánh giá"),detail:(a.evaluator||"Người đánh giá chưa ghi")+(a.date?" · "+new Date(a.date).toLocaleDateString("vi-VN"):"")+(a.evidence?" · Bằng chứng: "+a.evidence:"")}));
   (Array.isArray(r.reviewHistory)?r.reviewHistory:[]).slice(-4).reverse().forEach(a=>events.push({kind:"review",title:a.result==="remembered"?"Ôn tập · nhớ tốt":"Ôn tập · cần củng cố",detail:(a.date?new Date(a.date).toLocaleDateString("vi-VN")+" · ":"")+(a.evidence||"Chưa có ghi chú")}));
   (Array.isArray(r.events)?r.events:[]).slice(-8).reverse().forEach(event=>{
-   const payload=event.cloudPayload||{},appEvent=payload.appEvent||event,details=appEvent.details||event.details||{};
-   const score=payload.score||details.score||"";
-   const lesson=details.lessonTitle||details.task||"";
+   const payload=event.cloudPayload||{},userPayload=event.cloudUserPayload||payload.userPayload||payload,appEvent=userPayload.appEvent||payload.appEvent||event,details=appEvent.details||event.details||{};
+   const score=userPayload.score||payload.score||details.score||"";
+   const lesson=details.lessonTitle||details.task||userPayload.task||userPayload.lessonTitle||"";
    const title=score?"Đánh giá "+(lesson||"bài học")+" · "+score:({satellite_assessment:"Đánh giá bài học",study:"Học",assessment:"Đánh giá",recall:"Ôn nhớ tốt",needs_review:"Điều chỉnh cấp",forget:"Quên"}[appEvent.type||event.type]||event.type||"Hoạt động học tập");
-   const evidence=details.evidence||event.cloudEvidence||event.cloudEvidence||"";
+   const evidence=details.evidence||event.cloudEvidence||"";
    events.push({kind:"assessment",title,detail:(event.occurredAt?new Date(event.occurredAt).toLocaleString("vi-VN")+" · ":"")+(evidence||"Đã đồng bộ từ Event Log Cloud")});
   });
   historyBody.innerHTML=events.length?"<div class='planet-history-list'>"+events.slice(0,7).map(e=>"<div class='planet-history-item "+e.kind+"'><strong>"+escapeHTML(e.title)+"</strong><small>"+escapeHTML(e.detail)+"</small></div>").join("")+"</div>":"<div class='history-empty'>Chưa có hoạt động học tập hoặc đánh giá. Lịch sử sẽ tự cập nhật khi bạn học, ôn tập và ghi nhận kết quả.</div>";
