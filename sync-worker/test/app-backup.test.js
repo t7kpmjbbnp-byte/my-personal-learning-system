@@ -9,7 +9,7 @@ const app = await readFile(
 
 test("Cloud sync verifies its local recovery copy before continuing", () => {
   const backupStart = app.indexOf("function backupLocalStateForSync(){");
-  const backupEnd = app.indexOf("\nfunction downloadProgressBackup(){", backupStart);
+  const backupEnd = app.indexOf("\nfunction downloadProgressBackup(requireConfirmation=false){", backupStart);
   assert.ok(backupStart >= 0 && backupEnd > backupStart);
   const backup = app.slice(backupStart, backupEnd);
   assert.match(backup, /localStorage\.setItem\(BACKUP_PREFIX\+"1",serialized\)/);
@@ -34,13 +34,16 @@ test("Cloud sync invokes the JSON download directly and aborts if it throws", ()
 });
 
 test("JSON backup helper reports download creation failures to its caller", () => {
-  const start = app.indexOf("function downloadProgressBackup(){");
+  const start = app.indexOf("function downloadProgressBackup(requireConfirmation=false){");
   const end = app.indexOf("\nasync function syncCloudProgress(){", start);
   assert.ok(start >= 0 && end > start);
   const helper = app.slice(start, end);
   assert.match(helper, /new Blob\(/);
   assert.match(helper, /URL\.createObjectURL\(blob\)/);
-  assert.match(helper, /a\.click\(\)/);\n  assert.match(helper, /requireConfirmation&&\\!confirm\\(/);\n  assert.match(helper, /Chưa xác nhận có tệp JSON trong mục Tải xuống/);\n  assert.match(helper, /Đã gửi yêu cầu tải xuống JSON/);
+  assert.match(helper, /a\.click\(\)/);
+  assert.match(helper, /requireConfirmation&&!confirm\\(/);
+  assert.match(helper, /Chưa xác nhận có tệp JSON trong mục Tải xuống/);
+  assert.match(helper, /Đã gửi yêu cầu tải xuống JSON/);
   assert.match(helper, /throw new Error\("Không thể tạo tệp sao lưu JSON:/);
   assert.match(helper, /URL\.revokeObjectURL\(url\)/);
 });
