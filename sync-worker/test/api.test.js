@@ -218,7 +218,7 @@ test("event history pagination forwards the Notion cursor and returns continuati
   const requests = [];
   mockFetch(t, async request => {
     const url = new URL(request.url || request);
-    const body = await request.json();
+    const body = request.method === "POST" ? await request.json() : null;
     requests.push({ url: url.pathname, body });
     if (requests.length === 1) {
       return notionResponse({
