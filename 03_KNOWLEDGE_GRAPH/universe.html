@@ -227,7 +227,7 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 </style></head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
-<div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
+<div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><button class="btn" id="cloudConflictReview" type="button" hidden>Đối chiếu xung đột</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
 <section class="universe" id="universeView" aria-label="Bản đồ vũ trụ tương tác"><button class="btn scene-nav" id="galaxyBack" type="button" hidden>← Toàn cảnh vũ trụ</button><button class="btn fullscreen-toggle" id="fullscreenToggle" type="button" aria-label="Mở bản đồ toàn màn hình">⛶ Toàn màn hình</button><div class="map-zoom-controls" id="mapZoomControls" aria-label="Điều khiển thu phóng bản đồ"><button type="button" id="mapZoomIn" aria-label="Phóng to">+</button><button type="button" id="mapZoomOut" aria-label="Thu nhỏ">−</button></div><div class="cosmic-lobby" id="cosmicLobby" aria-label="Không gian vũ trụ và danh sách các bài học">
  <div class="cosmic-lobby-stars" aria-hidden="true"></div><div class="cosmic-lobby-nebula" aria-hidden="true"></div>
  <div class="cosmic-lobby-content">
@@ -520,6 +520,47 @@ function downloadProgressBackup(requireConfirmation=false){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
 }
+
+let lastCloudConflicts=[];
+function conflictValue(value){if(value===undefined)return "— không có —";try{return JSON.stringify(value,null,2)}catch{return String(value)}}
+function collectConflictDiff(local,cloud,path="",out=[]){
+ if(stableJson(local)===stableJson(cloud))return out;
+ const lo=local&&typeof local==="object"&&!Array.isArray(local),ro=cloud&&typeof cloud==="object"&&!Array.isArray(cloud);
+ if(lo&&ro){for(const key of [...new Set([...Object.keys(local),...Object.keys(cloud)])].sort())collectConflictDiff(local[key],cloud[key],path?path+"."+key:key,out)}
+ else out.push({path:path||"(root)",local,cloud});
+ return out;
+}
+function renderCloudConflictReview(){
+ let panel=$("cloudConflictReviewPanel");
+ if(!panel){
+  panel=document.createElement("section");panel.id="cloudConflictReviewPanel";
+  panel.style.cssText="position:fixed;z-index:10000;inset:4vh 3vw;overflow:auto;padding:18px;border:1px solid #6da9d8;border-radius:16px;background:#071827;color:#eaf5ff;box-shadow:0 16px 60px #000c;font:14px/1.5 system-ui";
+  const close=document.createElement("button");close.type="button";close.textContent="Đóng";close.className="btn";close.style.cssText="float:right";close.addEventListener("click",()=>panel.remove());panel.append(close);
+  const heading=document.createElement("h2");heading.textContent="Đối chiếu dữ liệu xung đột";panel.append(heading);
+  const warning=document.createElement("p");warning.textContent="Chế độ chỉ đọc: cả hai bản gốc được giữ nguyên. Chưa có thao tác chọn bên thắng hoặc ghi đè. Trước khi giải quyết, cần có bản sao lưu mới đã xác minh từ cả laptop và iPhone.";warning.style.cssText="padding:12px;border:1px solid #b98a42;border-radius:10px;background:#392b16";panel.append(warning);
+  const select=document.createElement("select");select.id="cloudConflictSelect";select.style.cssText="max-width:100%;padding:9px;margin:8px 0;background:#102b43;color:white;border-radius:8px";panel.append(select);
+  const summary=document.createElement("p");summary.id="cloudConflictDiffSummary";panel.append(summary);
+  const diff=document.createElement("div");diff.id="cloudConflictDiff";panel.append(diff);
+  const exportButton=document.createElement("button");exportButton.type="button";exportButton.className="btn";exportButton.textContent="Xuất gói đối chiếu (cả hai bản gốc)";
+  exportButton.addEventListener("click",()=>{
+   const bundle={format:"SACH_TROI_CONFLICT_REVIEW",version:1,exportedAt:new Date().toISOString(),warning:"Review bundle only. No winner selected; preserve both originals.",conflicts:lastCloudConflicts};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(bundle,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="sach-troi-conflict-review-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  });panel.append(exportButton);document.body.append(panel);
+ }
+ const select=$("cloudConflictSelect");select.replaceChildren();
+ lastCloudConflicts.forEach((item,index)=>{const option=document.createElement("option");option.value=String(index);option.textContent=item.title+" · "+item.id;select.append(option)});
+ function show(index){
+  const item=lastCloudConflicts[index],diff=$("cloudConflictDiff");diff.replaceChildren();if(!item)return;
+  const rows=collectConflictDiff(item.localRecord,item.cloudRecord);$("cloudConflictDiffSummary").textContent=rows.length+" trường/nhánh khác biệt. Bản local và bản Cloud bên dưới là ảnh chụp tại lần đối chiếu gần nhất.";
+  const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px";
+  for(const [label,value] of [["BẢN LOCAL",item.localRecord],["BẢN CLOUD",item.cloudRecord]]){const box=document.createElement("div");box.style.cssText="min-width:0;border:1px solid #42617d;border-radius:10px;padding:10px";const h=document.createElement("h3");h.textContent=label;box.append(h);const pre=document.createElement("pre");pre.textContent=conflictValue(value);pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:34vh;overflow:auto;font-size:11px";box.append(pre);grid.append(box)}
+  diff.append(grid);const list=document.createElement("div");list.style.cssText="margin-top:14px";const h=document.createElement("h3");h.textContent="Các trường khác nhau";list.append(h);
+  rows.slice(0,250).forEach(row=>{const card=document.createElement("details");card.style.cssText="padding:8px;margin:6px 0;border:1px solid #294760;border-radius:8px";const summary=document.createElement("summary");summary.textContent=row.path;card.append(summary);const values=document.createElement("div");values.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px";for(const [label,value] of [["Local",row.local],["Cloud",row.cloud]]){const pre=document.createElement("pre");pre.textContent=label+": "+conflictValue(value);pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px";values.append(pre)}card.append(values);list.append(card)});
+  if(rows.length>250){const note=document.createElement("p");note.textContent="Đang hiển thị 250 khác biệt đầu tiên; gói JSON xuất ra chứa toàn bộ hai bản ghi.";list.append(note)}diff.append(list);
+ }
+ select.addEventListener("change",()=>show(Number(select.value)));if(lastCloudConflicts.length)show(0);
+}
+
 async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
@@ -553,6 +594,8 @@ async function syncCloudProgress(){
     else conflicts.push(id);
    }else if(local&&remoteState)conflicts.push(id);
   }
+  lastCloudConflicts=conflicts.map(id=>{const remote=remoteMap[id];return {id,title:topicDescriptor(id).title,localRecord:state.topics[id]??null,cloudRecord:remote?.payload?.appRecord??null,cloudRevision:remote?.revision??null,payloadValid:remote?.payloadValid??null,reviewedAt:new Date().toISOString()};});
+  const reviewButton=$("cloudConflictReview");if(reviewButton){reviewButton.hidden=!lastCloudConflicts.length;reviewButton.textContent="Đối chiếu xung đột ("+lastCloudConflicts.length+")";}
   const changes=decisions.filter(item=>item.action==="push"||item.action==="pull");
   if(changes.length){
    if(!confirm("Đã lưu bản sao lưu cục bộ và bạn đã xác nhận có tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
@@ -646,6 +689,7 @@ async function checkCloudState(){
 }
 $("cloudSyncCheck")?.addEventListener("click",checkCloudState);
 $("cloudSyncRun")?.addEventListener("click",syncCloudProgress);
+$("cloudConflictReview")?.addEventListener("click",renderCloudConflictReview);
 if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";$("cloudSyncRun").disabled=false;}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
 function validState(v){return !!v&&typeof v==="object"&&v.version===1&&v.topics&&typeof v.topics==="object"&&!Array.isArray(v.topics)}
 function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v))return v}catch(e){}}return null}

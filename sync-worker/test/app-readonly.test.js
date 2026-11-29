@@ -225,3 +225,32 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /Math\.max\(Number\(rp\.level\)\|\|0,Number\(lp\.level\)\|\|0\)/);
   assert.match(html, /eventId:row\.eventId/);
 });
+
+
+test("conflict review exposes both snapshots and a read-only export without a winner action", () => {
+  assert.match(html, /id="cloudConflictReview"/);
+  assert.match(html, /function renderCloudConflictReview\(\)/);
+  assert.match(html, /localRecord:state\.topics\[id\]\?\?null/);
+  assert.match(html, /cloudRecord:remote\?\.payload\?\.appRecord\?\?null/);
+  assert.match(html, /Xuất gói đối chiếu \(cả hai bản gốc\)/);
+  assert.match(html, /Chế độ chỉ đọc/);
+  assert.doesNotMatch(html, /cloudConflictReview[\s\S]{0,800}winner|resolveConflictAndWrite/i);
+});
+
+test("conflict diff reports nested changed fields and preserves array values as a whole", () => {
+  const start = html.indexOf("function collectConflictDiff(");
+  const end = html.indexOf("function renderCloudConflictReview()", start);
+  assert.ok(start >= 0 && end > start, "conflict diff helper exists");
+  const stableStart = html.indexOf("function stableJson(value){");
+  const stableEnd = html.indexOf("// Single-owner login", stableStart);
+  const stable = html.slice(stableStart, stableEnd).trim();
+  const helper = html.slice(start, end).trim();
+  const collect = runInNewContext("(()=>{" + stable + "\n" + helper + "\nreturn collectConflictDiff;})()");
+  const diffs = collect(
+    { level: 2, assessments: [{ score: 3 }], extra: true },
+    { level: 3, assessments: [{ score: 4 }], cloudOnly: "kept" }
+  );
+  assert.deepEqual(Array.from(diffs, item => item.path), ["assessments", "cloudOnly", "extra", "level"]);
+  assert.equal(diffs.find(item => item.path === "level").local, 2);
+  assert.equal(diffs.find(item => item.path === "level").cloud, 3);
+});
