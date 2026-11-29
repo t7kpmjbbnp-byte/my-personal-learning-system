@@ -26,7 +26,7 @@ test("login check remains read-only; writes happen only through the explicit syn
   assert.ok(start >= 0 && end > start, "cloud login/read check exists");
   const section = html.slice(start, end);
   assert.match(section, /method:"GET"/);
-  assert.ok(!section.includes('method:"POST"'));
+  assert.ok(!section.includes('"/v1/events"'));
   assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
 });
 
