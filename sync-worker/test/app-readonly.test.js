@@ -58,3 +58,30 @@ test("record comparison ignores object key order but preserves array order", () 
   assert.equal(stableJson({ a: 1, b: { y: 2, x: 3 } }), stableJson({ b: { x: 3, y: 2 }, a: 1 }));
   assert.notEqual(stableJson([1, 2]), stableJson([2, 1]));
 });
+
+
+test("new learning activity events are appended individually to the Notion event log", () => {
+  assert.match(html, /const ACTIVITY_QUEUE_KEY="sach_troi_activity_queue_v1"/);
+  assert.match(html, /async function getCloudActivityEvents\(topicId\)/);
+  assert.match(html, /\/v1\/events\?topicId=/);
+  assert.match(html, /async function syncTopicActivityEvents\(topicId,record,meta\)/);
+  assert.match(html, /eventId:event\.eventId/);
+  assert.match(html, /baseRevision:Number\(meta\.revisions\[topicId\]\)\|\|0/);
+  assert.match(html, /payload:\{appEvent:event\}/);
+  assert.match(html, /writeSyncJson\(ACTIVITY_QUEUE_KEY,queue\)/);
+  assert.match(html, /await syncTopicActivityEvents\(id,state\.topics\[id\],meta\)/);
+});
+
+test("activity types map only to existing Notion select options", () => {
+  const start = html.indexOf("function notionActivityType(type){");
+  const end = html.indexOf("async function submitActivityEvent", start);
+  assert.ok(start >= 0 && end > start, "Notion activity type mapper exists");
+  const mapper = runInNewContext("(" + html.slice(start, end).trim() + ")");
+  assert.equal(mapper("study"), "Học");
+  assert.equal(mapper("assessment"), "Đánh giá đạt");
+  assert.equal(mapper("recall"), "Ôn nhớ tốt");
+  assert.equal(mapper("needs_review"), "Điều chỉnh cấp");
+  assert.equal(mapper("forget"), "Quên");
+  assert.equal(mapper("satellite_assessment"), "Đánh giá đạt");
+  assert.equal(mapper("unknown"), "Điều chỉnh cấp");
+});
