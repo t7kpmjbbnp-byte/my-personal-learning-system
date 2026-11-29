@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-28",
   "workers_dev": true,
   "secrets": {
-    "required": ["NOTION_TOKEN", "APP_ACCESS_TOKEN"]
+    "required": ["NOTION_TOKEN", "OWNER_LOGIN_PASSWORD", "SESSION_SIGNING_SECRET"]
   },
   "vars": {
     "APP_ORIGIN": "https://t7kpmjbbnp-byte.github.io",
