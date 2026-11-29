@@ -1,0 +1,49 @@
+name: Validate Universe Map
+
+on:
+  pull_request:
+    paths:
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/index.html"
+      - ".github/workflows/universe-static-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract inline JavaScript
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          files = [
+              Path("03_KNOWLEDGE_GRAPH/index.html"),
+              Path("03_KNOWLEDGE_GRAPH/universe.html"),
+          ]
+          for source in files:
+              html = source.read_text(encoding="utf-8")
+              scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
+              inline = [body for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
+              if not inline:
+                  raise SystemExit(f"No inline JavaScript found in {source}")
+              for index, body in enumerate(inline, start=1):
+                  target = Path(f"/tmp/{source.stem}-inline-{index}.js")
+                  target.write_text(body, encoding="utf-8")
+                  print(f"Extracted {len(body)} characters from {source} -> {target}")
+          PY
+      - name: Check JavaScript syntax
+        run: |
+          for file in /tmp/*-inline-*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done

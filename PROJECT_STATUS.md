@@ -84,6 +84,40 @@ Next educational review proposed in Issue #12: use a new case to reassess SAAG, 
 ---
 For recovery instructions, see [SYSTEM_RECOVERY.md](SYSTEM_RECOVERY.md).
 
+## 9. SÁCH TRỜI Cloud gate audit — 2026-11-29
+
+This addendum supersedes older deployment/authentication statements above where they conflict.
+
+### Verified application deployment
+- Owner login is now present on the Knowledge Graph landing page (`03_KNOWLEDGE_GRAPH/index.html`).
+- The map page (`03_KNOWLEDGE_GRAPH/universe.html`) redirects to the landing page when the tab has no `sach_troi_session` token.
+- The login flow uses the Cloudflare Worker `POST /auth/login`, then performs read-only checks against `GET /v1/states` and `GET /v1/events`; it does not write learning records.
+- The map and landing-page inline JavaScript syntax checks passed in the implementation audit.
+- GitHub Pages deployment run [#46254592081](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46254592081) completed successfully for commit `ea73a31e8ed532375c35e85a960614ed04e6d483`.
+
+### Cloud sync implementation status
+- The Worker implementation and sync client remain on draft PR [#14](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/14), not merged to `main`.
+- The separate read-only session-auth experiment PR [#15](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/15) is also still open/draft and is superseded in direction by the owner-password login implementation on the landing page; do not merge it without reconciling duplicate auth UI.
+- The sync contract PR [#16](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/16) remains open/draft. Its safety requirements remain applicable.
+- Manual-only Worker deployment hardening PR [#33](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/33) has a passing GitHub Actions test run [#46251523671](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46251523671), but is still draft and has not been merged. The Worker deployment workflow on the feature branch still includes a push trigger until that change is integrated.
+- The deployed Worker health endpoint was previously observed returning `ok: true`. A health response alone does not prove Notion access or sync correctness.
+- No authenticated production read/write acceptance test, first migration, or two-device acceptance test is confirmed in this audit.
+
+### Mandatory release gates — do not bypass
+1. Merge/reconcile the manual-only deployment workflow hardening before any further Worker code changes can trigger automatic deployment.
+2. Verify the live owner login and authenticated read-only Notion access from the actual browser session.
+3. Export a fresh JSON backup from each device and verify the files are parseable before any import or remote write.
+4. Run acceptance tests with synthetic/test records: pagination, duplicate event retry, stale revision conflict, partial event/snapshot failure recovery, and full-record round trip including unknown fields.
+5. Verify laptop-to-iPhone and iPhone-to-laptop behavior before declaring cross-device sync production-ready.
+
+**Current release decision:** login-gated Pages UI is deployed; Cloud sync remains NOT approved for production use. No Notion learning data was written as part of this audit.
+### Follow-up after the 11:00 UTC audit
+- PR #33 was marked ready after its passing CI check and squash-merged into `feat/sach-troi-cloud-sync` as commit `3f24843e54e45d4693296ab9bb9c19af122e9cee`.
+- The feature-branch Worker deployment workflow was re-read after the merge: it now has only `workflow_dispatch` and requires `inputs.confirm`; the push trigger is absent.
+- Post-merge sync test run [#46255095362](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46255095362) completed successfully.
+- PR #14 remains draft and GitHub currently reports it as not mergeable against `main`; its sync implementation has not been merged. Resolve the branch divergence and re-run tests before considering it for review.
+- This follow-up did not dispatch the Worker deployment workflow and did not write to Notion.
+
 ## 10. First owner sync verification and Event Log correction — 2026-11-29
 
 - Owner completed the first browser sync. A read-only query of the two Notion data sources confirmed 17 Topic State rows and 17 Event Log rows, all updated at 2026-11-29 11:05 UTC and associated with one device ID.
