@@ -1,0 +1,32 @@
+name: SACH TROI Sync Tests
+
+on:
+  pull_request:
+    paths:
+      - "sync-worker/**"
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - ".github/workflows/sach-troi-sync-tests.yml"
+  push:
+    branches:
+      - main
+      - "feat/sach-troi-*"
+    paths:
+      - "sync-worker/**"
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - ".github/workflows/sach-troi-sync-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test Worker and read-only app integration
+        working-directory: sync-worker
+        run: npm test
+      - name: Check embedded app JavaScript syntax
+        run: |
+          node --input-type=module -e 'import {readFileSync,writeFileSync} from "node:fs"; const html=readFileSync("03_KNOWLEDGE_GRAPH/universe.html","utf8"); const match=html.match(/<script>([\s\S]*?)<\/script>/); if(!match) throw new Error("Inline app script not found"); writeFileSync("/tmp/sach-troi-universe.js",match[1]);'
+          node --check /tmp/sach-troi-universe.js

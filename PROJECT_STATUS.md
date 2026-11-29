@@ -117,3 +117,22 @@ This addendum supersedes older deployment/authentication statements above where 
 - Post-merge sync test run [#46255095362](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46255095362) completed successfully.
 - PR #14 remains draft and GitHub currently reports it as not mergeable against `main`; its sync implementation has not been merged. Resolve the branch divergence and re-run tests before considering it for review.
 - This follow-up did not dispatch the Worker deployment workflow and did not write to Notion.
+
+## 10. First owner sync verification and Event Log correction — 2026-11-29
+
+- Owner completed the first browser sync. A read-only query of the two Notion data sources confirmed 17 Topic State rows and 17 Event Log rows, all updated at 2026-11-29 11:05 UTC and associated with one device ID.
+- All 17 Event Log rows were labeled `Điều chỉnh cấp`, with before/after level both 0 and evidence `Đồng bộ tiến trình SÁCH TRỜI giữa các thiết bị`. These are initial snapshot-sync artifacts, not actual learning actions. They were left intact; no rows were deleted or rewritten.
+- Root cause: the initial client `postTopicSnapshot()` used `POST /v1/events` to persist a snapshot, which necessarily appended an Event Log row.
+- Fix PR [#37](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/37) was merged into `feat/sach-troi-cloud-sync` as `e62e401933c93b727e1321f6c663868ab586a761`. It adds authenticated, revision-checked, idempotent `POST /v1/state` for snapshot-only writes; the client now uses it for Topic State while `/v1/events` remains reserved for actual activity events. A regression test verifies snapshot-only writes do not append Event Log rows.
+- PR #37 checks passed in [run #46255744494](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46255744494); the feature-branch push test [run #46255789150](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46255789150) also completed successfully.
+- The live Worker has NOT been deployed with `POST /v1/state`; this fix is only on the feature branch pending release. Do not run another sync against the current production Worker until the corrected Worker and Pages client are released together.
+- Existing 17 initial-sync Event Log artifacts are preserved. They should be retained or explicitly archived by a deliberate data-cleanup migration only after backup and owner review; do not silently delete them.
+
+## 11. Branch reconciliation and release checkpoint — 2026-11-29
+
+- Reconciled the cloud-sync feature branch with the latest `main` commit in merge commit [`30d3335094081c35d6bf98f1ff405b0b54631d60`](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/commit/30d3335094081c35d6bf98f1ff405b0b54631d60). The feature branch is now 0 commits behind `main`.
+- The reconciliation preserves the owner login lobby, the direct-map `sach_troi_session` guard, current map code, and the feature branch's more complete manual-only Worker deployment workflow (including runtime-secret upload and preflight checks). The static JavaScript validation workflow is also present.
+- Post-reconciliation Worker/API and app tests passed in [run #46256321908](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46256321908); landing/map JavaScript syntax validation passed in [run #46256321938](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46256321938).
+- PR [#14](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/14) is now reported mergeable by GitHub but remains **Draft** and unmerged. It must stay unmerged until the corrected Worker is explicitly deployed and synthetic acceptance checks pass.
+- No Worker deployment was triggered by branch reconciliation. No new Notion rows were written or deleted; the 17 initial-sync Event Log artifacts remain preserved.
+- Production release still requires explicit owner approval for the manual Worker deployment, successful secret/configuration preflight, synthetic `POST /v1/state` acceptance tests, fresh parseable JSON backups from both devices, and laptop↔iPhone acceptance tests before declaring sync complete.

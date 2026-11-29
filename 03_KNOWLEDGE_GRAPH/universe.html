@@ -305,27 +305,42 @@ async function submitQueuedEvent(id,pending,meta,queue){
  writeSyncJson(SYNC_META_KEY,meta);
  return data.revision;
 }
+async function submitQueuedSnapshot(id,pending,meta,queue){
+ const response=await fetch(SYNC_API+"/v1/state",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+ if(response.status===409)throw new Error("Xung đột revision ở "+id+" · cần đối chiếu trước khi ghi");
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ delete queue[id];writeSyncJson(SYNC_QUEUE_KEY,queue);
+ meta.revisions[id]=data.revision;meta.lastSynced[id]=pending.hash;
+ writeSyncJson(SYNC_META_KEY,meta);
+ return data.revision;
+}
 async function postTopicSnapshot(id,record,remote,meta,queue){
  const hash=stableJson(record);
  let pending=queue[id];
+ // Complete any legacy event-backed snapshot already queued before this version.
+ if(pending&&pending.body?.eventId){
+  const previousRevision=await submitQueuedEvent(id,pending,meta,queue);
+  remote={revision:previousRevision,lightLevel:pending.body.state.lightLevel};
+  pending=null;
+ }
  if(pending&&pending.hash!==hash){
-  const previous=pending;
-  const previousRevision=await submitQueuedEvent(id,previous,meta,queue);
-  remote={revision:previousRevision,lightLevel:previous.body.state.lightLevel};
+  const previousRevision=await submitQueuedSnapshot(id,pending,meta,queue);
+  remote={revision:previousRevision,lightLevel:pending.body.state.lightLevel};
   pending=null;
  }
  if(!pending){
-  const descriptor=topicDescriptor(id),occurredAt=new Date().toISOString();
-  pending={hash,body:{
-   eventId:crypto.randomUUID(),topicId:id,type:"Điều chỉnh cấp",occurredAt,
-   baseRevision:remote?.revision||0,device:deviceId(),beforeLevel:remote?.lightLevel??0,
-   afterLevel:Number(record.level)||0,evidence:"Đồng bộ tiến trình SÁCH TRỜI giữa các thiết bị",
-   appVersion:"1",state:{title:descriptor.title,map:descriptor.map,lightLevel:Number(record.level)||0,
+  const descriptor=topicDescriptor(id),requestId=crypto.randomUUID();
+  pending={hash,operationId:requestId,body:{
+   requestId,topicId:id,baseRevision:remote?.revision||0,
+   occurredAt:new Date().toISOString(),device:deviceId(),
+   state:{title:descriptor.title,map:descriptor.map,lightLevel:Number(record.level)||0,
     forgetCount:Number(record.forgets)||0,learned:Boolean(record.studied),status:"Đang học",payload:{appRecord:record}}
   }};
   queue[id]=pending;writeSyncJson(SYNC_QUEUE_KEY,queue);
  }
- return submitQueuedEvent(id,pending,meta,queue);
+ return submitQueuedSnapshot(id,pending,meta,queue);
 }
 
 function backupLocalStateForSync(){
@@ -335,9 +350,27 @@ function backupLocalStateForSync(){
   if(previous)localStorage.setItem(BACKUP_PREFIX+i,previous);
  }
  localStorage.setItem(BACKUP_PREFIX+"1",serialized);
+ if(localStorage.getItem(BACKUP_PREFIX+"1")!==serialized)throw new Error("Không xác minh được bản sao lưu cục bộ.");
  return Object.keys(state.topics).length;
 }
-
+function downloadProgressBackup(requireConfirmation=false){
+ const payload={format:"SACH_TROI_BACKUP",backupVersion:2,exportedAt:new Date().toISOString(),appVersion:1,data:state};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ try{
+  a.href=url;a.download="sach-troi-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setStorageStatus("Đã gửi yêu cầu tải xuống JSON · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
+  if(requireConfirmation&&!confirm("Hãy kiểm tra mục Tải xuống của trình duyệt và xác nhận bạn thấy tệp sach-troi-backup-...json. Chỉ tiếp tục đồng bộ sau khi đã có tệp JSON trên thiết bị. Bạn đã kiểm tra và thấy tệp chưa?")){
+   throw new Error("Chưa xác nhận có tệp JSON trong mục Tải xuống. Đã dừng trước khi đồng bộ Cloud.");
+  }
+ }catch(error){
+  a.remove();
+  throw new Error("Không thể tạo tệp sao lưu JSON: "+String(error.message||error));
+ }finally{
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+}
 async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
@@ -345,12 +378,7 @@ async function syncCloudProgress(){
  button.disabled=true;
  try{
   backupLocalStateForSync();
-  $("export").click();
-  if(!window.confirm("SÁCH TRỜI đã tạo bản sao lưu JSON. Hãy kiểm tra tệp JSON vừa tải xuống và chỉ chọn OK khi tệp đã được lưu an toàn. Chưa muốn đồng bộ thì chọn Cancel.")){
-   status.textContent="Cloud: đã dừng trước khi đồng bộ · bản sao lưu cục bộ vẫn được giữ";
-   button.disabled=false;
-   return;
-  }
+  downloadProgressBackup(true);
  }catch(error){
   status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
   button.disabled=false;
@@ -378,7 +406,7 @@ async function syncCloudProgress(){
   }
   const changes=decisions.filter(item=>item.action==="push"||item.action==="pull");
   if(changes.length){
-   if(!confirm("Đã lưu bản sao lưu cục bộ và tạo tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
+   if(!confirm("Đã lưu bản sao lưu cục bộ và bạn đã xác nhận có tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
   }
   let pushed=0,pulled=0,same=0;
   for(const item of decisions){
@@ -435,10 +463,7 @@ async function checkCloudState(){
   syncAccessToken=loginData.token;
   if(!syncAccessToken)throw new Error("Không nhận được phiên đăng nhập");
   sessionStorage.setItem("sach_troi_session",syncAccessToken);
-  // Read-only permission probes for both Notion sources before enabling manual sync.
-  const cloudStates=await getCloudStates();
-  const topicId=activeTopic||(cloudStates[0]?.topicId)||"__SACH_TROI_AUTH_CHECK__";
-  const cloudEvents=await getCloudActivityEvents(topicId);
+  const topicId=activeTopic||"__SACH_TROI_AUTH_CHECK__";
   const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(topicId),{
    method:"GET",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"
   });
@@ -446,16 +471,16 @@ async function checkCloudState(){
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn hoặc không hợp lệ");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
   if(!activeTopic){
-   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện của chủ đề kiểm tra · chưa chọn chủ đề";
+   status.textContent="Cloud: đăng nhập thành công · "+Object.keys(state.topics).length+" chủ đề cục bộ · chưa chọn chủ đề";
   }else if(!data.state){
-   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện của chủ đề kiểm tra · chủ đề này chưa có snapshot · local cấp "+(rec(activeTopic).level||0);
+   status.textContent="Cloud: đăng nhập thành công · chủ đề chưa có bản ghi trên Notion · local cấp "+(rec(activeTopic).level||0);
   }else{
    const remote=data.state,local=rec(activeTopic),payload=remote.payload;
    const remoteRecord=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload.appRecord:null;
    const comparable=remoteRecord&&typeof remoteRecord==="object";
    const same=comparable&&stableJson(remoteRecord)===stableJson(local);
    const remoteLevel=Number.isFinite(remote.lightLevel)?remote.lightLevel:"?";
-   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện của chủ đề kiểm tra · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
+   status.textContent="Cloud: đăng nhập thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
   }
   button.textContent="Đăng xuất Cloud";
   $("cloudSyncRun").disabled=false;
@@ -868,12 +893,8 @@ $("reviewGood").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(a
 $("reviewWeak").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(activeTopic),beforeLevel=r.level;const evidence=prompt("Bạn chưa nhớ vững phần nào? Ghi cụ thể để biết cần học lại.");if(!evidence||evidence.trim().length<10){alert("Hãy ghi rõ điểm chưa nhớ.");return}r.forgets=(r.forgets||0)+1;r.reviewStage=0;scheduleReview(r,1);r.reviewHistory=r.reviewHistory||[];r.reviewHistory.push({date:new Date().toISOString(),result:"needs_review",evidence:evidence.trim(),nextInDays:1});if(r.forgets>3){r.level=0;r.studied=false;r.history.push("ôn chưa đạt lần "+r.forgets+" → cần học lại từ đầu")}else{r.level=Math.max(0,r.level-1);r.history.push("ôn chưa vững lần "+r.forgets+" → cấp "+r.level+"; ôn lại sau 1 ngày")}appendTopicEvent(activeTopic,r,"needs_review",beforeLevel,{evidence:evidence.trim(),forgetCount:r.forgets,result:"needs_review"});setRec(activeTopic,r)});
 $("forgot").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(activeTopic),beforeLevel=r.level;r.forgets++;r.reviewStage=0;scheduleReview(r,1);if(r.forgets>3){r.level=0;r.studied=false;r.history.push("quên lần "+r.forgets+" → cần học lại")}else{r.level=Math.max(0,r.level-1);r.history.push("quên lần "+r.forgets+" → cấp "+r.level)}appendTopicEvent(activeTopic,r,"forget",beforeLevel,{forgetCount:r.forgets});setRec(activeTopic,r)});
 $("export").addEventListener("click",()=>{
- try{
-  const payload={format:"SACH_TROI_BACKUP",backupVersion:2,exportedAt:new Date().toISOString(),appVersion:1,data:state};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="sach-troi-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  setStorageStatus("Đã tạo tệp sao lưu · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
- }catch(err){setStorageStatus("Không thể tạo bản sao lưu",true);alert("Sao lưu thất bại: "+err.message)}
+ try{downloadProgressBackup()}
+ catch(err){setStorageStatus("Không thể tạo bản sao lưu",true);alert("Sao lưu thất bại: "+err.message)}
 });
 $("import").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",async e=>{
@@ -891,38 +912,21 @@ $("file").addEventListener("change",async e=>{
 const universeView=$("universeView"),fullscreenToggle=$("fullscreenToggle");
 function isUniverseFullscreen(){return document.fullscreenElement===universeView||universeView.classList.contains("pseudo-fullscreen")}
 function updateFullscreenButton(){const active=isUniverseFullscreen();fullscreenToggle.textContent=active?"✕ Thoát toàn màn hình":"⛶ Toàn màn hình";fullscreenToggle.setAttribute("aria-label",active?"Thoát chế độ toàn màn hình":"Mở bản đồ toàn màn hình");document.body.classList.toggle("fullscreen-open",active);document.documentElement.classList.toggle("fullscreen-open",active)}
-let fullscreenScrollY=0,fullscreenResizeFrame=0,fullscreenResizeFrame2=0,universeResizeObserver=null;
+let fullscreenScrollY=0,fullscreenResizeFrame=0;
 function scheduleUniverseResize(){
  if(fullscreenResizeFrame)cancelAnimationFrame(fullscreenResizeFrame);
- if(fullscreenResizeFrame2)cancelAnimationFrame(fullscreenResizeFrame2);
- // Wait two paint cycles: iOS Safari and CSS scene transitions can report stale
- // canvas dimensions in the same frame that fullscreen/visibility classes change.
  fullscreenResizeFrame=requestAnimationFrame(()=>{
   fullscreenResizeFrame=0;
-  fullscreenResizeFrame2=requestAnimationFrame(()=>{
-   fullscreenResizeFrame2=0;
-   const resizeAndRender=(state,host)=>{
-    if(!state||!host)return;
-    const rect=host.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
-    state.renderer.setSize(w,h,false);state.camera.aspect=w/h;state.camera.updateProjectionMatrix();
-    state.renderer.render(state.scene,state.camera);
-   };
-   try{
-    const motherHost=$("motherSystem3D");
-    if(motherSystem3D&&motherHost&&motherHost.style.display!=="none")resizeAndRender(motherSystem3D,motherHost);
-    const planetHost=$("planetVisual");
-    if(planet3dState&&planetHost&&planetHost.classList.contains("active"))resizeAndRender(planet3dState,planetHost);
-    if(mapScene==="galaxy")resumeMotherSystem3D();
-    else if(mapScene==="planet")resumePlanet3D();
-   }catch(error){console.warn("SÁCH TRỜI: chưa thể cập nhật kích thước canvas 3D; sẽ thử lại khi vùng hiển thị thay đổi.",error)}
-  });
+  const host=$("motherSystem3D");
+  if(motherSystem3D&&host&&host.style.display!=="none"){
+   const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
+   motherSystem3D.renderer.setSize(w,h,false);motherSystem3D.camera.aspect=w/h;motherSystem3D.camera.updateProjectionMatrix();
+  }
+  if(planet3dState&&$("planetVisual").classList.contains("active")){
+   const host=$("planetVisual"),w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
+   planet3dState.renderer.setSize(w,h,false);planet3dState.camera.aspect=w/h;planet3dState.camera.updateProjectionMatrix();
+  }
  });
-}
-if(typeof ResizeObserver!=="undefined"){
- universeResizeObserver=new ResizeObserver(()=>scheduleUniverseResize());
- const motherHost=$("motherSystem3D"),planetHost=$("planetVisual");
- if(motherHost)universeResizeObserver.observe(motherHost);
- if(planetHost)universeResizeObserver.observe(planetHost);
 }
 async function toggleUniverseFullscreen(){
  if(isUniverseFullscreen()){
@@ -945,8 +949,6 @@ document.addEventListener("fullscreenchange",()=>{updateFullscreenButton();sched
 document.addEventListener("webkitfullscreenchange",()=>{updateFullscreenButton();scheduleUniverseResize()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&universeView.classList.contains("pseudo-fullscreen")){universeView.classList.remove("pseudo-fullscreen");document.body.classList.remove("fullscreen-open");document.documentElement.classList.remove("fullscreen-open");window.scrollTo(0,fullscreenScrollY);updateFullscreenButton();scheduleUniverseResize()}});
 window.addEventListener("resize",scheduleUniverseResize,{passive:true});
-window.addEventListener("orientationchange",scheduleUniverseResize,{passive:true});
-window.addEventListener("pageshow",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("resize",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("scroll",scheduleUniverseResize,{passive:true});
 $("planetBack").addEventListener("click",returnToGalaxy);$("galaxyBack").addEventListener("click",returnToUniverse);

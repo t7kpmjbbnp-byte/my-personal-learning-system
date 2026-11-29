@@ -43,6 +43,33 @@ jobs:
           workingDirectory: sync-worker
           command: deploy
 
+      - name: Upload Worker runtime secrets
+        shell: bash
+        working-directory: sync-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_LOGIN_PASSWORD: ${{ secrets.OWNER_LOGIN_PASSWORD }}
+          SESSION_SIGNING_SECRET: ${{ secrets.SESSION_SIGNING_SECRET }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          set -euo pipefail
+          for name in OWNER_LOGIN_PASSWORD SESSION_SIGNING_SECRET NOTION_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions repository secret: $name"
+              exit 1
+            fi
+          done
+
+          if [[ ${#SESSION_SIGNING_SECRET} -lt 29 ]]; then
+            echo "::error::SESSION_SIGNING_SECRET must contain at least 29 characters. Update this GitHub Actions secret; do not paste it into chat."
+            exit 1
+          fi
+
+          printf '%s' "$OWNER_LOGIN_PASSWORD" | npx --yes wrangler@4 secret put OWNER_LOGIN_PASSWORD
+          printf '%s' "$SESSION_SIGNING_SECRET" | npx --yes wrangler@4 secret put SESSION_SIGNING_SECRET
+          printf '%s' "$NOTION_TOKEN" | npx --yes wrangler@4 secret put NOTION_TOKEN
+
       - name: Verify health and required Worker secrets without writing Notion data
         shell: bash
         env:

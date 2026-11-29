@@ -1,0 +1,114 @@
+# SÁCH TRỜI Sync Worker
+
+Private API adapter between the SÁCH TRỜI app and the two Notion progress data sources. Notion remains the progress store. This phase is single-owner only: the same owner signs in separately on iPhone and laptop. There is no public registration or multi-user account system.
+
+## Configuration
+
+Non-secret values in `wrangler.jsonc`:
+- `APP_ORIGIN`: exact GitHub Pages origin, currently `https://t7kpmjbbnp-byte.github.io`
+- `TOPIC_STATE_SOURCE_ID`: `4265a63d-7bde-81e5-b46c-000bd7c29125`
+- `EVENT_LOG_SOURCE_ID`: `4265a63d-7bde-81aa-932a-000bc27e497e`
+
+Configure these encrypted Worker secrets (never commit or paste them into the public app):
+- `NOTION_TOKEN`: Notion integration secret.
+- `OWNER_LOGIN_PASSWORD`: a unique, high-entropy owner password (recommend 24+ random characters).
+- `SESSION_SIGNING_SECRET`: at least 29 cryptographically random characters (the configured GitHub input limit for this project); use a separate random value, not the owner password.
+
+The Notion integration must be explicitly granted access to BOTH data sources.
+
+The old `APP_ACCESS_TOKEN` shared frontend bearer secret is retired. The browser sends the owner password only to `POST /auth/login` over HTTPS. The Worker returns an HMAC-SHA256 signed session with an 8-hour expiry. The app keeps that session in per-tab `sessionStorage`; it is not embedded in public HTML or stored in the learning-data localStorage. Each device signs in separately. Signing out removes that browser session. Rotating `SESSION_SIGNING_SECRET` invalidates all active sessions.
+
+## Authentication and security
+
+- `POST /auth/login` accepts JSON `{ "password": "..." }` and returns a short-lived signed bearer session.
+- Every `/v1/*` request requires a valid, unexpired signed session.
+- `GET /health` is public and contains no private data.
+- CORS allows only `APP_ORIGIN`; CORS is not authentication.
+- The Worker does not expose raw Notion error messages.
+- The Durable Object write coordinator rate-limits failed owner logins to five attempts per IP in a 15-minute window. Cloudflare WAF rate limiting can be added as defense in depth. Do not reuse this owner password elsewhere.
+- This is intentionally a single-owner login, not a multi-user identity system. Future multi-user access will require a separate design.
+
+## Durable Object write coordinator
+
+`wrangler.jsonc` binds `SYNC_WRITE_COORDINATOR` to the exported `SyncWriteCoordinator` class and declares SQLite-backed Durable Object storage. The coordinator serializes event-write requests before they reach Notion.
+
+The event row and topic snapshot are two separate Notion API writes, not a cross-resource transaction. If the event write succeeds but the snapshot write fails, retry the exact same event ID and payload. Never retry an event ID with changed contents.
+
+## Notion rich-text payload storage
+
+Long JSON payloads are split into ordered rich-text fragments (1,800 Unicode code points each) and joined again on reads. This avoids silently truncating app records that exceed a single Notion rich-text fragment. A property is rejected before writes if it would require more than 90 fragments; the Worker returns HTTP 413 instead of partially storing it.
+
+## API
+
+- `GET /health` — public liveness check.
+- `POST /auth/login` — owner password exchange for an 8-hour session.
+- `GET /v1/state?topicId=...` — topic snapshot.
+- `GET /v1/events?topicId=...` — first event page.
+- `GET /v1/events?topicId=...&cursor=...` — next event page; response includes `hasMore` and `nextCursor`.
+- `POST /v1/events` — append event and revision-checked snapshot update.
+
+POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-negative integer `baseRevision`. A stale revision returns HTTP 409. Metadata text fields are limited to 1,900 characters. JSON payloads are split into 1,800-code-point rich-text fragments and capped at 90 fragments (162,000 code points); oversized payloads return HTTP 413. Reusing an event ID with different event contents returns HTTP 409.
+
+## Current integration status
+
+The public app now provides:
+- Single-owner login with an 8-hour signed session.
+- Paginated `GET /v1/states` to enumerate cloud topic snapshots.
+- An explicit **Đồng bộ tiến trình** action; it does not write in the background.
+- Local JSON backup before a sync operation that will push or pull records.
+- First-time migration of local-only topics to Notion and import of cloud-only topics.
+- A persisted retry queue that keeps the same event ID and exact payload after network/partial-write failures.
+- Per-topic last-synced fingerprints. If only one side changed since the last successful sync, the app transfers that side; if both changed or no baseline exists for differing records, it reports a conflict and does not overwrite either side.
+- Manual sync on both devices. After using one device, press sync on the other to receive its changes.
+
+Known limitations before production use:
+- Conflicting topics are preserved and reported but still need an explicit user resolution workflow.
+- Offline edits are queued when the user next presses sync; there is no background service worker.
+- The login endpoint has a Durable Object-backed per-IP rate limit; Cloudflare WAF can add defense in depth.
+- The two Notion data-source schemas were checked in the workspace and match the Worker property names/types; both data sources currently contain zero rows. Access using the separate `NOTION_TOKEN` configured in Cloudflare is not yet verified.
+- The two-device acceptance test has not yet been completed.
+- Do not declare synchronization complete until the first migration has been backed up and tested with both devices.
+
+## Deploy and verify
+
+The repository includes a GitHub Actions workflow: `.github/workflows/deploy-sach-troi-worker.yml`. A push to `feat/sach-troi-cloud-sync` automatically deploys `sync-worker/` with Wrangler and runs non-writing smoke tests. A manual `workflow_dispatch` run is also available with an explicit confirmation input. Pull requests do not deploy the Worker.
+
+Before running it:
+
+1. Add GitHub Actions repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The API token needs permission to edit Workers scripts for this account.
+2. In GitHub Actions repository secrets, configure `NOTION_TOKEN`, `OWNER_LOGIN_PASSWORD`, and `SESSION_SIGNING_SECRET` (at least 29 cryptographically random characters). The deployment workflow uploads these values to Cloudflare after each deploy; never paste them into chat or commit them. Do not put these values in GitHub source or chat.
+3. Grant the Notion integration access to both progress data sources.
+4. Open GitHub Actions → **Deploy SÁCH TRỜI Sync Worker** → Run workflow, select the default branch, and tick the confirmation input.
+
+The workflow verifies `GET /health`, checks that owner-login secrets are present by expecting HTTP 401 for a deliberately wrong password, and checks that the protected snapshot endpoint returns HTTP 401 before authentication. These checks do not write learning data. They confirm secret presence/configuration but do not prove that Notion database permissions are correct; perform a real authenticated read before the first migration.
+
+Equivalent local deployment, if preferred, from `sync-worker` with Wrangler installed and authenticated:
+
+```sh
+npx wrangler deploy
+```
+
+Verify `GET https://sach-troi-sync.h4grph4ms2.workers.dev/health` returns:
+
+```json
+{"ok":true,"service":"sach-troi-sync","schemaVersion":1}
+```
+
+Do not send real learning-data writes until the authenticated Notion read, local backup, retry/recovery, and two-device acceptance checks pass.
+
+
+## Per-action learning history integration (2026-11-29)
+
+The Knowledge Universe app now sends each newly recorded local activity as its own append-only `POST /v1/events` request after the topic snapshot has been revision-checked. Activity IDs are the same stable IDs stored in the local topic record. The app maps its action types to the existing Notion select options:
+
+- `study` → `Học`
+- `assessment` and `satellite_assessment` → `Đánh giá đạt`
+- `recall` → `Ôn nhớ tốt`
+- `forget` → `Quên`
+- `needs_review` → `Điều chỉnh cấp`
+
+The complete original app event (including satellite lesson details) is retained in the Notion event row's `Payload JSON`; the topic snapshot continues to retain the app's full `appRecord` including its event array. The app pages all event-log results by cursor before deciding which event IDs are already present.
+
+A separate local activity retry queue stores the exact event ID and request body before network submission. If a response is lost after Notion creates the row, retrying the same ID/body uses the Worker idempotency and partial-write reconciliation path. A revision conflict leaves the queued event intact and is surfaced to the owner; it is not silently discarded. No old aggregate history is converted into fabricated event rows.
+
+The app still requires the owner to press **Đồng bộ tiến trình**. No background sync is introduced. Live Notion permissions and iPhone/laptop acceptance remain pending until the Worker is deployed with valid secrets and the owner performs the authenticated test.
