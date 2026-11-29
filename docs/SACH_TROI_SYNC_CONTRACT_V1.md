@@ -1,100 +1,203 @@
-# SÁCH TRỜI — Sync Contract v1
+# SÁCH TRỜI — Cross-device Sync Contract
 
-Status: design contract; not a deployment approval.
+Version: 1.1
+Updated: 2026-11-29
+Status: normative safety contract; not a production-data approval.
 
-## Safety invariants
+## 1. System boundaries
 
-1. Browser localStorage remains the active source on each device until a verified migration is explicitly enabled.
-2. Export backups before any import, merge, migration, or remote write. Never use the app's current Import action as a merge operation: it replaces the local state.
-3. No automatic last-write-wins. Every remote mutation must carry a base revision and a unique event ID. A revision mismatch is a conflict, not permission to overwrite.
-4. Preserve unknown app-record fields. The app's topic record is an extensible object; sync must not reconstruct it from only the summary fields.
-5. Do not put NOTION_TOKEN or APP_ACCESS_TOKEN in source code, URLs, logs, or persistent browser storage.
-6. Event and snapshot writes are not atomic in Notion. A retry must be idempotent and reconciliation must be explicit.
-7. No real-data writes until two-device backup comparison, schema validation, and read/write acceptance tests pass.
+- Notion contains the cloud topic snapshots and append-only learning Event Log.
+- The Cloudflare Worker is the authenticated API boundary. Notion credentials remain server-side.
+- The GitHub Pages app keeps a local copy in browser localStorage on each device. Each device signs in independently and the owner starts sync explicitly with **Đồng bộ tiến trình**.
+- Sync is manual, not a background service. After using one device, sync the other device to receive the changes.
+- GitHub is authoritative for application source, workflows, and versioned technical documentation. It is not a substitute for the Notion learning record.
+- This contract does not depend on NotebookLM or any NotebookLM integration.
 
-## Existing local record
+## 2. Non-negotiable safety invariants
 
-The app currently stores `{ version: 1, topics: { [topicId]: record } }` in localStorage under `sach_troi_universe_v1`. The record is extensible and includes fields such as `level`, `studied`, `forgets`, `history`, `assessments`, `reviewHistory`, `reviewStage`, and review scheduling fields. Additional fields (including lesson/source metadata) must be retained unchanged.
+1. Never import a backup over live local data without first exporting and verifying a fresh backup. The app's Import action replaces local state; it is not a merge tool.
+2. Never use automatic last-write-wins. A revision mismatch or divergent device fingerprint is a conflict that must preserve both versions.
+3. Preserve the complete topic record, including unknown/future fields, lesson/source metadata, assessments, review history, scheduling data, and activity events.
+4. Never reconstruct a missing/invalid full record from summary columns. Mark the cloud record incomplete and stop that topic's transfer pending recovery.
+5. Event IDs and request bodies are immutable. A retry reuses the exact same ID and body.
+6. Do not fabricate Event Log rows from legacy aggregate fields such as studiedAt, history, assessments, or reviewHistory.
+7. Do not put NOTION_TOKEN, OWNER_LOGIN_PASSWORD, SESSION_SIGNING_SECRET, or bearer sessions in source code, URLs, logs, or learning-data localStorage.
+8. No first migration or real learning-data write until both device backups, authenticated Notion access, schema validation, and synthetic acceptance tests are verified.
+9. Never delete source documents or learning history as part of synchronization.
 
-## Canonical API state envelope
+## 3. Authentication and API boundary
 
-The Worker summary columns are projections, not a replacement for the full app record:
+- `POST /auth/login` exchanges the owner password for an HMAC-SHA256 signed bearer session.
+- Sessions expire after 8 hours. The app keeps the session in per-tab `sessionStorage`; each device signs in separately.
+- Every `/v1/*` request requires a valid session. `GET /health` is public and reveals no private data.
+- The retired shared `APP_ACCESS_TOKEN` browser secret is not part of the current design.
+- CORS allows the configured GitHub Pages origin; CORS is not authentication.
+- Worker secrets are configured server-side: `NOTION_TOKEN`, `OWNER_LOGIN_PASSWORD`, and `SESSION_SIGNING_SECRET`.
+- The Notion integration must be granted access to both Topic State and Event Log data sources.
+
+## 4. Canonical topic record and API envelope
+
+The app's local record is stored under `sach_troi_universe_v1` as an extensible structure:
 
 ```json
 {
-  "topicId": "stable-topic-id",
-  "state": {
-    "title": "Topic title",
-    "map": "Map name",
-    "lightLevel": 0,
-    "forgetCount": 0,
-    "learned": false,
-    "status": "Chưa khai mở",
-    "payload": {
-      "recordVersion": 1,
-      "appRecord": {}
+  "version": 1,
+  "topics": {
+    "<stable-topic-id>": {
+      "level": 0,
+      "studied": false,
+      "forgets": 0,
+      "history": [],
+      "assessments": [],
+      "reviewHistory": [],
+      "events": [],
+      "additionalFutureFields": "preserve unchanged"
     }
-  },
-  "baseRevision": 0,
-  "eventId": "device-generated-unique-id",
-  "occurredAt": "ISO-8601 timestamp",
-  "device": "non-secret device label",
-  "type": "Học",
-  "beforeLevel": 0,
-  "afterLevel": 0,
-  "evidence": "",
-  "appVersion": "1"
+  }
 }
 ```
 
-- `payload.appRecord` is the complete original local topic record, including unknown future fields.
-- `lightLevel` maps from `record.level`; `forgetCount` maps from `record.forgets`; `learned` maps from `record.studied`.
-- `title` and `map` are catalog metadata and must be supplied from the app catalog, not inferred from user progress.
-- The Worker currently stores `state.payload` as JSON text in Notion's Payload JSON property and returns that property as a string. The client must parse it exactly once and validate the envelope; a future API revision should return parsed JSON consistently.
-- Never infer a full app record from the summary columns if payload is absent or invalid. Treat it as incomplete and require backup/recovery.
+The fields above are illustrative, not a closed schema. A sync implementation must carry the entire record rather than rebuilding it from a fixed list.
 
-## Event and revision rules
+The app's activity request to `POST /v1/events` has this shape:
 
-- Event IDs are immutable and globally unique; retries reuse the same ID and identical body.
+```json
+{
+  "eventId": "immutable-device-generated-id",
+  "topicId": "stable-topic-id",
+  "type": "Học",
+  "occurredAt": "2026-11-29T12:00:00.000Z",
+  "baseRevision": 0,
+  "device": "non-secret-device-label",
+  "beforeLevel": 0,
+  "afterLevel": 1,
+  "evidence": "optional concise evidence",
+  "appVersion": "1",
+  "state": {
+    "title": "Topic title",
+    "map": "Map name",
+    "lightLevel": 1,
+    "forgetCount": 0,
+    "learned": true,
+    "status": "Đang học",
+    "payload": {
+      "appRecord": {
+        "level": 1,
+        "studied": true,
+        "forgets": 0,
+        "history": [],
+        "assessments": [],
+        "reviewHistory": [],
+        "events": [],
+        "additionalFutureFields": "preserve unchanged"
+      }
+    }
+  },
+  "payload": {
+    "appEvent": {
+      "eventId": "same-immutable-device-generated-id",
+      "type": "study"
+    }
+  }
+}
+```
+
+- `topicId` is the stable curriculum ID; display names are metadata, never keys.
+- `state.lightLevel` maps from `record.level`; `forgetCount` maps from `record.forgets`; `learned` maps from `record.studied`.
+- `state.payload.appRecord` is the complete original local topic record, including unknown fields and its event history.
+- `payload.appEvent` preserves the original app activity event, including satellite lesson details and evidence.
+- `title` and `map` come from the app curriculum catalog, not from inferred learner progress.
+- Worker stores JSON in Notion rich-text fragments and parses it on read. A read state exposes `payload` as an object and `payloadValid` as a validity flag. If `payloadValid` is false, do not import or reconstruct the record.
+- Payloads are split into ordered 1,800-code-point rich-text fragments and capped at 90 fragments. Oversized writes must fail explicitly (HTTP 413), never truncate silently.
+
+## 5. Event types, revision, and retry
+
+Current app-to-Notion event mapping:
+
+| App event | Notion Event Log type |
+|---|---|
+| `study` | `Học` |
+| `assessment` | `Đánh giá đạt` |
+| `satellite_assessment` | `Đánh giá đạt` |
+| `recall` | `Ôn nhớ tốt` |
+| `needs_review` | `Điều chỉnh cấp` |
+| `forget` | `Quên` |
+
+- Event IDs are unique and immutable. Reusing an ID with different content returns HTTP 409.
 - A successful event advances the topic revision by exactly one.
-- If the remote revision differs from baseRevision, fetch remote state and present a conflict; do not silently merge levels, forget counts, or assessments.
-- History arrays are append-only during a conflict-resolution merge. De-duplicate by stable event ID where available; legacy entries without IDs must be preserved, not guessed as duplicates.
-- Assessments and review evidence are immutable records. A conflict must never discard either device's evidence.
-- Snapshot write failure after event creation is a partial commit. Retry the same event ID to invoke server reconciliation; never generate a new ID for that retry.
+- The client sends the last acknowledged `baseRevision`. A stale revision returns HTTP 409 with the current revision/state; never retry by changing the base revision without conflict review.
+- The Worker creates the Event Log row and updates the Topic State snapshot as two sequential Notion writes, not one transaction.
+- If the event row was created but the snapshot update failed, retry the exact same event ID and body. The Worker must verify the saved event payload and either reconcile the missing snapshot or return a conflict. It must not create a duplicate event.
+- A revision that has advanced beyond the expected target does not, by itself, prove that the event was applied. Refuse unsafe reconciliation.
+- The app persists the pending activity event and exact request body before network submission. A conflict keeps the pending event for review; it must not be silently discarded.
+- The Worker event query is cursor-paginated. The client must read all pages and validate event IDs before deciding an event is already present.
 
-## Safe two-device migration sequence
+## 6. Two-device sync and conflict policy
 
-1. Export a JSON backup independently from each device.
-2. Validate format, version, topic IDs, record types, and parseability without modifying either device.
-3. Produce a per-topic comparison: only-on-device-A, only-on-device-B, identical, and divergent.
-4. For divergent records, preserve both originals and construct a review proposal; no automatic winner.
-5. Create a separately versioned merged backup and retain both original backups.
-6. Test import on a disposable/test profile before restoring to either primary device.
-7. Seed remote state only after explicit approval and successful read/write tests using a test topic.
-8. Enable sync behind an explicit user action; retain local backup and provide disconnect/export controls.
+For each stable topic ID:
 
-## Required acceptance tests before production
+1. Read all cloud snapshot pages and validate every payload before applying it.
+2. Compare the local and cloud topic records using the last-successful-sync fingerprint.
+3. If only local changed, back up first and push local.
+4. If only cloud changed, back up first and pull cloud.
+5. If both changed, or differing records have no trusted baseline, report a conflict and preserve both versions. Do not pick a winner automatically.
+6. If neither changed, do nothing.
+7. Sync activity events separately using their immutable event IDs and retry queue. Do not infer missing events from aggregate history.
+8. Persist the acknowledged revision/fingerprint before deleting the corresponding pending queue item.
 
-- Read an absent test topic (null) and an existing test topic.
-- Read all event pages with pagination.
-- Write one synthetic test event; retry same event ID; verify exactly one event and one revision increment.
-- Reuse event ID with altered content; expect conflict.
-- Submit stale baseRevision; expect 409 with current revision/state.
-- Simulate event-created/snapshot-failed retry and verify reconciliation.
-- Round-trip a record containing assessments, reviewHistory, lessons/source references, scheduling fields, and an unknown custom field.
-- Verify CORS for the published Pages origin and rejection of an unapproved origin.
-- Test two devices with divergent synthetic records; verify no silent overwrite.
-- Confirm all secrets remain server-side or memory-only and never appear in logs.
+A conflict-resolution workflow must show the two original records and the fields/events that differ. Until the owner explicitly resolves it, neither side may be overwritten. Append-only learning evidence from both devices must be retained; legacy entries without IDs must not be guessed as duplicates.
 
-## Current implementation gaps to resolve
+## 7. Safe backup and first migration
 
-- Worker `statePayload()` currently exposes `Payload JSON` as a string; API/client contract must normalize parsing and invalid-payload behavior.
-- Worker snapshot writes currently serialize `next.payload || {}`; client must send the complete record in `payload.appRecord`.
-- Existing app has local-only `load/save`; the session-auth PR only checks credentials and does not implement sync.
-- Notion event and snapshot writes are sequential, not transactional.
-- A Durable Object coordinator serializes writes only within the configured coordinator instance; verify deployed binding and migration before relying on it.
-- Existing local Import replaces the complete local state and must not be reused for merging.
+1. Export a JSON backup independently from laptop and iPhone.
+2. Verify both files parse and include the expected format/version/topic records.
+3. Compare topic IDs and classify each as only-on-device-A, only-on-device-B, identical, or divergent.
+4. Preserve both originals. Prepare any merged candidate as a separately versioned file; never overwrite either original backup.
+5. Test restore/import on a disposable profile. Remember that the current Import action replaces local state.
+6. Verify authenticated read access to Notion and test writes using synthetic records only.
+7. Enable the first production migration only after explicit owner approval and all release gates below pass.
+8. Keep export and sign-out/disconnect controls available. Sync remains an explicit user action.
 
-## Release gate
+## 8. Required acceptance tests before production
 
-This document does not authorize merging PRs, deploying code, migrating localStorage, or writing real learning data. Those actions require completed acceptance tests and verified backups from both devices.
+- [ ] Owner login succeeds on laptop and iPhone; expired/invalid sessions are rejected.
+- [ ] Authenticated read returns an absent topic as null and an existing synthetic topic correctly.
+- [ ] Read every page of Topic State and Event Log; reject repeated/missing cursors.
+- [ ] Round-trip a synthetic record containing assessments, reviewHistory, events, lesson/source references, scheduling fields, and an unknown custom field; compare the full JSON.
+- [ ] Write one synthetic event, retry the exact same ID/body, and verify one Event Log row and one revision increment.
+- [ ] Reuse an event ID with altered content; expect HTTP 409.
+- [ ] Submit a stale baseRevision; expect HTTP 409 and verify neither version was overwritten.
+- [ ] Simulate event-row success followed by snapshot failure; retry the same request and verify safe reconciliation.
+- [ ] Simulate a later revision overtaking reconciliation; verify the Worker returns conflict rather than claiming success.
+- [ ] Verify invalid/malformed stored payload is surfaced as invalid and never reconstructed from summary columns.
+- [ ] Verify CORS allows the published Pages origin and rejects an unapproved origin.
+- [ ] Test divergent synthetic records on two independent devices; verify conflict reporting and preservation of both originals.
+- [ ] Verify local backup exists before any sync operation that can push or pull.
+- [ ] Confirm secrets and bearer sessions do not appear in source, URLs, logs, or learning-data localStorage.
+
+## 9. Verified implementation state and remaining gaps (2026-11-29)
+
+Implemented in the current repository:
+- Owner-password login and 8-hour signed sessions.
+- Explicit manual sync; no background sync.
+- Paginated cloud-state and event reads.
+- Local backup before push/pull operations.
+- First-migration handling for local-only and cloud-only topics.
+- Per-topic last-synced fingerprints; one-sided changes can transfer, divergent changes are reported as conflicts.
+- Persistent snapshot/activity retry queues that retain request IDs and exact bodies.
+- Full topic record in `state.payload.appRecord`; full activity event in the Event Log payload.
+- Worker revision checks, duplicate event checks, and partial-write reconciliation.
+- Durable Object binding configured for serialized write coordination.
+- Worker deployment workflow is manual-only and requires explicit confirmation.
+
+Not yet verified as production acceptance:
+- Authenticated access to the live Notion data sources using the deployed Worker integration.
+- Synthetic end-to-end write/read/retry and full-record round-trip against the live Notion workspace.
+- Real laptop ↔ iPhone acceptance with fresh backups and divergent synthetic records.
+- A guided owner-facing conflict-resolution workflow; current behavior preserves and reports conflicts rather than silently merging them.
+
+A successful Worker health check or a deliberate unauthenticated 401 smoke check is not proof of Notion permissions or successful learning-data synchronization.
+
+## 10. Release gate
+
+This document defines safety requirements; it does not authorize production migration, real learning-data writes, or automatic/background sync. Those actions require verified backups from both devices, authenticated Notion read access, successful synthetic acceptance tests, and explicit owner approval. Until then, preserve local data and keep unresolved conflicts visible.
