@@ -47,7 +47,7 @@ Long JSON payloads are split into ordered rich-text fragments (1,800 Unicode cod
 - `GET /v1/events?topicId=...&cursor=...` — next event page; response includes `hasMore` and `nextCursor`.
 - `POST /v1/events` — append event and revision-checked snapshot update.
 
-POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-negative integer `baseRevision`. A stale revision returns HTTP 409. Text fields over 1,900 characters are rejected with HTTP 413. Reusing an event ID with different event contents returns HTTP 409.
+POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-negative integer `baseRevision`. A stale revision returns HTTP 409. Metadata text fields are limited to 1,900 characters. JSON payloads are split into 1,800-code-point rich-text fragments and capped at 90 fragments (162,000 code points); oversized payloads return HTTP 413. Reusing an event ID with different event contents returns HTTP 409.
 
 ## Current integration status
 
@@ -65,7 +65,8 @@ Known limitations before production use:
 - Conflicting topics are preserved and reported but still need an explicit user resolution workflow.
 - Offline edits are queued when the user next presses sync; there is no background service worker.
 - The login endpoint needs a Cloudflare rate-limiting/WAF rule before public exposure.
-- The two-device acceptance test and live Notion permission/schema checks have not yet been completed.
+- The two Notion data-source schemas were checked in the workspace and match the Worker property names/types; both data sources currently contain zero rows. Access using the separate `NOTION_TOKEN` configured in Cloudflare is not yet verified.
+- The two-device acceptance test has not yet been completed.
 - Do not declare synchronization complete until the first migration has been backed up and tested with both devices.
 
 ## Deploy and verify
