@@ -391,7 +391,7 @@
   ],
   "findings": {
     "page_coverage": "Các trang nội dung học tập 2–34 đều có ghi chú nguồn tương ứng; trang 1 và 35 là trang phi nội dung học tập. Toàn bộ 35/35 trang đã được kiểm tra trực quan trực tiếp với PDF gốc ngày 2026-11-29.",
-    "visual_evidence": "4 trang hình chuyên môn (4,6,7,10) có ghi chú hình riêng N33-N36. Cần tiếp tục nâng mô tả hình thành các đơn vị figure có caption/dấu hiệu rõ ràng; không suy diễn chẩn đoán ngoài slide.",
+    "visual_evidence": "Bốn trang hình chuyên môn (4,6,7,10) có ghi chú hình riêng N33-N36. Các ghi chú này đã có mô tả cấu trúc, caption nguồn và giới hạn diễn giải; cả bốn được đánh dấu Đã kiểm chứng sau đối chiếu trực quan ngày 2026-11-29. Không suy diễn chẩn đoán ngoài slide.",
     "mapping_gaps": [],
     "quality_flags": [
       {
@@ -471,14 +471,13 @@
     "mapping_resolution": "Đã nối N11 vào cả ba vệ tinh sinh thiết và N17 vào vệ tinh Gram/cấy dịch báng; 57/57 vệ tinh hiện có nguồn trực tiếp."
   },
   "next_actions": [
-    "Bổ sung mô tả figure có cấu trúc, caption chính xác và giới hạn diễn giải cho N33–N36.",
     "Phân loại 38 vị trí ảnh để xác định ảnh chuyên môn, logo/nền và ảnh lặp.",
     "Chuyển các ngưỡng/giá trị trang 25–34 thành dữ liệu có đơn vị, ngữ cảnh và cờ cần xác minh.",
     "Thực hiện kiểm thử giao diện Universe trên iPhone và xác nhận đường dẫn từ vệ tinh về đúng ghi chú và trang PDF."
   ],
   "limits": [
     "Audit xác nhận mức độ có nguồn và ánh xạ, không chứng minh ghi chú bao quát mọi chi tiết trong trang.",
-    "Các note N01-N37 vẫn ở trạng thái đang đối chiếu.",
+    "Các ghi chú nguồn khác ngoài N33-N36 vẫn cần kiểm chứng nội dung riêng; kiểm tra 35/35 trang không tự động nâng trạng thái mọi ghi chú.",
     "Chưa thẩm định y khoa độc lập.",
     "Việc nhận diện hình/bảng tự động chưa hoàn chỉnh.",
     "Kiểm tra trực quan 35/35 trang xác nhận độ phủ và việc đọc từng trang; không chứng nhận tính đúng đắn y khoa, ngưỡng xét nghiệm hiện hành hoặc quyền phân phối lại."
