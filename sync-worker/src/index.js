@@ -77,7 +77,7 @@ async function queryAll(env, sourceId, property, value, cursor) {
   if (cursor) body.start_cursor = cursor;
   return notion(env, `/data_sources/${sourceId}/query`, "POST", body);
 }
-function parseStoredJson(value) {
+export function parseStoredJson(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return { value: {}, valid: true };
   try {
