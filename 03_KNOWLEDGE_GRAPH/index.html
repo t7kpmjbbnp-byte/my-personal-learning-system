@@ -1,488 +1,134 @@
 <!doctype html>
-<!-- SÁCH TRỜI: republish matching owner-login and cross-device sync release. -->
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
-<title>Knowledge Map | My Personal Learning System</title>
+<meta name="theme-color" content="#020611">
+<meta name="description" content="Sảnh vũ trụ tri thức SÁCH TRỜI">
+<title>SÁCH TRỜI · Vũ trụ tri thức</title>
+<style id="cosmic-login-lobby-styles">
+body.cosmic-login-open{overflow:hidden;background:#020611}body.cosmic-login-open>header,body.cosmic-login-open main.wrap>.toolbar{display:none!important}body.cosmic-login-open main.wrap{width:100%;max-width:none;margin:0;padding:0}body.cosmic-login-open #universeView{position:fixed;inset:0;width:100vw;height:100vh;height:100svh;min-height:0;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:#020611;box-shadow:none;z-index:100}
+.cosmic-login-lobby{position:absolute;inset:0;z-index:50;display:grid;place-items:center;min-height:100vh;min-height:100svh;overflow:hidden;isolation:isolate;color:#f4f8ff;background:radial-gradient(ellipse at 50% 48%,#142f56 0%,#0a1831 34%,#050d1d 68%,#01040d 100%)}.cosmic-login-lobby[hidden]{display:none!important}
+.cosmic-login-lobby:before,.cosmic-login-lobby:after{content:"";position:absolute;inset:-18%;z-index:-3;pointer-events:none}.cosmic-login-lobby:before{background-image:radial-gradient(2px 2px at 8% 18%,#fff 45%,transparent 65%),radial-gradient(1px 1px at 18% 73%,#c8e6ff 45%,transparent 65%),radial-gradient(2px 2px at 32% 35%,#fff 45%,transparent 65%),radial-gradient(1px 1px at 46% 12%,#c9e7ff 45%,transparent 65%),radial-gradient(2px 2px at 58% 78%,#fff 45%,transparent 65%),radial-gradient(1px 1px at 72% 29%,#c8e6ff 45%,transparent 65%),radial-gradient(2px 2px at 86% 61%,#fff 45%,transparent 65%),radial-gradient(1px 1px at 95% 9%,#c8e6ff 45%,transparent 65%);background-size:420px 330px;opacity:.78;animation:cosmic-login-drift 110s linear infinite}.cosmic-login-lobby:after{background:radial-gradient(ellipse at 22% 42%,#2872bd44 0,transparent 32%),radial-gradient(ellipse at 77% 54%,#9958c744 0,transparent 34%),radial-gradient(ellipse at 50% 5%,#32b4d42c 0,transparent 38%);filter:blur(48px);opacity:.95}
+.cosmic-login-nebula{position:absolute;z-index:-2;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 0 20%,#01040b44 75%),linear-gradient(115deg,transparent 20%,#72baff0a 48%,transparent 70%)}.cosmic-login-nebula:before{content:"";position:absolute;left:50%;top:52%;width:min(1100px,105vw);height:min(560px,65vh);transform:translate(-50%,-50%) rotate(-17deg);border-radius:50%;border:1px solid #9edaff16;box-shadow:0 0 100px #3a8ee522,inset 0 0 120px #6595dc18}
+.cosmic-login-planet{position:absolute;z-index:-1;width:clamp(250px,38vw,560px);aspect-ratio:1;right:-8%;bottom:-37%;border-radius:50%;background:radial-gradient(circle at 31% 24%,#d7efff 0,#7db9e7 3%,#345e9a 14%,#172c57 38%,#09152f 62%,#030816 74%);box-shadow:inset -35px -25px 85px #000c,0 0 90px #478bd844,0 0 180px #2459a622}.cosmic-login-planet:after{content:"";position:absolute;inset:14% -22%;border:1px solid #b9dcff55;border-radius:50%;transform:rotate(-19deg);box-shadow:0 0 20px #8ac8ff33}
+.cosmic-login-content{position:relative;z-index:2;width:min(760px,92vw);padding:32px 22px 26px;text-align:center;transform:translateY(-1vh)}.cosmic-login-mark{display:inline-flex;align-items:center;gap:10px;color:#a8dfff;font-size:10px;font-weight:900;letter-spacing:.34em;text-transform:uppercase;text-shadow:0 0 24px #59baff88}.cosmic-login-mark:before,.cosmic-login-mark:after{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,#7bcaff)}.cosmic-login-mark:after{transform:scaleX(-1)}
+.cosmic-login-title{margin:19px 0 8px;font-size:clamp(42px,8.5vw,94px);line-height:.98;font-weight:950;letter-spacing:.075em;color:#f5fbff;text-shadow:0 0 22px #9bd8ff66,0 0 70px #438bdb66,0 8px 32px #000}.cosmic-login-title span{display:block;margin-top:13px;font-size:clamp(12px,1.7vw,17px);letter-spacing:.48em;font-weight:650;color:#b8d8f5}.cosmic-login-subtitle{max-width:520px;margin:24px auto 28px;color:#c0d4e9;font-size:clamp(12px,1.5vw,15px);line-height:1.8;letter-spacing:.04em}
+.cosmic-login-destinations{position:relative;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 13px;max-width:660px;margin:0 auto 30px;min-height:58px}.cosmic-login-destination{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #9acfff38;border-radius:999px;background:linear-gradient(135deg,#102d4ca8,#10182fa8);box-shadow:inset 0 1px #ffffff10,0 8px 26px #0005;color:#d8eaff;font-size:11px;font-weight:650;letter-spacing:.02em;backdrop-filter:blur(8px);animation:cosmic-destination-float var(--float-duration,8s) ease-in-out infinite;animation-delay:var(--float-delay,0s)}.cosmic-login-destination:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#9ddcff;box-shadow:0 0 10px #75caff}
+.cosmic-login-actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}.cosmic-login-button{position:relative;min-width:min(330px,88vw);padding:17px 25px;border:1px solid #c8efff;border-radius:999px;background:linear-gradient(110deg,#174a78,#246eaa 48%,#5749a5);box-shadow:0 0 0 5px #70caff12,0 0 34px #4faeff66,inset 0 1px #ffffff75;color:#fff;font:900 12px/1.2 system-ui,sans-serif;letter-spacing:.19em;cursor:pointer;transition:transform .2s,box-shadow .2s,filter .2s}.cosmic-login-button:hover,.cosmic-login-button:focus-visible{outline:2px solid #d5f2ff;outline-offset:4px;transform:translateY(-2px);filter:brightness(1.13);box-shadow:0 0 0 7px #70caff18,0 0 48px #5cbaff99,inset 0 1px #fff}.cosmic-login-button:disabled{opacity:.65;cursor:wait;transform:none}
+.cosmic-login-status{min-height:22px;margin:16px auto 0;color:#9fc5e7;font-size:11px;letter-spacing:.03em}.cosmic-login-logout{display:none;margin:7px auto 0;border:0;background:transparent;color:#91acc9;font:11px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cosmic-login-logout.visible{display:block}.cosmic-login-footer{position:absolute;left:18px;right:18px;bottom:17px;display:flex;justify-content:space-between;gap:12px;color:#6685a7;font-size:9px;letter-spacing:.14em;text-transform:uppercase}
+@keyframes cosmic-login-drift{from{background-position:0 0,0 0}to{background-position:420px 330px,-420px -330px}}@keyframes cosmic-destination-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(max-width:640px){.cosmic-login-content{padding:22px 12px;transform:translateY(-2vh)}.cosmic-login-title{font-size:clamp(40px,13vw,66px)}.cosmic-login-subtitle{margin:18px auto 20px;font-size:12px}.cosmic-login-destinations{gap:8px;max-width:360px;margin-bottom:22px}.cosmic-login-destination{padding:7px 9px;font-size:10px}.cosmic-login-button{padding:16px 17px;letter-spacing:.13em}.cosmic-login-planet{width:340px;right:-28%;bottom:-26%}.cosmic-login-footer{justify-content:center;text-align:center;bottom:10px;font-size:8px}.cosmic-login-footer span:first-child{display:none}}
+@media(prefers-reduced-motion:reduce){.cosmic-login-lobby:before,.cosmic-login-destination{animation:none!important}.cosmic-login-button{transition:none!important}}
+</style>
 <style>
-:root{color-scheme:light;--bg:#f4f7fb;--surface:#fff;--ink:#17263b;--muted:#64748b;--line:#dce5ef;--blue:#2563eb;--shadow:0 8px 28px rgba(25,45,75,.07)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{width:min(1160px,calc(100% - 32px));margin:auto}header{padding:28px 0 18px;background:linear-gradient(135deg,#eef5ff,#f5fbfa)}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--blue)}h1{font-size:clamp(27px,5vw,39px);line-height:1.15;margin:8px 0;color:#14243a}header p{max-width:760px;color:#53657b;margin:8px 0 0}.privacy{margin-top:15px;padding:11px 14px;background:#fff;border:1px solid #dbe6f2;border-radius:12px;color:#52647a;font-size:13px}
-main{padding:20px 0 40px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.stat,.panel,.detail{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.stat{padding:12px 15px}.stat strong{display:block;font-size:24px;line-height:1.2}.stat span{font-size:12px;color:var(--muted)}
-.toolbar{display:grid;grid-template-columns:minmax(220px,1fr) 190px 190px;gap:10px;margin:14px 0}.toolbar input,.toolbar select{width:100%;min-width:0;padding:11px 13px;border:1px solid #cbd7e5;border-radius:11px;background:#fff;color:var(--ink);font:inherit;outline:none}.toolbar input:focus,.toolbar select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb1c}
-.graph-panel{padding:15px 16px 12px;overflow:hidden}.graph-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.graph-head h2{font-size:19px;margin:0}.graph-head p{font-size:12px;color:var(--muted);margin:2px 0 0}.mode-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.mode-btn,.zoom-btn{border:1px solid #cbd7e5;background:#fff;color:#334b68;border-radius:9px;padding:8px 11px;font:inherit;font-size:12px;font-weight:650;cursor:pointer}.mode-btn[aria-pressed=true]{background:#eaf2ff;border-color:#8bb7f4;color:#1d55a5}.zoom-btn{width:36px;padding:7px}.graph-help{font-size:11px;color:var(--muted);margin:10px 0 8px}.graph-scroll{overflow:auto;border:1px solid #e4ebf3;border-radius:13px;background:linear-gradient(#fbfdff,#f8fbff);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.graph-scroll svg{display:block;width:100%;min-width:1000px;height:auto;touch-action:pan-x pan-y}.edge{fill:none;stroke:#9aacc1;stroke-width:2.4;opacity:.62}.edge.emphasized{opacity:1}.edge.emphasized path{stroke:#2563eb;stroke-width:3.2}.edge.secondary{stroke:#c18a2e;stroke-dasharray:7 6}.edge-label rect{fill:#fff;stroke:#9bbcf0}.edge-label{pointer-events:none}.edge-label text{font-size:12px;fill:#52647a}.node{cursor:pointer;outline:none;transition:opacity .16s}.node rect{fill:#fff;stroke:#cbd7e5;stroke-width:1.5;filter:drop-shadow(0 3px 5px rgba(30,55,85,.07))}.node.condition rect{fill:#f0faf5;stroke:#a8d9c1}.node.concept rect{fill:#f1f6ff;stroke:#b6ccef}.node.investigation rect{fill:#eff9fa;stroke:#a9d9dc}.node.threshold rect{fill:#fff8e9;stroke:#e8c879;stroke-width:2}.node.action rect{fill:#f6f2ff;stroke:#cbbcf0}.node.sbp rect{fill:#fff3f1;stroke:#e9b7ad}.node.threshold .node-title{fill:#80520b}.node.sbp .node-title{fill:#963f35}.node.key-node rect{filter:drop-shadow(0 4px 8px rgba(193,138,46,.2))}.node .node-accent{stroke:none}.node .node-title{font-size:15px;font-weight:750;fill:#17263b}.node .node-kind{font-size:10px;fill:#607187}.node .node-status{font-size:10px;fill:#64748b}.node .key-badge{fill:#f3d58d;stroke:#d7a944;stroke-width:1}.node .key-badge-text{font-size:9px;font-weight:800;letter-spacing:.04em;fill:#70480a}.node.selected rect{stroke:#2563eb;stroke-width:3;fill:#f4f8ff}.node.neighbor rect{stroke:#75a6e9;stroke-width:2}.node.dim,.edge.dim{opacity:.12}.node:focus rect{stroke:#2563eb;stroke-width:3}.legend{display:flex;gap:12px;flex-wrap:wrap;margin:11px 2px 0;color:var(--muted);font-size:11px}.dot{width:9px;height:9px;display:inline-block;border-radius:50%;margin-right:5px}.detail{margin-top:15px;padding:17px;scroll-margin-top:12px}.detail h2{font-size:18px;margin:0 0 8px}.detail h3{font-size:13px;margin:16px 0 6px}.detail p{margin:7px 0;color:#53657b}.tag{display:inline-block;background:#edf3fa;color:#53657b;padding:4px 9px;border-radius:30px;font-size:11px;margin:0 5px 6px 0}.tag.key{background:#fff1cc;color:#81530b;border:1px solid #efd28b}.memory-note{margin:12px 0;padding:11px 13px;border-left:4px solid #d6a33b;background:#fff8e8;border-radius:8px;color:#704d16;font-size:13px}.memory-note strong{display:block;margin-bottom:3px}.detail-title{font-size:21px!important;margin:6px 0 2px!important;color:#17263b}.related{display:flex;flex-wrap:wrap;gap:7px}.related button{border:1px solid #cbd9e8;background:#f8fbff;color:#24518b;border-radius:9px;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}ul{padding-left:20px}li{margin:6px 0;overflow-wrap:anywhere}a{color:#1d5db5;text-decoration:none}a:hover{text-decoration:underline}.error{padding:14px;border:1px solid #e6b9b9;background:#fff1f1;color:#8a3030;border-radius:12px}footer{font-size:11px;color:var(--muted);padding:20px 0 34px}
-@media(max-width:700px){.wrap{width:min(100% - 22px,1160px)}header{padding-top:22px}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:21px}.stat span{font-size:11px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.graph-panel{padding:12px 10px}.graph-head{align-items:flex-start}.graph-scroll svg{min-width:1120px}.graph-help{line-height:1.5}.detail{padding:14px}}
-
-/* Dark clinical workspace */
-:root{color-scheme:dark;--bg:#0b1220;--surface:#131e30;--ink:#e6edf7;--muted:#9aabc2;--line:#29384e;--blue:#7eb4ff;--shadow:0 10px 30px rgba(0,0,0,.22)}
-body{background:var(--bg);color:var(--ink)}
-header{background:linear-gradient(135deg,#111f35,#142b32)}
-h1,.detail-title{color:#f1f6ff}
-header p,.detail p{color:#a9b8cc}
-.privacy{background:#172438;border-color:#34465f;color:#b7c6d9}
-.toolbar input,.toolbar select{background:#172438;color:#e6edf7;border-color:#3a4b63}
-.toolbar input::placeholder{color:#8294ad}
-.toolbar input:focus,.toolbar select:focus{border-color:#78aef5;box-shadow:0 0 0 3px #78aef522}
-.mode-btn,.zoom-btn{background:#1b2a40;color:#d5e2f3;border-color:#40536e}
-.mode-btn[aria-pressed=true]{background:#203b5c;border-color:#6398d5;color:#c9e0ff}
-.graph-scroll{background:linear-gradient(#101b2c,#0e1929);border-color:#2b3b52}
-.edge{stroke:#71849f;opacity:.72}
-.edge.secondary{stroke:#d6a84f}
-.edge.emphasized path{stroke:#80b6ff}
-.edge-label rect{fill:#1d2c42;stroke:#6289b8}
-.edge-label text{fill:#dce8f7}
-.node rect{fill:#1b2a40;stroke:#50627b;filter:drop-shadow(0 3px 7px rgba(0,0,0,.24))}
-.node.condition rect{fill:#15352f;stroke:#348b6c}
-.node.concept rect{fill:#172f4b;stroke:#477fbd}
-.node.investigation rect{fill:#16383e;stroke:#398b91}
-.node.threshold rect{fill:#3b301b;stroke:#bd913c}
-.node.action rect{fill:#2d2547;stroke:#8267c2}
-.node.sbp rect{fill:#3a2529;stroke:#bd746a}
-.node.threshold .node-title{fill:#ffe0a0}
-.node.sbp .node-title{fill:#ffc0b5}
-.node .node-title{fill:#f0f5fc}
-.node .node-kind,.node .node-status{fill:#b1c0d3}
-.node.selected rect{stroke:#8dbdff;stroke-width:3;fill:#203a5b}
-.node.neighbor rect{stroke:#79a9e5;stroke-width:2}
-.node .key-badge{fill:#e8c36f;stroke:#f4d995}
-.node .key-badge-text{fill:#38280b}
-.legend{color:#a9b8cc}
-.detail{background:var(--surface);border-color:var(--line)}
-.tag{background:#25364d;color:#c0cee0}
-.tag.key{background:#49391d;color:#ffe0a0;border-color:#9f7a35}
-.memory-note{background:#332a1b;border-left-color:#e2b64e;color:#f2d99e}
-.related button{background:#1b2d45;border-color:#3d5879;color:#b9d7ff}
-a{color:#8fc0ff}
-footer{color:#91a3bc}
-.error{background:#3a2025;border-color:#884b55;color:#ffc3c7}
-
-
-.curriculum-panel{margin-top:16px;padding:18px}.curriculum-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.curriculum-head h2{font-size:20px;margin:3px 0}.curriculum-head p{font-size:12px;color:var(--muted);margin:3px 0}.curriculum-kicker{font-size:10px;letter-spacing:.13em;font-weight:800;color:#83b8ff}.source-link{font-size:12px;color:#8fc0ff}.curriculum-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0}.curriculum-progress>div{background:#1a2a40;border:1px solid #354b66;border-radius:11px;padding:10px 12px}.curriculum-progress strong{display:block;font-size:20px;color:#eef5ff}.curriculum-progress span{font-size:11px;color:#a8b9ce}.curriculum-map-scroll{overflow:auto;border:1px solid #2b3b52;border-radius:13px;background:linear-gradient(#101b2c,#0e1929);-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.curriculum-map-scroll svg{display:block;width:100%;height:auto;min-width:0;touch-action:pan-y}.curriculum-edge{fill:none;stroke:#7189a7;stroke-width:2.4;opacity:.8}.curriculum-node{cursor:pointer;outline:none}.curriculum-node rect{stroke-width:1.6;filter:drop-shadow(0 3px 7px rgba(0,0,0,.22))}.curriculum-node.group-node rect{fill:#203b5b;stroke:#6496cb}.curriculum-node.topic-node rect{fill:#172b43;stroke:#4e6b8d}.curriculum-node.group-node .curriculum-title{fill:#f1f6ff;font-size:15px;font-weight:800}.curriculum-node.topic-node .curriculum-title{fill:#e8f0fb;font-size:13px;font-weight:750}.curriculum-node .curriculum-meta{fill:#a9bdd5;font-size:10px}.curriculum-node .curriculum-accent{stroke:none}.curriculum-node.selected rect{stroke:#8dbdff;stroke-width:3;fill:#203a5b}.curriculum-node:focus rect{stroke:#8dbdff;stroke-width:3}.curriculum-node.dim{opacity:.15}.curriculum-caveat{margin-top:13px;padding:11px 13px;border-left:3px solid #d6a84f;background:#332a1b;color:#f0d99f;border-radius:8px;font-size:11px;line-height:1.55}.curriculum-empty{padding:15px;color:var(--muted);font-size:12px}@media(max-width:700px){.curriculum-panel{padding:14px 12px}.curriculum-map-scroll{margin:0 -2px}.curriculum-progress{gap:6px}.curriculum-progress>div{padding:9px}.curriculum-progress strong{font-size:18px}.curriculum-progress span{font-size:10px}}
-
-/* Radial curriculum mind map */
-.curriculum-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#111f31;border:1px solid #2b3b52;border-bottom:0;border-radius:13px 13px 0 0;color:#9eb4ce;font-size:10px;letter-spacing:.12em;font-weight:800}.curriculum-tools>div{display:flex;gap:6px}.curriculum-tools button{border:1px solid #49617e;border-radius:8px;background:#1b3049;color:#e7f0fc;padding:6px 10px;font:inherit;letter-spacing:0;cursor:pointer}.curriculum-tools button:active{background:#315477}.curriculum-map-scroll{border-radius:0 0 13px 13px;background:radial-gradient(ellipse at 50% 50%,#182a40 0%,#101b2c 62%,#0c1726 100%)}.curriculum-map-scroll svg{width:100%;height:auto;display:block}.orbit{fill:none;stroke:#526a86;stroke-width:1.4;stroke-dasharray:3 10;opacity:.34}.orbit-b{stroke:#6483a6;opacity:.27}.orbit-c{stroke:#526a86;opacity:.2}.radial-spoke{fill:none;stroke:#7390af;stroke-width:3;opacity:.55}.topic-spoke{fill:none;stroke:#66809d;stroke-width:1.8;opacity:.58}.cross-link{fill:none;stroke:#e0b86a;stroke-width:2;stroke-dasharray:7 7;opacity:.72}.radial-group rect:first-child{fill:#203b5b;stroke:#719dca;stroke-width:2}.radial-group .curriculum-title{fill:#f2f7ff;font-size:17px;font-weight:800}.radial-topic rect:first-child{fill:#172b43;stroke:#587795;stroke-width:1.5}.radial-topic .curriculum-title{fill:#edf4ff;font-size:15px;font-weight:750}.radial-topic .curriculum-meta,.radial-group .curriculum-meta{fill:#a9bdd5;font-size:11px}.radial-topic.selected rect:first-child,.radial-group.selected rect:first-child{stroke:#b4d3ff;stroke-width:3;fill:#25496b}.center-node circle:first-child{fill:#233f60;stroke:#9fc7f4;stroke-width:3;filter:drop-shadow(0 0 18px rgba(99,166,230,.35))}.center-ring{fill:none;stroke:#75a7d8;stroke-width:1.5;stroke-dasharray:4 7;opacity:.8}.center-title{fill:#fff;font-size:28px;font-weight:900;letter-spacing:3px}.center-subtitle{fill:#c7dcf3;font-size:13px;font-weight:800;letter-spacing:2px}
-@media(max-width:700px){.curriculum-tools{font-size:9px;padding:8px}.curriculum-tools button{padding:6px 8px}.curriculum-map-scroll svg{width:100%}}
-
-/* Cinematic touch response: node scan, bloom and contextual HUD */
-.curriculum-node{transition:opacity .28s ease,filter .28s ease}.curriculum-node.focus-dim{opacity:.16;filter:saturate(.45)}.curriculum-node.focus-active{opacity:1;filter:drop-shadow(0 0 8px rgba(106,190,255,.95)) drop-shadow(0 0 22px rgba(77,159,255,.55))}.curriculum-node.focus-active rect:first-child{stroke:#b9e5ff;stroke-width:3.4;animation:node-breathe 1.8s ease-in-out infinite}.curriculum-node.focus-active .curriculum-accent{filter:drop-shadow(0 0 7px #83d9ff)}.focus-hud{pointer-events:none}.hud-pulse{fill:none;stroke:#9de8ff;stroke-width:2.5;opacity:.9;animation:hud-pulse 1.7s ease-out infinite}.hud-ring{fill:none;stroke:#73caff;stroke-width:1.5;stroke-dasharray:4 6;filter:drop-shadow(0 0 6px #56caff);animation:hud-spin 12s linear infinite;transform-origin:center}.hud-core{fill:#dffaff;filter:drop-shadow(0 0 8px #5ad8ff)}.hud-beam{fill:none;stroke:#8bdfff;stroke-width:1.5;stroke-dasharray:5 5;filter:drop-shadow(0 0 5px #48bfff);animation:beam-flow 1.3s linear infinite}.hud-panel{fill:rgba(7,19,34,.96);stroke:#6dcfff;stroke-width:1.5;filter:drop-shadow(0 0 8px rgba(55,176,255,.65)) drop-shadow(0 8px 20px rgba(0,0,0,.4));animation:hud-enter .24s ease-out both}.hud-panel-top{fill:none;stroke:#b0edff;stroke-width:2;opacity:.8}.hud-kicker{fill:#69d6ff;font-size:8px;font-weight:800;letter-spacing:1.15px}.hud-heading{fill:#f1faff;font-size:14px;font-weight:850}.hud-line{fill:#d3eaff;font-size:10px}.hud-index{fill:#55d5ff;font-weight:900}.hud-foot{fill:#82b5d1;font-size:7px;letter-spacing:.45px}.detail-awake{animation:detail-awake .5s ease-out}@keyframes hud-pulse{0%{r:37;opacity:.95}100%{r:67;opacity:0}}@keyframes hud-spin{to{transform:rotate(360deg)}}@keyframes beam-flow{to{stroke-dashoffset:-20}}@keyframes node-breathe{0%,100%{stroke-opacity:.8}50%{stroke-opacity:1}}@keyframes hud-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@keyframes detail-awake{0%{box-shadow:0 0 0 0 rgba(82,194,255,0)}35%{box-shadow:0 0 0 3px rgba(82,194,255,.5),0 0 28px rgba(82,194,255,.22)}100%{box-shadow:0 0 0 0 rgba(82,194,255,0)}}@media(prefers-reduced-motion:reduce){.hud-pulse,.hud-ring,.hud-beam,.hud-panel,.curriculum-node.focus-active rect:first-child{animation:none!important;transition:none!important}}
-
-/* SÁCH TRỜI · vivid palette, readable hierarchy and interactive relationship network */
-.curriculum-node.group-morphology rect:first-child{fill:#163d62;stroke:#58b8ff}
-.curriculum-node.group-histopathology rect:first-child{fill:#38295d;stroke:#bd9aff}
-.curriculum-node.group-etiology rect:first-child{fill:#49351c;stroke:#ffc46c}
-.curriculum-node.group-function rect:first-child{fill:#153f3b;stroke:#69dfc0}
-.curriculum-node.topic-morphology rect:first-child{fill:#142e49;stroke:#4b9fe0}
-.curriculum-node.topic-histopathology rect:first-child{fill:#29213f;stroke:#9b7be0}
-.curriculum-node.topic-etiology rect:first-child{fill:#382a1b;stroke:#d6a04e}
-.curriculum-node.topic-function rect:first-child{fill:#15332f;stroke:#4bb99f}
-.curriculum-node .topic-glyph{font-size:22px;filter:drop-shadow(0 0 5px rgba(130,205,255,.35))}
-.curriculum-node.topic-node .curriculum-title{font-size:13px;font-weight:850}
-.curriculum-node.group-node .curriculum-title{font-size:16px;font-weight:900}
-.curriculum-node.focus-active{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 15px #5ccfff) drop-shadow(0 0 30px rgba(69,173,255,.95))}
-.curriculum-node.focus-active rect:first-child{stroke:#effbff;stroke-width:4;animation:node-breathe 1.2s ease-in-out infinite}
-.curriculum-node.focus-related{opacity:1!important;filter:drop-shadow(0 0 11px rgba(102,208,255,.62))}
-.curriculum-node.focus-related rect:first-child{stroke:#9ce8ff;stroke-width:2.8}
-.cross-link-wrap{cursor:pointer;outline:none}
-.cross-link{stroke:#ffd27d;stroke-width:3.2;stroke-dasharray:8 6;opacity:.68;filter:drop-shadow(0 0 4px rgba(255,190,93,.4));transition:opacity .2s,stroke-width .2s}
-.cross-link-hit{fill:none;stroke:transparent;stroke-width:22;pointer-events:stroke}
-.cross-link-label{fill:#fff0c9;font-size:11px;font-weight:900;paint-order:stroke;stroke:#1b2434;stroke-width:4px;stroke-linejoin:round;opacity:0;pointer-events:none}
-.cross-link-wrap.focus-link .cross-link{stroke:#8ceaff;stroke-width:5;opacity:1;filter:drop-shadow(0 0 8px #57dfff) drop-shadow(0 0 17px #369dff);animation:link-flow 1s linear infinite}
-.cross-link-wrap.focus-link .cross-link-label{opacity:1;fill:#e6fbff}
-.cross-link-wrap.link-dim{opacity:.12}
-.cross-link-wrap:focus .cross-link{stroke:#fff;stroke-width:5}
-@keyframes link-flow{to{stroke-dashoffset:-28}}
-.detail-visual{display:flex;align-items:center;gap:13px;margin:12px 0 15px;padding:12px;border:1px solid #3c5875;border-radius:14px;background:linear-gradient(110deg,#142a40,#1b2840 60%,#282342)}
-.detail-visual-icon{width:66px;height:66px;flex:0 0 66px;display:grid;place-items:center;border-radius:14px;background:radial-gradient(circle at 35% 30%,rgba(133,218,255,.35),rgba(76,125,180,.08) 70%);border:1px solid #6c9ec8;font-size:34px;filter:drop-shadow(0 0 10px rgba(96,191,255,.3))}
-.detail-visual strong{display:block;color:#f4f9ff;font-size:13px;font-weight:900}
-.detail-visual small{display:block;color:#b7cce2;font-size:11px;margin-top:3px}
-.detail h3{font-weight:900;color:#e8f4ff;letter-spacing:.02em}
-.detail li strong,.detail .key-point{color:#ffe09a;font-weight:900}
-.detail .relationship-note{padding:10px 12px;border-left:3px solid #75dfff;background:#142d43;border-radius:8px;color:#d8efff;font-size:12px;margin:10px 0}
-@media(max-width:700px){.detail-visual{padding:10px}.detail-visual-icon{width:56px;height:56px;flex-basis:56px;font-size:29px}.cross-link-label{font-size:13px}}
-
-/* KNOWLEDGE UNIVERSE · mastery glow and progression */
-.mastery-panel{margin-top:14px;padding:14px;border:1px solid #385574;border-radius:14px;background:linear-gradient(135deg,#12243a,#18253d)}
-.mastery-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
-.mastery-head strong{color:#eff8ff;font-size:14px}.mastery-level{font-size:22px;font-weight:900;color:#9ce8ff;text-shadow:0 0 12px #48bfff}
-.mastery-track{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
-.mastery-step{height:9px;border-radius:20px;background:#34445b;border:1px solid #52647c}
-.mastery-step.on{background:var(--glow);border-color:var(--glow);box-shadow:0 0 9px var(--glow),0 0 18px color-mix(in srgb,var(--glow) 45%,transparent)}
-.mastery-meta{font-size:11px;color:#afc3d9;line-height:1.5}
-.mastery-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
-.mastery-actions button{border:1px solid #537596;background:#1c3854;color:#e9f5ff;border-radius:9px;padding:8px 10px;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
-.mastery-actions button.primary{background:#174c68;border-color:#58c7ee;box-shadow:0 0 12px #36a9d755}
-.mastery-actions button.warn{background:#49301f;border-color:#b78348;color:#ffe0b4}
-.mastery-status{font-size:11px;color:#d4eaff;margin-top:8px}
-.curriculum-node.level-0{opacity:.48;filter:saturate(.35)}
-.curriculum-node.level-1{filter:drop-shadow(0 0 4px #4d88b8)}
-.curriculum-node.level-2{filter:drop-shadow(0 0 6px #429dff)}
-.curriculum-node.level-3{filter:drop-shadow(0 0 8px #a879ff) drop-shadow(0 0 13px #7956d955)}
-.curriculum-node.level-4{filter:drop-shadow(0 0 9px #43d8bc) drop-shadow(0 0 18px #43d8bc66)}
-.curriculum-node.level-5{filter:drop-shadow(0 0 11px #ffe58a) drop-shadow(0 0 22px #ffd34d99)}
-.curriculum-node .progress-level{font-size:10px;font-weight:950;fill:#f4f8ff;paint-order:stroke;stroke:#0b1727;stroke-width:3px;stroke-linejoin:round}
-.curriculum-node.needs-relearn rect:first-child{stroke:#ff8d79!important;stroke-dasharray:5 3!important}
-@media(max-width:700px){.mastery-panel{padding:12px}.mastery-actions button{padding:8px 9px}}
-
-/* SACH-TROI-KNOWLEDGE-MAP-COSMIC-BACKGROUND · visual-only page backdrop */
-body{
-  position:relative;
-  isolation:isolate;
-  background-color:#050916;
-  background-image:
-    radial-gradient(ellipse at 14% 12%,rgba(54,83,166,.30),transparent 38%),
-    radial-gradient(ellipse at 88% 19%,rgba(104,49,145,.24),transparent 36%),
-    radial-gradient(ellipse at 52% 72%,rgba(18,91,128,.18),transparent 48%),
-    linear-gradient(180deg,#050916 0%,#081326 54%,#050b18 100%);
-  background-attachment:fixed;
+html,body{width:100%;height:100%;min-height:100%;margin:0;background:#020611}
+body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.cosmic-login-lobby{position:fixed;inset:0;min-height:100svh}
+.cosmic-login-topics{position:absolute;inset:0;z-index:1;pointer-events:none}
+.cosmic-topic{position:absolute;max-width:min(190px,25vw);padding:7px 11px;border:1px solid #8ccfff55;border-radius:999px;background:linear-gradient(135deg,#102d4ca8,#10182fa8);box-shadow:inset 0 1px #ffffff10,0 8px 26px #0005;color:#d8eaff;font-size:clamp(9px,.85vw,12px);font-weight:650;letter-spacing:.02em;text-align:center;white-space:normal;backdrop-filter:blur(8px);text-shadow:0 1px 8px #000;transform:translate(-50%,-50%);animation:cosmic-destination-float var(--float-duration,8s) ease-in-out infinite;animation-delay:var(--float-delay,0s);opacity:.82}
+.cosmic-topic:before{content:"";display:inline-block;width:5px;height:5px;margin:0 7px 1px 0;border-radius:50%;background:#9ddcff;box-shadow:0 0 10px #75caff}
+.cosmic-login-content{width:min(720px,88vw);padding:28px 18px 24px}
+.cosmic-login-subtitle{max-width:500px}
+.cosmic-login-button{min-width:min(330px,86vw)}
+.cosmic-map-link{position:fixed;z-index:5;top:18px;right:20px;padding:8px 12px;border:1px solid #83bce455;border-radius:999px;background:#07172bb8;color:#b7d8f5;text-decoration:none;font-size:11px;letter-spacing:.04em;backdrop-filter:blur(8px)}
+.cosmic-map-link:hover,.cosmic-map-link:focus-visible{color:#fff;border-color:#b5e5ff;outline:2px solid #b5e5ff55;outline-offset:3px}
+.cosmic-login-footer{z-index:3}
+@media(max-width:640px){
+ .cosmic-topic{max-width:132px;padding:5px 8px;font-size:9px;opacity:.72}
+ .cosmic-login-content{width:94vw;padding:18px 10px;transform:translateY(-1vh)}
+ .cosmic-login-title{font-size:clamp(38px,12vw,62px)}
+ .cosmic-login-title span{letter-spacing:.24em}
+ .cosmic-login-subtitle{max-width:330px}
+ .cosmic-map-link{top:10px;right:10px;padding:7px 10px;font-size:10px}
 }
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  opacity:.62;
-  background-image:
-    radial-gradient(1px 1px at 7% 13%,rgba(255,255,255,.9) 50%,transparent 100%),
-    radial-gradient(1px 1px at 18% 72%,rgba(190,220,255,.8) 50%,transparent 100%),
-    radial-gradient(1.5px 1.5px at 31% 31%,rgba(255,255,255,.85) 50%,transparent 100%),
-    radial-gradient(1px 1px at 43% 84%,rgba(180,210,255,.75) 50%,transparent 100%),
-    radial-gradient(1px 1px at 57% 18%,rgba(255,255,255,.85) 50%,transparent 100%),
-    radial-gradient(1.5px 1.5px at 69% 59%,rgba(210,225,255,.8) 50%,transparent 100%),
-    radial-gradient(1px 1px at 82% 35%,rgba(255,255,255,.8) 50%,transparent 100%),
-    radial-gradient(1px 1px at 94% 82%,rgba(190,220,255,.8) 50%,transparent 100%);
-  background-size:100% 100%;
-}
-header{background:transparent}
-
-
-/* SÁCH TRỜI · visible cosmic backdrop — Knowledge Map only */
-html{min-height:100%;background:#030713}
-body{
- min-height:100vh;
- position:relative;
- isolation:isolate;
- background-color:#030713;
- background-image:
-  radial-gradient(ellipse 68% 48% at 12% 13%,rgba(35,103,190,.48) 0%,rgba(25,67,137,.2) 42%,transparent 76%),
-  radial-gradient(ellipse 58% 48% at 88% 17%,rgba(126,47,174,.42) 0%,rgba(83,38,133,.18) 45%,transparent 76%),
-  radial-gradient(ellipse 70% 55% at 52% 72%,rgba(16,112,151,.32) 0%,rgba(11,61,112,.14) 48%,transparent 78%),
-  radial-gradient(ellipse 45% 36% at 6% 88%,rgba(90,42,150,.3) 0%,transparent 75%),
-  linear-gradient(145deg,#030713 0%,#07152b 48%,#08091b 100%);
- background-attachment:fixed;
-}
-/* Keep the star/nebula layers ABOVE the body canvas but BELOW every page section.
-   A negative z-index here was liable to paint the pseudo-element behind the body background. */
-body:before,body:after{
- content:"";
- position:fixed;
- inset:0;
- pointer-events:none;
- z-index:0;
-}
-body:before{
- opacity:.9;
- background-image:
-  radial-gradient(1px 1px at 7% 13%,#e8f5ff 98%,transparent 100%),
-  radial-gradient(1.5px 1.5px at 18% 72%,#c8e3ff 98%,transparent 100%),
-  radial-gradient(2px 2px at 29% 31%,#fff 98%,transparent 100%),
-  radial-gradient(1px 1px at 42% 84%,#d7e9ff 98%,transparent 100%),
-  radial-gradient(1.5px 1.5px at 57% 19%,#fff 98%,transparent 100%),
-  radial-gradient(2px 2px at 69% 58%,#d0e6ff 98%,transparent 100%),
-  radial-gradient(1px 1px at 82% 34%,#fff 98%,transparent 100%),
-  radial-gradient(1.5px 1.5px at 94% 79%,#d2e5ff 98%,transparent 100%);
- background-size:257px 223px,311px 271px,397px 337px,463px 389px,521px 431px,587px 487px,641px 541px,719px 593px;
-}
-body:after{
- opacity:.75;
- background:
-  radial-gradient(ellipse at 50% 0%,rgba(75,157,235,.2),transparent 48%),
-  radial-gradient(ellipse at 100% 52%,rgba(157,83,220,.19),transparent 42%),
-  radial-gradient(ellipse at 0% 70%,rgba(36,151,196,.18),transparent 40%);
- mix-blend-mode:screen;
-}
-body>*{position:relative;z-index:1}
-header{
- background:linear-gradient(110deg,rgba(5,17,38,.68),rgba(9,25,49,.48),rgba(35,17,60,.55));
- border-bottom:1px solid rgba(137,190,244,.26);
- box-shadow:0 18px 55px rgba(0,0,0,.25);
- backdrop-filter:blur(9px);
-}
-header .wrap{padding-top:2px;padding-bottom:2px}
-body>nav{
- background:linear-gradient(105deg,rgba(9,24,45,.82),rgba(16,28,54,.76))!important;
- border-color:rgba(112,159,210,.28)!important;
- backdrop-filter:blur(10px);
-}
-.privacy,.stat,.panel,.detail{
- background:rgba(9,21,41,.74);
- border-color:rgba(124,171,222,.34);
- box-shadow:0 14px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(225,241,255,.06);
- backdrop-filter:blur(13px);
-}
-.graph-scroll,.curriculum-map-scroll{
- background:radial-gradient(ellipse at 50% 48%,rgba(28,55,91,.78) 0%,rgba(8,22,42,.86) 58%,rgba(3,11,25,.92) 100%);
- border-color:rgba(123,174,229,.38);
-}
-.curriculum-tools{
- background:rgba(9,23,44,.88);
- border-color:rgba(123,174,229,.36);
-}
-.curriculum-progress>div{
- background:rgba(19,39,66,.78);
- border-color:rgba(123,174,229,.34);
-}
-.detail-visual,.mastery-panel{
- background:linear-gradient(115deg,rgba(13,39,65,.88),rgba(22,30,62,.86),rgba(39,26,70,.84));
-}
-footer{color:#b2c7e2}
-@media(prefers-reduced-transparency:reduce){
- .privacy,.stat,.panel,.detail,header,body>nav{backdrop-filter:none}
-}
-
+@media(prefers-reduced-motion:reduce){.cosmic-topic{animation:none!important}}
 </style>
 </head>
-<body>
-<header><div class="wrap"><div class="eyebrow">My Personal Learning System · Knowledge Map</div><h1>Bản đồ tri thức</h1><p>Nhìn tổng thể mối liên hệ giữa các khái niệm, từ cơ chế hình thành đến đánh giá và định hướng xử trí.</p><div class="privacy">Chế độ chỉ đọc · “Đã giới thiệu” chỉ có nghĩa là khái niệm đã xuất hiện trong hồ sơ học tập, không đồng nghĩa với đã thành thạo. Nội dung phục vụ học tập, không thay thế hướng dẫn chuyên môn hoặc quyết định lâm sàng.</div></div></header><nav style="padding:16px 0;background:#101f33;border-top:1px solid #344b67;border-bottom:1px solid #344b67">
-<div class="wrap" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-<div style="flex:1 1 300px;min-width:0">
-<strong style="display:block;color:#e8f5ff;font-size:15px">Sảnh vào SÁCH TRỜI</strong>
-<span style="display:block;color:#a9bfd7;font-size:12px">Đăng nhập chủ sở hữu trước khi vào Vũ trụ tri thức. Phiên đăng nhập chỉ lưu trong tab trình duyệt này.</span>
-<span id="lobbyLoginStatus" role="status" aria-live="polite" style="display:block;color:#a9d7f2;font-size:12px;margin-top:5px">Cloud: chưa đăng nhập</span>
-</div>
-<button id="lobbyLoginButton" type="button" style="border:1px solid #75bce9;border-radius:10px;padding:10px 14px;background:#193653;color:#e8f5ff;font:inherit;font-weight:750;cursor:pointer">Đăng nhập Cloud</button>
-<a id="lobbyEnterButton" href="./universe.html" aria-disabled="true" style="display:inline-block;padding:10px 14px;border:1px solid #456487;border-radius:10px;color:#8299b4;font-weight:750;pointer-events:none;opacity:.55">Vào Vũ trụ tri thức →</a>
-</div></nav>
-<main class="wrap"><div id="error" class="error" hidden></div>
-<div class="stats"><div class="stat"><strong id="nc">—</strong><span>Khái niệm</span></div><div class="stat"><strong id="ec">—</strong><span>Mối liên hệ</span></div><div class="stat"><strong id="sc">—</strong><span>Chủ đề</span></div></div>
-<div class="toolbar"><input id="q" type="search" placeholder="Tìm khái niệm, nội dung..." aria-label="Tìm kiếm kiến thức"><select id="type" aria-label="Lọc nhóm kiến thức"><option value="">Tất cả nhóm kiến thức</option></select><select id="status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option></select></div>
-<section class="panel graph-panel" aria-label="Bản đồ mối liên hệ kiến thức">
-<div class="graph-head"><div><h2>Sơ đồ mối liên hệ</h2><p id="shown">Đang tải dữ liệu…</p></div><div class="mode-tools"><button class="mode-btn" id="overview" type="button" aria-pressed="true">Tổng quan</button><button class="mode-btn" id="explore" type="button" aria-pressed="false">Khám phá</button><button class="zoom-btn" id="zoomOut" type="button" aria-label="Thu nhỏ">−</button><button class="zoom-btn" id="zoomIn" type="button" aria-label="Phóng to">+</button><button class="zoom-btn" id="zoomReset" type="button" aria-label="Đặt lại kích thước">↺</button></div></div>
-<div class="graph-help" id="graphHelp">Nhãn mối liên hệ chỉ hiện khi chọn nút để giảm rối. Trên điện thoại, vuốt ngang để xem sơ đồ.</div>
-<div class="graph-scroll" id="graphScroll"><svg id="graph" viewBox="0 0 1840 650" role="img" aria-label="Sơ đồ các khái niệm và mối liên hệ"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9aacc1"/></marker><marker id="arrowGold" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#c18a2e"/></marker></defs><g id="edges"></g><g id="nodes"></g></svg></div>
-<div class="legend"><span><i class="dot" style="background:#299b72"></i>Bệnh lý</span><span><i class="dot" style="background:#c18a2e"></i>Xét nghiệm / ngưỡng</span><span><i class="dot" style="background:#7655c7"></i>Hành động</span><span><i class="dot" style="background:#3478cf"></i>Khái niệm</span><span>Nét đứt: liên hệ diễn giải ngược</span></div>
-</section>
-<section class="panel curriculum-panel" aria-label="Lộ trình kiến thức CLS Tiêu hóa">
-<div class="curriculum-head"><div><span class="curriculum-kicker">SOURCE-BASED CURRICULUM</span><h2>CLS Tiêu hóa · Bản đồ chương trình</h2><p id="curriculumMeta">Đang tải cấu trúc 4 nhóm kiến thức…</p></div><a class="source-link" href="https://www.notion.so/4255a63d7bde816297caef1586c8b4a9" target="_blank" rel="noopener noreferrer">Mở ghi chú học tập ↗</a></div>
-<div class="curriculum-progress"><div><strong id="curriculumCount">—</strong><span>chủ đề trong khung học</span></div><div><strong>4</strong><span>nhóm thăm dò</span></div><div><strong>35</strong><span>trang tài liệu nguồn</span></div></div>
-<div id="curriculumGroups" class="curriculum-map-scroll"><svg id="curriculumMap" role="img" aria-label="Sơ đồ mạng lưới 4 nhóm kiến thức CLS Tiêu hóa"><g id="curriculumEdges"></g><g id="curriculumNodes"></g></svg></div>
-<div class="curriculum-caveat" id="curriculumCaveat">Đang tải ghi chú xác minh nguồn…</div>
-</section>
-<section class="detail" id="detail" aria-live="polite"><h2>Chi tiết kiến thức</h2><p>Chọn một nút trên bản đồ để xem giải thích, các khái niệm liên quan và nguồn ghi nhận.</p></section>
-<footer>Dữ liệu được tải từ nodes.json và relationships.json. Mỗi nội dung có thể truy ngược về hồ sơ học tập. Hãy đối chiếu kiến thức y khoa với tài liệu chuyên môn cập nhật.</footer></main>
+<body class="cosmic-login-open">
+<a class="cosmic-map-link" href="./knowledge-map.html">Mở bản đồ tri thức ↗</a>
+<main class="cosmic-login-lobby" aria-label="Sảnh vào SÁCH TRỜI">
+ <div class="cosmic-login-nebula" aria-hidden="true"></div>
+ <div class="cosmic-login-planet" aria-hidden="true"></div>
+ <div class="cosmic-login-topics" id="cosmicLoginDestinations" aria-label="Các chủ đề đang trôi nổi trong vũ trụ"></div>
+ <section class="cosmic-login-content">
+  <div class="cosmic-login-mark">Knowledge universe</div>
+  <h1 class="cosmic-login-title">SÁCH TRỜI<span>THE UNIVERSE OF KNOWLEDGE</span></h1>
+  <p class="cosmic-login-subtitle">Một vũ trụ tri thức đang chờ được khám phá. Đăng nhập chủ sở hữu để mở cánh cổng và tiếp tục hành trình của bạn.</p>
+  <div class="cosmic-login-actions">
+   <button class="cosmic-login-button" id="cosmicLoginButton" type="button">✦ ĐĂNG NHẬP VÀO VŨ TRỤ ✦</button>
+   <button class="cosmic-login-button" id="cosmicEnterButton" type="button" hidden>✦ VÀO VŨ TRỤ TRI THỨC ✦</button>
+  </div>
+  <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite">CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU</div>
+  <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
+ </section>
+ <div class="cosmic-login-footer"><span>✦ Mỗi hệ sao là một hành trình học tập</span><span>Tiến trình chỉ thay đổi khi có hoạt động học tập thực tế</span></div>
+</main>
 <script>
-(()=>{"use strict";
-const $=id=>document.getElementById(id),repo="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/";
-const typeName={condition:"Bệnh lý",concept:"Khái niệm",investigation:"Xét nghiệm",threshold:"Ngưỡng",action:"Hành động"},statusName={introduced:"Đã giới thiệu",reviewing:"Đang ôn tập",assessed:"Đã đánh giá"};
-const colors={condition:"#299b72",concept:"#3478cf",investigation:"#c18a2e",threshold:"#c18a2e",action:"#7655c7"};
-const curriculumCrossLinks=[["endoscopy","biopsy","Nội soi hỗ trợ lấy mẫu mô"],["eus","biopsy","EUS định vị sinh thiết"],["ultrasound","ascitic_fluid","Siêu âm phát hiện dịch báng"],["ascitic_fluid","liver_function","Đối chiếu dịch báng với chức năng gan"],["biliary_imaging","liver_function","Khảo sát đường mật và xét nghiệm gan mật"],["ct_abdomen","tumor_markers","Hình ảnh học bổ trợ đánh giá dấu ấn u"]];
-const groupVisual={morphology:["🔬","HÌNH ẢNH HỌC","Quan sát cấu trúc và hình thái"],histopathology:["🧫","MÔ BỆNH HỌC","Đánh giá mô và tế bào"],etiology:["🦠","TÌM NGUYÊN NHÂN","Vi sinh, miễn dịch và dịch cơ thể"],function:["🧪","CHỨC NĂNG – SINH HÓA","Đánh giá hoạt động cơ quan và xét nghiệm máu"]};
-const topicGlyph={plain_abdominal_xray:"🩻",contrast_radiography:"🩻",biliary_imaging:"🟡",endoscopy:"📷",ultrasound:"〰️",eus:"🔎",ct_abdomen:"🧠",biopsy:"🧫",cytology:"🔬",microbiology:"🦠",ascitic_fluid:"💧",immunology:"🧬",gastric_function:"🫃",small_bowel:"〰️",colon_function:"🌀",liver_function:"🧪",tumor_markers:"🎯"};
-const positions={cirrhosis:[55,260],portal_hypertension:[365,90],ascites:[365,430],saag:[690,90],pmn:[690,430],saag_threshold:[1000,90],pmn_threshold:[1000,430],sbp:[1310,430],prompt_antibiotics:[1615,250],renal_hemodynamic_assessment:[1615,475]};
-const W=220,H=112,BASE_WIDTH=1840,BASE_HEIGHT=650;
-let nodes=[],edges=[],curriculum=null,selected=null,mode="overview",zoom=.8;
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function evidence(items){if(!items?.length)return "<p>Chưa khai báo nguồn.</p>";return "<ul>"+items.map(e=>{let path=String(e.path||"").split("/").map(encodeURIComponent).join("/");return "<li>"+esc(e.source||"Nguồn học tập")+(path?" · <a target='_blank' rel='noopener noreferrer' href='"+repo+path+"'>Mở hồ sơ ghi nhận</a>":"")+"</li>";}).join("")+"</ul>";}
-function detail(id){selected=id;let n=nodes.find(x=>x.id===id);if(!n)return;let rel=edges.filter(e=>e.source===id||e.target===id);let keyNote=n.id==="saag_threshold"?"SAAG ≥ 1,1 g/dL: gợi ý dịch báng liên quan tăng áp lực tĩnh mạch cửa.":n.id==="pmn_threshold"?"PMN dịch báng ≥ 250 tế bào/mm³: ngưỡng quan trọng hỗ trợ nhận diện SBP.":n.id==="sbp"?"Nghi SBP: lấy bệnh phẩm cấy trước nếu có thể, nhưng không trì hoãn kháng sinh khi đã có chỉ định.":"";$("detail").innerHTML="<span class='tag'>"+esc(typeName[n.type]||n.type)+"</span><span class='tag'>"+esc(statusName[n.learning_status]||n.learning_status)+"</span>"+(keyNote?"<span class='tag key'>Điểm cần nhớ</span>":"")+"<div class='detail-title'>"+esc(n.label)+"</div><p>"+esc(n.subject)+"</p><p>"+esc(n.summary)+"</p>"+(keyNote?"<div class='memory-note'><strong>Ghi nhớ lâm sàng</strong>"+esc(keyNote)+"</div>":"")+"<h3>Nguồn bằng chứng</h3>"+evidence(n.evidence)+"<h3>Mối liên hệ ("+rel.length+")</h3>"+(rel.length?"<div class='related'>"+rel.map(e=>{let other=nodes.find(x=>x.id===(e.source===id?e.target:e.source));return "<button type='button' data-id='"+esc(other.id)+"'>"+esc(e.label)+" · "+esc(other.label)+"</button>";}).join("")+"</div>":"<p>Chưa có liên kết.</p>");$("detail").querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>selectNode(b.dataset.id,true)));renderGraph();}
-function matches(n){let q=$("q").value.trim().toLocaleLowerCase("vi");return (!$("type").value||n.type===$("type").value)&&(!$("status").value||n.learning_status===$("status").value)&&(!q||(n.label+" "+n.summary+" "+n.subject).toLocaleLowerCase("vi").includes(q));}
-
-const MASTERY_KEY="sach-troi-mastery-v1";
-let masteryState={};
-function loadMastery(){try{masteryState=JSON.parse(localStorage.getItem(MASTERY_KEY)||"{}")||{};}catch(e){masteryState={};}}
-function saveMastery(){try{localStorage.setItem(MASTERY_KEY,JSON.stringify(masteryState));}catch(e){console.warn("Không lưu được tiến trình trên thiết bị này.",e);}}
-function getMastery(id){return masteryState[id]||{level:0,forgetCount:0,taught:false,needsRetrain:false,history:[]};}
-function setMastery(id,patch,event){const old=getMastery(id),next={...old,...patch,history:[...(old.history||[]),{event,at:new Date().toISOString(),level:patch.level??old.level,forgetCount:patch.forgetCount??old.forgetCount}].slice(-30)};masteryState[id]=next;saveMastery();renderCurriculum();const g=curriculum.groups.find(x=>x.topics.some(t=>t.id===id)),t=g?.topics.find(x=>x.id===id);if(g&&t)showCurriculumDetail(g,t);}
-function decorateMasteryNodes(){
- $("curriculumNodes").querySelectorAll("[data-curriculum-node]").forEach(el=>{
-  const [gid,tid]=el.dataset.curriculumNode.split("|");
-  if(tid){const m=getMastery(tid);el.classList.add("level-"+m.level);if(m.needsRetrain)el.classList.add("needs-relearn");
-   const rect=el.querySelector("rect");if(rect&&!el.querySelector(".progress-level")){const tx=document.createElementNS("http://www.w3.org/2000/svg","text");tx.setAttribute("class","progress-level");tx.setAttribute("x","174");tx.setAttribute("y","15");tx.setAttribute("text-anchor","end");tx.textContent=m.level+"/5";el.appendChild(tx);}
-  }else{const g=curriculum.groups.find(x=>x.id===gid);if(g){const vals=g.topics.map(t=>getMastery(t.id).level),avg=vals.reduce((a,b)=>a+b,0)/(vals.length||1);el.classList.add("level-"+Math.round(avg));}}
- });
-}
-function masteryMarkup(id){
- const m=getMastery(id),level=Math.max(0,Math.min(5,m.level));
- const colors=["#50627a","#55a7e8","#3b9fff","#aa83ff","#48d7bd","#ffdf78"];
- const statusText=m.needsRetrain
-  ?"⚠ Cần học lại: đã có "+m.forgetCount+" lần quên được ghi nhận."
-  :"Lần quên đã ghi nhận: "+m.forgetCount+" · "+(m.taught?"Đã hoàn tất buổi học, chờ kiểm tra.":"Chưa ghi nhận buổi học gần nhất.");
- const masteryText=m.needsRetrain
-  ?"Nhánh này tạm khóa tăng cấp. Hãy học lại từ đầu, sau đó mới kiểm tra."
-  :(m.level===5?"Đã đạt cấp Tinh thông. Tiếp tục ôn tập định kỳ để duy trì.":"Hoàn thành buổi dạy → kiểm tra đạt → tăng 1 cấp ánh sáng.");
- return "<section class='mastery-panel' style='--glow:"+colors[level]+"'><div class='mastery-head'><strong>✦ TIẾN TRÌNH LÀM CHỦ</strong><span class='mastery-level'>"+level+"/5</span></div><div class='mastery-track'>"+[1,2,3,4,5].map(n=>"<i class='mastery-step "+(n<=level?"on":"")+"' style='--glow:"+colors[n]+"'></i>").join("")+"</div><div class='mastery-meta'>"+statusText+"<br>Ánh sáng chỉ tăng sau khi đã học và vượt qua kiểm tra cùng gia sư. Mức 0 là vùng chưa khai mở.</div><div class='mastery-actions'><button class='primary' type='button' data-mastery='taught'>✓ Đã học xong buổi này</button><button type='button' data-mastery='pass' "+(!m.taught?"disabled":"")+">✦ Ghi nhận kiểm tra đạt</button><button class='warn' type='button' data-mastery='forget'>↓ Mình đã quên khi được hỏi</button></div><div class='mastery-status'>"+masteryText+"</div></section>";
-}
-function bindMastery(id){
- $("detail").querySelectorAll("[data-mastery]").forEach(btn=>btn.addEventListener("click",()=>{
-  const action=btn.dataset.mastery,m=getMastery(id);
-  if(action==="taught"){setMastery(id,{taught:true},"Đã hoàn tất buổi học");return;}
-  if(action==="pass"){
-   if(!m.taught){alert("Cần hoàn tất buổi học trước khi ghi nhận kiểm tra.");return;}
-   if(m.needsRetrain&&!confirm("Nhánh này đã chạm ngưỡng cần học lại. Xác nhận bạn đã học lại toàn bộ phần này và vượt qua kiểm tra?"))return;
-   const next=m.needsRetrain?1:Math.min(5,m.level+1);
-   setMastery(id,{level:next,taught:false,needsRetrain:false,forgetCount:m.needsRetrain?0:m.forgetCount},"Vượt qua kiểm tra · cấp "+next+"/5");return;
+(function(){
+ const host=document.getElementById("cosmicLoginDestinations");
+ const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ async function loadTopics(){
+  try{
+   const response=await fetch("./cls_tieu_hoa_curriculum.json",{cache:"no-store"});
+   if(!response.ok)throw new Error("HTTP "+response.status);
+   const data=await response.json();
+   const topics=(data.groups||[]).flatMap(group=>(group.topics||[]).map(topic=>topic.label));
+   const total=topics.length||1;
+   host.innerHTML=topics.map((name,index)=>{
+    const angle=(-Math.PI/2)+(Math.PI*2*index/total);
+    const x=50+Math.cos(angle)*43;
+    const y=50+Math.sin(angle)*39;
+    const duration=7+(index%5)*.7;
+    const delay=-((index*.53)%7);
+    return '<span class="cosmic-topic" style="left:'+x.toFixed(2)+'%;top:'+y.toFixed(2)+'%;--float-duration:'+duration+'s;--float-delay:'+delay.toFixed(2)+'s">'+escapeHTML(name)+'</span>';
+   }).join("");
+  }catch(error){
+   host.innerHTML='<span class="cosmic-topic" style="left:50%;top:12%">Các hệ sao tri thức</span>';
+   console.warn("Không tải được danh sách chủ đề:",error);
   }
-  if(action==="forget"){
-   const count=m.forgetCount+1,forced=count>3;
-   setMastery(id,{level:forced?0:Math.max(0,m.level-1),forgetCount:count,taught:false,needsRetrain:forced},"Ghi nhận quên khi truy hồi"+(forced?" · bắt buộc học lại":" · giảm ánh sáng"));
-   if(forced)alert("Đã ghi nhận hơn 3 lần quên. Nhánh kiến thức chuyển về cấp 0 và cần học lại từ đầu.");
-  }
- }));
-}
-
-function renderCurriculum(){
-if(!curriculum)return;
-const q=$("q").value.trim().toLocaleLowerCase("vi");
-const groups=curriculum.groups;
-const total=groups.reduce((n,g)=>n+g.topics.length,0);
-$("curriculumCount").textContent=total;
-$("curriculumMeta").textContent=curriculum.subject.source_title+" · "+curriculum.subject.source_pages+" trang · Bản đồ tư duy 4 nhánh";
-const svg=$("curriculumMap"), host=$("curriculumGroups");
-if(!$("curriculumTools")){
- const tools=document.createElement("div");tools.id="curriculumTools";tools.className="curriculum-tools";
- tools.innerHTML="<span>TOÀN CẢNH · TỪ TÂM RA NGOẠI VI</span><div><button type='button' data-zoom='out' aria-label='Thu nhỏ'>−</button><button type='button' data-zoom='fit'>Vừa màn hình</button><button type='button' data-zoom='in' aria-label='Phóng to'>+</button></div>";
- host.insertBefore(tools,svg);
- let z=1;
- tools.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
-   z=btn.dataset.zoom==="fit"?1:Math.max(.85,Math.min(1.6,z+(btn.dataset.zoom==="in"?.15:-.15)));
-   svg.style.width=(z*100)+"%";
- }));
-}
-const W=900,H=1080,CX=450,CY=540,NW=190,NH=66;
-const groupPos={
- morphology:{x:350,y:245,c:"#4c9bd5",topics:[[35,35],[250,20],[465,20],[680,35],[115,115],[355,115],[595,115]]},
- histopathology:{x:145,y:500,c:"#a78bda",topics:[[10,365],[10,650]]},
- etiology:{x:350,y:790,c:"#d2a24e",topics:[[90,960],[355,960],[620,960]]},
- function:{x:565,y:500,c:"#54b6a0",topics:[[700,205],[700,320],[700,435],[700,650],[700,765]]}
-};
-const filtered=groups.map(g=>({...g,topics:g.topics.filter(t=>(g.label+" "+t.label+" "+t.topics.join(" ")).toLocaleLowerCase("vi").includes(q))})).filter(g=>!q||g.topics.length);
-if(!filtered.length){
- $("curriculumEdges").innerHTML="";$("curriculumNodes").innerHTML="";
- svg.setAttribute("viewBox","0 0 900 1080");
- $("curriculumCaveat").innerHTML="<strong>Không tìm thấy chủ đề phù hợp.</strong> Thử từ khóa khác.";
- return;
-}
-const groupById=Object.fromEntries(groups.map(g=>[g.id,g]));
-let edges="",nodes="";
-edges+="<circle class='orbit orbit-a' cx='"+CX+"' cy='"+CY+"' r='145'/><circle class='orbit orbit-b' cx='"+CX+"' cy='"+CY+"' r='285'/><circle class='orbit orbit-c' cx='"+CX+"' cy='"+CY+"' r='430'/>";
-const visibleIds=new Set(filtered.map(g=>g.id));
-filtered.forEach(g=>{
- const p=groupPos[g.id],gx=p.x,gy=p.y,visible=g.topics;
- const gcx=gx+100,gcy=gy+33;
- edges+="<path class='radial-spoke' d='M "+CX+" "+CY+" Q "+((CX+gcx)/2)+" "+((CY+gcy)/2)+" "+gcx+" "+gcy+"'/>";
- visible.forEach(t=>{
-  const originalIndex=g.topics.findIndex(v=>v.id===t.id),pos=p.topics[originalIndex]||p.topics[0];
-  const tx=pos[0],ty=pos[1],tcx=tx+NW/2,tcy=ty+NH/2;
-  edges+="<path class='topic-spoke' d='M "+gcx+" "+gcy+" Q "+((gcx+tcx)/2)+" "+((gcy+tcy)/2)+" "+tcx+" "+tcy+"'/>";
-  const words=t.label.split(" ");let lines=[],line="";
-  words.forEach(w=>{if((line+" "+w).trim().length>23&&line){lines.push(line);line=w;}else line=(line+" "+w).trim();});if(line)lines.push(line);
-  const label=lines.slice(0,2).map((v,i)=>"<tspan x='43' dy='"+(i?17:0)+"'>"+esc(v)+"</tspan>").join("");
-  nodes+="<g class='curriculum-node topic-node radial-topic topic-"+esc(g.id)+"' data-curriculum-node='"+esc(g.id+"|"+t.id)+"' tabindex='0' role='button' aria-label='Mở "+esc(t.label)+"' transform='translate("+tx+" "+ty+")'><rect width='"+NW+"' height='"+NH+"' rx='13'/><rect class='curriculum-accent' width='5' height='"+NH+"' rx='3' fill='"+p.c+"'/><text class='topic-glyph' x='14' y='42'>"+(topicGlyph[t.id]||"✧")+"</text><text class='curriculum-title' x='43' y='"+(lines.length>1?24:31)+"'>"+label+"</text><text class='curriculum-meta' x='43' y='55'>"+t.topics.length+" nhánh · Chạm để khám phá</text></g>";
- });
- const groupLabel=g.label.replace(/^\d+\.\s*/,"");
- nodes+="<g class='curriculum-node group-node radial-group group-"+esc(g.id)+"' data-curriculum-node='"+esc(g.id+"|")+"' tabindex='0' role='button' aria-label='Mở nhóm "+esc(groupLabel)+"' transform='translate("+gx+" "+gy+")'><rect width='200' height='66' rx='16'/><rect class='curriculum-accent' width='6' height='66' rx='3' fill='"+p.c+"'/><text class='curriculum-title' x='16' y='28'>"+esc(groupLabel)+"</text><text class='curriculum-meta' x='16' y='49'>"+visible.length+" chủ đề · Nhánh chính</text></g>";
-});
-/* Các liên kết chéo là đường truy xuất học tập, không thay thế quan hệ nhân quả y khoa. */
-const coords={};
-filtered.forEach(g=>g.topics.forEach(t=>{const p=groupPos[g.id],i=g.topics.findIndex(v=>v.id===t.id),xy=p.topics[i];coords[t.id]={x:xy[0]+NW/2,y:xy[1]+NH/2};}));
-curriculumCrossLinks.forEach(([a,b,label])=>{if(coords[a]&&coords[b]){const mx=(coords[a].x+coords[b].x)/2,my=(coords[a].y+coords[b].y)/2;const d="M "+coords[a].x+" "+coords[a].y+" Q "+CX+" "+(CY+30)+" "+coords[b].x+" "+coords[b].y;edges+="<g class='cross-link-wrap' data-link-from='"+a+"' data-link-to='"+b+"' tabindex='0' role='button' aria-label='Mở liên hệ: "+esc(label)+"'><path class='cross-link' d='"+d+"'/><path class='cross-link-hit' d='"+d+"'/><text class='cross-link-label' x='"+mx+"' y='"+(my-8)+"' text-anchor='middle'>"+esc(label)+"</text></g>";}});
-
-nodes+="<g class='center-node'><circle cx='"+CX+"' cy='"+CY+"' r='67'/><circle class='center-ring' cx='"+CX+"' cy='"+CY+"' r='78'/><text x='"+CX+"' y='"+(CY-7)+"' text-anchor='middle' class='center-title'>CLS</text><text x='"+CX+"' y='"+(CY+18)+"' text-anchor='middle' class='center-subtitle'>TIÊU HÓA</text></g>";
-svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("preserveAspectRatio","xMidYMid meet");svg.style.width="100%";svg.style.maxWidth="100%";svg.style.minWidth="0";
-$("curriculumEdges").innerHTML=edges;$("curriculumNodes").innerHTML=nodes;
-decorateMasteryNodes();
-$("curriculumNodes").querySelectorAll("[data-curriculum-node]").forEach(el=>{
- const open=()=>{const parts=el.dataset.curriculumNode.split("|"),g=groupById[parts[0]],t=g?.topics.find(v=>v.id===parts[1]);showCurriculumDetail(g,t);$("curriculumNodes").querySelectorAll(".curriculum-node").forEach(n=>n.classList.toggle("selected",n===el));};
- const activate=()=>{open();showCurriculumFocus(el);};el.addEventListener("click",activate);el.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();activate();}});
-});
-$("curriculumEdges").querySelectorAll("[data-link-from]").forEach(link=>{const activate=()=>{const target=link.dataset.linkTo,g=groups.find(v=>v.topics.some(t=>t.id===target)),t=g?.topics.find(v=>v.id===target),el=$("curriculumNodes").querySelector("[data-curriculum-node='"+g.id+"|"+target+"']");if(g&&t&&el){showCurriculumDetail(g,t,link.querySelector(".cross-link-label")?.textContent);$("curriculumNodes").querySelectorAll(".curriculum-node").forEach(n=>n.classList.toggle("selected",n===el));showCurriculumFocus(el);}};link.addEventListener("click",activate);link.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();activate();}});});
-$("curriculumCaveat").innerHTML="<strong>Trạng thái xác minh nguồn:</strong> "+curriculum.caveats.map(esc).join(" ")+" <span>· Chạm vào đường nối vàng để mở chủ đề liên quan; đường sáng xanh là liên hệ đang được truy xuất.</span>";
-}function showCurriculumFocus(el){
- const layer=$("curriculumNodes"),parts=el.dataset.curriculumNode.split("|"),picked=parts[1];
- const related=new Set(picked?[picked]:[]);
- if(picked)curriculumCrossLinks.forEach(([a,b])=>{if(a===picked)related.add(b);if(b===picked)related.add(a);});
- layer.querySelectorAll(".curriculum-node").forEach(n=>{const p=n.dataset.curriculumNode.split("|"),sameGroup=p[0]===parts[0]&&(!picked||!p[1]),isRelated=related.has(p[1])||sameGroup;n.classList.toggle("focus-dim",n!==el&&!isRelated);n.classList.toggle("focus-active",n===el);n.classList.toggle("focus-related",n!==el&&isRelated);});
- $("curriculumEdges").querySelectorAll(".cross-link-wrap").forEach(link=>{const a=link.dataset.linkFrom,b=link.dataset.linkTo,hit=picked?(a===picked||b===picked):false;link.classList.toggle("focus-link",hit);link.classList.toggle("link-dim",!!picked&&!hit);});
- layer.querySelector(".focus-hud")?.remove();
- const g=curriculum.groups.find(v=>v.id===parts[0]),t=g?.topics.find(v=>v.id===picked);
- const tr=el.getAttribute("transform")||"translate(350 500)",m=tr.match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
- if(!m||!g)return;
- const x=Number(m[1]),y=Number(m[2]),isGroup=!t,cx=x+(isGroup?100:95),cy=y+33;
- let px=x+205,py=y-35;if(px+250>890)px=x-260;if(px<8)px=8;if(py<8)py=8;if(py+158>1070)py=900;
- const title=isGroup?g.label.replace(/^\d+\.\s*/,""):t.label;
- const lines=isGroup?g.topics.slice(0,4).map(v=>v.label):t.topics.slice(0,4);
- const rows=lines.map((v,i)=>"<text class='hud-line' x='"+(px+16)+"' y='"+(py+76+i*19)+"'><tspan class='hud-index'>0"+(i+1)+"</tspan><tspan dx='9'>"+esc(v.length>29?v.slice(0,27)+"…":v)+"</tspan></text>").join("");
- const extra=lines.length>4?"+"+(lines.length-4)+" mục khác":(isGroup?g.topics.length+" chủ đề":t.topics.length+" nhánh nội dung");
- const pathEndX=px>cx?px:px+244,pathEndY=py+30;
- const markup="<g class='focus-hud'><circle class='hud-pulse' cx='"+cx+"' cy='"+cy+"' r='43'/><circle class='hud-ring' cx='"+cx+"' cy='"+cy+"' r='55'/><circle class='hud-core' cx='"+cx+"' cy='"+cy+"' r='5'/><path class='hud-beam' d='M "+cx+" "+cy+" L "+pathEndX+" "+pathEndY+"'/><rect class='hud-panel' x='"+px+"' y='"+py+"' width='244' height='151' rx='13'/><path class='hud-panel-top' d='M "+(px+13)+" "+(py+1)+" H "+(px+231)+"'/><text class='hud-kicker' x='"+(px+15)+"' y='"+(py+22)+"'>SÁCH TRỜI / ĐANG TRUY XUẤT</text><text class='hud-heading' x='"+(px+15)+"' y='"+(py+48)+"'>"+esc(title.length>26?title.slice(0,24)+"…":title)+"</text>"+rows+"<text class='hud-foot' x='"+(px+15)+"' y='"+(py+139)+"'>"+esc(extra)+" · CHẠM NÚT ĐỂ MỞ SÂU</text></g>";
- layer.insertAdjacentHTML("beforeend",markup);
- const detail=$("detail");detail.classList.remove("detail-awake");void detail.offsetWidth;detail.classList.add("detail-awake");
-}
-function showCurriculumDetail(g,t,relationLabel){
- if(!g)return;
- let d=$("detail"),visual=groupVisual[g.id]||["✧","CHỦ ĐỀ HỌC TẬP",""];
- const visualHtml="<div class='detail-visual'><div class='detail-visual-icon'>"+(t?(topicGlyph[t.id]||visual[0]):visual[0])+"</div><div><strong>"+(t?esc(t.label):esc(visual[1]))+"</strong><small>"+(t?esc(visual[1]+" · "+visual[2]):esc(visual[2]))+"</small></div></div>";
- if(!t){
-  d.innerHTML="<span class='tag'>Nhóm kiến thức</span>"+visualHtml+"<div class='detail-title'>"+esc(g.label)+"</div><p><strong>"+g.topics.length+" chủ đề</strong> trong nhóm này.</p><h3>Các chủ đề</h3><div class='related'>"+g.topics.map(v=>"<button type='button' data-topic='"+esc(g.id+"|"+v.id)+"'>"+(topicGlyph[v.id]||"✧")+" "+esc(v.label)+"</button>").join("")+"</div>";
- }else{
-  d.innerHTML="<span class='tag'>"+esc(g.label)+"</span><span class='tag'>CLS Tiêu hóa · SRC-001</span>"+visualHtml+"<div class='detail-title'>"+esc(t.label)+"</div>"+(relationLabel?"<div class='relationship-note'><strong>Đường liên hệ đang mở:</strong> "+esc(relationLabel)+"<br>Đây là liên hệ học tập để đối chiếu hai phương pháp/chủ đề, không tự khẳng định quan hệ nhân quả.</div>":"")+"<p><strong>Các ý cần nắm và đối chiếu:</strong></p><ul>"+t.topics.map(v=>"<li><strong>"+esc(v)+"</strong></li>").join("")+"</ul><h3>Nguồn học tập</h3><p>Hồ sơ nguồn: <strong>SRC-001 · CLS Tiêu hóa, 35 trang.</strong> Các chi tiết và số trang cần được xác minh trực tiếp với PDF gốc trong hồ sơ Notion SRC-001 trước khi xem là đã đối chiếu hoàn tất.</p><p><a href='https://www.notion.so/4255a63d7bde816297caef1586c8b4a9' target='_blank' rel='noopener noreferrer'>Mở ghi chú học tập trong Notion ↗</a></p>";
  }
- d.querySelectorAll("[data-topic]").forEach(b=>b.addEventListener("click",()=>{let [gid,tid]=b.dataset.topic.split("|"),gg=curriculum.groups.find(v=>v.id===gid);showCurriculumDetail(gg,gg.topics.find(v=>v.id===tid));}));
- d.insertAdjacentHTML("beforeend",t?masteryMarkup(t.id):"");if(t)bindMastery(t.id);
- d.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-
-function isVisible(n){return matches(n);}
-function activeIds(){if(mode!=="explore"||!selected)return null;let ids=new Set([selected]);edges.filter(e=>e.source===selected||e.target===selected).forEach(e=>{ids.add(e.source);ids.add(e.target);});return ids;}
-function edgePath(a,b){let sx=a[0]+W/2,sy=a[1]+H/2,tx=b[0]+W/2,ty=b[1]+H/2;if(Math.abs(tx-sx)<40){let down=ty>sy,startY=down?a[1]+H:a[1],endY=down?b[1]:b[1]+H;return {d:"M "+sx+" "+startY+" C "+sx+" "+(startY+(down?55:-55))+", "+tx+" "+(endY-(down?55:-55))+", "+tx+" "+endY,x:sx+18,y:(startY+endY)/2};}let forward=tx>=sx;let startX=forward?a[0]+W:a[0],endX=forward?b[0]:b[0]+W;let bend=Math.max(65,Math.abs(endX-startX)*.42);return {d:"M "+startX+" "+sy+" C "+(startX+(forward?bend:-bend))+" "+sy+", "+(endX-(forward?bend:-bend))+" "+ty+", "+endX+" "+ty,x:(startX+endX)/2,y:(sy+ty)/2-12};}
-function renderGraph(){let visible=nodes.filter(isVisible),vis=new Set(visible.map(n=>n.id)),active=activeIds();$("shown").textContent="Đang hiển thị "+visible.length+"/"+nodes.length+" khái niệm · "+edges.filter(e=>vis.has(e.source)&&vis.has(e.target)).length+" liên kết";let edgeHtml="";edges.forEach(e=>{if(!vis.has(e.source)||!vis.has(e.target))return;let a=positions[e.source],b=positions[e.target];if(!a||!b)return;let p=edgePath(a,b),secondary=e.type==="suggests";let dim=active&&!active.has(e.source)&&!active.has(e.target)?" dim":"";let emphasized=selected&&(e.source===selected||e.target===selected);edgeHtml+="<g class='edge"+(secondary?" secondary":"")+dim+(emphasized?" emphasized":"")+"'><path d='"+p.d+"' marker-end='url(#"+(secondary?"arrowGold":"arrow")+")'><title>"+esc(e.label)+"</title></path>"+(emphasized?"<g class='edge-label' transform='translate("+p.x+" "+p.y+")'><rect x='-65' y='-11' width='130' height='22' rx='8'/><text text-anchor='middle' dominant-baseline='middle'>"+esc(e.label)+"</text></g>":"")+"</g>";});$("edges").innerHTML=edgeHtml;let nodeHtml="";visible.forEach(n=>{let p=positions[n.id];if(!p)return;let dim=active&&!active.has(n.id)?" dim":"";let cls=(selected===n.id?" selected":"")+(active&&active.has(n.id)&&selected!==n.id?" neighbor":"");let keyNode=n.id==="saag_threshold"||n.id==="pmn_threshold";let special=n.id==="sbp";let nodeClass=n.type+(keyNode?" key-node":"")+(special?" sbp":"");nodeHtml+="<g class='node "+nodeClass+cls+dim+"' data-node='"+esc(n.id)+"' tabindex='0' role='button' aria-label='Mở "+esc(n.label)+(keyNode?", điểm cần nhớ":"")+"' transform='translate("+p[0]+" "+p[1]+")'><rect width='"+W+"' height='"+H+"' rx='14'/><rect class='node-accent' width='7' height='"+H+"' rx='4' fill='"+(colors[n.type]||"#3478cf")+"'/><text class='node-kind' x='19' y='25'>"+esc(typeName[n.type]||n.type)+" · "+esc(statusName[n.learning_status]||n.learning_status)+"</text>"+(keyNode?"<rect class='key-badge' x='139' y='10' width='72' height='20' rx='8'/><text class='key-badge-text' x='175' y='24' text-anchor='middle'>CẦN NHỚ</text>":"")+"<text class='node-title' x='19' y='54'>"+esc(n.label)+"</text><text class='node-kind' x='19' y='81'>"+esc(n.subject.split("–")[0].trim())+"</text><text class='node-status' x='19' y='99'>Chạm để xem chi tiết →</text></g>";});$("nodes").innerHTML=nodeHtml;$("nodes").querySelectorAll("[data-node]").forEach(g=>{g.addEventListener("click",()=>selectNode(g.dataset.node,false));g.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();selectNode(g.dataset.node,false);}});});}
-function selectNode(id,scroll){selected=id;renderGraph();let n=nodes.find(x=>x.id===id);if(!n)return;let rel=edges.filter(e=>e.source===id||e.target===id);$("detail").innerHTML="<span class='tag'>"+esc(typeName[n.type]||n.type)+"</span><span class='tag'>"+esc(statusName[n.learning_status]||n.learning_status)+"</span><div class='detail-title'>"+esc(n.label)+"</div><p>"+esc(n.subject)+"</p><p>"+esc(n.summary)+"</p><h3>Nguồn bằng chứng</h3>"+evidence(n.evidence)+"<h3>Mối liên hệ ("+rel.length+")</h3>"+(rel.length?"<div class='related'>"+rel.map(e=>{let other=nodes.find(x=>x.id===(e.source===id?e.target:e.source));return "<button type='button' data-id='"+esc(other.id)+"'>"+esc(e.label)+" · "+esc(other.label)+"</button>";}).join("")+"</div>":"<p>Chưa có liên kết.</p>");$("detail").querySelectorAll("[data-id]").forEach(b=>b.addEventListener("click",()=>selectNode(b.dataset.id,true)));if(scroll)$("detail").scrollIntoView({behavior:"smooth",block:"nearest"});}
-function setMode(next){mode=next;$("overview").setAttribute("aria-pressed",String(mode==="overview"));$("explore").setAttribute("aria-pressed",String(mode==="explore"));$("graphHelp").textContent=mode==="overview"?"Toàn bộ nút và đường liên kết chính đang hiển thị; nhãn liên kết sẽ xuất hiện khi chọn nút. Vuốt ngang để xem phần còn lại.":"Chế độ khám phá: chọn một nút để làm nổi bật các khái niệm liên quan trực tiếp và nhãn liên kết; phần còn lại sẽ mờ đi.";renderGraph();}
-function applyZoom(){let svg=$("graph");svg.style.width=(BASE_WIDTH*zoom)+"px";svg.style.maxWidth="none";svg.style.minWidth="0";}
-async function init(){try{loadMastery();let [a,b]=await Promise.all([fetch("./nodes.json"),fetch("./relationships.json")]);if(!a.ok||!b.ok)throw Error("Không tải được dữ liệu JSON (HTTP "+(!a.ok?a.status:b.status)+").");let nd=await a.json(),ed=await b.json();if(!Array.isArray(nd.nodes)||!Array.isArray(ed.relationships))throw Error("Cấu trúc dữ liệu không hợp lệ.");nodes=nd.nodes;edges=ed.relationships;let ids=new Set(nodes.map(n=>n.id));if(edges.some(e=>!ids.has(e.source)||!ids.has(e.target)))throw Error("Có mối liên hệ trỏ đến khái niệm không tồn tại.");if(nodes.some(n=>!positions[n.id]))throw Error("Có khái niệm chưa được bố trí trên bản đồ.");$("nc").textContent=nodes.length;$("ec").textContent=edges.length;$("sc").textContent=new Set(nodes.map(n=>n.subject)).size;[...new Set(nodes.map(n=>n.type))].sort().forEach(v=>$("type").add(new Option(typeName[v]||v,v)));[...new Set(nodes.map(n=>n.learning_status))].sort().forEach(v=>$("status").add(new Option(statusName[v]||v,v)));["q","type","status"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",()=>{if(selected&&!nodes.find(n=>n.id===selected&&matches(n)))selected=null;renderGraph();renderCurriculum();}));$("overview").addEventListener("click",()=>setMode("overview"));$("explore").addEventListener("click",()=>setMode("explore"));$("zoomIn").addEventListener("click",()=>{zoom=Math.min(1.5,zoom+.1);applyZoom();});$("zoomOut").addEventListener("click",()=>{zoom=Math.max(.65,zoom-.1);applyZoom();});$("zoomReset").addEventListener("click",()=>{zoom=1;applyZoom();$("graphScroll").scrollTo({left:0,top:0,behavior:"smooth"});});renderGraph();applyZoom();try{let c=await fetch("./cls_tieu_hoa_curriculum.json");if(c.ok){curriculum=await c.json();renderCurriculum();}}catch(ce){$("curriculumCaveat").textContent="Chưa tải được bản đồ chương trình; sơ đồ ca học tập vẫn hoạt động bình thường."}}catch(e){$("error").hidden=false;$("error").textContent="Không thể tải bản đồ: "+e.message;}}
-window.addEventListener("resize",()=>{if(curriculum)renderCurriculum();});
-init();
+ loadTopics();
 })();
-</script><script>
+</script>
+<script>
 (function(){
  const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
  const KEY="sach_troi_session";
- const loginButton=document.getElementById("lobbyLoginButton");
- const enterButton=document.getElementById("lobbyEnterButton");
- const status=document.getElementById("lobbyLoginStatus");
- if(!loginButton||!enterButton||!status)return;
- function setReady(message){
-  status.textContent=message;
-  enterButton.setAttribute("aria-disabled","false");
-  enterButton.style.pointerEvents="auto";
-  enterButton.style.opacity="1";
-  enterButton.style.borderColor="#75bce9";
-  enterButton.style.color="#d9efff";
-  loginButton.textContent="Đăng xuất Cloud";
- }
- function setLocked(message){
-  status.textContent=message;
-  enterButton.setAttribute("aria-disabled","true");
-  enterButton.style.pointerEvents="none";
-  enterButton.style.opacity=".55";
-  enterButton.style.borderColor="#456487";
-  enterButton.style.color="#8299b4";
-  loginButton.textContent="Đăng nhập Cloud";
- }
+ const login=document.getElementById("cosmicLoginButton");
+ const enter=document.getElementById("cosmicEnterButton");
+ const logout=document.getElementById("cosmicLogoutButton");
+ const status=document.getElementById("cosmicLoginStatus");
  let token=sessionStorage.getItem(KEY)||"";
- if(token)setReady("Cloud: phát hiện phiên đăng nhập trên thiết bị này · có thể vào web");
- loginButton.addEventListener("click",async function(){
-  if(token){
-   token="";
-   sessionStorage.removeItem(KEY);
-   setLocked("Cloud: đã đăng xuất");
-   return;
-  }
+ function locked(message){
+  login.hidden=false;enter.hidden=true;logout.classList.remove("visible");
+  status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
+ }
+ function ready(message){
+  login.hidden=true;enter.hidden=false;logout.classList.add("visible");
+  status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ";
+ }
+ async function verifySession(candidate){
+  const headers={Authorization:"Bearer "+candidate};
+  const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
+  const statesData=await statesResponse.json().catch(()=>({}));
+  if(!statesResponse.ok)throw new Error(statesData.error||("Không đọc được Topic State · HTTP "+statesResponse.status));
+  const topicId=Array.isArray(statesData.states)&&statesData.states[0]?.topicId||"__SACH_TROI_AUTH_CHECK__";
+  const eventsResponse=await fetch(API+"/v1/events?topicId="+encodeURIComponent(topicId),{headers,cache:"no-store"});
+  const eventsData=await eventsResponse.json().catch(()=>({}));
+  if(!eventsResponse.ok)throw new Error(eventsData.error||("Không đọc được Event Log · HTTP "+eventsResponse.status));
+  return "XÁC THỰC THÀNH CÔNG · Topic State "+(statesData.states||[]).length+" · Event Log "+(eventsData.events||[]).length;
+ }
+ if(token){
+  verifySession(token).then(message=>ready(message)).catch(error=>{
+   token="";sessionStorage.removeItem(KEY);
+   locked("PHIÊN ĐĂNG NHẬP HẾT HẠN · VUI LÒNG ĐĂNG NHẬP LẠI");
+  });
+ }
+ login.addEventListener("click",async()=>{
   const password=window.prompt("Nhập mật khẩu chủ sở hữu SÁCH TRỜI. Mật khẩu chỉ gửi trực tiếp tới Worker xác thực.");
   if(!password)return;
-  loginButton.disabled=true;
-  status.textContent="Cloud: đang xác thực…";
+  login.disabled=true;status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
   try{
    const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
    const data=await response.json().catch(()=>({}));
@@ -490,22 +136,22 @@ init();
    token=data.token||"";
    if(!token)throw new Error("Worker không trả về phiên đăng nhập");
    sessionStorage.setItem(KEY,token);
-   const headers={Authorization:"Bearer "+token};
-   const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
-   const statesData=await statesResponse.json().catch(()=>({}));
-   if(!statesResponse.ok)throw new Error(statesData.error||("Không đọc được Topic State · HTTP "+statesResponse.status));
-   const topicId=Array.isArray(statesData.states)&&statesData.states[0]?.topicId||"__SACH_TROI_AUTH_CHECK__";
-   const eventsResponse=await fetch(API+"/v1/events?topicId="+encodeURIComponent(topicId),{headers,cache:"no-store"});
-   const eventsData=await eventsResponse.json().catch(()=>({}));
-   if(!eventsResponse.ok)throw new Error(eventsData.error||("Không đọc được Event Log · HTTP "+eventsResponse.status));
-   const count=Array.isArray(statesData.states)?statesData.states.length:0;
-   const events=Array.isArray(eventsData.events)?eventsData.events.length:0;
-   setReady("Cloud: đăng nhập thành công · đọc Topic State "+count+" bản ghi · Event Log "+events+" sự kiện · chưa đồng bộ dữ liệu");
+   const message=await verifySession(token);
+   ready(message);
   }catch(error){
-   token="";
-   sessionStorage.removeItem(KEY);
-   setLocked("Cloud: "+String(error.message||error).slice(0,150));
-  }finally{loginButton.disabled=false}
+   token="";sessionStorage.removeItem(KEY);
+   locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
+  }finally{login.disabled=false}
+ });
+ enter.addEventListener("click",()=>{
+  if(!token){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
+  window.location.href="./universe.html";
+ });
+ logout.addEventListener("click",()=>{
+  token="";sessionStorage.removeItem(KEY);
+  locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
  });
 })();
-</script></body></html>
+</script>
+</body>
+</html>
