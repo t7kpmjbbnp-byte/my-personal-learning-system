@@ -64,6 +64,11 @@ jobs:
             fi
           done
 
+          if [[ ${#SESSION_SIGNING_SECRET} -lt 32 ]]; then
+            echo "::error::SESSION_SIGNING_SECRET must contain at least 32 characters. Update this GitHub Actions secret; do not paste it into chat."
+            exit 1
+          fi
+
           printf '%s' "$OWNER_LOGIN_PASSWORD" | npx --yes wrangler@4 secret put OWNER_LOGIN_PASSWORD
           printf '%s' "$SESSION_SIGNING_SECRET" | npx --yes wrangler@4 secret put SESSION_SIGNING_SECRET
           printf '%s' "$NOTION_TOKEN" | npx --yes wrangler@4 secret put NOTION_TOKEN
