@@ -521,7 +521,7 @@
     },
     {
       "note_id": "SRC-CLS-TIEUHOA-20261128-N33",
-      "title": "Hình X-quang minh họa ổ bụng",
+      "title": "Hình X-quang minh họa ngực và bụng",
       "note_url": "https://app.notion.com/p/4265a63d7bde811fbda9dcca479c5833",
       "node_type": "figure",
       "group_id": "G01",
@@ -529,7 +529,7 @@
       "universe_topic_id": "cls.morphology.x-quang-bung-khong-chuan-bi",
       "page_locator": "PDF p.4",
       "evidence_type": "image",
-      "verification_status": "in_progress",
+      "verification_status": "verified",
       "universe_satellite_ids": [
         "SRC-001-cls.morphology.x-quang-bung-khong-chuan-bi-1"
       ]
@@ -544,7 +544,7 @@
       "universe_topic_id": "cls.morphology.x-quang-ong-tieu-hoa-co-can-quang",
       "page_locator": "PDF p.6",
       "evidence_type": "image",
-      "verification_status": "in_progress",
+      "verification_status": "verified",
       "universe_satellite_ids": [
         "SRC-001-cls.morphology.x-quang-ong-tieu-hoa-co-can-quang-1"
       ]
@@ -559,7 +559,7 @@
       "universe_topic_id": "cls.morphology.x-quang-ong-tieu-hoa-co-can-quang",
       "page_locator": "PDF p.7",
       "evidence_type": "image",
-      "verification_status": "in_progress",
+      "verification_status": "verified",
       "universe_satellite_ids": [
         "SRC-001-cls.morphology.x-quang-ong-tieu-hoa-co-can-quang-2"
       ]
@@ -574,7 +574,7 @@
       "universe_topic_id": "cls.morphology.noi-soi-tieu-hoa",
       "page_locator": "PDF p.10",
       "evidence_type": "image",
-      "verification_status": "in_progress",
+      "verification_status": "verified",
       "universe_satellite_ids": [
         "SRC-001-cls.morphology.noi-soi-tieu-hoa-1"
       ]
