@@ -68,6 +68,7 @@ test("owner login issues a session that can read the Notion snapshot API", async
     body: JSON.stringify({ password: PASSWORD })
   }), env);
   assert.equal(login.status, 200);
+  assert.equal(login.headers.get("cache-control"), "no-store");
   const loginBody = await login.json();
   assert.equal(loginBody.tokenType, "Bearer");
   assert.equal(loginBody.expiresIn, 8 * 60 * 60);
@@ -78,6 +79,7 @@ test("owner login issues a session that can read the Notion snapshot API", async
     { headers: { origin: ORIGIN, authorization: "Bearer " + loginBody.token } }
   ), env);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
   const body = await response.json();
   assert.equal(body.state.topicId, "topic-a");
   assert.equal(body.state.revision, 3);
@@ -96,12 +98,14 @@ test("login rejects a wrong password and protected reads reject missing sessions
     body: JSON.stringify({ password: "wrong-password" })
   }), env);
   assert.equal(login.status, 401);
+  assert.equal(login.headers.get("cache-control"), "no-store");
 
   const protectedResponse = await worker.fetch(new Request(
     "https://worker.test/v1/states",
     { headers: { origin: ORIGIN } }
   ), env);
   assert.equal(protectedResponse.status, 401);
+  assert.equal(protectedResponse.headers.get("cache-control"), "no-store");
   assert.equal(notionCalls, 0);
 });
 
