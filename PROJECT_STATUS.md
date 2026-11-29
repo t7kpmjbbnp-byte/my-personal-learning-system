@@ -176,7 +176,7 @@ This dated addendum supersedes older snapshots above wherever they conflict.
 - This confirms page review only. It does not certify medical accuracy, current laboratory reference intervals, or redistribution rights. Page 27 prothrombin wording remains subject to local-laboratory/instructor confirmation; other values on pages 25–34 have been compared with external references; local CTUMP laboratory intervals and instructor intent still need confirmation. Schilling has been identified as historical/obsolete in current routine practice; confirm the course's intended learning objective.
 
 ### SÁCH TRỜI engineering
-- PR #14, #16, #50, #51, and #52 are merged to main; PR #15 was closed without merge as obsolete.
+- PR #14, #16, #50, #51, #52, and #55 are merged to main; PR #15 was closed without merge as obsolete.
 - PR #52 main commit: `a5aadd49d9ed233137718fa87ee8741c25b71831`; CI and GitHub Pages deployment succeeded.
 - The Worker was deployed earlier with health/auth smoke checks. The current Notion row counts and authenticated read access were not independently re-queried in this review.
 - The owner confirmed the laptop ↔ iPhone acceptance. Do not repeat that acceptance without a concrete regression.
