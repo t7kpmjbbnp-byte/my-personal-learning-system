@@ -350,9 +350,24 @@ function backupLocalStateForSync(){
   if(previous)localStorage.setItem(BACKUP_PREFIX+i,previous);
  }
  localStorage.setItem(BACKUP_PREFIX+"1",serialized);
+ if(localStorage.getItem(BACKUP_PREFIX+"1")!==serialized)throw new Error("Không xác minh được bản sao lưu cục bộ.");
  return Object.keys(state.topics).length;
 }
-
+function downloadProgressBackup(){
+ const payload={format:"SACH_TROI_BACKUP",backupVersion:2,exportedAt:new Date().toISOString(),appVersion:1,data:state};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ try{
+  a.href=url;a.download="sach-troi-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setStorageStatus("Đã tạo tệp sao lưu · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
+ }catch(error){
+  a.remove();
+  throw new Error("Không thể tạo tệp sao lưu JSON: "+String(error.message||error));
+ }finally{
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+}
 async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
@@ -360,7 +375,7 @@ async function syncCloudProgress(){
  button.disabled=true;
  try{
   backupLocalStateForSync();
-  $("export").click();
+  downloadProgressBackup();
  }catch(error){
   status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
   button.disabled=false;
@@ -875,12 +890,8 @@ $("reviewGood").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(a
 $("reviewWeak").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(activeTopic),beforeLevel=r.level;const evidence=prompt("Bạn chưa nhớ vững phần nào? Ghi cụ thể để biết cần học lại.");if(!evidence||evidence.trim().length<10){alert("Hãy ghi rõ điểm chưa nhớ.");return}r.forgets=(r.forgets||0)+1;r.reviewStage=0;scheduleReview(r,1);r.reviewHistory=r.reviewHistory||[];r.reviewHistory.push({date:new Date().toISOString(),result:"needs_review",evidence:evidence.trim(),nextInDays:1});if(r.forgets>3){r.level=0;r.studied=false;r.history.push("ôn chưa đạt lần "+r.forgets+" → cần học lại từ đầu")}else{r.level=Math.max(0,r.level-1);r.history.push("ôn chưa vững lần "+r.forgets+" → cấp "+r.level+"; ôn lại sau 1 ngày")}appendTopicEvent(activeTopic,r,"needs_review",beforeLevel,{evidence:evidence.trim(),forgetCount:r.forgets,result:"needs_review"});setRec(activeTopic,r)});
 $("forgot").addEventListener("click",()=>{if(!activeTopic)return;let r=rec(activeTopic),beforeLevel=r.level;r.forgets++;r.reviewStage=0;scheduleReview(r,1);if(r.forgets>3){r.level=0;r.studied=false;r.history.push("quên lần "+r.forgets+" → cần học lại")}else{r.level=Math.max(0,r.level-1);r.history.push("quên lần "+r.forgets+" → cấp "+r.level)}appendTopicEvent(activeTopic,r,"forget",beforeLevel,{forgetCount:r.forgets});setRec(activeTopic,r)});
 $("export").addEventListener("click",()=>{
- try{
-  const payload={format:"SACH_TROI_BACKUP",backupVersion:2,exportedAt:new Date().toISOString(),appVersion:1,data:state};
-  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="sach-troi-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  setStorageStatus("Đã tạo tệp sao lưu · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
- }catch(err){setStorageStatus("Không thể tạo bản sao lưu",true);alert("Sao lưu thất bại: "+err.message)}
+ try{downloadProgressBackup()}
+ catch(err){setStorageStatus("Không thể tạo bản sao lưu",true);alert("Sao lưu thất bại: "+err.message)}
 });
 $("import").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",async e=>{
