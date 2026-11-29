@@ -1236,4 +1236,65 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
 })();
 
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();
-</script><script id="cosmic-login-lobby-controller">(function(){const lobby=$("cosmicLoginLobby"),login=$("cosmicLoginButton"),enter=$("cosmicEnterButton"),status=$("cosmicLoginStatus"),logout=$("cosmicLogoutButton"),destinations=$("cosmicLoginDestinations");if(!lobby||!login||!enter||!status||!destinations)return;function renderDestinations(){const items=[];(curriculum||[]).forEach(g=>(g.groups||[]).forEach(gr=>(gr.topics||[]).forEach(topic=>items.push({name:topic,color:g.color||"#8bcfff"}))));destinations.innerHTML=items.slice(0,14).map((item,i)=>'<span class="cosmic-login-destination" style="--float-duration:'+(6.8+(i%5)*.8)+'s;--float-delay:-'+((i*.61)%6).toFixed(2)+'s;border-color:'+escapeHTML(item.color)+'55">'+escapeHTML(item.name)+'</span>').join("")}function ready(message){login.hidden=true;enter.hidden=false;logout.classList.add("visible");status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ"}function locked(message){login.hidden=false;enter.hidden=true;logout.classList.remove("visible");status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU"}async function validateExistingSession(){if(!syncAccessToken){locked();return false}try{const response=await fetch(SYNC_API+"/v1/state?topicId=__SACH_TROI_AUTH_CHECK__",{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});if(response.status===401)throw new Error("Phiên đăng nhập đã hết hạn");const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));ready("XÁC THỰC THÀNH CÔNG · SẴN SÀNG BƯỚC VÀO VŨ TRỤ");return true}catch(error){syncAccessToken="";sessionStorage.removeItem("sach_troi_session");locked("PHIÊN ĐĂNG NHẬP KHÔNG HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return false}}login.addEventListener("click",async()=>{login.disabled=true;status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";try{await checkCloudState();if(syncAccessToken)ready("XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ");else status.textContent=$("cloudSyncStatus")?.textContent||"CHƯA XÁC THỰC ĐƯỢC · HÃY THỬ LẠI"}finally{login.disabled=false}});enter.addEventListener("click",()=>{if(!syncAccessToken){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}lobby.hidden=true;document.body.classList.remove("cosmic-login-open");$("universeView").classList.add("cosmic-login-entered");if(typeof scheduleUniverseResize==="function")scheduleUniverseResize()});logout.addEventListener("click",()=>{if(syncAccessToken){syncAccessToken="";sessionStorage.removeItem("sach_troi_session")}if($("cloudSyncCheck"))$("cloudSyncCheck").textContent="Đăng nhập Cloud";if($("cloudSyncRun"))$("cloudSyncRun").disabled=true;if($("cloudSyncStatus"))$("cloudSyncStatus").textContent="Cloud: đã đăng xuất";locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA")});renderDestinations();if(syncAccessToken)validateExistingSession()})();</script></body></html>
+</script><script id="cosmic-login-lobby-controller">(function(){
+const lobby=$("cosmicLoginLobby"),login=$("cosmicLoginButton"),enter=$("cosmicEnterButton"),status=$("cosmicLoginStatus"),logout=$("cosmicLogoutButton"),destinations=$("cosmicLoginDestinations");
+if(!lobby||!login||!enter||!status||!destinations)return;
+const enteredFromMainLobby=new URLSearchParams(window.location.search).get("fromLobby")==="1";
+function renderDestinations(){
+ const items=[];
+ (curriculum||[]).forEach(g=>(g.groups||[]).forEach(gr=>(gr.topics||[]).forEach(topic=>items.push({name:topic,color:g.color||"#8bcfff"}))));
+ destinations.innerHTML=items.slice(0,14).map((item,i)=>'<span class="cosmic-login-destination" style="--float-duration:'+(6.8+(i%5)*.8)+'s;--float-delay:-'+((i*.61)%6).toFixed(2)+'s;border-color:'+escapeHTML(item.color)+'55">'+escapeHTML(item.name)+'</span>').join("");
+}
+function ready(message){
+ login.hidden=true;enter.hidden=false;logout.classList.add("visible");
+ status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ";
+}
+function locked(message){
+ login.hidden=false;enter.hidden=true;logout.classList.remove("visible");
+ status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
+}
+function enterUniverse(){
+ if(!syncAccessToken){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
+ lobby.hidden=true;
+ document.body.classList.remove("cosmic-login-open");
+ $("universeView").classList.add("cosmic-login-entered");
+ if(enteredFromMainLobby)window.history.replaceState(null,"",window.location.pathname);
+ if(typeof scheduleUniverseResize==="function")scheduleUniverseResize();
+}
+async function validateExistingSession(){
+ if(!syncAccessToken){locked();return false}
+ try{
+  const response=await fetch(SYNC_API+"/v1/state?topicId=__SACH_TROI_AUTH_CHECK__",{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
+  if(response.status===401)throw new Error("Phiên đăng nhập đã hết hạn");
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  ready("XÁC THỰC THÀNH CÔNG · SẴN SÀNG BƯỚC VÀO VŨ TRỤ");
+  if(enteredFromMainLobby)enterUniverse();
+  return true;
+ }catch(error){
+  syncAccessToken="";sessionStorage.removeItem("sach_troi_session");
+  locked("PHIÊN ĐĂNG NHẬP KHÔNG HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");
+  return false;
+ }
+}
+login.addEventListener("click",async()=>{
+ login.disabled=true;status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
+ try{
+  await checkCloudState();
+  if(syncAccessToken){
+   ready("XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ");
+   if(enteredFromMainLobby)enterUniverse();
+  }else status.textContent=$("cloudSyncStatus")?.textContent||"CHƯA XÁC THỰC ĐƯỢC · HÃY THỬ LẠI";
+ }finally{login.disabled=false}
+});
+enter.addEventListener("click",enterUniverse);
+logout.addEventListener("click",()=>{
+ if(syncAccessToken){syncAccessToken="";sessionStorage.removeItem("sach_troi_session")}
+ if($("cloudSyncCheck"))$("cloudSyncCheck").textContent="Đăng nhập Cloud";
+ if($("cloudSyncRun"))$("cloudSyncRun").disabled=true;
+ if($("cloudSyncStatus"))$("cloudSyncStatus").textContent="Cloud: đã đăng xuất";
+ locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
+});
+renderDestinations();
+if(syncAccessToken)validateExistingSession();
+})();</script></body></html>
