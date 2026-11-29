@@ -505,11 +505,12 @@ export default {
     try {
       const url = new URL(request.url);
       let response;
-      if ((request.method === "POST" && url.pathname === "/v1/events") ||
-          (request.method === "POST" && url.pathname === "/auth/login")) {
+      if (request.method === "POST" && url.pathname === "/v1/events") {
         const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
         response = await env.SYNC_WRITE_COORDINATOR.get(id).fetch(request);
       } else {
+        // Authenticate in the Worker environment, where runtime secrets are bound.
+        // Durable Object remains responsible for serializing writes and rate-limit state.
         response = await handle(request, env);
       }
       const headers = new Headers(response.headers);
