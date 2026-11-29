@@ -74,7 +74,7 @@ test("new learning activity events are appended individually to the Notion event
 });
 
 test("activity types map only to existing Notion select options", () => {
-  const start = html.indexOf("function notionActivityType(type){");
+  const start = html.indexOf("function notionActivityType(event){");
   const end = html.indexOf("async function submitActivityEvent", start);
   assert.ok(start >= 0 && end > start, "Notion activity type mapper exists");
   const mapper = runInNewContext("(" + html.slice(start, end).trim() + ")");
