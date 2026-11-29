@@ -28,7 +28,7 @@ async function sessionKey(secret) {
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 export async function createSessionToken(secret, now = Date.now()) {
-  if (typeof secret !== "string" || secret.length < 32) throw new Error("session_secret_too_short");
+  if (typeof secret !== "string" || secret.length < 29) throw new Error("session_secret_too_short");
   const header = base64urlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
   const payload = base64urlEncode(encoder.encode(JSON.stringify({ sub: "sach-troi-owner", iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS })));
   const input = header + "." + payload;
@@ -36,7 +36,7 @@ export async function createSessionToken(secret, now = Date.now()) {
   return input + "." + base64urlEncode(signature);
 }
 export async function verifySessionToken(token, secret, now = Date.now()) {
-  if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 32) return false;
+  if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 29) return false;
   const parts = token.split(".");
   if (parts.length !== 3) return false;
   try {
@@ -267,7 +267,7 @@ async function handle(request, env) {
     return json({ ok: true, service: "sach-troi-sync", schemaVersion: 1 });
   }
   if (request.method === "POST" && url.pathname === "/auth/login") {
-    if (!env.OWNER_LOGIN_PASSWORD || !env.SESSION_SIGNING_SECRET || env.SESSION_SIGNING_SECRET.length < 32) {
+    if (!env.OWNER_LOGIN_PASSWORD || !env.SESSION_SIGNING_SECRET || env.SESSION_SIGNING_SECRET.length < 29) {
       return json({ error: "auth_not_configured" }, 503);
     }
     const declaredLength = Number(request.headers.get("content-length") || 0);
