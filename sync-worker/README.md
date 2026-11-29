@@ -95,3 +95,20 @@ Verify `GET https://sach-troi-sync.h4grph4ms2.workers.dev/health` returns:
 ```
 
 Do not send real learning-data writes until the authenticated Notion read, local backup, retry/recovery, and two-device acceptance checks pass.
+
+
+## Per-action learning history integration (2026-11-29)
+
+The Knowledge Universe app now sends each newly recorded local activity as its own append-only `POST /v1/events` request after the topic snapshot has been revision-checked. Activity IDs are the same stable IDs stored in the local topic record. The app maps its action types to the existing Notion select options:
+
+- `study` → `Học`
+- `assessment` and `satellite_assessment` → `Đánh giá đạt`
+- `recall` → `Ôn nhớ tốt`
+- `forget` → `Quên`
+- `needs_review` → `Điều chỉnh cấp`
+
+The complete original app event (including satellite lesson details) is retained in the Notion event row's `Payload JSON`; the topic snapshot continues to retain the app's full `appRecord` including its event array. The app pages all event-log results by cursor before deciding which event IDs are already present.
+
+A separate local activity retry queue stores the exact event ID and request body before network submission. If a response is lost after Notion creates the row, retrying the same ID/body uses the Worker idempotency and partial-write reconciliation path. A revision conflict leaves the queued event intact and is surfaced to the owner; it is not silently discarded. No old aggregate history is converted into fabricated event rows.
+
+The app still requires the owner to press **Đồng bộ tiến trình**. No background sync is introduced. Live Notion permissions and iPhone/laptop acceptance remain pending until the Worker is deployed with valid secrets and the owner performs the authenticated test.

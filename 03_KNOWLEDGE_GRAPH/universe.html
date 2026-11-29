@@ -197,7 +197,7 @@ const curriculum=[
 ];
 const KEY="sach_troi_universe_v1",BACKUP_PREFIX=KEY+"_local_backup_";let state={version:1,topics:{}};let activeGalaxy=null,activeTopic=null,mapScene="universe";
 const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev";
-const SYNC_META_KEY="sach_troi_sync_meta_v1",SYNC_QUEUE_KEY="sach_troi_sync_queue_v1",DEVICE_KEY="sach_troi_device_id_v1";
+const SYNC_META_KEY="sach_troi_sync_meta_v1",SYNC_QUEUE_KEY="sach_troi_sync_queue_v1",ACTIVITY_QUEUE_KEY="sach_troi_activity_queue_v1",DEVICE_KEY="sach_troi_device_id_v1";
 function readSyncJson(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch{return fallback}}
 function writeSyncJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function deviceId(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE_KEY,id)}return id}
@@ -212,6 +212,72 @@ async function getCloudStates(){
   all.push(...(data.states||[]));cursor=data.hasMore?data.nextCursor:null;
  }while(cursor);
  return all;
+}
+async function getCloudActivityEvents(topicId){
+ const all=[];let cursor=null;
+ do{
+  const query="?topicId="+encodeURIComponent(topicId)+(cursor?"&cursor="+encodeURIComponent(cursor):"");
+  const response=await fetch(SYNC_API+"/v1/events"+query,{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  all.push(...(data.events||[]));cursor=data.hasMore?data.nextCursor:null;
+ }while(cursor);
+ return all;
+}
+function notionActivityType(event){
+ const type=typeof event==="string"?event:event?.type;
+ if(type==="satellite_assessment"&&event?.details?.result==="not_passed")return "Điều chỉnh cấp";
+ return ({study:"Học",assessment:"Đánh giá đạt",recall:"Ôn nhớ tốt",needs_review:"Điều chỉnh cấp",forget:"Quên",satellite_assessment:"Đánh giá đạt"})[type]||"Điều chỉnh cấp";
+}
+async function submitActivityEvent(topicId,pending,meta,queue){
+ const response=await fetch(SYNC_API+"/v1/events",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+ if(response.status===409)throw new Error("Xung đột revision khi lưu lịch sử của "+topicId+" · sự kiện được giữ trong hàng đợi");
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ delete queue[topicId];writeSyncJson(ACTIVITY_QUEUE_KEY,queue);
+ meta.revisions[topicId]=data.revision;
+ writeSyncJson(SYNC_META_KEY,meta);
+ return data.revision;
+}
+async function syncTopicActivityEvents(topicId,record,meta){
+ const events=Array.isArray(record?.events)?record.events:[];
+ const queue=readSyncJson(ACTIVITY_QUEUE_KEY,{});
+ const orphanedPending=queue[topicId];
+ if(orphanedPending&&!events.some(event=>event?.eventId===orphanedPending.eventId))await submitActivityEvent(topicId,orphanedPending,meta,queue);
+ if(!events.length)return 0;
+ const cloudEvents=await getCloudActivityEvents(topicId);
+ const cloudIds=new Set(cloudEvents.map(item=>item.eventId).filter(Boolean));
+ let sent=0;
+ for(const event of events){
+  if(!event||typeof event.eventId!=="string"||!event.eventId)continue;
+  let pending=queue[topicId];
+  if(pending&&pending.eventId!==event.eventId){
+   await submitActivityEvent(topicId,pending,meta,queue);
+   pending=null;
+  }
+  if(!pending&&cloudIds.has(event.eventId))continue;
+  if(!pending){
+   const descriptor=topicDescriptor(topicId);
+   const before=Math.max(0,Math.min(5,Math.round(Number(event.beforeLevel)||0)));
+   const after=Math.max(0,Math.min(5,Math.round(Number(event.afterLevel)||0)));
+   const details=event.details&&typeof event.details==="object"?event.details:{};
+   const evidence=String(details.evidence||details.task||details.method||"").slice(0,1800);
+   pending={eventId:event.eventId,body:{
+    eventId:event.eventId,topicId,type:notionActivityType(event),
+    occurredAt:event.occurredAt,baseRevision:Number(meta.revisions[topicId])||0,
+    device:deviceId(),beforeLevel:before,afterLevel:after,evidence,appVersion:"1",
+    state:{title:descriptor.title,map:descriptor.map,lightLevel:Math.max(0,Math.min(5,Math.round(Number(record.level)||0))),
+     forgetCount:Math.max(0,Math.round(Number(record.forgets)||0)),learned:Boolean(record.studied),status:"Đang học",payload:{appRecord:record}},
+    payload:{appEvent:event}
+   }};
+   queue[topicId]=pending;writeSyncJson(ACTIVITY_QUEUE_KEY,queue);
+  }
+  await submitActivityEvent(topicId,pending,meta,queue);
+  cloudIds.add(event.eventId);sent++;
+ }
+ return sent;
 }
 function topicDescriptor(id){
  const topic=allTopics().find(item=>item.id===id);
@@ -301,12 +367,12 @@ async function syncCloudProgress(){
   let pushed=0,pulled=0,same=0;
   for(const item of decisions){
    const id=item.id,remote=remoteMap[id];
-   if(item.action==="same"){meta.revisions[id]=remote.revision||0;meta.lastSynced[id]=stableJson(state.topics[id]);same++;continue}
+   if(item.action==="same"){meta.revisions[id]=remote.revision||0;meta.lastSynced[id]=stableJson(state.topics[id]);await syncTopicActivityEvents(id,state.topics[id],meta);same++;continue}
    if(item.action==="pull"){
     state.topics[id]=remote.payload.appRecord;meta.revisions[id]=remote.revision||0;
     meta.lastSynced[id]=stableJson(remote.payload.appRecord);pulled++;continue;
    }
-   if(item.action==="push"){await postTopicSnapshot(id,state.topics[id],remote,meta,queue);pushed++}
+   if(item.action==="push"){await postTopicSnapshot(id,state.topics[id],remote,meta,queue);await syncTopicActivityEvents(id,state.topics[id],meta);pushed++}
   }
   meta.initialized=true;writeSyncJson(SYNC_META_KEY,meta);
   if(pulled){save();renderMap();renderDetail();renderReviewQueue();renderJourney()}
