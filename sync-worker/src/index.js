@@ -117,7 +117,7 @@ export function eventSnapshotMatches(current, saved) {
     sameJson(current.payload || {}, state.payload || {});
 }
 export function stateSnapshotMatches(current, state, topicId, occurredAt, device) {
-  if (!current || !state || typeof state !== "object") return false;
+  if (!current || current.payloadValid === false || !current.payload || !state || typeof state !== "object") return false;
   return current.lightLevel === state.lightLevel &&
     current.forgetCount === state.forgetCount &&
     current.learned === Boolean(state.learned) &&
