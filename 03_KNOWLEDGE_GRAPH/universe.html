@@ -217,10 +217,27 @@ function topicDescriptor(id){
  const topic=allTopics().find(item=>item.id===id);
  return {title:topic?.name||id,map:topic?.gr?.name||""};
 }
+async function submitQueuedEvent(id,pending,meta,queue){
+ const response=await fetch(SYNC_API+"/v1/events",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+ if(response.status===409)throw new Error("Xung đột revision ở "+id+" · cần đối chiếu trước khi ghi");
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ delete queue[id];writeSyncJson(SYNC_QUEUE_KEY,queue);
+ meta.revisions[id]=data.revision;meta.lastSynced[id]=pending.hash;
+ writeSyncJson(SYNC_META_KEY,meta);
+ return data.revision;
+}
 async function postTopicSnapshot(id,record,remote,meta,queue){
  const hash=stableJson(record);
  let pending=queue[id];
- if(!pending||pending.hash!==hash){
+ if(pending&&pending.hash!==hash){
+  const previous=pending;
+  const previousRevision=await submitQueuedEvent(id,previous,meta,queue);
+  remote={revision:previousRevision,lightLevel:previous.body.state.lightLevel};
+  pending=null;
+ }
+ if(!pending){
   const descriptor=topicDescriptor(id),occurredAt=new Date().toISOString();
   pending={hash,body:{
    eventId:crypto.randomUUID(),topicId:id,type:"Điều chỉnh cấp",occurredAt,
@@ -231,15 +248,9 @@ async function postTopicSnapshot(id,record,remote,meta,queue){
   }};
   queue[id]=pending;writeSyncJson(SYNC_QUEUE_KEY,queue);
  }
- const response=await fetch(SYNC_API+"/v1/events",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
- const data=await response.json().catch(()=>({}));
- if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
- if(response.status===409)throw new Error("Xung đột revision ở "+id+" · cần đối chiếu trước khi ghi");
- if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
- delete queue[id];writeSyncJson(SYNC_QUEUE_KEY,queue);
- meta.revisions[id]=data.revision;meta.lastSynced[id]=hash;
- return data.revision;
+ return submitQueuedEvent(id,pending,meta,queue);
 }
+
 async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
