@@ -42,7 +42,7 @@ SRC-001 page-level source verification is now complete: all 35 pages of the orig
 | Source catalog | SRC-001 is registered in `04_SOURCE_BRIDGE/SOURCE_REGISTER.md` and the Notion source catalog |
 | Source | `SRC-001 — CLS Tiêu hóa`, learner-reported PDF, 35 pages, text and images |
 | Original PDF in this repository | **Not present** in the inspected recursive repository tree |
-| Original location | Learner's device; exact path/link not recorded |
+| Original location | Notion source record and learner Library; exact local device path not recorded |
 | Redistribution permission | Not confirmed; repository is public, so do not upload the complete PDF without permission |
 | Page-level integrity ledger | `04_SOURCE_BRIDGE/integrity/SRC-001-CLS-Tieu-hoa.md` |
 | Verified pages | **35/35 visually checked (2026-11-29)** |
@@ -172,7 +172,7 @@ This dated addendum supersedes older snapshots above wherever they conflict.
 ### Source archive
 - SRC-001 — CLS Tiêu hóa: **35/35 pages visually checked** against the original PDF on 2026-11-29.
 - The original PDF remains in the Notion source record and learner Library; it is not stored in the public GitHub repository.
-- The Notion source record now shows 35 verified pages. The GitHub page-level ledger is being aligned in this maintenance branch.
+- The Notion source record now shows 35 verified pages. The GitHub page-level ledger is aligned in this maintenance branch.
 - This confirms page review only. It does not certify medical accuracy, current laboratory reference intervals, or redistribution rights. Page 27 prothrombin wording, values on pages 25–34, and the currency of the Schilling test remain flagged.
 
 ### SÁCH TRỜI engineering
