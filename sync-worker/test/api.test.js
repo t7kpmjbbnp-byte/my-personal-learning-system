@@ -57,7 +57,7 @@ test("owner login issues a session that can read the Notion snapshot API", async
         "Thiết bị cập nhật": { rich_text: [{ plain_text: "iPhone" }] },
         "Revision": { number: 3 },
         "Schema version": { number: 1 },
-        "Payload JSON": { rich_text: [{ plain_text: "{\\"appRecord\\":{\\"level\\":2}}" }] }
+        "Payload JSON": { rich_text: [{ plain_text: JSON.stringify({ appRecord: { level: 2 } }) }] }
       }
     }] });
   });
