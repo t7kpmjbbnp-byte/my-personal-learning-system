@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "source_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129",
+  "source_title": "TRIỆU CHỨNG HỌC TIÊU HÓA – NỘI CƠ SỞ",
+  "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+  "pdf_record_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+  "assessment_url": "https://app.notion.com/p/4275a63d7bde8133950dd890af8a88af",
+  "notes": [
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N01",
+      "title": "Triệu chứng cơ năng tiêu hóa",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa",
+      "page_locator": "PDF p.1–2 · sách tr.72–74",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N02",
+      "title": "Khám lâm sàng hệ tiêu hóa",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.kham-lam-sang-he-tieu-hoa",
+      "page_locator": "PDF p.2–4 · sách tr.74–79",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N03",
+      "title": "Phân khu ổ bụng và khám bụng",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.phan-khu-o-bung-va-kham-bung",
+      "page_locator": "PDF p.2–3 · sách tr.75–77",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N04",
+      "title": "Khám gan mật lách và phân",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.kham-gan-mat-lach-va-phan",
+      "page_locator": "PDF p.4 · sách tr.78–79",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N05",
+      "title": "Vàng da",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.vang-da",
+      "page_locator": "PDF p.4–5 · sách tr.79–80",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N06",
+      "title": "Xuất huyết tiêu hóa",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.xuat-huyet-tieu-hoa",
+      "page_locator": "PDF p.5–6 · sách tr.80–83",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N07",
+      "title": "Đau bụng",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.au-bung",
+      "page_locator": "PDF p.6–7 · sách tr.83–85",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-3"
+      ]
+    },
+    {
+      "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N08",
+      "title": "Tiêu chảy táo bón và hội chứng lỵ",
+      "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+      "source_url": "https://app.notion.com/p/4275a63d7bde81b9a231d957a1fbe9f7",
+      "node_type": "concept",
+      "group_id": "SYM",
+      "universe_group_id": "symptoms",
+      "universe_topic_id": "trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly",
+      "page_locator": "PDF p.7–9 · sách tr.85–89",
+      "evidence_type": "text",
+      "verification_status": "in_progress",
+      "universe_satellite_ids": [
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-1",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-2",
+        "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-3"
+      ]
+    }
+  ]
+}
