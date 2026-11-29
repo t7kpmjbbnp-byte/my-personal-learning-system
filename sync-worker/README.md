@@ -71,7 +71,7 @@ Known limitations before production use:
 
 ## Deploy and verify
 
-The repository includes a GitHub Actions workflow: `.github/workflows/deploy-sach-troi-worker.yml`. A push to `feat/sach-troi-cloud-sync` automatically deploys `sync-worker/` with Wrangler and runs non-writing smoke tests. A manual `workflow_dispatch` run is also available with an explicit confirmation input. Pull requests do not deploy the Worker.
+The repository includes `.github/workflows/deploy-sach-troi-worker.yml`. The workflow is manual-only: pushes and pull requests do not deploy the Worker. A deployment job runs only after a maintainer manually starts `workflow_dispatch` and explicitly sets the confirmation input to `true`; it then deploys `sync-worker/` with Wrangler and runs non-writing smoke tests. GitHub only exposes `workflow_dispatch` for workflows present on the repository's default branch, so this trigger becomes available after the workflow change is merged to that branch. Keep deployment blocked until the authenticated Notion read, backup, retry/recovery, and two-device acceptance gates below have passed.
 
 Before running it:
 
