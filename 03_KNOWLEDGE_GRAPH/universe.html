@@ -259,8 +259,10 @@ async function submitActivityEvent(topicId,pending,meta,queue){
  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
  if(response.status===409)throw new Error("Xung đột revision khi lưu lịch sử của "+topicId+" · sự kiện được giữ trong hàng đợi");
  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
- delete queue[topicId];writeSyncJson(ACTIVITY_QUEUE_KEY,queue);
  meta.revisions[topicId]=data.revision;
+ writeSyncJson(SYNC_META_KEY,meta);
+ // Keep the exact pending request until its acknowledged revision is durable locally.
+ delete queue[topicId];writeSyncJson(ACTIVITY_QUEUE_KEY,queue);
  writeSyncJson(SYNC_META_KEY,meta);
  return data.revision;
 }
@@ -291,7 +293,9 @@ async function syncTopicActivityEvents(topicId,record,meta){
   if(!event||typeof event.eventId!=="string"||!event.eventId)continue;
   let pending=queue[topicId];
   if(pending&&pending.eventId!==event.eventId){
+   const completedEventId=pending.eventId;
    await submitActivityEvent(topicId,pending,meta,queue);
+   cloudIds.add(completedEventId);
    pending=null;
   }
   if(!pending&&cloudIds.has(event.eventId))continue;
