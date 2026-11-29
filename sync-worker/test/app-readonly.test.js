@@ -20,7 +20,7 @@ test("session token is not persisted with learning progress", () => {
   assert.doesNotMatch(html, /APP_ACCESS_TOKEN/);
 });
 
-test("cloud check remains read-only until migration and conflict rules are implemented", () => {
+test("login check remains read-only; writes happen only through the explicit sync action", () => {
   const start = html.indexOf("async function checkCloudState()");
   const end = html.indexOf("function validState(v)", start);
   assert.ok(start >= 0 && end > start, "cloud login/read check exists");
@@ -28,6 +28,18 @@ test("cloud check remains read-only until migration and conflict rules are imple
   assert.match(section, /method:"GET"/);
   assert.doesNotMatch(section, /method:"POST".*v1\/events|method:\s*"POST".*v1\/events/);
   assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
+});
+
+
+test("explicit sync action pages cloud snapshots, backs up locally, and preserves conflicts", () => {
+  assert.match(html, /id="cloudSyncRun"/);
+  assert.match(html, /async function getCloudStates\(\)/);
+  assert.match(html, /\/v1\/states/);
+  assert.match(html, /async function syncCloudProgress\(\)/);
+  assert.match(html, /method:"POST".*\/v1\/events/);
+  assert.match(html, /SYNC_QUEUE_KEY/);
+  assert.match(html, /Xung đột revision/);
+  assert.match(html, /\$\("export"\)\.click\(\)/);
 });
 
 test("record comparison ignores object key order but preserves array order", () => {
