@@ -408,7 +408,7 @@
           27
         ],
         "issue": "Ngưỡng prothrombin được ghi 'Bình thường >80% hoặc <14 giây'",
-        "status": "Giữ nguyên văn; cần giảng viên xác minh."
+        "status": "Đã đối chiếu nguồn tham khảo bên ngoài; PT giây và hoạt tính % phụ thuộc phương pháp/labo. Giữ nguyên slide, cần giảng viên xác nhận ngưỡng địa phương."
       },
       {
         "code": "QA-03",
@@ -420,7 +420,7 @@
           10
         ],
         "issue": "Hình X-quang/nội soi cần bản ghi figure rõ caption và mô tả",
-        "status": "Có 4 ghi chú hình riêng; tiếp tục chi tiết hóa."
+        "status": "N33-N36 đã có caption/giới hạn và Đã kiểm chứng; 38 vị trí ảnh đã được phân loại."
       },
       {
         "code": "QA-04",
@@ -452,13 +452,13 @@
           34
         ],
         "issue": "Giá trị tham chiếu và diễn giải xét nghiệm",
-        "status": "Đã so với slide; cần nguồn/labo/giảng viên xác minh trước ứng dụng lâm sàng."
+        "status": "Trang 27 đã có đối chiếu bên ngoài; các giá trị còn lại trang 25-34 vẫn cần labo/giảng viên xác minh."
       },
       {
         "code": "QA-06",
         "pages": "1-35",
         "issue": "Tự động không nhận diện bảng",
-        "status": "Không đủ căn cứ kết luận không có bảng; cần kiểm tra bố cục thủ công."
+        "status": "Đã kiểm tra trực quan 35/35 trang; không thấy bảng dạng lưới độc lập. Không có dữ liệu bảng để trích xuất."
       }
     ],
     "asset_inventory": {
@@ -567,5 +567,17 @@
     "status": "complete",
     "method": "Opened and visually reviewed each original PDF page in sequence, checking slide text, page layout, and relevant figures against the source.",
     "scope": "Page-level visual review only; not medical validation or redistribution approval."
+  },
+  "clinical_reference_review": {
+    "reviewed_at": "2026-11-29",
+    "page23_schilling": {
+      "status": "external_reference_review_complete",
+      "finding": "Schilling test is historical/obsolete and not part of the current NICE NG239 routine diagnostic pathway; preserve as historical teaching content and confirm course intent with lecturer."
+    },
+    "page27_prothrombin": {
+      "status": "external_reference_review_complete_instructor_confirmation_pending",
+      "finding": "PT seconds vary by reagent, analyzer and laboratory; PT activity percentage is a distinct reporting format. The slide's >80% and <14 seconds may be local/course-specific but are not universal reference limits; preserve source wording and ask lecturer for the local source."
+    },
+    "scope": "Targeted literature comparison only; not a comprehensive medical validation of the PDF or an individual clinical interpretation."
   }
 }
