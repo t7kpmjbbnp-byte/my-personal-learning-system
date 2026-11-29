@@ -391,7 +391,7 @@
   ],
   "findings": {
     "page_coverage": "Các trang nội dung học tập 2–34 đều có ghi chú nguồn tương ứng; trang 1 và 35 là trang phi nội dung học tập. Toàn bộ 35/35 trang đã được kiểm tra trực quan trực tiếp với PDF gốc ngày 2026-11-29.",
-    "visual_evidence": "Bốn trang hình chuyên môn (4,6,7,10) có ghi chú hình riêng N33-N36. Các ghi chú này đã có mô tả cấu trúc, caption nguồn và giới hạn diễn giải; cả bốn được đánh dấu Đã kiểm chứng sau đối chiếu trực quan ngày 2026-11-29. Không suy diễn chẩn đoán ngoài slide.",
+    "visual_evidence": "Bốn trang hình chuyên môn (4,6,7,10) có ghi chú riêng N33-N36, đã có mô tả cấu trúc, caption nguồn và giới hạn diễn giải; cả bốn được đánh dấu Đã kiểm chứng sau đối chiếu trực quan ngày 2026-11-29. Phân loại ảnh xác định 1 ảnh bìa, 29 vị trí nền slide dùng chung (1 ảnh duy nhất lặp 29 lần), 7 vị trí hình chuyên môn và 1 ảnh kết thúc. Không suy diễn chẩn đoán ngoài slide.",
     "mapping_gaps": [],
     "quality_flags": [
       {
@@ -466,12 +466,90 @@
       "image_placements": 38,
       "duplicate_placements": 28,
       "automatic_tables_detected": 0,
-      "interpretation": "0 bảng tự động phát hiện không chứng minh tài liệu không có bảng hoặc bố cục dạng bảng."
+      "interpretation": "0 bảng tự động phát hiện không chứng minh tài liệu không có bảng hoặc bố cục dạng bảng.",
+      "classification": {
+        "cover": {
+          "placements": 1,
+          "pages": [
+            1
+          ],
+          "role": "Bìa/ảnh nhận diện CTUMP"
+        },
+        "repeated_template_background": {
+          "unique_images": 1,
+          "placements": 29,
+          "duplicate_placements": 28,
+          "pages": [
+            2,
+            3,
+            5,
+            8,
+            9,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34
+          ],
+          "role": "Nền/đồ họa mẫu slide; không phải hình chuyên môn độc lập"
+        },
+        "clinical_figure_images": {
+          "unique_images": 7,
+          "placements": 7,
+          "pages": [
+            4,
+            6,
+            7,
+            10
+          ],
+          "details": {
+            "page4": [
+              "1 phim X-quang ngực",
+              "1 phim X-quang bụng; quan sát thấy nhiều mức hơi-dịch ngang, không suy diễn nguyên nhân"
+            ],
+            "page6": [
+              "2 phim X-quang thực quản có thuốc cản quang; slide ghi Hẹp thực quản"
+            ],
+            "page7": [
+              "2 phim X-quang có thuốc cản quang; mũi tên đánh dấu vùng được slide gắn với loét dạ dày và hành tá tràng"
+            ],
+            "page10": [
+              "1 ảnh ghép chứa 2 ảnh nội soi; nhãn lần lượt Loét tá tràng và Loét dạ dày"
+            ]
+          }
+        },
+        "closing": {
+          "placements": 1,
+          "pages": [
+            35
+          ],
+          "role": "Ảnh kết thúc/nhận diện CTUMP"
+        },
+        "method": "Đối chiếu danh sách ảnh nhúng bằng pdfimages -list và SHA-256 để nhóm các ảnh trùng; xem trực quan các ảnh duy nhất và các trang chứa hình."
+      }
     },
     "mapping_resolution": "Đã nối N11 vào cả ba vệ tinh sinh thiết và N17 vào vệ tinh Gram/cấy dịch báng; 57/57 vệ tinh hiện có nguồn trực tiếp."
   },
   "next_actions": [
-    "Phân loại 38 vị trí ảnh để xác định ảnh chuyên môn, logo/nền và ảnh lặp.",
     "Chuyển các ngưỡng/giá trị trang 25–34 thành dữ liệu có đơn vị, ngữ cảnh và cờ cần xác minh.",
     "Thực hiện kiểm thử giao diện Universe trên iPhone và xác nhận đường dẫn từ vệ tinh về đúng ghi chú và trang PDF."
   ],
