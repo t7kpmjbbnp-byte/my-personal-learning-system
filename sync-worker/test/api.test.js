@@ -325,3 +325,83 @@ test("event history pagination forwards the Notion cursor and returns continuati
     start_cursor: "cursor-page-2"
   });
 });
+
+test("snapshot retries recover after a partial Notion failure, deduplicate, and reject stale revisions", async t => {
+  const env = makeEnv();
+  let storedPage = null;
+  let pageWrites = 0;
+  let failFirstWrite = true;
+  mockFetch(t, async (request, init = {}) => {
+    const url = new URL(request.url || request);
+    const method = init.method || request.method || "GET";
+    if (method === "POST" && url.pathname.endsWith("/query")) {
+      return notionResponse({ results: storedPage ? [storedPage] : [], has_more: false });
+    }
+    if (method === "POST" && url.pathname === "/pages") {
+      pageWrites++;
+      if (failFirstWrite) {
+        failFirstWrite = false;
+        return notionResponse({ message: "synthetic temporary Notion failure" }, 503);
+      }
+      const body = JSON.parse(init.body);
+      storedPage = { id: "synthetic-snapshot-page", properties: body.properties };
+      return notionResponse({ id: storedPage.id });
+    }
+    throw new Error("Unexpected synthetic Notion request: " + method + " " + url.pathname);
+  });
+
+  const token = await createSessionToken(SECRET);
+  const input = {
+    requestId: "snapshot-retry-recovery-1",
+    topicId: "topic-retry-recovery",
+    baseRevision: 0,
+    occurredAt: "2026-11-29T11:30:00.000Z",
+    device: "Synthetic test",
+    state: {
+      title: "Synthetic recovery topic",
+      map: "Test only",
+      lightLevel: 1,
+      forgetCount: 0,
+      learned: true,
+      status: "Đang học",
+      payload: { appRecord: { level: 1 } }
+    }
+  };
+  const send = body => worker.fetch(new Request("https://worker.test/v1/state", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      authorization: "Bearer " + token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(body)
+  }), env);
+
+  const failed = await send(input);
+  assert.equal(failed.status, 503);
+  assert.equal(storedPage, null);
+
+  const recovered = await send(input);
+  assert.equal(recovered.status, 200);
+  assert.deepEqual(await recovered.json(), {
+    ok: true,
+    requestId: input.requestId,
+    revision: 1
+  });
+  assert.equal(pageWrites, 2);
+
+  const duplicate = await send(input);
+  assert.equal(duplicate.status, 200);
+  assert.deepEqual(await duplicate.json(), {
+    ok: true,
+    duplicate: true,
+    requestId: input.requestId,
+    revision: 1
+  });
+  assert.equal(pageWrites, 2);
+
+  const stale = await send({ ...input, requestId: "stale-snapshot-request" });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).error, "revision_conflict");
+  assert.equal(pageWrites, 2);
+});
