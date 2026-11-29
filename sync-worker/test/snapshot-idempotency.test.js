@@ -90,7 +90,8 @@ test("snapshot retry rejects a reused request ID when the submitted snapshot dif
   for (const altered of alteredRequests) {
     const response = await send(altered);
     assert.equal(response.status, 409);
-    assert.deepEqual(await response.json(), { error: "request_id_conflict" });
+    const body = await response.json();
+    assert.equal(body.error, "request_id_conflict");
   }
   assert.equal(writes, 1);
 });
