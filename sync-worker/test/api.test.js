@@ -1,0 +1,180 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { createSessionToken, SyncWriteCoordinator } from "../src/index.js";
+
+const SECRET = "test-session-signing-secret-with-at-least-32-characters";
+const PASSWORD = "test-owner-password";
+const STATE_SOURCE = "state-source";
+const EVENT_SOURCE = "event-source";
+const ORIGIN = "https://t7kpmjbbnp-byte.github.io";
+
+function makeEnv() {
+  const env = {
+    APP_ORIGIN: ORIGIN,
+    NOTION_TOKEN: "not-a-real-token",
+    OWNER_LOGIN_PASSWORD: PASSWORD,
+    SESSION_SIGNING_SECRET: SECRET,
+    TOPIC_STATE_SOURCE_ID: STATE_SOURCE,
+    EVENT_LOG_SOURCE_ID: EVENT_SOURCE
+  };
+  const coordinator = new SyncWriteCoordinator({}, env);
+  const stub = { fetch: request => coordinator.fetch(request) };
+  env.SYNC_WRITE_COORDINATOR = { idFromName: () => "global", get: () => stub };
+  return env;
+}
+
+function mockFetch(t, handler) {
+  const original = globalThis.fetch;
+  globalThis.fetch = handler;
+  t.after(() => { globalThis.fetch = original; });
+}
+
+function notionResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+
+test("owner login issues a session that can read the Notion snapshot API", async t => {
+  const env = makeEnv();
+  let notionCalls = 0;
+  mockFetch(t, async urlOrRequest => {
+    notionCalls++;
+    const url = new URL(urlOrRequest.url || urlOrRequest);
+    assert.equal(url.hostname, "api.notion.com");
+    return notionResponse({ results: [{
+      id: "page-1",
+      properties: {
+        "Topic ID": { title: [{ plain_text: "topic-a" }] },
+        "Tên chủ đề": { rich_text: [{ plain_text: "Chủ đề A" }] },
+        "Bản đồ": { rich_text: [{ plain_text: "Nhóm A" }] },
+        "Cấp ánh sáng": { number: 2 },
+        "Số lần quên": { number: 1 },
+        "Đã học": { checkbox: true },
+        "Trạng thái": { select: { name: "Đang học" } },
+        "Cập nhật lúc": { date: { start: "2026-11-29T06:00:00.000Z" } },
+        "Thiết bị cập nhật": { rich_text: [{ plain_text: "iPhone" }] },
+        "Revision": { number: 3 },
+        "Schema version": { number: 1 },
+        "Payload JSON": { rich_text: [{ plain_text: "{\\"appRecord\\":{\\"level\\":2}}" }] }
+      }
+    }] });
+  });
+
+  const login = await worker.fetch(new Request("https://worker.test/auth/login", {
+    method: "POST",
+    headers: { origin: ORIGIN, "content-type": "application/json" },
+    body: JSON.stringify({ password: PASSWORD })
+  }), env);
+  assert.equal(login.status, 200);
+  const loginBody = await login.json();
+  assert.equal(loginBody.tokenType, "Bearer");
+  assert.equal(loginBody.expiresIn, 8 * 60 * 60);
+  assert.ok(loginBody.token);
+
+  const response = await worker.fetch(new Request(
+    "https://worker.test/v1/state?topicId=topic-a",
+    { headers: { origin: ORIGIN, authorization: "Bearer " + loginBody.token } }
+  ), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.state.topicId, "topic-a");
+  assert.equal(body.state.revision, 3);
+  assert.deepEqual(body.state.payload, { appRecord: { level: 2 } });
+  assert.equal(notionCalls, 1);
+});
+
+test("login rejects a wrong password and protected reads reject missing sessions", async t => {
+  const env = makeEnv();
+  let notionCalls = 0;
+  mockFetch(t, async () => { notionCalls++; return notionResponse({ results: [] }); });
+
+  const login = await worker.fetch(new Request("https://worker.test/auth/login", {
+    method: "POST",
+    headers: { origin: ORIGIN, "content-type": "application/json" },
+    body: JSON.stringify({ password: "wrong-password" })
+  }), env);
+  assert.equal(login.status, 401);
+
+  const protectedResponse = await worker.fetch(new Request(
+    "https://worker.test/v1/states",
+    { headers: { origin: ORIGIN } }
+  ), env);
+  assert.equal(protectedResponse.status, 401);
+  assert.equal(notionCalls, 0);
+});
+
+test("event write appends the event and advances the Notion snapshot revision", async t => {
+  const env = makeEnv();
+  const writes = [];
+  mockFetch(t, async request => {
+    const url = new URL(request.url || request);
+    const method = request.method || "GET";
+    if (method === "POST" && url.pathname.endsWith("/query")) {
+      return notionResponse({ results: [], has_more: false });
+    }
+    if (method === "POST" && url.pathname === "/v1/pages") {
+      writes.push("page");
+      return notionResponse({ id: "created-page" });
+    }
+    if (method === "POST" && url.pathname === "/v1/pages") {
+      writes.push("page");
+      return notionResponse({ id: "created-page" });
+    }
+    if (method === "POST" && url.pathname === "/v1/pages") return notionResponse({ id: "created-page" });
+    if (method === "POST" && url.pathname.startsWith("/v1/")) return notionResponse({ id: "created-page" });
+    return notionResponse({ id: "created-page" });
+  });
+
+  // Notion requests use /v1/pages and /v1/data_sources/...; capture the two writes.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async request => {
+    const url = new URL(request.url || request);
+    if (request.method === "POST" && url.pathname.endsWith("/query")) {
+      return notionResponse({ results: [], has_more: false });
+    }
+    if (request.method === "POST" && url.pathname === "/v1/pages") {
+      writes.push("write");
+      return notionResponse({ id: "created-page" });
+    }
+    return originalFetch(request);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const token = await createSessionToken(SECRET);
+  const input = {
+    eventId: "event-1",
+    topicId: "topic-a",
+    type: "Học",
+    occurredAt: "2026-11-29T06:00:00.000Z",
+    baseRevision: 0,
+    device: "Laptop",
+    beforeLevel: 0,
+    afterLevel: 1,
+    evidence: "Kiểm thử tích hợp giả lập",
+    appVersion: "1",
+    state: {
+      title: "Chủ đề A",
+      map: "Nhóm A",
+      lightLevel: 1,
+      forgetCount: 0,
+      learned: true,
+      status: "Đang học",
+      payload: { appRecord: { level: 1, studied: true } }
+    }
+  };
+  const response = await worker.fetch(new Request("https://worker.test/v1/events", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      authorization: "Bearer " + token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(input)
+  }), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, eventId: "event-1", revision: 1 });
+  assert.equal(writes.length, 2);
+});
