@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseStoredJson } from "../src/index.js";
+import { joinRichText, parseStoredJson, richText, validateEventInput } from "../src/index.js";
 
 test("parses a complete topic record without dropping nested fields", () => {
   const record = {
@@ -32,8 +32,6 @@ test("rejects non-object JSON payloads", () => {
   }
 });
 
-
-import { validateEventInput } from "../src/index.js";
 
 function validEvent(overrides = {}) {
   return {
@@ -84,4 +82,21 @@ test("rejects oversized or wrongly typed rich-text inputs before Notion writes",
   assert.equal(validateEventInput(validEvent({ device: 123 })), "invalid_device");
   assert.equal(validateEventInput(validEvent({ evidence: "x".repeat(1901) })), "invalid_evidence");
   assert.equal(validateEventInput(validEvent({ state: { ...validEvent().state, title: "x".repeat(1901) } })), "invalid_state");
+});
+
+
+test("chunks long Notion rich text and reconstructs the exact Unicode payload", () => {
+  const original = "CLS tiêu hóa 🧠 · " + "dữ liệu học tập ".repeat(700);
+  const chunks = richText(original);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.length <= 90);
+  assert.ok(chunks.every(item => Array.from(item.text.content).length <= 1800));
+  assert.equal(joinRichText(chunks.map(item => ({ ...item, plain_text: item.text.content }))), original);
+});
+
+test("rejects serialized learning payloads beyond the Notion rich-text capacity", () => {
+  const event = validEvent({
+    state: { ...validEvent().state, payload: { large: "x".repeat(160000) } }
+  });
+  assert.equal(validateEventInput(event), "payload_too_large");
 });
