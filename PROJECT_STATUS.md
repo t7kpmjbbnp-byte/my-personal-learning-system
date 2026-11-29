@@ -111,3 +111,9 @@ This addendum supersedes older deployment/authentication statements above where 
 5. Verify laptop-to-iPhone and iPhone-to-laptop behavior before declaring cross-device sync production-ready.
 
 **Current release decision:** login-gated Pages UI is deployed; Cloud sync remains NOT approved for production use. No Notion learning data was written as part of this audit.
+### Follow-up after the 11:00 UTC audit
+- PR #33 was marked ready after its passing CI check and squash-merged into `feat/sach-troi-cloud-sync` as commit `3f24843e54e45d4693296ab9bb9c19af122e9cee`.
+- The feature-branch Worker deployment workflow was re-read after the merge: it now has only `workflow_dispatch` and requires `inputs.confirm`; the push trigger is absent.
+- Post-merge sync test run [#46255095362](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46255095362) completed successfully.
+- PR #14 remains draft and GitHub currently reports it as not mergeable against `main`; its sync implementation has not been merged. Resolve the branch divergence and re-run tests before considering it for review.
+- This follow-up did not dispatch the Worker deployment workflow and did not write to Notion.
