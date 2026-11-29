@@ -136,3 +136,13 @@ This addendum supersedes older deployment/authentication statements above where 
 - PR [#14](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/14) is now reported mergeable by GitHub but remains **Draft** and unmerged. It must stay unmerged until the corrected Worker is explicitly deployed and synthetic acceptance checks pass.
 - No Worker deployment was triggered by branch reconciliation. No new Notion rows were written or deleted; the 17 initial-sync Event Log artifacts remain preserved.
 - Production release still requires explicit owner approval for the manual Worker deployment, successful secret/configuration preflight, synthetic `POST /v1/state` acceptance tests, fresh parseable JSON backups from both devices, and laptop↔iPhone acceptance tests before declaring sync complete.
+
+
+## 12. Snapshot retry integrity hardening — 2026-11-29
+
+- PR [#44](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/44) was reviewed and squash-merged into `feat/sach-troi-cloud-sync` as commit `ae2f39aebd6a5f73f163eda3c5f9f844846fccfa`.
+- `stateSnapshotMatches()` now refuses to classify a retry as a duplicate success when the stored snapshot payload is invalid or unavailable. It still compares the full state, timestamp, device, and payload before accepting a duplicate.
+- Added synthetic API regression coverage that reuses one request ID with changed level, timestamp, device, or nested payload; each altered retry must return HTTP 409 and must not cause a second Notion write.
+- GitHub Actions run [#46258887336](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46258887336) completed successfully. The `test` job passed Worker/API tests and embedded app JavaScript syntax validation.
+- This PR targets the cloud-sync feature branch, not `main`. It has not been deployed to the production Worker. Tests use a synthetic Notion stub; no production Notion rows were read or changed by this PR.
+- Release gates remain: finish reviewing the accumulated feature branch, run production-safe synthetic acceptance against the deployed candidate only after explicit deployment approval, and complete laptop↔iPhone acceptance before declaring cross-device sync production-ready.
