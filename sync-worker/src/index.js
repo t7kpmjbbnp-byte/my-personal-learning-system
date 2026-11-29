@@ -119,7 +119,8 @@ export function validateEventInput(input) {
       return "invalid_" + key;
     }
   }
-  if (typeof input.occurredAt !== "string" || !input.occurredAt ||
+  if (typeof input.occurredAt !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$/.test(input.occurredAt) ||
       !Number.isFinite(Date.parse(input.occurredAt))) return "invalid_occurred_at";
   for (const key of ["beforeLevel", "afterLevel"]) {
     if (input[key] !== undefined &&
