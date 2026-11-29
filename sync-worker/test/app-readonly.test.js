@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const html = await readFile(new URL("../../03_KNOWLEDGE_GRAPH/universe.html", import.meta.url), "utf8");
 
@@ -25,4 +26,14 @@ test("cloud check never writes learning data", () => {
   assert.match(section, /method:"GET"/);
   assert.doesNotMatch(section, /method:"POST"|method:\s*"POST"/);
   assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
+});
+
+test("record comparison ignores object key order but preserves array order", () => {
+  const start = html.indexOf("function stableJson(value){");
+  const end = html.indexOf("\n\n// Cloud check", start);
+  assert.ok(start >= 0 && end > start, "stable JSON helper exists");
+  const stableJson = runInNewContext("(" + html.slice(start, end) + ")");
+  assert.equal(stableJson({ a: 1, b: { y: 2, x: 3 } }), stableJson({ b: { x: 3, y: 2 }, a: 1 }));
+  assert.notEqual(stableJson([1, 2]), stableJson([2, 1]));
+  assert.match(html, /stableJson\(remoteRecord\)===stableJson\(local\)/);
 });
