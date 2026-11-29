@@ -71,16 +71,27 @@ Known limitations before production use:
 
 ## Deploy and verify
 
-Do not deploy until the owner has configured the three secrets and the Notion integration permissions have been checked. From `sync-worker`, with Wrangler installed and authenticated:
+The repository includes a **manual-only** GitHub Actions workflow: `.github/workflows/deploy-sach-troi-worker.yml`. It checks out `feat/sach-troi-cloud-sync`, deploys `sync-worker/` with Wrangler, and runs non-writing smoke tests. It never deploys automatically on push or pull request.
+
+Before running it:
+
+1. Add GitHub Actions repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The API token needs permission to edit Workers scripts for this account.
+2. In the Cloudflare Worker, configure encrypted secrets `NOTION_TOKEN`, `OWNER_LOGIN_PASSWORD`, and `SESSION_SIGNING_SECRET` (at least 32 characters). Do not put these values in GitHub source or chat.
+3. Grant the Notion integration access to both progress data sources.
+4. Open GitHub Actions → **Deploy SÁCH TRỜI Sync Worker** → Run workflow, select the default branch, and tick the confirmation input.
+
+The workflow verifies `GET /health`, checks that owner-login secrets are present by expecting HTTP 401 for a deliberately wrong password, and checks that the protected snapshot endpoint returns HTTP 401 rather than a server-configuration error. These checks do not write learning data and do not prove that Notion database permissions are correct; perform a real authenticated read before the first migration.
+
+Equivalent local deployment, if preferred, from `sync-worker` with Wrangler installed and authenticated:
 
 ```sh
 npx wrangler deploy
 ```
 
-Verify `GET https://YOUR-WORKER.workers.dev/health` returns:
+Verify `GET https://sach-troi-sync.h4grph4ms2.workers.dev/health` returns:
 
 ```json
 {"ok":true,"service":"sach-troi-sync","schemaVersion":1}
 ```
 
-Then test owner login from both devices and verify that unauthenticated `/v1/*` requests return HTTP 401. Do not send real learning-data writes until migration preview, pagination, retry/recovery, offline behavior, and two-device acceptance checks pass.
+Do not send real learning-data writes until the authenticated Notion read, local backup, retry/recovery, and two-device acceptance checks pass.
