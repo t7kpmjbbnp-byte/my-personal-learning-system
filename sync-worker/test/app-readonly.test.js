@@ -69,6 +69,7 @@ test("new learning activity events are appended individually to the Notion event
   assert.match(html, /baseRevision:Number\(meta\.revisions\[topicId\]\)\|\|0/);
   assert.match(html, /payload:\{appEvent:event\}/);
   assert.match(html, /writeSyncJson\(ACTIVITY_QUEUE_KEY,queue\)/);
+  assert.match(html, /orphanedPending&&!events\.some/);
   assert.match(html, /await syncTopicActivityEvents\(id,state\.topics\[id\],meta\)/);
 });
 
@@ -82,6 +83,7 @@ test("activity types map only to existing Notion select options", () => {
   assert.equal(mapper("recall"), "Ôn nhớ tốt");
   assert.equal(mapper("needs_review"), "Điều chỉnh cấp");
   assert.equal(mapper("forget"), "Quên");
-  assert.equal(mapper("satellite_assessment"), "Đánh giá đạt");
+  assert.equal(mapper({ type: "satellite_assessment", details: { result: "passed" } }), "Đánh giá đạt");
+  assert.equal(mapper({ type: "satellite_assessment", details: { result: "not_passed" } }), "Điều chỉnh cấp");
   assert.equal(mapper("unknown"), "Điều chỉnh cấp");
 });
