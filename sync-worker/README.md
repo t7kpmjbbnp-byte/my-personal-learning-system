@@ -12,7 +12,7 @@ Non-secret values in `wrangler.jsonc`:
 Configure these encrypted Worker secrets (never commit or paste them into the public app):
 - `NOTION_TOKEN`: Notion integration secret.
 - `OWNER_LOGIN_PASSWORD`: a unique, high-entropy owner password (recommend 24+ random characters).
-- `SESSION_SIGNING_SECRET`: at least 32 random characters; use a separate random value, not the owner password.
+- `SESSION_SIGNING_SECRET`: at least 29 cryptographically random characters (the configured GitHub input limit for this project); use a separate random value, not the owner password.
 
 The Notion integration must be explicitly granted access to BOTH data sources.
 
@@ -71,16 +71,16 @@ Known limitations before production use:
 
 ## Deploy and verify
 
-The repository includes a **manual-only** GitHub Actions workflow: `.github/workflows/deploy-sach-troi-worker.yml`. It checks out `feat/sach-troi-cloud-sync`, deploys `sync-worker/` with Wrangler, and runs non-writing smoke tests. It never deploys automatically on push or pull request.
+The repository includes a GitHub Actions workflow: `.github/workflows/deploy-sach-troi-worker.yml`. A push to `feat/sach-troi-cloud-sync` automatically deploys `sync-worker/` with Wrangler and runs non-writing smoke tests. A manual `workflow_dispatch` run is also available with an explicit confirmation input. Pull requests do not deploy the Worker.
 
 Before running it:
 
 1. Add GitHub Actions repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The API token needs permission to edit Workers scripts for this account.
-2. In the Cloudflare Worker, configure encrypted secrets `NOTION_TOKEN`, `OWNER_LOGIN_PASSWORD`, and `SESSION_SIGNING_SECRET` (at least 32 characters). Do not put these values in GitHub source or chat.
+2. In GitHub Actions repository secrets, configure `NOTION_TOKEN`, `OWNER_LOGIN_PASSWORD`, and `SESSION_SIGNING_SECRET` (at least 29 cryptographically random characters). The deployment workflow uploads these values to Cloudflare after each deploy; never paste them into chat or commit them. Do not put these values in GitHub source or chat.
 3. Grant the Notion integration access to both progress data sources.
 4. Open GitHub Actions → **Deploy SÁCH TRỜI Sync Worker** → Run workflow, select the default branch, and tick the confirmation input.
 
-The workflow verifies `GET /health`, checks that owner-login secrets are present by expecting HTTP 401 for a deliberately wrong password, and checks that the protected snapshot endpoint returns HTTP 401 rather than a server-configuration error. These checks do not write learning data and do not prove that Notion database permissions are correct; perform a real authenticated read before the first migration.
+The workflow verifies `GET /health`, checks that owner-login secrets are present by expecting HTTP 401 for a deliberately wrong password, and checks that the protected snapshot endpoint returns HTTP 401 before authentication. These checks do not write learning data. They confirm secret presence/configuration but do not prove that Notion database permissions are correct; perform a real authenticated read before the first migration.
 
 Equivalent local deployment, if preferred, from `sync-worker` with Wrangler installed and authenticated:
 
