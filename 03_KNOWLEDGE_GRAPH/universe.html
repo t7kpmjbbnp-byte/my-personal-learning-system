@@ -733,11 +733,24 @@ function motherTopicCore(topic){
  const lessons=ensureSourceSatellites(topic.id).lessons||[];
  return lessons.slice(0,2).map(x=>x.description).filter(Boolean).join(" ")||("Chủ đề thuộc nhóm "+topic.gr.name+". Nội dung cốt lõi sẽ được triển khai theo tài liệu nguồn khi mở hành tinh.");
 }
+function showMotherSystemFallback(message){
+ const host=$("motherSystem3D"),view=$("universeView");
+ if(host){host.style.setProperty("display","none","important");host.style.removeProperty("visibility");host.style.removeProperty("opacity");}
+ if(view)view.classList.remove("mother-3d-ready","mother-system-enter");
+ const space=$("space"),galaxies=$("galaxies");
+ if(space){space.style.setProperty("opacity","1","important");space.style.setProperty("visibility","visible","important");space.style.setProperty("pointer-events","auto","important");}
+ if(galaxies)galaxies.querySelectorAll(".mother-planet-node").forEach(node=>{node.style.setProperty("opacity","1","important");node.style.setProperty("visibility","visible","important");node.style.setProperty("pointer-events","all","important");});
+ if(message){const summary=$("motherSystemSummary");if(summary)summary.textContent=message;}
+}
 function showMotherSystem3D(galaxyId){
  const g=curriculum.find(x=>x.id===galaxyId),host=$("motherSystem3D");if(!g||!host||!$("motherSystemCanvas"))return;
+ const topics=allTopics().filter(t=>t.g.id===galaxyId);
+ if(!window.THREE||!topics.length){
+  showMotherSystemFallback(!window.THREE?"Thiết bị không tải được thư viện 3D. Các hành tinh vẫn hiển thị ở chế độ dự phòng; chạm vào một hành tinh để mở vệ tinh bài học.":"Hệ sao này chưa có hành tinh được nạp. Hãy quay lại và thử chọn hệ sao khác.");
+  return;
+ }
  host.style.display="block";
  if(motherSystem3D&&motherSystem3D.galaxyId===galaxyId){const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);motherSystem3D.renderer.setSize(w,h,false);motherSystem3D.camera.aspect=w/h;motherSystem3D.camera.updateProjectionMatrix();motherSystem3D.renderer.render(motherSystem3D.scene,motherSystem3D.camera);$("universeView").classList.add("mother-3d-ready");resumeMotherSystem3D();requestAnimationFrame(()=>$("universeView").classList.remove("mother-system-enter"));return;}
- const topics=allTopics().filter(t=>t.g.id===galaxyId);
  const cardTitle=$("motherSystemTitle"),cardGroup=$("motherSystemGroup"),cardSummary=$("motherSystemSummary"),levelBox=$("motherSystemLevel"),explore=$("motherSystemExplore");
  function selectMother(topic){
   selectedMotherTopic=topic.id;const lessons=ensureSourceSatellites(topic.id).lessons||[],pct=satelliteBrightness(lessons),level=Math.round(pct/20);
@@ -746,7 +759,6 @@ function showMotherSystem3D(galaxyId){
   explore.disabled=false;explore.onclick=()=>selectTopic(topic.id);
   if(motherSystem3D)motherSystem3D.planets.forEach(p=>{const chosen=p.topic.id===topic.id,related=p.topic.gr.id===topic.gr.id;p.selectionTarget=chosen?1:0;p.relatedTarget=related?1:0})
  }
- if(!window.THREE){cardSummary.textContent="Thiết bị chưa tải được thư viện 3D. Bạn vẫn có thể chọn chủ đề từ bản đồ.";$("universeView").classList.remove("mother-system-enter");return}
  let pendingRenderer=null;
  try{
   disposeMotherSystem3D();
@@ -793,7 +805,7 @@ function showMotherSystem3D(galaxyId){
   const onContextLost=e=>{e.preventDefault();pauseMotherSystem3D();$("universeView").classList.remove("mother-3d-ready");cardSummary.textContent="Thiết bị vừa mất kết nối đồ họa 3D. Bản đồ hành tinh dự phòng đã được bật; hãy thử quay lại và mở lại hệ này.";};const onContextRestored=()=>{try{resize();renderer.render(scene,camera);$("universeView").classList.add("mother-3d-ready");resumeMotherSystem3D();}catch(err){console.error("mother 3D context restore:",err);$("universeView").classList.remove("mother-3d-ready")}};canvas.addEventListener("webglcontextlost",onContextLost,false);canvas.addEventListener("webglcontextrestored",onContextRestored,false);motherSystem3D={renderer,scene,camera,system,planets,canvas,galaxyId,raf:0,onResize,resizeObserver,onFullscreenChange,onContextLost,onContextRestored,onPointerDown,onPointerMove,onPointerUp,onPointerCancel,onWheel,getDistance:()=>distance,setDistance:value=>{distance=Math.max(13,Math.min(38,value));applyCamera()},animate:null};
   const selectionArrowWorld=new THREE.Vector3(),selectionArrowUp=new THREE.Vector3();const animate=now=>{if(!motherSystem3D)return;motherSystem3D.raf=requestAnimationFrame(animate);if(document.hidden||$("motherSystem3D").style.display==="none")return;if(now-lastFrame<16)return;const delta=Math.min(64,now-lastFrame);lastFrame=now;const step=delta/16.67;planets.forEach((p,i)=>{p.group.rotation.y+=p.speed*step;p.mesh.rotation.y+=.0028*step;p.selectionMix+=(p.selectionTarget-p.selectionMix)*.12;p.relatedMix+=(p.relatedTarget-p.relatedMix)*.1;const selected=p.selectionMix,related=p.relatedMix;p.mesh.material.emissive.copy(p.neutralColor).lerp(p.selectionColor,selected);p.mesh.material.emissiveIntensity=.012+related*.045+selected*.38;p.mesh.scale.setScalar(1+related*.04+selected*.18);if(p.selectionRing){p.selectionRing.visible=selected>.01;p.selectionRing.material.opacity=selected*.82;p.selectionRing.scale.setScalar(1+Math.sin(now*.004)*.025);p.selectionRing.rotation.y+=.004;p.selectionRing.rotation.z+=.001}if(p.selectionTick){p.selectionTick.visible=selected>.02;p.selectionTick.material.opacity=selected;p.selectionTick.scale.setScalar(.5+selected*.18);p.selectionTick.material.rotation=Math.sin(now*.002)*.045;if(p.selectionTick.visible){camera.updateMatrixWorld();p.mesh.updateWorldMatrix(true,false);p.mesh.getWorldPosition(selectionArrowWorld);selectionArrowWorld.addScaledVector(selectionArrowUp.setFromMatrixColumn(camera.matrixWorld,1).normalize(),p.selectionArrowOffset);p.mesh.worldToLocal(selectionArrowWorld);p.selectionTick.position.copy(selectionArrowWorld)}}if(p.planetMarker){p.planetMarker.material.color.copy(p.markerColor).lerp(p.selectionColor,selected);p.planetMarker.material.opacity=.06+related*.12+selected*.24}if(p.orbit){p.orbit.material.color.copy(p.orbitColor).lerp(p.selectionColor,selected);p.orbit.material.opacity=.006+related*.07+selected*.19}});try{renderer.render(scene,camera)}catch(err){console.error("mother 3D render:",err);pauseMotherSystem3D();$("universeView").classList.remove("mother-3d-ready");cardSummary.textContent="Mô hình 3D gặp lỗi khi vẽ. Bản đồ hành tinh dự phòng đã được bật.";}};motherSystem3D.animate=animate;
   selectedMotherTopic=null;renderer.render(scene,camera);pendingRenderer=null;$("universeView").classList.add("mother-3d-ready");resumeMotherSystem3D();requestAnimationFrame(()=>$("universeView").classList.remove("mother-system-enter"));
- }catch(err){if(motherSystem3D?.galaxyId===galaxyId)disposeMotherSystem3D();else if(pendingRenderer){pendingRenderer.dispose();pendingRenderer.forceContextLoss?.();const failedCanvas=$("motherSystemCanvas");if(failedCanvas){const fresh=failedCanvas.cloneNode(false);fresh.id="motherSystemCanvas";failedCanvas.replaceWith(fresh)}}$("universeView").classList.remove("mother-3d-ready");$("universeView").classList.remove("mother-system-enter");console.error("mother system 3D:",err);cardSummary.textContent="Không khởi tạo được mô hình 3D trên thiết bị này. Bạn có thể chọn hành tinh từ bản đồ."}
+ }catch(err){if(motherSystem3D?.galaxyId===galaxyId)disposeMotherSystem3D();else if(pendingRenderer){pendingRenderer.dispose();pendingRenderer.forceContextLoss?.();const failedCanvas=$("motherSystemCanvas");if(failedCanvas){const fresh=failedCanvas.cloneNode(false);fresh.id="motherSystemCanvas";failedCanvas.replaceWith(fresh)}}$("universeView").classList.remove("mother-3d-ready");$("universeView").classList.remove("mother-system-enter");console.error("mother system 3D:",err);showMotherSystemFallback("Không khởi tạo được mô hình 3D trên thiết bị này. Các hành tinh dự phòng vẫn có thể chọn trực tiếp để mở vệ tinh bài học.")}
 }
 function renderStars(){let s="";for(let i=0;i<1800;i++){let x=-4000+(i*137.51)%9000,y=-2200+(i*83.17)%5000,r=(i%11===0)?2.1:(i%4===0?1.15:.65),op=.2+(i%6)*.105;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#d9efff" opacity="${op}"/>`}$("stars").innerHTML=s}
 function renderMap(){
