@@ -283,8 +283,10 @@ async function writeSnapshot(env, existing, properties) {
   }
 }
 async function findEvent(env, eventId) {
+  // Any second matching row means the event ID is already ambiguous. A full
+  // page is also treated as ambiguous rather than silently trusting row zero.
   const rows = await queryFirst(env, env.EVENT_LOG_SOURCE_ID, "Event ID", "title", eventId);
-  return rows[0] || null;
+  return { event: rows.length === 1 ? rows[0] : null, ambiguous: rows.length > 1 || rows.length === 100 };
 }
 async function handle(request, env) {
   const url = new URL(request.url);
@@ -422,7 +424,9 @@ async function handle(request, env) {
       return json({ error: "invalid_identifier" }, 400);
     }
 
-    const existingEvent = await findEvent(env, input.eventId);
+    const eventLookup = await findEvent(env, input.eventId);
+    if (eventLookup.ambiguous) return json({ error: "event_id_not_unique" }, 409);
+    const existingEvent = eventLookup.event;
     const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
     const existingStatePage = existingRows[0] || null;
     const current = existingStatePage ? statePayload(existingStatePage) : null;

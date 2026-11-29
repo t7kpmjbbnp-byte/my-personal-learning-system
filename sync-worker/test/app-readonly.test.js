@@ -87,3 +87,124 @@ test("activity types map only to existing Notion select options", () => {
   assert.equal(mapper({ type: "satellite_assessment", details: { result: "not_passed" } }), "Điều chỉnh cấp");
   assert.equal(mapper("unknown"), "Điều chỉnh cấp");
 });
+
+test("activity sync refuses duplicate event IDs in local history or the cloud log", () => {
+  const start = html.indexOf("function assertUniqueEventIds(");
+  const end = html.indexOf("async function syncTopicActivityEvents", start);
+  assert.ok(start >= 0 && end > start, "event ID integrity guard exists");
+  const guard = runInNewContext("(" + html.slice(start, end).trim() + ")");
+  assert.deepEqual(Array.from(guard([
+    { eventId: "event-a" },
+    { eventId: "event-b" }
+  ], "local history")), ["event-a", "event-b"]);
+  assert.throws(
+    () => guard([{ eventId: "same" }, { eventId: "same" }], "local history"),
+    /eventId trùng/
+  );
+  assert.throws(
+    () => guard([{ eventId: "same" }, { eventId: "same" }], "cloud log", true),
+    /eventId trùng/
+  );
+  assert.throws(
+    () => guard([{ eventId: "" }], "cloud log", true),
+    /thiếu eventId/
+  );
+});
+
+test("activity queue survives interruption between sequential events and resumes with the same request", async () => {
+  const start = html.indexOf("function readSyncJson(key,fallback)");
+  const end = html.indexOf("function topicDescriptor(id)", start);
+  assert.ok(start >= 0 && end > start, "activity queue helpers exist");
+  const source = html.slice(start, end);
+  const storage = new Map();
+  const requests = [];
+  let failSecond = true;
+  const sandbox = {
+    localStorage: {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+      setItem(key, value) { storage.set(key, String(value)); }
+    },
+    SYNC_META_KEY: "meta",
+    ACTIVITY_QUEUE_KEY: "activity",
+    DEVICE_KEY: "device",
+    SYNC_API: "https://sync.test",
+    crypto: { randomUUID: () => "test-device" },
+    syncAccessToken: "test-session",
+    deviceId: () => "test-device",
+    topicDescriptor: () => ({ title: "Synthetic topic", map: "Test" }),
+    getCloudActivityEvents: async () => requests.length >= 2 ? [{ eventId: "evt-1" }] : [],
+    fetch: async (_url, options) => {
+      if (!options) return { status: 200, ok: true, json: async () => ({ events: requests.length >= 2 ? [{ eventId: "evt-1" }] : [], hasMore: false }) };
+      const body = JSON.parse(options.body);
+      requests.push(body);
+      if (body.eventId === "evt-2" && failSecond) throw new Error("synthetic offline interruption");
+      return { status: 200, ok: true, json: async () => ({ revision: body.eventId === "evt-1" ? 1 : 2 }) };
+    }
+  };
+  const helpers = source + "\nthis.runQueue = syncTopicActivityEvents;";
+  runInNewContext(helpers, sandbox);
+  sandbox.getCloudActivityEvents = async () => requests.length >= 2 ? [{ eventId: "evt-1" }] : [];
+  sandbox.deviceId = () => "test-device";
+  const meta = { revisions: {} };
+  const record = { level: 2, events: [
+    { eventId: "evt-1", type: "study", occurredAt: "2026-11-29T10:00:00.000Z" },
+    { eventId: "evt-2", type: "recall", occurredAt: "2026-11-29T10:01:00.000Z" }
+  ] };
+  await assert.rejects(sandbox.runQueue("topic-1", record, meta), /synthetic offline interruption/);
+  assert.equal(meta.revisions["topic-1"], 1);
+  const queuedAfterInterruption = JSON.parse(storage.get("activity"));
+  assert.equal(queuedAfterInterruption["topic-1"].eventId, "evt-2");
+  const exactPendingBody = structuredClone(queuedAfterInterruption["topic-1"].body);
+  failSecond = false;
+  await sandbox.runQueue("topic-1", record, meta);
+  assert.deepEqual(requests.map(item => item.eventId), ["evt-1", "evt-2", "evt-2"]);
+  assert.deepEqual(requests[2], exactPendingBody);
+  assert.equal(meta.revisions["topic-1"], 2);
+  assert.deepEqual(JSON.parse(storage.get("activity")), {});
+});
+
+test("activity queue is not deleted when acknowledged revision cannot be persisted", async () => {
+  const start = html.indexOf("function readSyncJson(key,fallback)");
+  const end = html.indexOf("function topicDescriptor(id)", start);
+  assert.ok(start >= 0 && end > start, "activity queue helpers exist");
+  const storage = new Map();
+  let rejectMetaWrite = true;
+  let calls = 0;
+  const sandbox = {
+    localStorage: {
+      getItem(key) { return storage.has(key) ? storage.get(key) : null; },
+      setItem(key, value) {
+        if (key === "meta" && rejectMetaWrite) throw new Error("synthetic quota error");
+        storage.set(key, String(value));
+      }
+    },
+    SYNC_META_KEY: "meta",
+    ACTIVITY_QUEUE_KEY: "activity",
+    DEVICE_KEY: "device",
+    SYNC_API: "https://sync.test",
+    crypto: { randomUUID: () => "test-device" },
+    syncAccessToken: "test-session",
+    deviceId: () => "test-device",
+    topicDescriptor: () => ({ title: "Synthetic topic", map: "Test" }),
+    getCloudActivityEvents: async () => [],
+    fetch: async (_url, options) => {
+      if (!options) return { status: 200, ok: true, json: async () => ({ events: [], hasMore: false }) };
+      calls++;
+      const body = JSON.parse(options.body);
+      return { status: 200, ok: true, json: async () => ({ revision: 7 }) };
+    }
+  };
+  const source = html.slice(start, end);
+  runInNewContext(source + "\nthis.runQueue = syncTopicActivityEvents;", sandbox);
+  sandbox.getCloudActivityEvents = async () => [];
+  sandbox.deviceId = () => "test-device";
+  const meta = { revisions: {} };
+  const record = { level: 1, events: [{ eventId: "evt-durable", type: "study", occurredAt: "2026-11-29T10:00:00.000Z" }] };
+  await assert.rejects(sandbox.runQueue("topic-2", record, meta), /synthetic quota error/);
+  assert.equal(JSON.parse(storage.get("activity"))["topic-2"].eventId, "evt-durable");
+  rejectMetaWrite = false;
+  await sandbox.runQueue("topic-2", record, meta);
+  assert.equal(calls, 2, "retry sends the same idempotent event");
+  assert.equal(meta.revisions["topic-2"], 7);
+  assert.deepEqual(JSON.parse(storage.get("activity")), {});
+});
