@@ -35,7 +35,12 @@ test("explicit sync action pages cloud snapshots, backs up locally, and preserve
   assert.match(html, /id="cloudSyncRun"/);
   assert.match(html, /async function getCloudStates\(\)/);
   assert.match(html, /\/v1\/states/);
+  assert.match(html, /function backupLocalStateForSync\(\)/);
   assert.match(html, /async function syncCloudProgress\(\)/);
+  const syncStart = html.indexOf("async function syncCloudProgress()");
+  const firstAwait = html.indexOf("await getCloudStates()", syncStart);
+  const backupCall = html.indexOf("backupLocalStateForSync()", syncStart);
+  assert.ok(backupCall > syncStart && backupCall < firstAwait, "backup completes before any cloud read/write");
   assert.ok(html.includes('fetch(SYNC_API+"/v1/events",{method:"POST"'));
   assert.match(html, /SYNC_QUEUE_KEY/);
   assert.match(html, /Xung đột revision/);
