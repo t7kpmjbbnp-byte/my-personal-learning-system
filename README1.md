@@ -1,72 +1,60 @@
-MY PERSONAL LEARNING SYSTEM
+# MY PERSONAL LEARNING SYSTEM
 
-A personal learning system powered by GitHub, NotebookLM, and ChatGPT.
+A personal learning system organized around Notion, GitHub, and ChatGPT.
 
-1. System Architecture
+## System architecture
 
-Tool	Main Responsibility
-GitHub	Store learning rules, progress, mistakes, and learning history
-NotebookLM	Manage learning materials and provide source-grounded information
-ChatGPT	Socratic tutor, diagnostic assessment, explanations, and practice
+| Component | Responsibility |
+|---|---|
+| Notion | Central knowledge base, source catalog, notes, and learning records |
+| GitHub | Versioned application code, workflows, technical documentation, and permitted source-derived artifacts |
+| ChatGPT | Socratic tutoring, diagnostic assessment, explanations, practice, and project assistance |
 
-2. Learning Principles
+## Learning principles
 
-* Active recall
-* Spaced repetition
-* Socratic questioning
-* Understanding before memorization
-* Continuous assessment
-* Evidence-based learning
+- Active recall
+- Spaced repetition
+- Socratic questioning
+- Understanding before memorization
+- Evidence-based assessment
+- Continuous review
 
-3. Repository Structure
+## Repository structure
 
-my-personal-learning-system/
-│
-├── 00_SYSTEM/
-│   ├── LEARNING_RULES.md
-│   ├── SOCRATIC_TUTOR.md
-│   └── SESSION_TEMPLATE.md
-│
-├── 01_SUBJECTS/
-│
-├── 02_PROGRESS/
-│   ├── CURRENT_STATE.md
-│   ├── MISTAKES.md
-│   └── REVIEW_HISTORY.md
-│
-└── README.md
+- `00_SYSTEM/` — learning rules, assessment, and tutoring guidance
+- `01_SUBJECTS/` — subject-specific notes and questions
+- `02_PROGRESS/` — progress records and review history
+- `03_KNOWLEDGE_GRAPH/` — knowledge graph data and viewer
+- `04_SOURCE_BRIDGE/` — source provenance and integrity documentation
+- `sync-worker/` — authenticated cross-device sync API
 
-4. How to Use
+## How to use
 
-1. Store learning materials in NotebookLM.
-2. Use ChatGPT as a Socratic tutor.
-3. Record learning progress in GitHub.
-4. Track mistakes and schedule reviews.
-5. Update the learning state after each session.
+1. Keep original sources in their permitted storage and register them in Notion.
+2. Use ChatGPT for explanation, practice, and evidence-based assessment.
+3. Record actual learning progress in the designated Notion learning records.
+4. Use GitHub for application code and versioned technical documentation.
+5. Back up device data before any restore or synchronization operation.
 
-5. Learner Commands
+## Learner commands
 
-* Teach me
-* Progress
-* Harder
-* Easier
-* Review
-* Just tell me
-* Save state
-* Resume
+- Teach me
+- Progress
+- Harder
+- Easier
+- Review
+- Just tell me
+- Save state
+- Resume
 
-6. Current Status
+## Current status
 
-* [x]	Create GitHub repository
-* [x]	Create learning rules
-* [x]	Create Socratic tutor instructions
-* [x]	Create progress tracker
-* [x]	Create mistake tracker
-* [x]	Create review history
-* [x]	Create session template
-* [ ]	Set up NotebookLM
-* [ ]	Integrate ChatGPT tutoring workflow
+- [x] Core learning framework and subject structure
+- [x] Notion knowledge and learning-record workspace
+- [x] Knowledge Graph viewer
+- [x] Authenticated, manual cross-device sync implementation
+- [x] SRC-001 original PDF visually checked page by page (35/35)
+- [ ] Clinical review of flagged values and terminology in SRC-001
+- [ ] Explicit user approval for any first production learning-data migration or write
 
-7. Important Note
-
-This system uses manual updates between GitHub, NotebookLM, and ChatGPT unless an automated integration is configured.
+System updates are manual unless a documented automation is configured and verified.

@@ -53,7 +53,7 @@ Status values:
 
 ## Completion rules
 
-- checked means all applicable content in the declared capture scope was compared with the original and known gaps are listed. It does not mean the whole NotebookLM account/history was exported.
+- checked means all applicable content in the declared capture scope was compared with the original and known gaps are listed. It does not mean every related source or external workspace has been archived.
 - partial_unavailable means some pages/assets could not be retrieved; list exact page numbers and missing elements.
 - Do not upload copyrighted or confidential source files to a public repository without permission.
 - Never mark a page verified when only a text fragment is available and its page/visuals have not been checked.

@@ -43,11 +43,11 @@ For every source, record:
 * Clearly explain unresolved differences.
 * Never silently combine contradictory recommendations.
 
-7. NotebookLM Integration
+7. Source Archive
 
-* Add verified learning documents to the relevant NotebookLM notebook.
-* Keep original documents whenever possible.
-* Use source citations when explaining medical knowledge.
+* Register source documents in the Notion source catalog.
+* Keep original documents in their permitted storage and preserve provenance.
+* Use page-level citations when explaining medical knowledge.
 * Record important source references in NOTES.md.
 * Do not treat AI-generated summaries as original references.
 

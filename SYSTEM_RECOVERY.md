@@ -15,7 +15,7 @@
 ## 2. Intended architecture
 
 - **GitHub — durable system of record:** versioned storage for source archives, notes, structured data, workflows, documentation, and change history.
-- **NotebookLM — source-grounded study workspace:** work with original reference documents and ask questions grounded in those sources.
+- **Notion — central knowledge and source workspace:** preserve source records, notes, structured knowledge, and learning records.
 - **ChatGPT — learning and systems assistant:** explain, analyze, teach, connect concepts, and assist with repository maintenance when authorized.
 - **Source Archive — preservation layer:** retain original documents separately from summaries, alongside extracted text, tables/figures where feasible, analysis, notes, questions, answers, and source references.
 - **Knowledge Graph — relationship layer:** represent concepts and their relationships in a readable, maintainable way.
@@ -28,7 +28,7 @@ These are intended roles. Verify the actual implementation in the repository bef
 - The user reported 10 concepts and 10 relationships associated with Issue #12.
 - A Knowledge Graph interface using GitHub Pages was discussed/implemented.
 - The user selected **Option A: a comprehensive Source Archive** that preserves source material and related learning artifacts.
-- A semi-automated workflow was being planned: **NotebookLM → GitHub → ChatGPT**.
+- An earlier third-party notebook workflow was discontinued; the current workflow uses **Notion → GitHub → ChatGPT** with explicit source provenance.
 - The first known study source was a 35-page PDF titled **“CLS Tiêu hóa”**, containing text and images, plus one note. The original PDF had not yet been confirmed as fully archived in GitHub.
 
 **Important:** Treat this section as historical handover context, not proof of current repository state. Check files, commits, issues, and workflows before reporting completion.
@@ -98,3 +98,15 @@ For each completed task, record files created/updated, commit SHA or issue/PR re
 
 ---
 This document is a recovery guide, not a backup of the source documents themselves. Keep original learning materials and their assets in the Source Archive with appropriate access controls.
+
+
+## 9. Current verified handover — 2026-11-29
+
+- Notion is the central knowledge/source workspace; GitHub is the versioned code and technical-documentation repository; ChatGPT supports analysis and tutoring.
+- SRC-001 — CLS Tiêu hóa: all 35/35 PDF pages were visually checked against the original on 2026-11-29. The Notion source record was updated to 35/35. Medical validation and redistribution permission remain separate open questions.
+- The original PDF remains in Notion and the learner Library, not in the public GitHub repository.
+- PR #14, #16, #50, #51, and #52 are merged to main; PR #15 was closed without merge.
+- The owner confirmed laptop ↔ iPhone acceptance. Do not repeat the full acceptance without a concrete regression.
+- No fabricated learning progress is permitted. Do not write Topic State/Event Log or perform a first production learning-data migration without explicit approval and safe backups.
+- Worker deployment is manual-only and requires explicit confirmation.
+- The former third-party notebook workflow is not part of the architecture. Source archive operations use Notion, the original source, and versioned repository records.

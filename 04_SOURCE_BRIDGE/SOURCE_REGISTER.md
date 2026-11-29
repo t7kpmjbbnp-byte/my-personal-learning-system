@@ -1,34 +1,35 @@
-# NotebookLM Source Register
+# Source Register
 
-This register tracks notebook/source provenance and archive completeness. Update it only after checking the actual NotebookLM workspace. Do not assume the listed sources are the complete notebook inventory until the source list has been reviewed.
-
-## Notebooks
-
-| Notebook | Notebook URL | Inventory status | Last checked | Notes |
-|---|---|---|---|---|
-| Nội cơ sở – RHM – CTUMP | Not recorded | in_progress | 2026-11-27 | Known notebook; verify all sources in NotebookLM |
+This register tracks source provenance, page-level review, archive location, and known gaps. Notion is the central source catalog. Update entries only from directly inspected source material; do not infer missing bibliographic details or redistribution rights.
 
 ## Sources
 
-| Source ID | Notebook | Exact source title | Type | Original location/link | Version/date | Capture status | Archive record(s) | Known gaps |
-|---|---|---|---|---|---|---|---|---|
-| SRC-001 | Nội cơ sở – RHM – CTUMP | CLS Tiêu hóa | PDF (learner-confirmed) | Original PDF retained on learner's device; exact path/link not recorded | 35 pages; date/version not recorded | in_progress | integrity/SRC-001-CLS-Tieu-hoa.md (tracking ledger only; no source pages archived yet) | Verify bibliographic details, permission to redistribute, all 35 pages, figures/tables, NotebookLM note, prompts, answers and citations |
+| Source ID | Exact title | Type | Author / publisher | Original location | Scope | Page review | Status | Known gaps |
+|---|---|---|---|---|---:|---:|---|---|
+| SRC-001 | CLS Tiêu hóa | PDF | Ths.Bs Lâm Phước Thiện (as shown on the cover) | Notion source record and learner Library; local path not recorded | 35 pages | 35/35 visually checked on 2026-11-29 | checked | Redistribution permission not confirmed; clinical validation remains open for page 27 and selected values/terminology on pages 23–34 |
+
+Notion source record: https://app.notion.com/p/4255a63d7bde81159a5fd9eb88e33da9
 
 ## Status definitions
 
-- `not_started`: identified but no capture attempted.
-- `in_progress`: capture underway; items remain outstanding.
-- `captured_unverified`: transferred but not checked against original/export.
-- `checked`: compared with original/export; gaps documented.
-- `partial_unavailable`: some relevant content could not be retrieved/exported.
+- `not_started`: identified but no review attempted.
+- `in_progress`: review underway; required checks remain.
+- `captured_unverified`: transferred but not checked against the original.
+- `checked`: compared with the original; known gaps documented.
+- `partial_unavailable`: some relevant content could not be retrieved; exact pages and missing elements listed.
 
-## Inventory checklist
+## Source-review checklist
 
-- [ ] Open the notebook's complete source list.
-- [ ] Record every source exactly as named.
-- [ ] Record source type and original URL/file location when available.
-- [ ] Record publication/version/page details when available.
-- [ ] Identify saved Notes and important chat sessions to preserve.
-- [ ] Do not mark inventory complete until every visible source has an entry.
+- [x] Exact title and author line captured from the original.
+- [x] Original page count confirmed.
+- [x] Every page opened and visually checked in order.
+- [x] Source page references retained in the Notion index.
+- [ ] Instructor/authoritative-source review of flagged medical statements and laboratory values.
+- [ ] Redistribution permission confirmed before any public sharing of the original file.
 
-**Important:** A source register entry is provenance metadata, not a copy of the original file and not evidence that its medical content has been independently validated.
+## Handling rules
+
+- Keep the original source unchanged.
+- Preserve the original storage location and a stable Notion source record.
+- Never upload a full copyrighted or confidential source to a public repository without permission.
+- Keep source-page verification separate from medical validation and from actual learner progress.

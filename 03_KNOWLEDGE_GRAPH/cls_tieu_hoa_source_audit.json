@@ -5,7 +5,7 @@
   "source_title": "CẬN LÂM SÀNG TIÊU HÓA",
   "audit_date": "2026-11-28",
   "source_pages": 35,
-  "audit_method": "Đối chiếu văn bản trích xuất theo từng trang với chỉ mục Notion N01-N37, manifest nguồn, coverage 57 vệ tinh và nhật ký QA hình ảnh. Đây là kiểm toán độ phủ/nguồn dẫn, không phải thẩm định y khoa.",
+  "audit_method": "Đối chiếu văn bản trích xuất theo từng trang với chỉ mục Notion N01-N37, manifest nguồn, coverage 57 vệ tinh và nhật ký QA hình ảnh. Đây là kiểm toán độ phủ/nguồn dẫn, không phải thẩm định y khoa. Bổ sung ngày 2026-11-29: đã mở và kiểm tra trực quan 35/35 trang PDF gốc theo thứ tự; không thay thế thẩm định y khoa.",
   "page_inventory": [
     {
       "page": 1,
@@ -390,7 +390,7 @@
     }
   ],
   "findings": {
-    "page_coverage": "Các trang nội dung học tập 2–34 đều có ghi chú nguồn tương ứng; trang 1 và 35 là trang phi nội dung học tập.",
+    "page_coverage": "Các trang nội dung học tập 2–34 đều có ghi chú nguồn tương ứng; trang 1 và 35 là trang phi nội dung học tập. Toàn bộ 35/35 trang đã được kiểm tra trực quan trực tiếp với PDF gốc ngày 2026-11-29.",
     "visual_evidence": "4 trang hình chuyên môn (4,6,7,10) có ghi chú hình riêng N33-N36. Cần tiếp tục nâng mô tả hình thành các đơn vị figure có caption/dấu hiệu rõ ràng; không suy diễn chẩn đoán ngoài slide.",
     "mapping_gaps": [],
     "quality_flags": [
@@ -480,6 +480,15 @@
     "Audit xác nhận mức độ có nguồn và ánh xạ, không chứng minh ghi chú bao quát mọi chi tiết trong trang.",
     "Các note N01-N37 vẫn ở trạng thái đang đối chiếu.",
     "Chưa thẩm định y khoa độc lập.",
-    "Việc nhận diện hình/bảng tự động chưa hoàn chỉnh."
-  ]
+    "Việc nhận diện hình/bảng tự động chưa hoàn chỉnh.",
+    "Kiểm tra trực quan 35/35 trang xác nhận độ phủ và việc đọc từng trang; không chứng nhận tính đúng đắn y khoa, ngưỡng xét nghiệm hiện hành hoặc quyền phân phối lại."
+  ],
+  "visual_page_review": {
+    "reviewed_at": "2026-11-29",
+    "reviewed_pages": 35,
+    "total_pages": 35,
+    "status": "complete",
+    "method": "Opened and visually reviewed each original PDF page in sequence, checking slide text, page layout, and relevant figures against the source.",
+    "scope": "Page-level visual review only; not medical validation or redistribution approval."
+  }
 }

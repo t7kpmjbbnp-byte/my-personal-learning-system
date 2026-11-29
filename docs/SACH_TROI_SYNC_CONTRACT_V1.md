@@ -11,7 +11,7 @@ Status: normative safety contract; not a production-data approval.
 - The GitHub Pages app keeps a local copy in browser localStorage on each device. Each device signs in independently and the owner starts sync explicitly with **Đồng bộ tiến trình**.
 - Sync is manual, not a background service. After using one device, sync the other device to receive the changes.
 - GitHub is authoritative for application source, workflows, and versioned technical documentation. It is not a substitute for the Notion learning record.
-- This contract does not depend on NotebookLM or any NotebookLM integration.
+- Source capture and study workflows are maintained independently of third-party notebook integrations.
 
 ## 2. Non-negotiable safety invariants
 
