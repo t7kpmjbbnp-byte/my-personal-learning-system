@@ -353,14 +353,17 @@ function backupLocalStateForSync(){
  if(localStorage.getItem(BACKUP_PREFIX+"1")!==serialized)throw new Error("Không xác minh được bản sao lưu cục bộ.");
  return Object.keys(state.topics).length;
 }
-function downloadProgressBackup(){
+function downloadProgressBackup(requireConfirmation=false){
  const payload={format:"SACH_TROI_BACKUP",backupVersion:2,exportedAt:new Date().toISOString(),appVersion:1,data:state};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
  try{
   a.href=url;a.download="sach-troi-backup-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(a);a.click();a.remove();
-  setStorageStatus("Đã tạo tệp sao lưu · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
+  setStorageStatus("Đã gửi yêu cầu tải xuống JSON · "+new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"}));
+  if(requireConfirmation&&!confirm("Hãy kiểm tra mục Tải xuống của trình duyệt và xác nhận bạn thấy tệp sach-troi-backup-...json. Chỉ tiếp tục đồng bộ sau khi đã có tệp JSON trên thiết bị. Bạn đã kiểm tra và thấy tệp chưa?")){
+   throw new Error("Chưa xác nhận có tệp JSON trong mục Tải xuống. Đã dừng trước khi đồng bộ Cloud.");
+  }
  }catch(error){
   a.remove();
   throw new Error("Không thể tạo tệp sao lưu JSON: "+String(error.message||error));
@@ -375,7 +378,7 @@ async function syncCloudProgress(){
  button.disabled=true;
  try{
   backupLocalStateForSync();
-  downloadProgressBackup();
+  downloadProgressBackup(true);
  }catch(error){
   status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
   button.disabled=false;
@@ -403,7 +406,7 @@ async function syncCloudProgress(){
   }
   const changes=decisions.filter(item=>item.action==="push"||item.action==="pull");
   if(changes.length){
-   if(!confirm("Đã lưu bản sao lưu cục bộ và tạo tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
+   if(!confirm("Đã lưu bản sao lưu cục bộ và bạn đã xác nhận có tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
   }
   let pushed=0,pulled=0,same=0;
   for(const item of decisions){
