@@ -662,6 +662,8 @@ document.addEventListener("fullscreenchange",()=>{updateFullscreenButton();sched
 document.addEventListener("webkitfullscreenchange",()=>{updateFullscreenButton();scheduleUniverseResize()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&universeView.classList.contains("pseudo-fullscreen")){universeView.classList.remove("pseudo-fullscreen");document.body.classList.remove("fullscreen-open");document.documentElement.classList.remove("fullscreen-open");window.scrollTo(0,fullscreenScrollY);updateFullscreenButton();scheduleUniverseResize()}});
 window.addEventListener("resize",scheduleUniverseResize,{passive:true});
+window.addEventListener("orientationchange",scheduleUniverseResize,{passive:true});
+window.addEventListener("pageshow",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("resize",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("scroll",scheduleUniverseResize,{passive:true});
 $("planetBack").addEventListener("click",returnToGalaxy);$("galaxyBack").addEventListener("click",returnToUniverse);
