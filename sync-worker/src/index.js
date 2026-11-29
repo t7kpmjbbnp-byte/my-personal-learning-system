@@ -151,6 +151,26 @@ async function querySnapshots(env, cursor) {
   if (cursor) body.start_cursor = cursor;
   return notion(env, `/data_sources/${env.TOPIC_STATE_SOURCE_ID}/query`, "POST", body);
 }
+export function snapshotMatchesStateRequest(current, input) {
+  if (!current || current.payloadValid === false || !current.payload ||
+      current.payload.syncRequestId !== input.requestId) return false;
+  const requested = input.state;
+  const expectedPayload = {
+    ...(requested.payload || {}),
+    syncRequestId: input.requestId
+  };
+  return current.topicId === input.topicId &&
+    current.lightLevel === requested.lightLevel &&
+    current.forgetCount === requested.forgetCount &&
+    current.learned === Boolean(requested.learned) &&
+    current.title === (requested.title || current.title || input.topicId) &&
+    current.map === (requested.map || current.map || "") &&
+    current.status === (requested.status || "Đang học") &&
+    current.updatedAt === input.occurredAt &&
+    current.device === (input.device || "unknown") &&
+    sameJson(current.payload, expectedPayload);
+}
+
 export function parseStoredJson(value) {
   const raw = String(value ?? "").trim();
   if (!raw) return { value: {}, valid: true };
@@ -328,6 +348,9 @@ async function handle(request, env) {
 
     // A retry after a successful write is safe: the operation ID is stored with the snapshot.
     if (current?.payload?.syncRequestId === input.requestId && currentRevision === input.baseRevision + 1) {
+      if (!snapshotMatchesStateRequest(current, input)) {
+        return json({ error: "request_id_conflict" }, 409);
+      }
       return json({ ok: true, duplicate: true, requestId: input.requestId, revision: currentRevision });
     }
     if (input.baseRevision !== currentRevision) {
