@@ -1,0 +1,71 @@
+name: Deploy SÁCH TRỜI Sync Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Confirm deployment of the current SÁCH TRỜI Worker branch"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the approved Worker branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/sach-troi-cloud-sync
+
+      - name: Verify Cloudflare deployment credentials are configured
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CF_API_TOKEN" || -z "$CF_ACCOUNT_ID" ]]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions repository secrets before deployment."
+            exit 1
+          fi
+
+      - name: Deploy Worker with Wrangler
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: sync-worker
+          command: deploy
+
+      - name: Verify health and required Worker secrets without writing Notion data
+        shell: bash
+        env:
+          WORKER_URL: https://sach-troi-sync.h4grph4ms2.workers.dev
+        run: |
+          set -euo pipefail
+          health="$(curl --fail --silent --show-error "$WORKER_URL/health")"
+          echo "$health"
+          echo "$health" | grep -q '"ok":true'
+
+          login_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --request POST "$WORKER_URL/auth/login" \
+            --header 'content-type: application/json' \
+            --data '{"password":""}')"
+          if [[ "$login_status" != "401" ]]; then
+            echo "::error::Owner login secrets are not ready (expected 401 for a deliberately wrong password; got $login_status)."
+            exit 1
+          fi
+
+          protected_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/v1/states")"
+          if [[ "$protected_status" != "401" ]]; then
+            echo "::error::Notion token or Worker environment is not configured (expected 401 before authentication; got $protected_status)."
+            exit 1
+          fi
+
+          echo "Worker health and secret-presence checks passed. No learning data was written."
