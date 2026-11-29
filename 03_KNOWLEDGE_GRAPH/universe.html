@@ -199,6 +199,12 @@ let syncAccessToken="";
 const $=id=>document.getElementById(id);
 function setStorageStatus(message,isError=false){const el=$("storageStatus");if(el){el.textContent=message;el.style.color=isError?"#ffb3a7":"#a9d7f2"}}
 
+function stableJson(value){
+ if(Array.isArray(value))return "["+value.map(stableJson).join(",")+"]";
+ if(value&&typeof value==="object")return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+stableJson(value[key])).join(",")+"}";
+ return JSON.stringify(value);
+}
+
 // Cloud check is deliberately read-only. The access token exists only in this page's memory.
 async function checkCloudState(){
  const status=$("cloudSyncStatus"),button=$("cloudSyncCheck");
@@ -238,7 +244,7 @@ async function checkCloudState(){
    const payload=remote.payload;
    const remoteRecord=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload.appRecord:null;
    const comparable=remoteRecord&&typeof remoteRecord==="object";
-   const same=comparable&&JSON.stringify(remoteRecord)===JSON.stringify(local);
+   const same=comparable&&stableJson(remoteRecord)===stableJson(local);
    const remoteLevel=Number.isFinite(remote.lightLevel)?remote.lightLevel:"?";
    status.textContent="Cloud: đọc thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
    status.title="Chế độ chỉ đọc. Không có dữ liệu nào được gửi lên Cloud.";
