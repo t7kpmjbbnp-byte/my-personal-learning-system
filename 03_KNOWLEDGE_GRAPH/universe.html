@@ -197,6 +197,96 @@ const curriculum=[
 ];
 const KEY="sach_troi_universe_v1",BACKUP_PREFIX=KEY+"_local_backup_";let state={version:1,topics:{}};let activeGalaxy=null,activeTopic=null,mapScene="universe";
 const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev";
+const SYNC_META_KEY="sach_troi_sync_meta_v1",SYNC_QUEUE_KEY="sach_troi_sync_queue_v1",DEVICE_KEY="sach_troi_device_id_v1";
+function readSyncJson(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch{return fallback}}
+function writeSyncJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
+function deviceId(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE_KEY,id)}return id}
+async function getCloudStates(){
+ const all=[];let cursor=null;
+ do{
+  const url=SYNC_API+"/v1/states"+(cursor?"?cursor="+encodeURIComponent(cursor):"");
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  all.push(...(data.states||[]));cursor=data.hasMore?data.nextCursor:null;
+ }while(cursor);
+ return all;
+}
+function topicDescriptor(id){
+ const topic=allTopics().find(item=>item.id===id);
+ return {title:topic?.name||id,map:topic?.gr?.name||""};
+}
+async function postTopicSnapshot(id,record,remote,meta,queue){
+ const hash=stableJson(record);
+ let pending=queue[id];
+ if(!pending||pending.hash!==hash){
+  const descriptor=topicDescriptor(id),occurredAt=new Date().toISOString();
+  pending={hash,body:{
+   eventId:crypto.randomUUID(),topicId:id,type:"Điều chỉnh cấp",occurredAt,
+   baseRevision:remote?.revision||0,device:deviceId(),beforeLevel:remote?.lightLevel??0,
+   afterLevel:Number(record.level)||0,evidence:"Đồng bộ tiến trình SÁCH TRỜI giữa các thiết bị",
+   appVersion:"1",state:{title:descriptor.title,map:descriptor.map,lightLevel:Number(record.level)||0,
+    forgetCount:Number(record.forgets)||0,learned:Boolean(record.studied),status:"Đang học",payload:{appRecord:record}}
+  }};
+  queue[id]=pending;writeSyncJson(SYNC_QUEUE_KEY,queue);
+ }
+ const response=await fetch(SYNC_API+"/v1/events",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+syncAccessToken},body:JSON.stringify(pending.body),cache:"no-store"});
+ const data=await response.json().catch(()=>({}));
+ if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
+ if(response.status===409)throw new Error("Xung đột revision ở "+id+" · cần đối chiếu trước khi ghi");
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ delete queue[id];writeSyncJson(SYNC_QUEUE_KEY,queue);
+ meta.revisions[id]=data.revision;meta.lastSynced[id]=hash;
+ return data.revision;
+}
+async function syncCloudProgress(){
+ const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
+ if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
+ if(button.disabled)return;
+ button.disabled=true;status.textContent="Cloud: đang đối chiếu dữ liệu…";
+ try{
+  const cloudStates=await getCloudStates(),remoteMap=Object.fromEntries(cloudStates.map(item=>[item.topicId,item]));
+  const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
+  const queue=readSyncJson(SYNC_QUEUE_KEY,{});
+  const ids=new Set([...Object.keys(state.topics),...Object.keys(remoteMap),...Object.keys(queue)]);
+  const decisions=[],conflicts=[];
+  for(const id of ids){
+   const local=state.topics[id],remoteState=remoteMap[id],remoteRecord=remoteState?.payload?.appRecord;
+   if(local&&!remoteState)decisions.push({id,action:"push"});
+   else if(!local&&remoteState&&remoteRecord&&typeof remoteRecord==="object")decisions.push({id,action:"pull"});
+   else if(!local&&remoteState)conflicts.push(id);
+   else if(local&&remoteState&&remoteRecord&&typeof remoteRecord==="object"){
+    const localHash=stableJson(local),remoteHash=stableJson(remoteRecord),baseline=meta.lastSynced[id];
+    if(localHash===remoteHash)decisions.push({id,action:"same"});
+    else if(baseline&&localHash===baseline)decisions.push({id,action:"pull"});
+    else if(baseline&&remoteHash===baseline)decisions.push({id,action:"push"});
+    else conflicts.push(id);
+   }else if(local&&remoteState)conflicts.push(id);
+  }
+  const changes=decisions.filter(item=>item.action==="push"||item.action==="pull");
+  if(changes.length){
+   $("export").click();
+   if(!confirm("Đã tạo bản sao lưu JSON trên thiết bị này. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
+  }
+  let pushed=0,pulled=0,same=0;
+  for(const item of decisions){
+   const id=item.id,remote=remoteMap[id];
+   if(item.action==="same"){meta.revisions[id]=remote.revision||0;meta.lastSynced[id]=stableJson(state.topics[id]);same++;continue}
+   if(item.action==="pull"){
+    state.topics[id]=remote.payload.appRecord;meta.revisions[id]=remote.revision||0;
+    meta.lastSynced[id]=stableJson(remote.payload.appRecord);pulled++;continue;
+   }
+   if(item.action==="push"){await postTopicSnapshot(id,state.topics[id],remote,meta,queue);pushed++}
+  }
+  meta.initialized=true;writeSyncJson(SYNC_META_KEY,meta);
+  if(pulled){save();renderMap();renderDetail();renderReviewQueue();renderJourney()}
+  status.textContent="Cloud: hoàn tất · tải lên "+pushed+" · nhận về "+pulled+" · trùng "+same+" · xung đột "+conflicts.length;
+  if(conflicts.length)alert("Có "+conflicts.length+" chủ đề xung đột, chưa bị ghi đè. Hãy sao lưu và xử lý từng chủ đề trước khi đồng bộ tiếp.");
+ }catch(error){status.textContent="Cloud: đồng bộ chưa hoàn tất · "+String(error.message||error).slice(0,110)}
+ finally{button.disabled=false}
+}
+
 let syncAccessToken=sessionStorage.getItem("sach_troi_session")||"";
 
 const $=id=>document.getElementById(id);
@@ -216,6 +306,7 @@ async function checkCloudState(){
   syncAccessToken="";
   sessionStorage.removeItem("sach_troi_session");
   status.textContent="Cloud: đã đăng xuất";
+  $("cloudSyncRun").disabled=true;
   button.textContent="Đăng nhập Cloud";
   return;
  }
@@ -251,6 +342,7 @@ async function checkCloudState(){
    status.textContent="Cloud: đăng nhập thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
   }
   button.textContent="Đăng xuất Cloud";
+  $("cloudSyncRun").disabled=false;
  }catch(error){
   syncAccessToken="";
   sessionStorage.removeItem("sach_troi_session");
@@ -259,7 +351,8 @@ async function checkCloudState(){
  }finally{button.disabled=false}
 }
 $("cloudSyncCheck")?.addEventListener("click",checkCloudState);
-if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
+$("cloudSyncRun")?.addEventListener("click",syncCloudProgress);
+if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";$("cloudSyncRun").disabled=false;}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
 function validState(v){return !!v&&typeof v==="object"&&v.version===1&&v.topics&&typeof v.topics==="object"&&!Array.isArray(v.topics)}
 function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v))return v}catch(e){}}return null}
 function load(){
