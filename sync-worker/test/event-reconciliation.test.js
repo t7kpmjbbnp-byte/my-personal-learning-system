@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { eventSnapshotMatches } from "../src/index.js";
+import { eventSnapshotMatches, stateSnapshotMatches } from "../src/index.js";
 
 const saved = {
   topicId: "topic-1",
@@ -40,4 +40,27 @@ test("event reconciliation rejects a later snapshot with different state", () =>
 test("event reconciliation rejects missing or malformed snapshots", () => {
   assert.equal(eventSnapshotMatches(null, saved), false);
   assert.equal(eventSnapshotMatches(current, { ...saved, state: null }), false);
+});
+
+const stateExpected = {
+  title: "Chủ đề",
+  map: "Bản đồ",
+  lightLevel: 3,
+  forgetCount: 1,
+  learned: true,
+  status: "Đang học",
+  payload: { appRecord: { level: 3, studied: true }, syncRequestId: "request-1" }
+};
+const stateCurrent = {
+  ...current,
+  payload: { appRecord: { level: 3, studied: true }, syncRequestId: "request-1" }
+};
+
+test("state retry accepts the same request ID and exact snapshot", () => {
+  assert.equal(stateSnapshotMatches(stateCurrent, stateExpected, "topic-1", current.updatedAt, "laptop"), true);
+});
+
+test("state retry rejects a reused request ID with different snapshot data", () => {
+  assert.equal(stateSnapshotMatches({ ...stateCurrent, lightLevel: 4 }, stateExpected, "topic-1", current.updatedAt, "laptop"), false);
+  assert.equal(stateSnapshotMatches({ ...stateCurrent, payload: { ...stateCurrent.payload, appRecord: { level: 4 } } }, stateExpected, "topic-1", current.updatedAt, "laptop"), false);
 });
