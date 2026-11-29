@@ -124,6 +124,44 @@ footer{color:#91a3bc}
 .curriculum-node .progress-level{font-size:10px;font-weight:950;fill:#f4f8ff;paint-order:stroke;stroke:#0b1727;stroke-width:3px;stroke-linejoin:round}
 .curriculum-node.needs-relearn rect:first-child{stroke:#ff8d79!important;stroke-dasharray:5 3!important}
 @media(max-width:700px){.mastery-panel{padding:12px}.mastery-actions button{padding:8px 9px}}
+
+/* SACH-TROI-KNOWLEDGE-MAP-COSMIC-BACKGROUND-LIVE · background only */
+html{min-height:100%;background:#030814}
+body{
+  position:relative;
+  isolation:isolate;
+  min-height:100vh;
+  background-color:#030814!important;
+  background-image:
+    radial-gradient(ellipse at 12% 8%,rgba(42,91,173,.34),transparent 34%),
+    radial-gradient(ellipse at 88% 16%,rgba(104,49,155,.27),transparent 33%),
+    radial-gradient(ellipse at 52% 54%,rgba(17,100,133,.18),transparent 48%),
+    radial-gradient(ellipse at 50% 100%,rgba(23,43,100,.28),transparent 46%),
+    linear-gradient(180deg,#030814 0%,#071326 48%,#030916 100%)!important;
+  background-attachment:fixed;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.78;
+  background-image:
+    radial-gradient(1px 1px at 5% 11%,#fff 50%,transparent 100%),
+    radial-gradient(1px 1px at 13% 67%,rgba(193,221,255,.9) 50%,transparent 100%),
+    radial-gradient(2px 2px at 22% 29%,rgba(255,255,255,.95) 50%,transparent 100%),
+    radial-gradient(1px 1px at 34% 84%,rgba(181,211,255,.85) 50%,transparent 100%),
+    radial-gradient(1px 1px at 47% 16%,#fff 50%,transparent 100%),
+    radial-gradient(2px 2px at 59% 63%,rgba(220,235,255,.9) 50%,transparent 100%),
+    radial-gradient(1px 1px at 72% 37%,#fff 50%,transparent 100%),
+    radial-gradient(1px 1px at 84% 78%,rgba(188,217,255,.85) 50%,transparent 100%),
+    radial-gradient(2px 2px at 95% 21%,rgba(255,255,255,.9) 50%,transparent 100%);
+  background-size:100% 100%;
+}
+header,main,footer{position:relative;background:transparent!important}
+header{background-image:radial-gradient(ellipse at 50% 0%,rgba(40,89,151,.2),transparent 72%)!important}
+
 </style>
 </head>
 <body>
