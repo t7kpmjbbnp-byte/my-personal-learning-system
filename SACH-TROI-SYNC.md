@@ -139,5 +139,5 @@ The event array is stored inside each topic record, so the existing topic snapsh
 - Existing records without `events` remain valid; the array is created only when a new action is explicitly confirmed.
 - No historical event is fabricated from aggregate fields such as `studiedAt`, `history`, `assessments`, or `reviewHistory`. Those legacy fields remain intact.
 - Events are append-only in the app UI flow; this change does not add event deletion or editing.
-- The current Worker sync still transports a topic snapshot containing the event array. It does **not** yet create one separate Notion event-log row for every app action. That backend mapping remains a follow-up task.
+- The app now appends each new action as a separate Notion Event Log row after the topic snapshot revision is checked. It pages existing event IDs, retries exact queued event payloads, and preserves the full original app event in the event-row payload. Existing legacy aggregate history is not backfilled or fabricated.
 - Cross-device appearance of these events is not considered verified until authenticated Notion read/write and the iPhone/laptop acceptance test pass.
