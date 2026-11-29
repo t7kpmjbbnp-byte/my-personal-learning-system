@@ -108,26 +108,6 @@ test("login rejects a wrong password and protected reads reject missing sessions
 test("event write appends the event and advances the Notion snapshot revision", async t => {
   const env = makeEnv();
   const writes = [];
-  mockFetch(t, async request => {
-    const url = new URL(request.url || request);
-    const method = request.method || "GET";
-    if (method === "POST" && url.pathname.endsWith("/query")) {
-      return notionResponse({ results: [], has_more: false });
-    }
-    if (method === "POST" && url.pathname === "/v1/pages") {
-      writes.push("page");
-      return notionResponse({ id: "created-page" });
-    }
-    if (method === "POST" && url.pathname === "/v1/pages") {
-      writes.push("page");
-      return notionResponse({ id: "created-page" });
-    }
-    if (method === "POST" && url.pathname === "/v1/pages") return notionResponse({ id: "created-page" });
-    if (method === "POST" && url.pathname.startsWith("/v1/")) return notionResponse({ id: "created-page" });
-    return notionResponse({ id: "created-page" });
-  });
-
-  // Notion requests use /v1/pages and /v1/data_sources/...; capture the two writes.
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async request => {
     const url = new URL(request.url || request);
@@ -138,7 +118,7 @@ test("event write appends the event and advances the Notion snapshot revision", 
       writes.push("write");
       return notionResponse({ id: "created-page" });
     }
-    return originalFetch(request);
+    return notionResponse({ id: "created-page" });
   };
   t.after(() => { globalThis.fetch = originalFetch; });
 
