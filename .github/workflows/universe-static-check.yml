@@ -32,7 +32,7 @@ jobs:
           ]
           for source in files:
               html = source.read_text(encoding="utf-8")
-              scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
+              scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
               inline = [body for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
               if not inline:
                   raise SystemExit(f"No inline JavaScript found in {source}")
