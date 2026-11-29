@@ -2,6 +2,9 @@ const NOTION_VERSION = "2025-09-03";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const EVENT_TYPES = ["Học", "Đánh giá đạt", "Ôn nhớ tốt", "Quên", "Học lại", "Điều chỉnh cấp"];
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const RICH_TEXT_CHUNK_SIZE = 1800;
+const MAX_RICH_TEXT_ITEMS = 90;
+const MAX_RICH_TEXT_CHARS = RICH_TEXT_CHUNK_SIZE * MAX_RICH_TEXT_ITEMS;
 const encoder = new TextEncoder();
 function base64urlEncode(bytes) {
   let binary = "";
@@ -63,13 +66,31 @@ function corsHeaders(origin, env) {
     "vary": "Origin"
   };
 }
-function richText(value) {
-  return [{ type: "text", text: { content: String(value ?? "") } }];
+export function richText(value) {
+  const characters = Array.from(String(value ?? ""));
+  if (!characters.length) return [{ type: "text", text: { content: "" } }];
+  const chunks = [];
+  for (let i = 0; i < characters.length; i += RICH_TEXT_CHUNK_SIZE) {
+    chunks.push({
+      type: "text",
+      text: { content: characters.slice(i, i + RICH_TEXT_CHUNK_SIZE).join("") }
+    });
+  }
+  return chunks;
+}
+export function joinRichText(items) {
+  return (Array.isArray(items) ? items : [])
+    .map(item => String(item?.plain_text ?? item?.text?.content ?? ""))
+    .join("");
 }
 function oversizedRichText(properties) {
   return Object.entries(properties).flatMap(([name, value]) => {
     const items = value?.rich_text || value?.title || [];
-    return items.some(item => String(item?.text?.content ?? "").length > 1900) ? [name] : [];
+    const total = items.reduce((sum, item) => sum + String(item?.text?.content ?? "").length, 0);
+    return items.length > MAX_RICH_TEXT_ITEMS ||
+      total > MAX_RICH_TEXT_CHARS ||
+      items.some(item => String(item?.text?.content ?? "").length > 2000)
+      ? [name] : [];
   });
 }
 function stableJson(value) {
@@ -105,7 +126,7 @@ function titleText(page, property) {
   return page?.properties?.[property]?.title?.[0]?.plain_text || "";
 }
 function richTextValue(page, property) {
-  return page?.properties?.[property]?.rich_text?.[0]?.plain_text || "";
+  return joinRichText(page?.properties?.[property]?.rich_text);
 }
 function numberValue(page, property) {
   return page?.properties?.[property]?.number ?? 0;
@@ -167,6 +188,13 @@ export function validateEventInput(input) {
       (!input.payload || typeof input.payload !== "object" || Array.isArray(input.payload))) {
     return "invalid_payload";
   }
+  let serializedSize;
+  try {
+    serializedSize = JSON.stringify({ state, payload: input.payload || {} }).length;
+  } catch {
+    return "invalid_payload";
+  }
+  if (serializedSize > MAX_RICH_TEXT_CHARS) return "payload_too_large";
   for (const key of ["device", "evidence", "appVersion"]) {
     if (input[key] !== undefined && (typeof input[key] !== "string" || input[key].length > 1900)) {
       return "invalid_" + key;
@@ -301,6 +329,8 @@ async function handle(request, env) {
     });
   }
   if (request.method === "POST" && url.pathname === "/v1/events") {
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > MAX_RICH_TEXT_CHARS + 8192) return json({ error: "request_too_large" }, 413);
     let input;
     try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
     const required = ["eventId", "topicId", "type", "occurredAt", "state", "baseRevision"];
@@ -309,7 +339,7 @@ async function handle(request, env) {
     }
     if (!EVENT_TYPES.includes(input.type)) return json({ error: "invalid_event_type" }, 400);
     const validationError = validateEventInput(input);
-    if (validationError) return json({ error: validationError }, 400);
+    if (validationError) return json({ error: validationError }, validationError === "payload_too_large" ? 413 : 400);
     const next = input.state;
     if (typeof input.eventId !== "string" || input.eventId.length > 200 ||
         typeof input.topicId !== "string" || input.topicId.length > 200 ||
@@ -402,7 +432,7 @@ async function handle(request, env) {
       ...oversizedRichText(snapshotProperties).map(property => "snapshot:" + property)
     ];
     if (oversized.length) {
-      return json({ error: "text_field_too_large", properties: oversized, maxCharacters: 1900 }, 413);
+      return json({ error: "text_field_too_large", properties: oversized, maxCharacters: MAX_RICH_TEXT_CHARS }, 413);
     }
     await notion(env, "/pages", "POST", {
       parent: { type: "data_source_id", data_source_id: env.EVENT_LOG_SOURCE_ID },
