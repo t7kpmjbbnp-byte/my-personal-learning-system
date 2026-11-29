@@ -419,7 +419,10 @@ async function checkCloudState(){
   syncAccessToken=loginData.token;
   if(!syncAccessToken)throw new Error("Không nhận được phiên đăng nhập");
   sessionStorage.setItem("sach_troi_session",syncAccessToken);
+  // Read-only permission probes for both Notion sources before enabling manual sync.
+  const cloudStates=await getCloudStates();
   const topicId=activeTopic||"__SACH_TROI_AUTH_CHECK__";
+  const cloudEvents=await getCloudActivityEvents(topicId);
   const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(topicId),{
    method:"GET",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"
   });
@@ -427,16 +430,16 @@ async function checkCloudState(){
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn hoặc không hợp lệ");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
   if(!activeTopic){
-   status.textContent="Cloud: đăng nhập thành công · "+Object.keys(state.topics).length+" chủ đề cục bộ · chưa chọn chủ đề";
+   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện đọc được · chưa chọn chủ đề";
   }else if(!data.state){
-   status.textContent="Cloud: đăng nhập thành công · chủ đề chưa có bản ghi trên Notion · local cấp "+(rec(activeTopic).level||0);
+   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện · chủ đề này chưa có snapshot · local cấp "+(rec(activeTopic).level||0);
   }else{
    const remote=data.state,local=rec(activeTopic),payload=remote.payload;
    const remoteRecord=payload&&typeof payload==="object"&&!Array.isArray(payload)?payload.appRecord:null;
    const comparable=remoteRecord&&typeof remoteRecord==="object";
    const same=comparable&&stableJson(remoteRecord)===stableJson(local);
    const remoteLevel=Number.isFinite(remote.lightLevel)?remote.lightLevel:"?";
-   status.textContent="Cloud: đăng nhập thành công · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
+   status.textContent="Cloud: đăng nhập thành công · Topic State "+cloudStates.length+" bản ghi · Event Log "+cloudEvents.length+" sự kiện · rev "+(remote.revision??0)+" · local cấp "+(local.level||0)+" / cloud cấp "+remoteLevel+(comparable?(same?" · bản ghi trùng":" · cần đối chiếu trường dữ liệu"):" · payload chưa có appRecord");
   }
   button.textContent="Đăng xuất Cloud";
   $("cloudSyncRun").disabled=false;
