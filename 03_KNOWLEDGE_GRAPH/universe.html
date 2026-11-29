@@ -335,6 +335,11 @@ async function syncCloudProgress(){
  try{
   backupLocalStateForSync();
   $("export").click();
+  if(!window.confirm("SÁCH TRỜI đã tạo bản sao lưu JSON. Hãy kiểm tra tệp JSON vừa tải xuống và chỉ chọn OK khi tệp đã được lưu an toàn. Chưa muốn đồng bộ thì chọn Cancel.")){
+   status.textContent="Cloud: đã dừng trước khi đồng bộ · bản sao lưu cục bộ vẫn được giữ";
+   button.disabled=false;
+   return;
+  }
  }catch(error){
   status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
   button.disabled=false;
