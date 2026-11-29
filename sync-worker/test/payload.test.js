@@ -31,3 +31,57 @@ test("rejects non-object JSON payloads", () => {
     assert.deepEqual(parseStoredJson(raw), { value: null, valid: false });
   }
 });
+
+
+import { validateEventInput } from "../src/index.js";
+
+function validEvent(overrides = {}) {
+  return {
+    eventId: "evt-1",
+    topicId: "topic-1",
+    type: "Học",
+    occurredAt: "2026-11-29T06:00:00.000Z",
+    baseRevision: 0,
+    state: {
+      title: "Chủ đề",
+      map: "Bản đồ",
+      status: "Đang học",
+      lightLevel: 2,
+      forgetCount: 0,
+      learned: false,
+      payload: { history: ["đã học"] }
+    },
+    payload: { source: "universe" },
+    device: "iPhone",
+    evidence: "Tự giải thích",
+    appVersion: "1.0.0",
+    ...overrides
+  };
+}
+
+test("accepts a well-formed learning event", () => {
+  assert.equal(validateEventInput(validEvent()), null);
+});
+
+test("rejects wrong types in snapshot text and boolean fields", () => {
+  for (const [key, value] of [["title", 42], ["map", {}], ["status", []], ["learned", "yes"]]) {
+    assert.equal(validateEventInput(validEvent({ state: { ...validEvent().state, [key]: value } })), "invalid_state");
+  }
+});
+
+test("rejects array or primitive payloads instead of serializing malformed records", () => {
+  assert.equal(validateEventInput(validEvent({ payload: [] })), "invalid_payload");
+  assert.equal(validateEventInput(validEvent({ state: { ...validEvent().state, payload: "bad" } })), "invalid_state");
+});
+
+test("rejects invalid timestamps and out-of-range level metadata", () => {
+  assert.equal(validateEventInput(validEvent({ occurredAt: "not-a-date" })), "invalid_occurred_at");
+  assert.equal(validateEventInput(validEvent({ beforeLevel: 6 })), "invalid_beforeLevel");
+  assert.equal(validateEventInput(validEvent({ afterLevel: -1 })), "invalid_afterLevel");
+});
+
+test("rejects oversized or wrongly typed rich-text inputs before Notion writes", () => {
+  assert.equal(validateEventInput(validEvent({ device: 123 })), "invalid_device");
+  assert.equal(validateEventInput(validEvent({ evidence: "x".repeat(1901) })), "invalid_evidence");
+  assert.equal(validateEventInput(validEvent({ state: { ...validEvent().state, title: "x".repeat(1901) } })), "invalid_state");
+});
