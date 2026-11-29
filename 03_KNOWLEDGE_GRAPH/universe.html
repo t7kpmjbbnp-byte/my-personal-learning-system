@@ -251,11 +251,30 @@ async function postTopicSnapshot(id,record,remote,meta,queue){
  return submitQueuedEvent(id,pending,meta,queue);
 }
 
+function backupLocalStateForSync(){
+ const serialized=JSON.stringify(state);
+ for(let i=3;i>=2;i--){
+  const previous=localStorage.getItem(BACKUP_PREFIX+(i-1));
+  if(previous)localStorage.setItem(BACKUP_PREFIX+i,previous);
+ }
+ localStorage.setItem(BACKUP_PREFIX+"1",serialized);
+ return Object.keys(state.topics).length;
+}
+
 async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
  if(button.disabled)return;
- button.disabled=true;status.textContent="Cloud: đang đối chiếu dữ liệu…";
+ button.disabled=true;
+ try{
+  backupLocalStateForSync();
+  $("export").click();
+ }catch(error){
+  status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
+  button.disabled=false;
+  return;
+ }
+ status.textContent="Cloud: đã sao lưu cục bộ · đang đối chiếu dữ liệu…";
  try{
   const cloudStates=await getCloudStates(),remoteMap=Object.fromEntries(cloudStates.map(item=>[item.topicId,item]));
   const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
@@ -277,8 +296,7 @@ async function syncCloudProgress(){
   }
   const changes=decisions.filter(item=>item.action==="push"||item.action==="pull");
   if(changes.length){
-   $("export").click();
-   if(!confirm("Đã tạo bản sao lưu JSON trên thiết bị này. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
+   if(!confirm("Đã lưu bản sao lưu cục bộ và tạo tệp JSON tải xuống. Tiếp tục đồng bộ "+changes.filter(x=>x.action==="push").length+" bản ghi lên Cloud và nhận "+changes.filter(x=>x.action==="pull").length+" bản ghi từ Cloud? Các chủ đề xung đột sẽ được giữ nguyên."))return;
   }
   let pushed=0,pulled=0,same=0;
   for(const item of decisions){
