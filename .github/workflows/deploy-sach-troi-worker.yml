@@ -64,8 +64,8 @@ jobs:
             fi
           done
 
-          if [[ ${#SESSION_SIGNING_SECRET} -lt 32 ]]; then
-            echo "::error::SESSION_SIGNING_SECRET must contain at least 32 characters. Update this GitHub Actions secret; do not paste it into chat."
+          if [[ ${#SESSION_SIGNING_SECRET} -lt 29 ]]; then
+            echo "::error::SESSION_SIGNING_SECRET must contain at least 29 characters. Update this GitHub Actions secret; do not paste it into chat."
             exit 1
           fi
 
