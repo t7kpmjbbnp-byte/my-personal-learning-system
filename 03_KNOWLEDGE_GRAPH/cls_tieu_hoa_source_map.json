@@ -601,5 +601,7 @@
     "note": "Ánh xạ chỉ tạo đường truy xuất nguồn. Không xác nhận tính đúng đắn y khoa hoặc mức độ thành thạo.",
     "satellite_mapping": "curated_lesson_level_v1",
     "satellite_mapping_note": "Ánh xạ ghi chú vào vệ tinh được biên tập theo tiêu đề và vị trí trang nguồn; ghi chú không gắn vệ tinh vẫn hiển thị ở cấp hành tinh/nhánh."
-  }
+  },
+  "pdf_record_url": "https://app.notion.com/p/4255a63d7bde81159a5fd9eb88e33da9",
+  "pdf_record_title": "CLS Tiêu hóa – PDF gốc trong Notion"
 }
