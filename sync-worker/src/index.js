@@ -103,6 +103,31 @@ function stableJson(value) {
 function sameJson(a, b) {
   return JSON.stringify(stableJson(a)) === JSON.stringify(stableJson(b));
 }
+export function eventSnapshotMatches(current, saved) {
+  const state = saved?.state;
+  if (!current || !state || typeof state !== "object") return false;
+  return current.lightLevel === state.lightLevel &&
+    current.forgetCount === state.forgetCount &&
+    current.learned === Boolean(state.learned) &&
+    current.title === (state.title || current.title || saved.topicId) &&
+    current.map === (state.map || current.map || "") &&
+    current.status === (state.status || "Đang học") &&
+    current.device === (saved.device || "unknown") &&
+    current.updatedAt === saved.occurredAt &&
+    sameJson(current.payload || {}, state.payload || {});
+}
+export function stateSnapshotMatches(current, state, topicId, occurredAt, device) {
+  if (!current || !state || typeof state !== "object") return false;
+  return current.lightLevel === state.lightLevel &&
+    current.forgetCount === state.forgetCount &&
+    current.learned === Boolean(state.learned) &&
+    current.title === (state.title || current.title || topicId) &&
+    current.map === (state.map || current.map || "") &&
+    current.status === (state.status || "Đang học") &&
+    current.device === (device || "unknown") &&
+    current.updatedAt === occurredAt &&
+    sameJson(current.payload || {}, state.payload || {});
+}
 async function notion(env, path, method = "GET", body) {
   const response = await fetch("https://api.notion.com/v1" + path, {
     method,
@@ -326,8 +351,15 @@ async function handle(request, env) {
     const current = existingStatePage ? statePayload(existingStatePage) : null;
     const currentRevision = current?.revision || 0;
 
-    // A retry after a successful write is safe: the operation ID is stored with the snapshot.
+    // A retry is idempotent only when both its operation ID and full snapshot match.
     if (current?.payload?.syncRequestId === input.requestId && currentRevision === input.baseRevision + 1) {
+      const expectedState = {
+        ...input.state,
+        payload: { ...(input.state.payload || {}), syncRequestId: input.requestId }
+      };
+      if (!stateSnapshotMatches(current, expectedState, input.topicId, input.occurredAt, input.device)) {
+        return json({ error: "request_id_conflict", currentRevision }, 409);
+      }
       return json({ ok: true, duplicate: true, requestId: input.requestId, revision: currentRevision });
     }
     if (input.baseRevision !== currentRevision) {
@@ -432,9 +464,11 @@ async function handle(request, env) {
         await writeSnapshot(env, existingStatePage, reconciledProperties);
         return json({ ok: true, duplicate: true, reconciled: true, eventId: input.eventId, revision: targetRevision });
       }
-      if (currentRevision >= targetRevision) {
+      if (currentRevision === targetRevision && eventSnapshotMatches(current, saved)) {
         return json({ ok: true, duplicate: true, reconciled: false, eventId: input.eventId, revision: currentRevision });
       }
+      // A later revision alone does not prove this event was applied to the snapshot.
+      // Refuse to report success when another write may have overtaken reconciliation.
       return json({ error: "event_reconciliation_conflict", currentRevision, expectedRevision: targetRevision }, 409);
     }
     if (baseRevision !== currentRevision) {
