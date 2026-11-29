@@ -208,3 +208,20 @@ test("activity queue is not deleted when acknowledged revision cannot be persist
   assert.equal(meta.revisions["topic-2"], 7);
   assert.deepEqual(JSON.parse(storage.get("activity")), {});
 });
+
+test("cloud Event Log is hydrated into local history and satellite progress", () => {
+  assert.match(html, /async function hydrateCloudTopic\(topicId\)/);
+  assert.match(html, /getCloudActivityEvents\(topicId\)/);
+  assert.match(html, /userPayload\.appEvent\|\|payload\.appEvent/);
+  assert.match(html, /payload\.userPayload&&typeof payload\.userPayload===\"object\"/);
+  assert.match(html, /row\.payloadValid===false/);
+  assert.match(html, /current\.events=\[\.\.\.byId\.values\(\)\]/);
+  assert.match(html, /hydrateCloudTopic\(id\)/);
+  assert.match(html, /await hydrateCloudTopic\(activeTopic\)/);
+  assert.match(html, /Đánh giá .*score/);
+  assert.match(html, /remoteLessons\.map/);
+  assert.match(html, /localLessons\.filter\(item=>!remoteIds\.has/);
+  assert.match(html, /completed:level===5/);
+  assert.match(html, /Math\.max\(Number\(rp\.level\)\|\|0,Number\(lp\.level\)\|\|0\)/);
+  assert.match(html, /eventId:row\.eventId/);
+});
