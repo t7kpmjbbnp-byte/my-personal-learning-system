@@ -22,7 +22,7 @@ test("Cloud sync invokes the JSON download directly and aborts if it throws", ()
   const syncEnd = app.indexOf("\nlet syncAccessToken", syncStart);
   assert.ok(syncStart >= 0 && syncEnd > syncStart);
   const sync = app.slice(syncStart, syncEnd);
-  assert.match(sync, /backupLocalStateForSync\(\);\s*downloadProgressBackup\(\);/);
+  assert.match(sync, /backupLocalStateForSync\(\);\s*downloadProgressBackup\(true\);/);
   assert.doesNotMatch(sync, /\$\("export"\)\.click\(\)/);
 
   const exportStart = app.indexOf('$("export").addEventListener("click",()=>{');
@@ -40,7 +40,7 @@ test("JSON backup helper reports download creation failures to its caller", () =
   const helper = app.slice(start, end);
   assert.match(helper, /new Blob\(/);
   assert.match(helper, /URL\.createObjectURL\(blob\)/);
-  assert.match(helper, /a\.click\(\)/);
+  assert.match(helper, /a\.click\(\)/);\n  assert.match(helper, /requireConfirmation&&\\!confirm\\(/);\n  assert.match(helper, /Chưa xác nhận có tệp JSON trong mục Tải xuống/);\n  assert.match(helper, /Đã gửi yêu cầu tải xuống JSON/);
   assert.match(helper, /throw new Error\("Không thể tạo tệp sao lưu JSON:/);
   assert.match(helper, /URL\.revokeObjectURL\(url\)/);
 });
