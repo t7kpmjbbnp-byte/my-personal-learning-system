@@ -60,3 +60,7 @@ POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-neg
 - A shared bearer token must never be embedded in a public GitHub Pages app. Anyone who can inspect the frontend could extract it; CORS does not prevent that. **Do not connect the public frontend or send real learning data until a user authentication/session boundary is designed.**
 - Event reads return one page at a time. The client must follow `nextCursor` until `hasMore` is false.
 - Production readiness still requires a secure client authentication/session design, verification of Notion data-source access and schema, pagination, retry/recovery tests, migration planning, offline behavior, and two-device acceptance tests.
+
+## Build trigger check
+
+A harmless documentation-only update is used to verify that the connected Cloudflare Git integration starts a build for the configured production branch. No Worker code, runtime configuration, or secrets are changed by this check.
