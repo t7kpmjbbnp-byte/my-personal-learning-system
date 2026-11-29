@@ -1,6 +1,54 @@
 const NOTION_VERSION = "2025-09-03";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 const EVENT_TYPES = ["Học", "Đánh giá đạt", "Ôn nhớ tốt", "Quên", "Học lại", "Điều chỉnh cấp"];
+const SESSION_TTL_SECONDS = 8 * 60 * 60;
+const encoder = new TextEncoder();
+function base64urlEncode(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+function base64urlDecode(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function constantTimeEqual(left, right) {
+  const a = encoder.encode(String(left));
+  const b = encoder.encode(String(right));
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+  return mismatch === 0;
+}
+async function sessionKey(secret) {
+  return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+export async function createSessionToken(secret, now = Date.now()) {
+  if (typeof secret !== "string" || secret.length < 32) throw new Error("session_secret_too_short");
+  const header = base64urlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = base64urlEncode(encoder.encode(JSON.stringify({ sub: "sach-troi-owner", iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS })));
+  const input = header + "." + payload;
+  const signature = await crypto.subtle.sign("HMAC", await sessionKey(secret), encoder.encode(input));
+  return input + "." + base64urlEncode(signature);
+}
+export async function verifySessionToken(token, secret, now = Date.now()) {
+  if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 32) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const input = parts[0] + "." + parts[1];
+    const valid = await crypto.subtle.verify("HMAC", await sessionKey(secret), base64urlDecode(parts[2]), encoder.encode(input));
+    if (!valid) return false;
+    const header = JSON.parse(new TextDecoder().decode(base64urlDecode(parts[0])));
+    const payload = JSON.parse(new TextDecoder().decode(base64urlDecode(parts[1])));
+    const nowSeconds = Math.floor(now / 1000);
+    return header.alg === "HS256" && payload.sub === "sach-troi-owner" &&
+      Number.isInteger(payload.exp) && payload.exp > nowSeconds &&
+      Number.isInteger(payload.iat) && payload.iat <= nowSeconds + 60;
+  } catch { return false; }
+}
+
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...headers } });
@@ -147,11 +195,28 @@ async function handle(request, env) {
   if (request.method === "GET" && url.pathname === "/health") {
     return json({ ok: true, service: "sach-troi-sync", schemaVersion: 1 });
   }
-  if (!env.NOTION_TOKEN || !env.APP_ACCESS_TOKEN || !env.TOPIC_STATE_SOURCE_ID || !env.EVENT_LOG_SOURCE_ID) {
+  if (request.method === "POST" && url.pathname === "/auth/login") {
+    if (!env.OWNER_LOGIN_PASSWORD || !env.SESSION_SIGNING_SECRET || env.SESSION_SIGNING_SECRET.length < 32) {
+      return json({ error: "auth_not_configured" }, 503);
+    }
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 4096) return json({ error: "request_too_large" }, 413);
+    let credentials;
+    try { credentials = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    if (!credentials || typeof credentials.password !== "string" || credentials.password.length > 1024) {
+      return json({ error: "invalid_credentials" }, 400);
+    }
+    if (!constantTimeEqual(credentials.password, env.OWNER_LOGIN_PASSWORD)) return json({ error: "unauthorized" }, 401);
+    const token = await createSessionToken(env.SESSION_SIGNING_SECRET);
+    return json({ token, expiresIn: SESSION_TTL_SECONDS, tokenType: "Bearer" }, 200, { "cache-control": "no-store" });
+  }
+
+  if (!env.NOTION_TOKEN || !env.SESSION_SIGNING_SECRET || !env.TOPIC_STATE_SOURCE_ID || !env.EVENT_LOG_SOURCE_ID) {
     return json({ error: "server_not_configured" }, 503);
   }
   const auth = request.headers.get("authorization") || "";
-  if (auth !== "Bearer " + env.APP_ACCESS_TOKEN) return json({ error: "unauthorized" }, 401);
+  const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!(await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET))) return json({ error: "unauthorized" }, 401);
 
   if (request.method === "GET" && url.pathname === "/v1/state") {
     const topicId = url.searchParams.get("topicId");
