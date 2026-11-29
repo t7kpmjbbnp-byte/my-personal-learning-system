@@ -173,7 +173,7 @@ This dated addendum supersedes older snapshots above wherever they conflict.
 - SRC-001 — CLS Tiêu hóa: **35/35 pages visually checked** against the original PDF on 2026-11-29.
 - The original PDF remains in the Notion source record and learner Library; it is not stored in the public GitHub repository.
 - The Notion source record now shows 35 verified pages. The GitHub page-level ledger is aligned in this maintenance branch.
-- This confirms page review only. It does not certify medical accuracy, current laboratory reference intervals, or redistribution rights. Page 27 prothrombin wording remains subject to local-laboratory/instructor confirmation; other values on pages 25–34 still need separate review. Schilling has been identified as historical/obsolete in current routine practice; confirm the course's intended learning objective.
+- This confirms page review only. It does not certify medical accuracy, current laboratory reference intervals, or redistribution rights. Page 27 prothrombin wording remains subject to local-laboratory/instructor confirmation; other values on pages 25–34 have been compared with external references; local CTUMP laboratory intervals and instructor intent still need confirmation. Schilling has been identified as historical/obsolete in current routine practice; confirm the course's intended learning objective.
 
 ### SÁCH TRỜI engineering
 - PR #14, #16, #50, #51, and #52 are merged to main; PR #15 was closed without merge as obsolete.
