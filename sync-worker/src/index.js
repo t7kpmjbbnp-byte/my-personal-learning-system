@@ -447,7 +447,12 @@ async function handle(request, env) {
 export class SyncWriteCoordinator {
   constructor(ctx, env) {
     this.env = env;
-    this.storage = ctx.storage || new Map();
+    const memory = new Map();
+    this.storage = ctx.storage || {
+      get: key => memory.get(key),
+      put: (key, value) => memory.set(key, value),
+      delete: key => memory.delete(key)
+    };
     this.tail = Promise.resolve();
   }
   async handleRequest(request) {
