@@ -225,7 +225,9 @@ async function getCloudActivityEvents(topicId){
  }while(cursor);
  return all;
 }
-function notionActivityType(type){
+function notionActivityType(event){
+ const type=typeof event==="string"?event:event?.type;
+ if(type==="satellite_assessment"&&event?.details?.result==="not_passed")return "Điều chỉnh cấp";
  return ({study:"Học",assessment:"Đánh giá đạt",recall:"Ôn nhớ tốt",needs_review:"Điều chỉnh cấp",forget:"Quên",satellite_assessment:"Đánh giá đạt"})[type]||"Điều chỉnh cấp";
 }
 async function submitActivityEvent(topicId,pending,meta,queue){
@@ -241,8 +243,10 @@ async function submitActivityEvent(topicId,pending,meta,queue){
 }
 async function syncTopicActivityEvents(topicId,record,meta){
  const events=Array.isArray(record?.events)?record.events:[];
- if(!events.length)return 0;
  const queue=readSyncJson(ACTIVITY_QUEUE_KEY,{});
+ const orphanedPending=queue[topicId];
+ if(orphanedPending&&!events.some(event=>event?.eventId===orphanedPending.eventId))await submitActivityEvent(topicId,orphanedPending,meta,queue);
+ if(!events.length)return 0;
  const cloudEvents=await getCloudActivityEvents(topicId);
  const cloudIds=new Set(cloudEvents.map(item=>item.eventId).filter(Boolean));
  let sent=0;
@@ -261,7 +265,7 @@ async function syncTopicActivityEvents(topicId,record,meta){
    const details=event.details&&typeof event.details==="object"?event.details:{};
    const evidence=String(details.evidence||details.task||details.method||"").slice(0,1800);
    pending={eventId:event.eventId,body:{
-    eventId:event.eventId,topicId,type:notionActivityType(event.type),
+    eventId:event.eventId,topicId,type:notionActivityType(event),
     occurredAt:event.occurredAt,baseRevision:Number(meta.revisions[topicId])||0,
     device:deviceId(),beforeLevel:before,afterLevel:after,evidence,appVersion:"1",
     state:{title:descriptor.title,map:descriptor.map,lightLevel:Math.max(0,Math.min(5,Math.round(Number(record.level)||0))),
