@@ -148,3 +148,19 @@ This addendum supersedes older deployment/authentication statements above where 
 - Initial Pages deploy attempts exposed an upstream artifact-visibility race in `actions/deploy-pages` when upload and deployment ran in the same job. The workflow was hardened by splitting artifact upload and deployment into separate dependent jobs and granting the deploy job artifact-read permission. Fresh Pages run [#46258102115](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46258102115) completed successfully (build and deploy jobs both green).
 - The main-branch sync test run [#46257920536](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46257920536) passed.
 - Do not declare cross-device sync production-ready yet. After Pages is deployed, verify owner login and the corrected snapshot route, then run owner-reviewed laptop → iPhone and iPhone → laptop tests. Keep the 17 initial-sync Event Log artifacts unchanged.
+
+## 12. Snapshot retry integrity hardening — 2026-11-29
+
+- PR [#44](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/44) was reviewed and squash-merged into `feat/sach-troi-cloud-sync` as commit `ae2f39aebd6a5f73f163eda3c5f9f844846fccfa`.
+- `stateSnapshotMatches()` now refuses to classify a retry as a duplicate success when the stored snapshot payload is invalid or unavailable. It still compares the full state, timestamp, device, and payload before accepting a duplicate.
+- Added synthetic API regression coverage that reuses one request ID with changed level, timestamp, device, or nested payload; each altered retry must return HTTP 409 and must not cause a second Notion write.
+- GitHub Actions run [#46258887336](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46258887336) completed successfully. The `test` job passed Worker/API tests and embedded app JavaScript syntax validation.
+- This PR targets the cloud-sync feature branch, not `main`. It has not been deployed to the production Worker. Tests use a synthetic Notion stub; no production Notion rows were read or changed by this PR.
+- Release gates remain: finish reviewing the accumulated feature branch, run production-safe synthetic acceptance against the deployed candidate only after explicit deployment approval, and complete laptop↔iPhone acceptance before declaring cross-device sync production-ready.
+
+## 13. Pages deployment workflow reconciliation — 2026-11-29
+
+- Preserved the successful `main` GitHub Pages workflow on the cloud-sync feature branch: artifact build/upload and Pages deployment remain separate dependent jobs, and the deploy job retains `actions: read` permission.
+- Retained the landing-page republish marker so the integrated branch continues to trigger the published owner-login/client release when merged.
+- This branch-only reconciliation does not deploy the Worker, does not change production Notion data, and does not declare laptop↔iPhone acceptance complete.
+- Successful reference Pages deployment: [run #46258102115](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46258102115).

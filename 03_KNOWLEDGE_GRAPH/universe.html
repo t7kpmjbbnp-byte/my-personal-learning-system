@@ -213,26 +213,38 @@ function readSyncJson(key,fallback){try{const value=JSON.parse(localStorage.getI
 function writeSyncJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
 function deviceId(){let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(DEVICE_KEY,id)}return id}
 async function getCloudStates(){
- const all=[];let cursor=null;
+ const all=[];let cursor=null,pageCount=0;const seenCursors=new Set();
  do{
+  if(++pageCount>1000)throw new Error("Đã dừng tải tiến trình Cloud vì vượt quá 1.000 trang; hãy thử lại sau.");
   const url=SYNC_API+"/v1/states"+(cursor?"?cursor="+encodeURIComponent(cursor):"");
   const response=await fetch(url,{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
   const data=await response.json().catch(()=>({}));
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  all.push(...(data.states||[]));cursor=data.hasMore?data.nextCursor:null;
+  all.push(...(data.states||[]));
+  if(data.hasMore){
+   if(typeof data.nextCursor!=="string"||!data.nextCursor)throw new Error("Worker báo còn trang tiến trình nhưng không trả nextCursor hợp lệ.");
+   if(seenCursors.has(data.nextCursor))throw new Error("Worker trả cursor tiến trình bị lặp; đã dừng để tránh tải vô hạn.");
+   seenCursors.add(data.nextCursor);cursor=data.nextCursor;
+  }else cursor=null;
  }while(cursor);
  return all;
 }
 async function getCloudActivityEvents(topicId){
- const all=[];let cursor=null;
+ const all=[];let cursor=null,pageCount=0;const seenCursors=new Set();
  do{
+  if(++pageCount>1000)throw new Error("Đã dừng tải lịch sử học vì vượt quá 1.000 trang; hãy thử lại sau.");
   const query="?topicId="+encodeURIComponent(topicId)+(cursor?"&cursor="+encodeURIComponent(cursor):"");
   const response=await fetch(SYNC_API+"/v1/events"+query,{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
   const data=await response.json().catch(()=>({}));
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  all.push(...(data.events||[]));cursor=data.hasMore?data.nextCursor:null;
+  all.push(...(data.events||[]));
+  if(data.hasMore){
+   if(typeof data.nextCursor!=="string"||!data.nextCursor)throw new Error("Worker báo còn trang lịch sử học nhưng không trả nextCursor hợp lệ.");
+   if(seenCursors.has(data.nextCursor))throw new Error("Worker trả cursor lịch sử học bị lặp; đã dừng để tránh tải vô hạn.");
+   seenCursors.add(data.nextCursor);cursor=data.nextCursor;
+  }else cursor=null;
  }while(cursor);
  return all;
 }
