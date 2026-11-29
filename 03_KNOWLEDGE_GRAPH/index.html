@@ -126,7 +126,16 @@ footer{color:#91a3bc}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="eyebrow">My Personal Learning System · Knowledge Map</div><h1>Bản đồ tri thức</h1><p>Nhìn tổng thể mối liên hệ giữa các khái niệm, từ cơ chế hình thành đến đánh giá và định hướng xử trí.</p><div class="privacy">Chế độ chỉ đọc · “Đã giới thiệu” chỉ có nghĩa là khái niệm đã xuất hiện trong hồ sơ học tập, không đồng nghĩa với đã thành thạo. Nội dung phục vụ học tập, không thay thế hướng dẫn chuyên môn hoặc quyết định lâm sàng.</div></div></header><nav style="padding:10px 0;background:#101f33;border-top:1px solid #344b67"><div class="wrap"><a href="./universe.html" style="display:inline-block;padding:9px 13px;border:1px solid #6ba9df;border-radius:10px;color:#d9efff;font-weight:750">✦ Mở Vũ trụ tri thức SÁCH TRỜI →</a></div></nav>
+<header><div class="wrap"><div class="eyebrow">My Personal Learning System · Knowledge Map</div><h1>Bản đồ tri thức</h1><p>Nhìn tổng thể mối liên hệ giữa các khái niệm, từ cơ chế hình thành đến đánh giá và định hướng xử trí.</p><div class="privacy">Chế độ chỉ đọc · “Đã giới thiệu” chỉ có nghĩa là khái niệm đã xuất hiện trong hồ sơ học tập, không đồng nghĩa với đã thành thạo. Nội dung phục vụ học tập, không thay thế hướng dẫn chuyên môn hoặc quyết định lâm sàng.</div></div></header><nav style="padding:16px 0;background:#101f33;border-top:1px solid #344b67;border-bottom:1px solid #344b67">
+<div class="wrap" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<div style="flex:1 1 300px;min-width:0">
+<strong style="display:block;color:#e8f5ff;font-size:15px">Sảnh vào SÁCH TRỜI</strong>
+<span style="display:block;color:#a9bfd7;font-size:12px">Đăng nhập chủ sở hữu trước khi vào Vũ trụ tri thức. Phiên đăng nhập chỉ lưu trong tab trình duyệt này.</span>
+<span id="lobbyLoginStatus" role="status" aria-live="polite" style="display:block;color:#a9d7f2;font-size:12px;margin-top:5px">Cloud: chưa đăng nhập</span>
+</div>
+<button id="lobbyLoginButton" type="button" style="border:1px solid #75bce9;border-radius:10px;padding:10px 14px;background:#193653;color:#e8f5ff;font:inherit;font-weight:750;cursor:pointer">Đăng nhập Cloud</button>
+<a id="lobbyEnterButton" href="./universe.html" aria-disabled="true" style="display:inline-block;padding:10px 14px;border:1px solid #456487;border-radius:10px;color:#8299b4;font-weight:750;pointer-events:none;opacity:.55">Vào Vũ trụ tri thức →</a>
+</div></nav>
 <main class="wrap"><div id="error" class="error" hidden></div>
 <div class="stats"><div class="stat"><strong id="nc">—</strong><span>Khái niệm</span></div><div class="stat"><strong id="ec">—</strong><span>Mối liên hệ</span></div><div class="stat"><strong id="sc">—</strong><span>Chủ đề</span></div></div>
 <div class="toolbar"><input id="q" type="search" placeholder="Tìm khái niệm, nội dung..." aria-label="Tìm kiếm kiến thức"><select id="type" aria-label="Lọc nhóm kiến thức"><option value="">Tất cả nhóm kiến thức</option></select><select id="status" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option></select></div>
@@ -315,5 +324,69 @@ function applyZoom(){let svg=$("graph");svg.style.width=(BASE_WIDTH*zoom)+"px";s
 async function init(){try{loadMastery();let [a,b]=await Promise.all([fetch("./nodes.json"),fetch("./relationships.json")]);if(!a.ok||!b.ok)throw Error("Không tải được dữ liệu JSON (HTTP "+(!a.ok?a.status:b.status)+").");let nd=await a.json(),ed=await b.json();if(!Array.isArray(nd.nodes)||!Array.isArray(ed.relationships))throw Error("Cấu trúc dữ liệu không hợp lệ.");nodes=nd.nodes;edges=ed.relationships;let ids=new Set(nodes.map(n=>n.id));if(edges.some(e=>!ids.has(e.source)||!ids.has(e.target)))throw Error("Có mối liên hệ trỏ đến khái niệm không tồn tại.");if(nodes.some(n=>!positions[n.id]))throw Error("Có khái niệm chưa được bố trí trên bản đồ.");$("nc").textContent=nodes.length;$("ec").textContent=edges.length;$("sc").textContent=new Set(nodes.map(n=>n.subject)).size;[...new Set(nodes.map(n=>n.type))].sort().forEach(v=>$("type").add(new Option(typeName[v]||v,v)));[...new Set(nodes.map(n=>n.learning_status))].sort().forEach(v=>$("status").add(new Option(statusName[v]||v,v)));["q","type","status"].forEach(id=>$(id).addEventListener(id==="q"?"input":"change",()=>{if(selected&&!nodes.find(n=>n.id===selected&&matches(n)))selected=null;renderGraph();renderCurriculum();}));$("overview").addEventListener("click",()=>setMode("overview"));$("explore").addEventListener("click",()=>setMode("explore"));$("zoomIn").addEventListener("click",()=>{zoom=Math.min(1.5,zoom+.1);applyZoom();});$("zoomOut").addEventListener("click",()=>{zoom=Math.max(.65,zoom-.1);applyZoom();});$("zoomReset").addEventListener("click",()=>{zoom=1;applyZoom();$("graphScroll").scrollTo({left:0,top:0,behavior:"smooth"});});renderGraph();applyZoom();try{let c=await fetch("./cls_tieu_hoa_curriculum.json");if(c.ok){curriculum=await c.json();renderCurriculum();}}catch(ce){$("curriculumCaveat").textContent="Chưa tải được bản đồ chương trình; sơ đồ ca học tập vẫn hoạt động bình thường."}}catch(e){$("error").hidden=false;$("error").textContent="Không thể tải bản đồ: "+e.message;}}
 window.addEventListener("resize",()=>{if(curriculum)renderCurriculum();});
 init();
+})();
+</script><script>
+(function(){
+ const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
+ const KEY="sach_troi_session";
+ const loginButton=document.getElementById("lobbyLoginButton");
+ const enterButton=document.getElementById("lobbyEnterButton");
+ const status=document.getElementById("lobbyLoginStatus");
+ if(!loginButton||!enterButton||!status)return;
+ function setReady(message){
+  status.textContent=message;
+  enterButton.setAttribute("aria-disabled","false");
+  enterButton.style.pointerEvents="auto";
+  enterButton.style.opacity="1";
+  enterButton.style.borderColor="#75bce9";
+  enterButton.style.color="#d9efff";
+  loginButton.textContent="Đăng xuất Cloud";
+ }
+ function setLocked(message){
+  status.textContent=message;
+  enterButton.setAttribute("aria-disabled","true");
+  enterButton.style.pointerEvents="none";
+  enterButton.style.opacity=".55";
+  enterButton.style.borderColor="#456487";
+  enterButton.style.color="#8299b4";
+  loginButton.textContent="Đăng nhập Cloud";
+ }
+ let token=sessionStorage.getItem(KEY)||"";
+ if(token)setReady("Cloud: phát hiện phiên đăng nhập trên thiết bị này · có thể vào web");
+ loginButton.addEventListener("click",async function(){
+  if(token){
+   token="";
+   sessionStorage.removeItem(KEY);
+   setLocked("Cloud: đã đăng xuất");
+   return;
+  }
+  const password=window.prompt("Nhập mật khẩu chủ sở hữu SÁCH TRỜI. Mật khẩu chỉ gửi trực tiếp tới Worker xác thực.");
+  if(!password)return;
+  loginButton.disabled=true;
+  status.textContent="Cloud: đang xác thực…";
+  try{
+   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
+   token=data.token||"";
+   if(!token)throw new Error("Worker không trả về phiên đăng nhập");
+   sessionStorage.setItem(KEY,token);
+   const headers={Authorization:"Bearer "+token};
+   const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
+   const statesData=await statesResponse.json().catch(()=>({}));
+   if(!statesResponse.ok)throw new Error(statesData.error||("Không đọc được Topic State · HTTP "+statesResponse.status));
+   const topicId=Array.isArray(statesData.states)&&statesData.states[0]?.topicId||"__SACH_TROI_AUTH_CHECK__";
+   const eventsResponse=await fetch(API+"/v1/events?topicId="+encodeURIComponent(topicId),{headers,cache:"no-store"});
+   const eventsData=await eventsResponse.json().catch(()=>({}));
+   if(!eventsResponse.ok)throw new Error(eventsData.error||("Không đọc được Event Log · HTTP "+eventsResponse.status));
+   const count=Array.isArray(statesData.states)?statesData.states.length:0;
+   const events=Array.isArray(eventsData.events)?eventsData.events.length:0;
+   setReady("Cloud: đăng nhập thành công · đọc Topic State "+count+" bản ghi · Event Log "+events+" sự kiện · chưa đồng bộ dữ liệu");
+  }catch(error){
+   token="";
+   sessionStorage.removeItem(KEY);
+   setLocked("Cloud: "+String(error.message||error).slice(0,150));
+  }finally{loginButton.disabled=false}
+ });
 })();
 </script></body></html>
