@@ -1,0 +1,339 @@
+const NOTION_VERSION = "2025-09-03";
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
+const EVENT_TYPES = ["Học", "Đánh giá đạt", "Ôn nhớ tốt", "Quên", "Học lại", "Điều chỉnh cấp"];
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...headers } });
+}
+function corsHeaders(origin, env) {
+  const allowed = (env.APP_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
+  return {
+    "access-control-allow-origin": allowed.includes(origin) ? origin : "null",
+    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-allow-headers": "authorization,content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  };
+}
+function richText(value) {
+  return [{ type: "text", text: { content: String(value ?? "") } }];
+}
+function oversizedRichText(properties) {
+  return Object.entries(properties).flatMap(([name, value]) => {
+    const items = value?.rich_text || value?.title || [];
+    return items.some(item => String(item?.text?.content ?? "").length > 1900) ? [name] : [];
+  });
+}
+function stableJson(value) {
+  if (Array.isArray(value)) return value.map(stableJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, stableJson(value[key])]));
+  }
+  return value;
+}
+function sameJson(a, b) {
+  return JSON.stringify(stableJson(a)) === JSON.stringify(stableJson(b));
+}
+async function notion(env, path, method = "GET", body) {
+  const response = await fetch("https://api.notion.com/v1" + path, {
+    method,
+    headers: {
+      authorization: "Bearer " + env.NOTION_TOKEN,
+      "notion-version": NOTION_VERSION,
+      "content-type": "application/json"
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error("Notion API request failed");
+    error.status = response.status;
+    error.code = data.code || "notion_error";
+    throw error;
+  }
+  return data;
+}
+function titleText(page, property) {
+  return page?.properties?.[property]?.title?.[0]?.plain_text || "";
+}
+function richTextValue(page, property) {
+  return page?.properties?.[property]?.rich_text?.[0]?.plain_text || "";
+}
+function numberValue(page, property) {
+  return page?.properties?.[property]?.number ?? 0;
+}
+function pageSelectName(page, property) {
+  return page?.properties?.[property]?.select?.name || "";
+}
+async function queryFirst(env, sourceId, property, kind, value) {
+  const filter = kind === "title"
+    ? { property, title: { equals: value } }
+    : { property, rich_text: { equals: value } };
+  const result = await notion(env, `/data_sources/${sourceId}/query`, "POST", { filter, page_size: 100 });
+  return result.results || [];
+}
+async function queryAll(env, sourceId, property, value, cursor) {
+  const body = { filter: { property, rich_text: { equals: value } }, page_size: 100 };
+  if (cursor) body.start_cursor = cursor;
+  return notion(env, `/data_sources/${sourceId}/query`, "POST", body);
+}
+export function parseStoredJson(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return { value: {}, valid: true };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return { value: null, valid: false };
+    }
+    return { value: parsed, valid: true };
+  } catch {
+    return { value: null, valid: false };
+  }
+}
+
+function statePayload(page) {
+  const p = page.properties || {};
+  const storedPayload = parseStoredJson(richTextValue(page, "Payload JSON"));
+  return {
+    pageId: page.id,
+    topicId: titleText(page, "Topic ID"),
+    title: richTextValue(page, "Tên chủ đề"),
+    map: richTextValue(page, "Bản đồ"),
+    lightLevel: numberValue(page, "Cấp ánh sáng"),
+    forgetCount: numberValue(page, "Số lần quên"),
+    learned: p["Đã học"]?.checkbox || false,
+    status: p["Trạng thái"]?.select?.name || "Chưa khai mở",
+    updatedAt: p["Cập nhật lúc"]?.date?.start || null,
+    device: richTextValue(page, "Thiết bị cập nhật"),
+    revision: numberValue(page, "Revision"),
+    schemaVersion: numberValue(page, "Schema version"),
+    payload: storedPayload.value,
+    payloadValid: storedPayload.valid
+  };
+}
+function makeSnapshot(input, current, revision) {
+  const next = input.state;
+  return {
+    "Topic ID": { title: richText(input.topicId) },
+    "Tên chủ đề": { rich_text: richText(next.title || current?.title || input.topicId) },
+    "Bản đồ": { rich_text: richText(next.map || current?.map || "") },
+    "Cấp ánh sáng": { number: next.lightLevel },
+    "Số lần quên": { number: next.forgetCount },
+    "Đã học": { checkbox: Boolean(next.learned) },
+    "Trạng thái": { select: { name: next.status || "Đang học" } },
+    "Cập nhật lúc": { date: { start: input.occurredAt } },
+    "Thiết bị cập nhật": { rich_text: richText(input.device || "unknown") },
+    "Revision": { number: revision },
+    "Payload JSON": { rich_text: richText(JSON.stringify(next.payload || {})) },
+    "Schema version": { number: 1 }
+  };
+}
+async function writeSnapshot(env, existing, properties) {
+  if (existing) {
+    await notion(env, `/pages/${existing.id}`, "PATCH", { properties });
+  } else {
+    await notion(env, "/pages", "POST", {
+      parent: { type: "data_source_id", data_source_id: env.TOPIC_STATE_SOURCE_ID },
+      properties
+    });
+  }
+}
+async function findEvent(env, eventId) {
+  const rows = await queryFirst(env, env.EVENT_LOG_SOURCE_ID, "Event ID", "title", eventId);
+  return rows[0] || null;
+}
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "GET" && url.pathname === "/health") {
+    return json({ ok: true, service: "sach-troi-sync", schemaVersion: 1 });
+  }
+  if (!env.NOTION_TOKEN || !env.APP_ACCESS_TOKEN || !env.TOPIC_STATE_SOURCE_ID || !env.EVENT_LOG_SOURCE_ID) {
+    return json({ error: "server_not_configured" }, 503);
+  }
+  const auth = request.headers.get("authorization") || "";
+  if (auth !== "Bearer " + env.APP_ACCESS_TOKEN) return json({ error: "unauthorized" }, 401);
+
+  if (request.method === "GET" && url.pathname === "/v1/state") {
+    const topicId = url.searchParams.get("topicId");
+    if (!topicId) return json({ error: "topicId_required" }, 400);
+    const rows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", topicId);
+    return json({ state: rows[0] ? statePayload(rows[0]) : null });
+  }
+  if (request.method === "GET" && url.pathname === "/v1/events") {
+    const topicId = url.searchParams.get("topicId");
+    if (!topicId) return json({ error: "topicId_required" }, 400);
+    const cursor = url.searchParams.get("cursor") || undefined;
+    const result = await queryAll(env, env.EVENT_LOG_SOURCE_ID, "Topic ID", topicId, cursor);
+    return json({
+      events: (result.results || []).map(page => ({
+        pageId: page.id,
+        eventId: titleText(page, "Event ID"),
+        topicId: richTextValue(page, "Topic ID"),
+        type: page.properties["Loại sự kiện"]?.select?.name || "",
+        occurredAt: page.properties["Thời điểm"]?.date?.start || null,
+        beforeLevel: page.properties["Cấp trước"]?.number ?? null,
+        afterLevel: page.properties["Cấp sau"]?.number ?? null,
+        forgetCount: page.properties["Số lần quên"]?.number ?? 0,
+        device: richTextValue(page, "Thiết bị"),
+        evidence: richTextValue(page, "Bằng chứng"),
+        payload: parseStoredJson(richTextValue(page, "Payload JSON")).value,
+        payloadValid: parseStoredJson(richTextValue(page, "Payload JSON")).valid
+      })),
+      hasMore: Boolean(result.has_more),
+      nextCursor: result.next_cursor || null
+    });
+  }
+  if (request.method === "POST" && url.pathname === "/v1/events") {
+    let input;
+    try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    const required = ["eventId", "topicId", "type", "occurredAt", "state", "baseRevision"];
+    if (!input || required.some(k => input[k] === undefined || input[k] === null || input[k] === "")) {
+      return json({ error: "missing_required_fields", required }, 400);
+    }
+    if (!EVENT_TYPES.includes(input.type)) return json({ error: "invalid_event_type" }, 400);
+    const next = input.state;
+    if (!next || typeof next !== "object" || Array.isArray(next)) return json({ error: "invalid_state" }, 400);
+    if (!Number.isInteger(next.lightLevel) || next.lightLevel < 0 || next.lightLevel > 5 ||
+        !Number.isInteger(next.forgetCount) || next.forgetCount < 0) {
+      return json({ error: "invalid_state" }, 400);
+    }
+    if (typeof input.eventId !== "string" || input.eventId.length > 200 ||
+        typeof input.topicId !== "string" || input.topicId.length > 200 ||
+        !Number.isInteger(input.baseRevision) || input.baseRevision < 0) {
+      return json({ error: "invalid_identifier" }, 400);
+    }
+
+    const existingEvent = await findEvent(env, input.eventId);
+    const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
+    const existingStatePage = existingRows[0] || null;
+    const current = existingStatePage ? statePayload(existingStatePage) : null;
+    const baseRevision = input.baseRevision;
+    const currentRevision = current?.revision || 0;
+
+    // If a previous request wrote the event but failed before updating the snapshot,
+    // retrying the same event ID can safely complete that snapshot write.
+    if (existingEvent) {
+      let saved = {};
+      try { saved = JSON.parse(richTextValue(existingEvent, "Payload JSON") || "{}"); } catch {}
+      const duplicateMatches =
+        saved.state &&
+        saved.topicId === input.topicId &&
+        saved.baseRevision === baseRevision &&
+        saved.occurredAt === input.occurredAt &&
+        saved.device === (input.device || "unknown") &&
+        saved.beforeLevel === (input.beforeLevel ?? saved.beforeLevel) &&
+        saved.afterLevel === (input.afterLevel ?? next.lightLevel) &&
+        saved.evidence === (input.evidence || "") &&
+        saved.appVersion === (input.appVersion || "") &&
+        sameJson(saved.state, next) &&
+        sameJson(saved.userPayload || {}, input.payload || {}) &&
+        pageSelectName(existingEvent, "Loại sự kiện") === input.type &&
+        (existingEvent.properties["Thời điểm"]?.date?.start || null) === input.occurredAt &&
+        (existingEvent.properties["Cấp trước"]?.number ?? null) === saved.beforeLevel &&
+        (existingEvent.properties["Cấp sau"]?.number ?? null) === (input.afterLevel ?? next.lightLevel) &&
+        richTextValue(existingEvent, "Bằng chứng") === (input.evidence || "") &&
+        richTextValue(existingEvent, "App version") === (input.appVersion || "");
+      if (!duplicateMatches) {
+        return json({ error: "event_id_conflict" }, 409);
+      }
+      const targetRevision = Number(saved.baseRevision || 0) + 1;
+      if (currentRevision === Number(saved.baseRevision || 0)) {
+        const reconciledProperties = makeSnapshot(saved, current, targetRevision);
+        if (oversizedRichText(reconciledProperties).length) {
+          return json({ error: "stored_payload_too_large" }, 409);
+        }
+        await writeSnapshot(env, existingStatePage, reconciledProperties);
+        return json({ ok: true, duplicate: true, reconciled: true, eventId: input.eventId, revision: targetRevision });
+      }
+      if (currentRevision >= targetRevision) {
+        return json({ ok: true, duplicate: true, reconciled: false, eventId: input.eventId, revision: currentRevision });
+      }
+      return json({ error: "event_reconciliation_conflict", currentRevision, expectedRevision: targetRevision }, 409);
+    }
+    if (baseRevision !== currentRevision) {
+      return json({ error: "revision_conflict", currentRevision, currentState: current }, 409);
+    }
+
+    const revision = currentRevision + 1;
+    const eventPayload = {
+      userPayload: input.payload || {},
+      state: next,
+      topicId: input.topicId,
+      baseRevision,
+      occurredAt: input.occurredAt,
+      device: input.device || "unknown",
+      type: input.type,
+      beforeLevel: input.beforeLevel ?? current?.lightLevel ?? 0,
+      afterLevel: input.afterLevel ?? next.lightLevel,
+      evidence: input.evidence || "",
+      appVersion: input.appVersion || ""
+    };
+    const eventProperties = {
+      "Event ID": { title: richText(input.eventId) },
+      "Topic ID": { rich_text: richText(input.topicId) },
+      "Tên chủ đề": { rich_text: richText(next.title || current?.title || input.topicId) },
+      "Loại sự kiện": { select: { name: input.type } },
+      "Thời điểm": { date: { start: input.occurredAt } },
+      "Cấp trước": { number: input.beforeLevel ?? current?.lightLevel ?? 0 },
+      "Cấp sau": { number: input.afterLevel ?? next.lightLevel },
+      "Số lần quên": { number: next.forgetCount },
+      "Thiết bị": { rich_text: richText(input.device || "unknown") },
+      "Bằng chứng": { rich_text: richText(input.evidence || "") },
+      "Payload JSON": { rich_text: richText(JSON.stringify(eventPayload)) },
+      "App version": { rich_text: richText(input.appVersion || "") }
+    };
+    const snapshotProperties = makeSnapshot(input, current, revision);
+    const oversized = [
+      ...oversizedRichText(eventProperties).map(property => "event:" + property),
+      ...oversizedRichText(snapshotProperties).map(property => "snapshot:" + property)
+    ];
+    if (oversized.length) {
+      return json({ error: "text_field_too_large", properties: oversized, maxCharacters: 1900 }, 413);
+    }
+    await notion(env, "/pages", "POST", {
+      parent: { type: "data_source_id", data_source_id: env.EVENT_LOG_SOURCE_ID },
+      properties: eventProperties
+    });
+    await writeSnapshot(env, existingStatePage, snapshotProperties);
+    return json({ ok: true, eventId: input.eventId, revision });
+  }
+  return json({ error: "not_found" }, 404);
+}
+
+export class SyncWriteCoordinator {
+  constructor(ctx, env) {
+    this.env = env;
+    this.tail = Promise.resolve();
+  }
+  fetch(request) {
+    const operation = this.tail.then(() => handle(request, this.env));
+    this.tail = operation.then(() => undefined, () => undefined);
+    return operation;
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("origin") || "";
+    const allowed = (env.APP_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
+    if (origin && !allowed.includes(origin)) return json({ error: "origin_not_allowed" }, 403);
+    const cors = corsHeaders(origin, env);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    try {
+      const url = new URL(request.url);
+      let response;
+      if (request.method === "POST" && url.pathname === "/v1/events") {
+        const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
+        response = await env.SYNC_WRITE_COORDINATOR.get(id).fetch(request);
+      } else {
+        response = await handle(request, env);
+      }
+      const headers = new Headers(response.headers);
+      Object.entries(cors).forEach(([k, v]) => headers.set(k, v));
+      return new Response(response.body, { status: response.status, headers });
+    } catch (error) {
+      // Keep internal API details and secrets out of client responses.
+      return json({ error: "internal_error", code: error.code || "upstream_error" }, error.status || 500, cors);
+    }
+  }
+};
