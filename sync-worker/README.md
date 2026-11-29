@@ -47,7 +47,22 @@ POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-neg
 
 ## Current integration status
 
-The public app has an owner login control and can read/compare one selected topic. It does NOT yet automatically migrate localStorage progress, upload queued events, pull all cloud topics, resolve two-device conflicts, or provide offline retry. Do not treat a successful login/read check as completed cross-device synchronization. Keep local backups before any future migration.
+The public app now provides:
+- Single-owner login with an 8-hour signed session.
+- Paginated `GET /v1/states` to enumerate cloud topic snapshots.
+- An explicit **Đồng bộ tiến trình** action; it does not write in the background.
+- Local JSON backup before a sync operation that will push or pull records.
+- First-time migration of local-only topics to Notion and import of cloud-only topics.
+- A persisted retry queue that keeps the same event ID and exact payload after network/partial-write failures.
+- Per-topic last-synced fingerprints. If only one side changed since the last successful sync, the app transfers that side; if both changed or no baseline exists for differing records, it reports a conflict and does not overwrite either side.
+- Manual sync on both devices. After using one device, press sync on the other to receive its changes.
+
+Known limitations before production use:
+- Conflicting topics are preserved and reported but still need an explicit user resolution workflow.
+- Offline edits are queued when the user next presses sync; there is no background service worker.
+- The login endpoint needs a Cloudflare rate-limiting/WAF rule before public exposure.
+- The two-device acceptance test and live Notion permission/schema checks have not yet been completed.
+- Do not declare synchronization complete until the first migration has been backed up and tested with both devices.
 
 ## Deploy and verify
 
