@@ -158,74 +158,88 @@ body::before{
 header{background:transparent}
 
 
-/* SÁCH TRỜI · full-viewport cosmic background for the Knowledge Map only */
-html{min-height:100%;background:#050b18}
+/* SÁCH TRỜI · visible cosmic backdrop — Knowledge Map only */
+html{min-height:100%;background:#030713}
 body{
  min-height:100vh;
- background:
-  radial-gradient(ellipse at 14% 12%,rgba(27,91,160,.38) 0,transparent 34%),
-  radial-gradient(ellipse at 84% 18%,rgba(93,38,145,.32) 0,transparent 31%),
-  radial-gradient(ellipse at 52% 62%,rgba(13,73,112,.27) 0,transparent 42%),
-  radial-gradient(ellipse at 8% 88%,rgba(66,34,119,.22) 0,transparent 34%),
-  linear-gradient(145deg,#050b18 0%,#09152a 48%,#090d20 100%);
- background-attachment:fixed;
  position:relative;
  isolation:isolate;
+ background-color:#030713;
+ background-image:
+  radial-gradient(ellipse 68% 48% at 12% 13%,rgba(35,103,190,.48) 0%,rgba(25,67,137,.2) 42%,transparent 76%),
+  radial-gradient(ellipse 58% 48% at 88% 17%,rgba(126,47,174,.42) 0%,rgba(83,38,133,.18) 45%,transparent 76%),
+  radial-gradient(ellipse 70% 55% at 52% 72%,rgba(16,112,151,.32) 0%,rgba(11,61,112,.14) 48%,transparent 78%),
+  radial-gradient(ellipse 45% 36% at 6% 88%,rgba(90,42,150,.3) 0%,transparent 75%),
+  linear-gradient(145deg,#030713 0%,#07152b 48%,#08091b 100%);
+ background-attachment:fixed;
 }
+/* Keep the star/nebula layers ABOVE the body canvas but BELOW every page section.
+   A negative z-index here was liable to paint the pseudo-element behind the body background. */
 body:before,body:after{
- content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ content:"";
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:0;
 }
 body:before{
- opacity:.72;
+ opacity:.9;
  background-image:
-  radial-gradient(1px 1px at 7% 13%,#d9edff 98%,transparent),
-  radial-gradient(1px 1px at 18% 72%,#b7d9ff 98%,transparent),
-  radial-gradient(2px 2px at 29% 31%,#fff 98%,transparent),
-  radial-gradient(1px 1px at 42% 84%,#c7ddff 98%,transparent),
-  radial-gradient(1px 1px at 57% 19%,#fff 98%,transparent),
-  radial-gradient(2px 2px at 69% 58%,#b9d8ff 98%,transparent),
-  radial-gradient(1px 1px at 82% 34%,#fff 98%,transparent),
-  radial-gradient(1px 1px at 94% 79%,#d2e5ff 98%,transparent);
+  radial-gradient(1px 1px at 7% 13%,#e8f5ff 98%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 18% 72%,#c8e3ff 98%,transparent 100%),
+  radial-gradient(2px 2px at 29% 31%,#fff 98%,transparent 100%),
+  radial-gradient(1px 1px at 42% 84%,#d7e9ff 98%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 57% 19%,#fff 98%,transparent 100%),
+  radial-gradient(2px 2px at 69% 58%,#d0e6ff 98%,transparent 100%),
+  radial-gradient(1px 1px at 82% 34%,#fff 98%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 94% 79%,#d2e5ff 98%,transparent 100%);
  background-size:257px 223px,311px 271px,397px 337px,463px 389px,521px 431px,587px 487px,641px 541px,719px 593px;
 }
 body:after{
- opacity:.42;
+ opacity:.75;
  background:
-  radial-gradient(ellipse at 50% 0%,rgba(66,139,204,.14),transparent 48%),
-  radial-gradient(ellipse at 100% 52%,rgba(125,73,190,.12),transparent 42%),
-  radial-gradient(ellipse at 0% 70%,rgba(30,115,158,.12),transparent 40%);
+  radial-gradient(ellipse at 50% 0%,rgba(75,157,235,.2),transparent 48%),
+  radial-gradient(ellipse at 100% 52%,rgba(157,83,220,.19),transparent 42%),
+  radial-gradient(ellipse at 0% 70%,rgba(36,151,196,.18),transparent 40%);
+ mix-blend-mode:screen;
 }
+body>*{position:relative;z-index:1}
 header{
- background:linear-gradient(110deg,rgba(7,19,39,.78),rgba(13,27,51,.56),rgba(28,19,55,.62));
- border-bottom:1px solid rgba(125,174,225,.2);
- box-shadow:0 18px 55px rgba(0,0,0,.22);
- backdrop-filter:blur(10px);
+ background:linear-gradient(110deg,rgba(5,17,38,.68),rgba(9,25,49,.48),rgba(35,17,60,.55));
+ border-bottom:1px solid rgba(137,190,244,.26);
+ box-shadow:0 18px 55px rgba(0,0,0,.25);
+ backdrop-filter:blur(9px);
 }
 header .wrap{padding-top:2px;padding-bottom:2px}
+body>nav{
+ background:linear-gradient(105deg,rgba(9,24,45,.82),rgba(16,28,54,.76))!important;
+ border-color:rgba(112,159,210,.28)!important;
+ backdrop-filter:blur(10px);
+}
 .privacy,.stat,.panel,.detail{
- background:rgba(12,25,46,.82);
- border-color:rgba(116,157,204,.28);
- box-shadow:0 14px 42px rgba(0,0,0,.26),inset 0 1px 0 rgba(220,239,255,.035);
- backdrop-filter:blur(12px);
+ background:rgba(9,21,41,.74);
+ border-color:rgba(124,171,222,.34);
+ box-shadow:0 14px 42px rgba(0,0,0,.3),inset 0 1px 0 rgba(225,241,255,.06);
+ backdrop-filter:blur(13px);
 }
 .graph-scroll,.curriculum-map-scroll{
- background:radial-gradient(ellipse at 50% 48%,rgba(30,57,91,.9) 0%,rgba(11,25,45,.94) 58%,rgba(5,14,29,.98) 100%);
- border-color:rgba(112,159,210,.32);
+ background:radial-gradient(ellipse at 50% 48%,rgba(28,55,91,.78) 0%,rgba(8,22,42,.86) 58%,rgba(3,11,25,.92) 100%);
+ border-color:rgba(123,174,229,.38);
 }
 .curriculum-tools{
- background:rgba(12,26,47,.94);
- border-color:rgba(112,159,210,.32);
+ background:rgba(9,23,44,.88);
+ border-color:rgba(123,174,229,.36);
 }
 .curriculum-progress>div{
- background:rgba(22,42,68,.88);
- border-color:rgba(112,159,210,.3);
+ background:rgba(19,39,66,.78);
+ border-color:rgba(123,174,229,.34);
 }
 .detail-visual,.mastery-panel{
- background:linear-gradient(115deg,rgba(17,44,69,.94),rgba(25,34,64,.92),rgba(43,31,72,.9));
+ background:linear-gradient(115deg,rgba(13,39,65,.88),rgba(22,30,62,.86),rgba(39,26,70,.84));
 }
-footer{color:#9eb4d0}
+footer{color:#b2c7e2}
 @media(prefers-reduced-transparency:reduce){
- .privacy,.stat,.panel,.detail,header{backdrop-filter:none}
+ .privacy,.stat,.panel,.detail,header,body>nav{backdrop-filter:none}
 }
 
 </style>
