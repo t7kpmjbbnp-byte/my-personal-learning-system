@@ -25,7 +25,7 @@ The old `APP_ACCESS_TOKEN` shared frontend bearer secret is retired. The browser
 - `GET /health` is public and contains no private data.
 - CORS allows only `APP_ORIGIN`; CORS is not authentication.
 - The Worker does not expose raw Notion error messages.
-- The login endpoint currently has no application-level persistent rate limiter. Before exposing it publicly, configure a Cloudflare rate-limiting/WAF rule for `POST /auth/login` and monitor failed attempts. Do not reuse this owner password elsewhere.
+- The Durable Object write coordinator rate-limits failed owner logins to five attempts per IP in a 15-minute window. Cloudflare WAF rate limiting can be added as defense in depth. Do not reuse this owner password elsewhere.
 - This is intentionally a single-owner login, not a multi-user identity system. Future multi-user access will require a separate design.
 
 ## Durable Object write coordinator
@@ -64,7 +64,7 @@ The public app now provides:
 Known limitations before production use:
 - Conflicting topics are preserved and reported but still need an explicit user resolution workflow.
 - Offline edits are queued when the user next presses sync; there is no background service worker.
-- The login endpoint needs a Cloudflare rate-limiting/WAF rule before public exposure.
+- The login endpoint has a Durable Object-backed per-IP rate limit; Cloudflare WAF can add defense in depth.
 - The two Notion data-source schemas were checked in the workspace and match the Worker property names/types; both data sources currently contain zero rows. Access using the separate `NOTION_TOKEN` configured in Cloudflare is not yet verified.
 - The two-device acceptance test has not yet been completed.
 - Do not declare synchronization complete until the first migration has been backed up and tested with both devices.

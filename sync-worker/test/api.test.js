@@ -159,3 +159,50 @@ test("event write appends the event and advances the Notion snapshot revision", 
   assert.deepEqual(await response.json(), { ok: true, eventId: "event-1", revision: 1 });
   assert.equal(writes.length, 2);
 });
+
+
+test("owner login is rate-limited after five failed attempts per IP", async t => {
+  const env = makeEnv();
+  mockFetch(t, async () => notionResponse({ results: [] }));
+  const statuses = [];
+  for (let i = 0; i < 6; i++) {
+    const response = await worker.fetch(new Request("https://worker.test/auth/login", {
+      method: "POST",
+      headers: {
+        origin: ORIGIN,
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.10"
+      },
+      body: JSON.stringify({ password: "wrong-password" })
+    }), env);
+    statuses.push(response.status);
+    if (i === 5) assert.ok(Number(response.headers.get("retry-after")) > 0);
+  }
+  assert.deepEqual(statuses, [401, 401, 401, 401, 401, 429]);
+});
+
+test("login rate limits are isolated by client IP", async t => {
+  const env = makeEnv();
+  mockFetch(t, async () => notionResponse({ results: [] }));
+  for (let i = 0; i < 5; i++) {
+    await worker.fetch(new Request("https://worker.test/auth/login", {
+      method: "POST",
+      headers: {
+        origin: ORIGIN,
+        "content-type": "application/json",
+        "cf-connecting-ip": "203.0.113.11"
+      },
+      body: JSON.stringify({ password: "wrong-password" })
+    }), env);
+  }
+  const otherIp = await worker.fetch(new Request("https://worker.test/auth/login", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      "content-type": "application/json",
+      "cf-connecting-ip": "203.0.113.12"
+    },
+    body: JSON.stringify({ password: "wrong-password" })
+  }), env);
+  assert.equal(otherIp.status, 401);
+});
