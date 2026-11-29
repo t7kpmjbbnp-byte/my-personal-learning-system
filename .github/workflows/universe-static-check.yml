@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           import re
           html = Path("03_KNOWLEDGE_GRAPH/universe.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
+          scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
           inline = [body for attrs, body in scripts if "src=" not in attrs.lower()]
           if len(inline) != 1 or not inline[0].strip():
               raise SystemExit(f"Expected exactly one non-empty inline script; found {len(inline)}")
