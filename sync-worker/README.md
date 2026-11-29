@@ -42,7 +42,9 @@ Long JSON payloads are split into ordered rich-text fragments (1,800 Unicode cod
 
 - `GET /health` — public liveness check.
 - `POST /auth/login` — owner password exchange for an 8-hour session.
-- `GET /v1/state?topicId=...` — topic snapshot.
+- `GET /v1/states` and `GET /v1/states?cursor=...` — enumerate topic snapshots with pagination.
+- `GET /v1/state?topicId=...` — one topic snapshot.
+- `POST /v1/state` — revision-checked, idempotent snapshot-only write; does not append an Event Log row.
 - `GET /v1/events?topicId=...` — first event page.
 - `GET /v1/events?topicId=...&cursor=...` — next event page; response includes `hasMore` and `nextCursor`.
 - `POST /v1/events` — append event and revision-checked snapshot update.
@@ -65,9 +67,9 @@ Known limitations before production use:
 - Conflicting topics are preserved and reported but still need an explicit user resolution workflow.
 - Offline edits are queued when the user next presses sync; there is no background service worker.
 - The login endpoint has a Durable Object-backed per-IP rate limit; Cloudflare WAF can add defense in depth.
-- The two Notion data-source schemas were checked in the workspace and match the Worker property names/types; both data sources currently contain zero rows. Access using the separate `NOTION_TOKEN` configured in Cloudflare is not yet verified.
-- The two-device acceptance test has not yet been completed.
-- Do not declare synchronization complete until the first migration has been backed up and tested with both devices.
+- The two Notion data-source schemas were checked in the workspace and match the Worker property names/types. Current row counts and live authenticated Notion access have not been independently re-queried in this review. A prior owner-side audit recorded 17 Topic State rows and 17 Event Log rows created by the initial snapshot-sync flow; those rows were explicitly identified as sync artifacts, not actual learning actions. Do not describe the data sources as currently empty.
+- The owner confirmed completion of the laptop ↔ iPhone acceptance on 2026-11-29. This is an owner-confirmed acceptance result, not a fresh browser re-test in this code review.
+- First migration / production learning-data writes remain a separate release decision: require fresh backups from both devices, verified restore/merge plan, authenticated Notion read, synthetic retry/conflict/partial-failure checks, and explicit owner approval. Two-device acceptance does not itself authorize seeding or writing learning data.
 
 ## Deploy and verify
 
@@ -111,4 +113,4 @@ The complete original app event (including satellite lesson details) is retained
 
 A separate local activity retry queue stores the exact event ID and request body before network submission. If a response is lost after Notion creates the row, retrying the same ID/body uses the Worker idempotency and partial-write reconciliation path. A revision conflict leaves the queued event intact and is surfaced to the owner; it is not silently discarded. No old aggregate history is converted into fabricated event rows.
 
-The app still requires the owner to press **Đồng bộ tiến trình**. No background sync is introduced. Live Notion permissions and iPhone/laptop acceptance remain pending until the Worker is deployed with valid secrets and the owner performs the authenticated test.
+The app still requires the owner to press **Đồng bộ tiến trình**. No background sync is introduced. As of 2026-11-29, the Worker deployment and health/auth smoke checks were reported successful, and the owner confirmed the two-device acceptance. The current live Notion row counts and authenticated data-source access were not independently re-verified in this review. No real learning-data migration or write was performed by this documentation update.
