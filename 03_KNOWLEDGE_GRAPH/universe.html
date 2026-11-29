@@ -608,21 +608,38 @@ $("file").addEventListener("change",async e=>{
 const universeView=$("universeView"),fullscreenToggle=$("fullscreenToggle");
 function isUniverseFullscreen(){return document.fullscreenElement===universeView||universeView.classList.contains("pseudo-fullscreen")}
 function updateFullscreenButton(){const active=isUniverseFullscreen();fullscreenToggle.textContent=active?"✕ Thoát toàn màn hình":"⛶ Toàn màn hình";fullscreenToggle.setAttribute("aria-label",active?"Thoát chế độ toàn màn hình":"Mở bản đồ toàn màn hình");document.body.classList.toggle("fullscreen-open",active);document.documentElement.classList.toggle("fullscreen-open",active)}
-let fullscreenScrollY=0,fullscreenResizeFrame=0;
+let fullscreenScrollY=0,fullscreenResizeFrame=0,fullscreenResizeFrame2=0,universeResizeObserver=null;
 function scheduleUniverseResize(){
  if(fullscreenResizeFrame)cancelAnimationFrame(fullscreenResizeFrame);
+ if(fullscreenResizeFrame2)cancelAnimationFrame(fullscreenResizeFrame2);
+ // Wait two paint cycles: iOS Safari and CSS scene transitions can report stale
+ // canvas dimensions in the same frame that fullscreen/visibility classes change.
  fullscreenResizeFrame=requestAnimationFrame(()=>{
   fullscreenResizeFrame=0;
-  const host=$("motherSystem3D");
-  if(motherSystem3D&&host&&host.style.display!=="none"){
-   const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
-   motherSystem3D.renderer.setSize(w,h,false);motherSystem3D.camera.aspect=w/h;motherSystem3D.camera.updateProjectionMatrix();
-  }
-  if(planet3dState&&$("planetVisual").classList.contains("active")){
-   const host=$("planetVisual"),w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
-   planet3dState.renderer.setSize(w,h,false);planet3dState.camera.aspect=w/h;planet3dState.camera.updateProjectionMatrix();
-  }
+  fullscreenResizeFrame2=requestAnimationFrame(()=>{
+   fullscreenResizeFrame2=0;
+   const resizeAndRender=(state,host)=>{
+    if(!state||!host)return;
+    const rect=host.getBoundingClientRect(),w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));
+    state.renderer.setSize(w,h,false);state.camera.aspect=w/h;state.camera.updateProjectionMatrix();
+    state.renderer.render(state.scene,state.camera);
+   };
+   try{
+    const motherHost=$("motherSystem3D");
+    if(motherSystem3D&&motherHost&&motherHost.style.display!=="none")resizeAndRender(motherSystem3D,motherHost);
+    const planetHost=$("planetVisual");
+    if(planet3dState&&planetHost&&planetHost.classList.contains("active"))resizeAndRender(planet3dState,planetHost);
+    if(mapScene==="galaxy")resumeMotherSystem3D();
+    else if(mapScene==="planet")resumePlanet3D();
+   }catch(error){console.warn("SÁCH TRỜI: chưa thể cập nhật kích thước canvas 3D; sẽ thử lại khi vùng hiển thị thay đổi.",error)}
+  });
  });
+}
+if(typeof ResizeObserver!=="undefined"){
+ universeResizeObserver=new ResizeObserver(()=>scheduleUniverseResize());
+ const motherHost=$("motherSystem3D"),planetHost=$("planetVisual");
+ if(motherHost)universeResizeObserver.observe(motherHost);
+ if(planetHost)universeResizeObserver.observe(planetHost);
 }
 async function toggleUniverseFullscreen(){
  if(isUniverseFullscreen()){
