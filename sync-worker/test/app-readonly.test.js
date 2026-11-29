@@ -115,7 +115,7 @@ test("activity queue survives interruption between sequential events and resumes
       return { status: 200, ok: true, json: async () => ({ revision: body.eventId === "evt-1" ? 1 : 2 }) };
     }
   };
-  const helpers = source + "\\nthis.runQueue = syncTopicActivityEvents;";
+  const helpers = source + "\nthis.runQueue = syncTopicActivityEvents;";
   runInNewContext(helpers, sandbox);
   const meta = { revisions: {} };
   const record = { level: 2, events: [
@@ -163,7 +163,7 @@ test("activity queue is not deleted when acknowledged revision cannot be persist
     }
   };
   const source = html.slice(start, end);
-  runInNewContext(source + "\\nthis.runQueue = syncTopicActivityEvents;", sandbox);
+  runInNewContext(source + "\nthis.runQueue = syncTopicActivityEvents;", sandbox);
   const meta = { revisions: {} };
   const record = { level: 1, events: [{ eventId: "evt-durable", type: "study", occurredAt: "2026-11-29T10:00:00.000Z" }] };
   await assert.rejects(sandbox.runQueue("topic-2", record, meta), /synthetic quota error/);
