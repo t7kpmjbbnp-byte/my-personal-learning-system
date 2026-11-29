@@ -91,6 +91,43 @@ export function parseStoredJson(value) {
   }
 }
 
+export function validateEventInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return "invalid_input";
+  const state = input.state;
+  if (!state || typeof state !== "object" || Array.isArray(state)) return "invalid_state";
+  if (!Number.isInteger(state.lightLevel) || state.lightLevel < 0 || state.lightLevel > 5 ||
+      !Number.isInteger(state.forgetCount) || state.forgetCount < 0) return "invalid_state";
+  for (const key of ["title", "map"]) {
+    if (state[key] !== undefined && (typeof state[key] !== "string" || state[key].length > 1900)) {
+      return "invalid_state";
+    }
+  }
+  if (state.status !== undefined && (typeof state.status !== "string" || state.status.length > 100)) {
+    return "invalid_state";
+  }
+  if (state.learned !== undefined && typeof state.learned !== "boolean") return "invalid_state";
+  if (state.payload !== undefined &&
+      (!state.payload || typeof state.payload !== "object" || Array.isArray(state.payload))) {
+    return "invalid_state";
+  }
+  if (input.payload !== undefined &&
+      (!input.payload || typeof input.payload !== "object" || Array.isArray(input.payload))) {
+    return "invalid_payload";
+  }
+  for (const key of ["device", "evidence", "appVersion"]) {
+    if (input[key] !== undefined && (typeof input[key] !== "string" || input[key].length > 1900)) {
+      return "invalid_" + key;
+    }
+  }
+  if (typeof input.occurredAt !== "string" || !input.occurredAt ||
+      !Number.isFinite(Date.parse(input.occurredAt))) return "invalid_occurred_at";
+  for (const key of ["beforeLevel", "afterLevel"]) {
+    if (input[key] !== undefined &&
+        (!Number.isInteger(input[key]) || input[key] < 0 || input[key] > 5)) return "invalid_" + key;
+  }
+  return null;
+}
+
 function statePayload(page) {
   const p = page.properties || {};
   const storedPayload = parseStoredJson(richTextValue(page, "Payload JSON"));
@@ -191,12 +228,9 @@ async function handle(request, env) {
       return json({ error: "missing_required_fields", required }, 400);
     }
     if (!EVENT_TYPES.includes(input.type)) return json({ error: "invalid_event_type" }, 400);
+    const validationError = validateEventInput(input);
+    if (validationError) return json({ error: validationError }, 400);
     const next = input.state;
-    if (!next || typeof next !== "object" || Array.isArray(next)) return json({ error: "invalid_state" }, 400);
-    if (!Number.isInteger(next.lightLevel) || next.lightLevel < 0 || next.lightLevel > 5 ||
-        !Number.isInteger(next.forgetCount) || next.forgetCount < 0) {
-      return json({ error: "invalid_state" }, 400);
-    }
     if (typeof input.eventId !== "string" || input.eventId.length > 200 ||
         typeof input.topicId !== "string" || input.topicId.length > 200 ||
         !Number.isInteger(input.baseRevision) || input.baseRevision < 0) {
