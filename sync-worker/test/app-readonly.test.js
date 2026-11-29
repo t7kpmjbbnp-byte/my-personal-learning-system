@@ -61,7 +61,7 @@ test("record comparison ignores object key order but preserves array order", () 
 
 
 test("new learning activity events are appended individually to the Notion event log", () => {
-  assert.match(html, /const ACTIVITY_QUEUE_KEY="sach_troi_activity_queue_v1"/);
+  assert.match(html, /ACTIVITY_QUEUE_KEY="sach_troi_activity_queue_v1"/);
   assert.match(html, /async function getCloudActivityEvents\(topicId\)/);
   assert.match(html, /\/v1\/events"+query/);
   assert.match(html, /async function syncTopicActivityEvents\(topicId,record,meta\)/);
