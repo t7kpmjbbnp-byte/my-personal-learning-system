@@ -8,9 +8,9 @@
 
 ## 1. Executive summary
 
-The repository contains a working documentation and learning-record structure, a Knowledge Graph data set and read-only viewer, GitHub Actions workflows, and a NotebookLM-to-GitHub Source Bridge with an integrity ledger for the 35-page PDF **CLS Tiêu hóa**.
+The repository contains a working documentation and learning-record structure, a Knowledge Graph data set and read-only viewer, GitHub Actions workflows, and a Source Archive with an integrity ledger for the 35-page PDF **CLS Tiêu hóa**.
 
-The main outstanding data-preservation task is the source capture: the PDF itself is not stored in this repository, and its page-level ledger shows **0/35 verified pages**. The Source Bridge documentation correctly describes the process as semi-automatic, not a live NotebookLM integration.
+SRC-001 page-level source verification is now complete: all 35 pages of the original PDF were visually checked against the original. The PDF is retained in Notion/Library and is intentionally not stored in this public repository. Medical-content validation remains a separate open task.
 
 ## 2. Verified repository components
 
@@ -23,7 +23,7 @@ The main outstanding data-preservation task is the source capture: the PDF itsel
 | Knowledge Graph viewer | `03_KNOWLEDGE_GRAPH/index.html` | present | Read-only HTML viewer |
 | Pages deployment workflow | `.github/workflows/knowledge-graph-pages.yml` | configured | Workflow deploys only `03_KNOWLEDGE_GRAPH/`; actual Pages deployment success was not checked in this audit |
 | Learning update workflow | `.github/workflows/learning-update.yml` | present | Triggered by newly opened issues with title prefix `[LEARNING UPDATE]`; requires metadata and four sections |
-| NotebookLM Source Bridge | `04_SOURCE_BRIDGE/` | present | Register, templates, records folder, integrity tracking |
+| Source Archive | `04_SOURCE_BRIDGE/` | present | Register, templates, records folder, integrity tracking |
 | Recovery guide | `SYSTEM_RECOVERY.md` | present | Recovery and handover instructions |
 
 ## 3. Knowledge Graph snapshot
@@ -39,18 +39,18 @@ The main outstanding data-preservation task is the source capture: the PDF itsel
 
 | Item | Verified state |
 |---|---|
-| Notebook | `Nội cơ sở – RHM – CTUMP` is recorded in `04_SOURCE_BRIDGE/SOURCE_REGISTER.md`; full NotebookLM inventory has not been checked |
+| Source catalog | SRC-001 is registered in `04_SOURCE_BRIDGE/SOURCE_REGISTER.md` and the Notion source catalog |
 | Source | `SRC-001 — CLS Tiêu hóa`, learner-reported PDF, 35 pages, text and images |
 | Original PDF in this repository | **Not present** in the inspected recursive repository tree |
 | Original location | Learner's device; exact path/link not recorded |
 | Redistribution permission | Not confirmed; repository is public, so do not upload the complete PDF without permission |
 | Page-level integrity ledger | `04_SOURCE_BRIDGE/integrity/SRC-001-CLS-Tieu-hoa.md` |
-| Verified pages | **0/35** |
-| Pending pages | **35/35** |
-| NotebookLM note | One known note was reported; complete content not yet captured/compared |
+| Verified pages | **35/35 visually checked (2026-11-29)** |
+| Pending pages | **0/35** |
+| Supplementary notes | Not part of the page-level verification; only add learner-supplied material with provenance |
 | Prompts, answers, citations, annotations | Partial or not yet captured and verified |
 
-**Interpretation:** the integrity ledger and source metadata are present, but they are not the original PDF and do not mean the source has been archived. Keep the PDF in its original permitted storage; capture page text, figures, tables, citations, and learning outputs with traceable page references.
+**Interpretation:** the original PDF is retained in the Notion source record and the learner's Library; it is not committed to this public repository. The 35/35 result confirms visual page review, not medical validation or redistribution permission.
 
 ## 5. Learning record snapshot
 
@@ -62,16 +62,15 @@ Next educational review proposed in Issue #12: use a new case to reassess SAAG, 
 
 - GitHub learning-update automation exists and writes validated issue sections into progress and subject files.
 - Knowledge Graph Pages deployment automation exists.
-- The Source Bridge documentation states that NotebookLM is **not directly connected** to GitHub or ChatGPT. Captures require learner transfer or a supported export.
-- Do not describe the NotebookLM → GitHub → ChatGPT workflow as fully automatic or as having live access to the user's NotebookLM account.
+- The Source Archive is maintained through Notion, permitted original storage, and versioned GitHub metadata. No third-party notebook integration is part of the current workflow.
+- Do not describe source capture as an automatic third-party integration; only learner-provided or explicitly connected sources may be used.
 
 ## 7. Next actions (recommended order)
 
-1. **Complete SRC-001 capture:** obtain the PDF through a supported upload/export path, confirm permissions, and inspect all 35 pages including images, tables, and diagrams. Update the ledger only with page-level evidence.
-2. **Complete NotebookLM inventory:** check the notebook's full source list, saved notes, useful chats, prompts, answers, and citations; update the source register with exact titles and capture states.
-3. **Verify GitHub Pages deployment:** inspect the latest workflow run and confirm the deployed graph viewer opens correctly.
-4. **Run a new learning reassessment:** use a different ascites/SBP case after the proposed review interval; update mastery only when evidence supports it.
-5. **Keep this status file current:** update it after verifiable repository or workflow changes, retaining dated notes where useful.
+1. Review flagged SRC-001 clinical statements and laboratory values with an instructor or authoritative current sources; do not alter the original PDF.
+2. Continue figure-by-figure caption enrichment only where it adds learning value and remains traceable to the PDF page.
+3. Keep actual learning reassessment separate from source verification; update mastery only when learner evidence supports it.
+4. Keep this status file current after verifiable repository or workflow changes.
 
 ## 8. Status vocabulary
 
@@ -164,3 +163,26 @@ This addendum supersedes older deployment/authentication statements above where 
 - Retained the landing-page republish marker so the integrated branch continues to trigger the published owner-login/client release when merged.
 - This branch-only reconciliation does not deploy the Worker, does not change production Notion data, and does not declare laptop↔iPhone acceptance complete.
 - Successful reference Pages deployment: [run #46258102115](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46258102115).
+
+
+## 11. Superseding project status — 2026-11-29
+
+This dated addendum supersedes older snapshots above wherever they conflict.
+
+### Source archive
+- SRC-001 — CLS Tiêu hóa: **35/35 pages visually checked** against the original PDF on 2026-11-29.
+- The original PDF remains in the Notion source record and learner Library; it is not stored in the public GitHub repository.
+- The Notion source record now shows 35 verified pages. The GitHub page-level ledger is being aligned in this maintenance branch.
+- This confirms page review only. It does not certify medical accuracy, current laboratory reference intervals, or redistribution rights. Page 27 prothrombin wording, values on pages 25–34, and the currency of the Schilling test remain flagged.
+
+### SÁCH TRỜI engineering
+- PR #14, #16, #50, #51, and #52 are merged to main; PR #15 was closed without merge as obsolete.
+- PR #52 main commit: `a5aadd49d9ed233137718fa87ee8741c25b71831`; CI and GitHub Pages deployment succeeded.
+- The Worker was deployed earlier with health/auth smoke checks. The current Notion row counts and authenticated read access were not independently re-queried in this review.
+- The owner confirmed the laptop ↔ iPhone acceptance. Do not repeat that acceptance without a concrete regression.
+- A prior owner-side audit recorded 17 Topic State and 17 Event Log rows from the initial snapshot-sync flow; those were identified as sync artifacts, not genuine learning actions. Do not assume the data sources are empty or infer current row counts.
+- Production learning-data migration/write remains a separate approval gate. Preserve backups and do not seed or fabricate learning data.
+
+### Tooling boundary
+- The current architecture uses Notion, GitHub, and ChatGPT. No third-party notebook integration is required.
+- Worker deployment remains manual-only and must not be triggered without explicit owner confirmation.
