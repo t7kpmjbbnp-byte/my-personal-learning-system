@@ -124,6 +124,39 @@ footer{color:#91a3bc}
 .curriculum-node .progress-level{font-size:10px;font-weight:950;fill:#f4f8ff;paint-order:stroke;stroke:#0b1727;stroke-width:3px;stroke-linejoin:round}
 .curriculum-node.needs-relearn rect:first-child{stroke:#ff8d79!important;stroke-dasharray:5 3!important}
 @media(max-width:700px){.mastery-panel{padding:12px}.mastery-actions button{padding:8px 9px}}
+
+/* SACH-TROI-KNOWLEDGE-MAP-COSMIC-BACKGROUND · visual-only page backdrop */
+body{
+  position:relative;
+  isolation:isolate;
+  background-color:#050916;
+  background-image:
+    radial-gradient(ellipse at 14% 12%,rgba(54,83,166,.30),transparent 38%),
+    radial-gradient(ellipse at 88% 19%,rgba(104,49,145,.24),transparent 36%),
+    radial-gradient(ellipse at 52% 72%,rgba(18,91,128,.18),transparent 48%),
+    linear-gradient(180deg,#050916 0%,#081326 54%,#050b18 100%);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.62;
+  background-image:
+    radial-gradient(1px 1px at 7% 13%,rgba(255,255,255,.9) 50%,transparent 100%),
+    radial-gradient(1px 1px at 18% 72%,rgba(190,220,255,.8) 50%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 31% 31%,rgba(255,255,255,.85) 50%,transparent 100%),
+    radial-gradient(1px 1px at 43% 84%,rgba(180,210,255,.75) 50%,transparent 100%),
+    radial-gradient(1px 1px at 57% 18%,rgba(255,255,255,.85) 50%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 69% 59%,rgba(210,225,255,.8) 50%,transparent 100%),
+    radial-gradient(1px 1px at 82% 35%,rgba(255,255,255,.8) 50%,transparent 100%),
+    radial-gradient(1px 1px at 94% 82%,rgba(190,220,255,.8) 50%,transparent 100%);
+  background-size:100% 100%;
+}
+header{background:transparent}
+
 </style>
 </head>
 <body>
