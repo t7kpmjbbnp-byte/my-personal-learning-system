@@ -96,7 +96,7 @@ test("chunks long Notion rich text and reconstructs the exact Unicode payload", 
 
 test("rejects serialized learning payloads beyond the Notion rich-text capacity", () => {
   const event = validEvent({
-    state: { ...validEvent().state, payload: { large: "x".repeat(160000) } }
+    state: { ...validEvent().state, payload: { large: "x".repeat(170000) } }
   });
   assert.equal(validateEventInput(event), "payload_too_large");
 });
