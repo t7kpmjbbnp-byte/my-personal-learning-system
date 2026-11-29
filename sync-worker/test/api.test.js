@@ -337,7 +337,7 @@ test("snapshot retries recover after a partial Notion failure, deduplicate, and 
     if (method === "POST" && url.pathname.endsWith("/query")) {
       return notionResponse({ results: storedPage ? [storedPage] : [], has_more: false });
     }
-    if (method === "POST" && url.pathname === "/pages") {
+    if (method === "POST" && url.pathname === "/v1/pages") {
       pageWrites++;
       if (failFirstWrite) {
         failFirstWrite = false;
