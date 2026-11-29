@@ -1,18 +1,14 @@
 # Source Archive Record — YYYY-MM-DD — Topic
 
-> Preserve captured NotebookLM content faithfully. Do not silently summarize or remove citations. Replace unavailable fields with "Not available"; never guess.
+> Preserve supplied source material faithfully. Do not silently summarize or remove citations. Replace unavailable fields with "Not available"; never guess.
 
 ## 1. Capture metadata
 
 - Record ID:
 - Capture date/time and timezone:
-- Notebook name:
-- Notebook URL:
-- NotebookLM source title(s), exactly as displayed:
 - Source ID(s) from SOURCE_REGISTER.md:
 - Capture status: not_started / in_progress / captured_unverified / checked / partial_unavailable
-- GitHub Issue:
-- Google Docs export link (if used):
+- GitHub Issue or Notion page:
 
 ## 2. Original source provenance
 
@@ -23,76 +19,55 @@ For each source:
 - Publication date / edition / version:
 - Original URL or storage location:
 - Page count / slide count / relevant sections:
-- Date added to NotebookLM (if known):
 - Access date:
 - Copyright/licence or sharing notes:
 
-## 3. Original prompts and conversation context
+## 3. Original prompts and context
 
 ### Prompt 1
-[Paste exact prompt]
+[Paste exact prompt when available.]
 
 ### Follow-up prompts
 [Paste each material follow-up in order. If none, write "None captured".]
 
-## 4. NotebookLM answers — verbatim capture
+## 4. Captured answers or excerpts
 
-### Answer 1
-[Paste the complete answer intended for preservation. Keep headings, tables, lists, caveats, and citations.]
+### Item 1
+[Paste the complete material intended for preservation. Keep headings, tables, lists, caveats, and citations.]
 
-### Answer 2 / follow-ups
-[Paste each answer in order. For long answers, split into numbered parts and state total parts.]
+### Follow-up items
+[Paste each relevant item in order. For long content, split into numbered parts and state the total parts.]
 
-## 5. Saved Notes — verbatim capture
+## 5. Saved notes and annotations
 
 ### Note title:
-[Paste full note content]
+[Paste full note content and identify its author/source.]
 
-### Additional notes
-[Repeat for each relevant note.]
+### Learner annotations
+[Keep learner notes separate from source text.]
 
-## 6. Citations as displayed by NotebookLM
+## 6. Citations and references
 
-[Preserve citation markers, source names, page/section references, and URLs exactly. Do not reconstruct missing citations.]
+[Preserve citation markers, source names, page/section references, and URLs exactly as supplied. Do not invent missing citations.]
 
-## 7. Learner annotations
+## 7. ChatGPT review — separate from source material
 
-- What I understood:
-- What remains unclear:
-- Questions for ChatGPT:
-- Personal corrections/annotations (clearly distinguished from source text):
+- Summary:
+- Explanations or corrections:
+- Unresolved questions:
+- Confidence and limitations:
 
-## 8. ChatGPT review — separate from source capture
+## 8. Integrity checklist
 
-- Source fidelity review:
-- Medical/technical accuracy review:
-- Statements supported by source:
-- Statements not supported or not found in source:
-- Additional explanation (not from NotebookLM):
-- Conflicts or uncertainty requiring human/teacher review:
+- [ ] Source identity and original location recorded.
+- [ ] Page/section locators preserved.
+- [ ] Captured content compared with the original.
+- [ ] Tables, figures, captions, and labels checked where applicable.
+- [ ] Citations retained.
+- [ ] Missing or unreadable content explicitly listed.
+- [ ] Redistribution permissions respected.
+- [ ] Source capture kept separate from actual learning progress.
 
-## 9. Capture completeness checklist
+## 9. Known gaps
 
-- [ ] Notebook identity recorded.
-- [ ] All source titles used in this session recorded.
-- [ ] Original source provenance recorded where available.
-- [ ] Original prompt captured.
-- [ ] Material follow-up prompts captured.
-- [ ] Full relevant answers captured (or split into numbered parts).
-- [ ] Relevant saved Notes captured.
-- [ ] Citations preserved exactly.
-- [ ] Learner annotations separated from source content.
-- [ ] Export/copy compared against NotebookLM.
-- [ ] Known gaps documented.
-- [ ] No sensitive patient-identifying or confidential information.
-- [ ] Sharing/copyright permission checked.
-
-## 10. Known gaps and unavailable data
-
-[List anything not captured, unavailable in the mobile/web interface, or not yet verified. Explicitly say if full conversation history was not available.]
-
-## 11. Change log
-
-| Date | Change | By |
-|---|---|---|
-| YYYY-MM-DD | Initial capture | Learner |
+[List exact missing items, pages, or unresolved questions. If none, write "None identified within this capture scope".]
