@@ -145,7 +145,7 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  });
  enter.addEventListener("click",()=>{
   if(!token){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
-  window.location.href="./universe.html";
+  window.location.href="./universe.html?fromLobby=1";
  });
  logout.addEventListener("click",()=>{
   token="";sessionStorage.removeItem(KEY);
