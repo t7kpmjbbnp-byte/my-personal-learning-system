@@ -447,10 +447,44 @@ async function handle(request, env) {
 export class SyncWriteCoordinator {
   constructor(ctx, env) {
     this.env = env;
+    this.storage = ctx.storage || new Map();
     this.tail = Promise.resolve();
   }
+  async handleRequest(request) {
+    const url = new URL(request.url);
+    if (request.method !== "POST" || url.pathname !== "/auth/login") {
+      return handle(request, this.env);
+    }
+
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(ip));
+    const key = "login:" + base64urlEncode(digest);
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const maxAttempts = 5;
+    const current = await this.storage.get(key) || { attempts: [], blockedUntil: 0 };
+
+    if (current.blockedUntil > now) {
+      const retryAfter = Math.max(1, Math.ceil((current.blockedUntil - now) / 1000));
+      return json({ error: "rate_limited" }, 429, { "retry-after": String(retryAfter) });
+    }
+
+    const response = await handle(request, this.env);
+    if (response.status === 401) {
+      const attempts = current.attempts.filter(timestamp => Number.isFinite(timestamp) && now - timestamp < windowMs);
+      attempts.push(now);
+      const blockedUntil = attempts.length >= maxAttempts ? now + windowMs : 0;
+      await this.storage.put(key, {
+        attempts: blockedUntil ? [] : attempts,
+        blockedUntil
+      });
+    } else if (response.status === 200) {
+      await this.storage.delete(key);
+    }
+    return response;
+  }
   fetch(request) {
-    const operation = this.tail.then(() => handle(request, this.env));
+    const operation = this.tail.then(() => this.handleRequest(request));
     this.tail = operation.then(() => undefined, () => undefined);
     return operation;
   }
@@ -466,7 +500,8 @@ export default {
     try {
       const url = new URL(request.url);
       let response;
-      if (request.method === "POST" && url.pathname === "/v1/events") {
+      if ((request.method === "POST" && url.pathname === "/v1/events") ||
+          (request.method === "POST" && url.pathname === "/auth/login")) {
         const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
         response = await env.SYNC_WRITE_COORDINATOR.get(id).fetch(request);
       } else {
