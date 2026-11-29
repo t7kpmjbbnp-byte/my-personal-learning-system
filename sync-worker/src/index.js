@@ -6,7 +6,7 @@ const encoder = new TextEncoder();
 function base64urlEncode(bytes) {
   let binary = "";
   for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function base64urlDecode(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
