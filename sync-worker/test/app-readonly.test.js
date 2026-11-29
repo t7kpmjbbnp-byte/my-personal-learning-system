@@ -47,7 +47,7 @@ test("explicit sync action pages cloud snapshots, backs up locally, and preserve
   assert.match(html, /conflictLabels=conflicts\.map/);
   assert.match(html, /conflictSummary/);
   assert.match(html, /chưa bị ghi đè/);
-  assert.match(html, /\$\("export"\)\.click\(\)/);
+  assert.match(html, /downloadProgressBackup\(true\)/);
 });
 
 test("record comparison ignores object key order but preserves array order", () => {
