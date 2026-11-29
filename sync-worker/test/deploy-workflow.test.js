@@ -7,12 +7,13 @@ const workflow = await readFile(
   "utf8"
 );
 
-test("Worker deployment runs on the approved branch and supports confirmed manual runs", () => {
-  assert.ok(workflow.includes("push:\n    branches:\n      - feat/sach-troi-cloud-sync"));
+test("Worker deployment is manual-only and requires explicit confirmation", () => {
   assert.ok(workflow.includes("workflow_dispatch:"));
   assert.ok(workflow.includes("type: boolean"));
-  assert.ok(workflow.includes("github.event_name == 'push' || inputs.confirm"));
-  assert.ok(!workflow.includes("pull_request:"));
+  assert.ok(workflow.includes("default: false"));
+  assert.ok(workflow.includes("if: ${{ inputs.confirm }}"));
+  assert.ok(!/^  push:/m.test(workflow));
+  assert.ok(!/^  pull_request:/m.test(workflow));
 });
 
 test("Worker deployment uploads runtime secrets after deploy and checks health without learning-data writes", () => {
