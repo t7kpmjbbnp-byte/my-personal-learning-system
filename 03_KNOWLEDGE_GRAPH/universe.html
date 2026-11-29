@@ -250,7 +250,7 @@ async function getCloudActivityEvents(topicId){
 }
 function notionActivityType(event){
  const type=typeof event==="string"?event:event?.type;
- if(type==="satellite_assessment"&&event?.details?.result==="not_passed")return "Điều chỉnh cấp";
+ if(type==="satellite_assessment"&&["progress","review","not_passed"].includes(event?.details?.result))return "Điều chỉnh cấp";
  return ({study:"Học",assessment:"Đánh giá đạt",recall:"Ôn nhớ tốt",needs_review:"Điều chỉnh cấp",forget:"Quên",satellite_assessment:"Đánh giá đạt"})[type]||"Điều chỉnh cấp";
 }
 async function submitActivityEvent(topicId,pending,meta,queue){
@@ -319,6 +319,29 @@ async function syncTopicActivityEvents(topicId,record,meta){
   cloudIds.add(event.eventId);sent++;
  }
  return sent;
+}
+async function autoSyncSatelliteAssessment(id,record,previousRecord){
+ if(!syncAccessToken)return {synced:false,reason:"Chưa đăng nhập Cloud trên thiết bị này."};
+ const status=$("satellitePromptStatus");
+ try{
+  const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn; kết quả vẫn được lưu trên thiết bị.");
+  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+  const remote=data.state||null;
+  if(remote&&remote.payloadValid===false)throw new Error("Payload Notion không hợp lệ; đã dừng để bảo vệ dữ liệu.");
+  const remoteRecord=remote?.payload?.appRecord;
+  if(remote&&(!remoteRecord||stableJson(remoteRecord)!==stableJson(previousRecord)))throw new Error("Dữ liệu Cloud khác trạng thái ngay trước lần đánh giá này. Kết quả đã lưu cục bộ, nhưng chưa đẩy lên để tránh ghi đè dữ liệu thiết bị khác.");
+  const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
+  meta.revisions=meta.revisions||{};meta.revisions[id]=remote?.revision||0;writeSyncJson(SYNC_META_KEY,meta);
+  await syncTopicActivityEvents(id,record,meta);
+  if(status)status.textContent="Đã tự đồng bộ kết quả đánh giá lên Notion · Revision "+(meta.revisions[id]||0);
+  const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: vừa tự đồng bộ kết quả đánh giá · "+(allTopics().find(x=>x.id===id)?.name||id);
+  return {synced:true,revision:meta.revisions[id]||0};
+ }catch(error){
+  if(status)status.textContent="Đã lưu kết quả trên thiết bị · chưa đồng bộ Cloud: "+String(error.message||error).slice(0,150);
+  return {synced:false,reason:String(error.message||error)};
+ }
 }
 function topicDescriptor(id){
  const topic=allTopics().find(item=>item.id===id);
@@ -801,7 +824,25 @@ function satellitePrompt(id,index,task){
  ].join("\n");
 }
 async function startSatelliteTask(id,index,taskIndex){const lesson=(rec(id).lessons||[])[index];if(!lesson)return;const defaults=["Giảng kiến thức nền tảng và kiểm tra hiểu từng phần","Yêu cầu tôi tự giải thích cơ chế không nhìn tài liệu","Kiểm tra ghi nhớ bằng câu hỏi mới","Đưa tình huống vận dụng phù hợp với nội dung nguồn"],tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],task=tasks[taskIndex]?(typeof tasks[taskIndex]==="string"?tasks[taskIndex]:tasks[taskIndex].title||tasks[taskIndex].name||defaults[taskIndex]):defaults[taskIndex]||"Dạy và đánh giá bài học";const prompt=satellitePrompt(id,index,task),status=$("satellitePromptStatus");try{await navigator.clipboard.writeText(prompt);status.textContent="Đã sao chép prompt. Quay lại cuộc trò chuyện ChatGPT hiện tại và dán để bắt đầu học."; }catch(e){const area=$("satellitePromptText");area.value=prompt;area.hidden=false;area.focus();area.select();status.textContent="Không thể tự sao chép trên trình duyệt này. Prompt đã hiện bên dưới; nhấn giữ để sao chép rồi dán vào ChatGPT.";}}
-function recordSatelliteAssessment(id,index,passed){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;const task=$("satelliteTaskTitle").textContent.trim();if(!task||task==="Chưa chọn nhiệm vụ"){alert("Hãy chọn và hoàn thành một nhiệm vụ trước khi ghi nhận đánh giá.");return;}const area=$("satelliteEvidence"),evidence=area.value.trim();if(evidence.length<30){alert("Hãy ghi ít nhất 30 ký tự về câu trả lời, kết quả và nhận xét đánh giá.");area.focus();return;}const p=lesson.progress||{},history=Array.isArray(p.history)?p.history:[],normalize=x=>String(x||"").toLocaleLowerCase("vi").replace(/\s+/g," ").trim(),key=normalize(evidence);if(history.some(x=>x&&typeof x==="object"&&normalize(x.evidence)===key)){alert("Bằng chứng này đã được dùng cho bài học. Hãy ghi kết quả đánh giá mới, cụ thể hơn.");area.focus();return;}const level=Math.max(0,Math.min(5,Number(p.level)||0));const entered=prompt("Nhập mức độ hiện tại sau đánh giá (0–5). Mức này được lưu ngay cả khi chưa đạt 5/5:",String(level));if(entered===null)return;if(entered.trim()===""){alert("Hãy nhập mức từ 0 đến 5; không để trống.");return;}const next=Number(entered);if(!Number.isInteger(next)||next<0||next>5){alert("Mức đánh giá phải là số nguyên từ 0 đến 5.");return;}const entry={date:new Date().toISOString(),result:next===5?"passed":next>level?"progress":"review",from:level,to:next,evidence,task,partial:next<5};lesson.progress={...p,level:next,completed:next===5,evidence,history:[...history,entry]};r.lessons[index]=lesson;appendTopicEvent(id,r,"satellite_assessment",Number(r.level)||0,{lessonId:lesson.id||null,lessonTitle:lesson.title||"",task,result:entry.result,evidence,lessonBeforeLevel:level,lessonAfterLevel:next,partial:next<5});setRec(id,r);openSatellite(id,index);}
+async function recordSatelliteAssessment(id,index,passed){
+ const r=rec(id),previousRecord=JSON.parse(JSON.stringify(r)),lesson=(r.lessons||[])[index];if(!lesson)return;
+ const task=$("satelliteTaskTitle").textContent.trim();
+ if(!task||task==="Chưa chọn nhiệm vụ"){alert("Hãy chọn và hoàn thành một nhiệm vụ trước khi ghi nhận đánh giá.");return;}
+ const area=$("satelliteEvidence"),evidence=area.value.trim();
+ if(evidence.length<30){alert("Hãy ghi ít nhất 30 ký tự về câu trả lời, kết quả và nhận xét đánh giá.");area.focus();return;}
+ const p=lesson.progress||{},history=Array.isArray(p.history)?p.history:[],normalize=x=>String(x||"").toLocaleLowerCase("vi").replace(/\\s+/g," ").trim(),key=normalize(evidence);
+ if(history.some(x=>x&&typeof x==="object"&&normalize(x.evidence)===key)){alert("Bằng chứng này đã được dùng cho bài học. Hãy ghi kết quả đánh giá mới, cụ thể hơn.");area.focus();return;}
+ const level=Math.max(0,Math.min(5,Number(p.level)||0)),entered=prompt("Nhập mức độ hiện tại sau đánh giá (0–5). Mức này được lưu ngay cả khi chưa đạt 5/5:",String(level));
+ if(entered===null)return;
+ if(entered.trim()===""){alert("Hãy nhập mức từ 0 đến 5; không để trống.");return;}
+ const next=Number(entered);if(!Number.isInteger(next)||next<0||next>5){alert("Mức đánh giá phải là số nguyên từ 0 đến 5.");return;}
+ const entry={date:new Date().toISOString(),result:next===5?"passed":next>level?"progress":"review",from:level,to:next,evidence,task,partial:next<5};
+ lesson.progress={...p,level:next,completed:next===5,evidence,history:[...history,entry]};r.lessons[index]=lesson;
+ appendTopicEvent(id,r,"satellite_assessment",Number(r.level)||0,{lessonId:lesson.id||null,lessonTitle:lesson.title||"",task,result:entry.result,evidence,lessonBeforeLevel:level,lessonAfterLevel:next,partial:next<5});
+ setRec(id,r);openSatellite(id,index);
+ if($("satellitePromptStatus"))$("satellitePromptStatus").textContent=syncAccessToken?"Đã lưu trên thiết bị · đang tự đồng bộ kết quả lên Cloud…":"Đã lưu trên thiết bị · đăng nhập Cloud để tự đồng bộ kết quả lên Notion.";
+ await autoSyncSatelliteAssessment(id,r,previousRecord);
+}
 function openSatellite(id,index){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;initPlanet3D(levelColor(Math.round(satelliteBrightness(r.lessons||[])/20)),r.lessons||[],index);$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("selected",Number(x.dataset.lesson)===index));$("planetName").textContent=lesson.title||("Bài học "+(index+1));$("planetMeta").textContent="Vệ tinh đang được khám phá · "+(allTopics().find(x=>x.id===id)?.name||"Hành tinh mẹ");const p=lesson.progress||{},level=Math.max(0,Math.min(5,Number(p.level)||0)),detail=$("satelliteDetail"),tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],history=Array.isArray(p.history)?p.history:[];detail.hidden=false;const taskNames=tasks.length?tasks.map(x=>typeof x==="string"?x:x.title||x.name||"Nhiệm vụ"):["Học kiến thức nền tảng","Tự giải thích cơ chế","Kiểm tra ghi nhớ","Vận dụng tình huống"];detail.innerHTML=`<button type="button" class="btn" id="satelliteBackToOrbit" style="width:100%;margin-bottom:8px">← Trở lại toàn bộ vệ tinh</button><h3>${escapeHTML(lesson.title||("Bài học "+(index+1)))}</h3><p>Vệ tinh bài học · Mức sáng ${level}/5 · ${p.completed?"Đã hoàn thành":"Đang học"}</p><p>${escapeHTML(lesson.description||"Chưa có mô tả được trích xuất từ tài liệu nguồn.")}</p>${lesson.sourceRef?`<p><b>Nguồn:</b> ${escapeHTML(lesson.sourceRef)}</p>`:""}${coverageMarkup(id,index)}${sourceLinksMarkup(id,index)}<div class="progressbar"><i style="width:${level*20}%;background:${levelColor(level)}"></i></div><p><b>Chọn nhiệm vụ để bắt đầu học</b></p><div class="satellite-task-list">${taskNames.map((name,i)=>`<button type="button" class="btn satellite-task" data-task="${i}">${i+1}. ${escapeHTML(name)}</button>`).join("")}</div><p id="satelliteTaskTitle" class="muted">Chưa chọn nhiệm vụ</p><p id="satellitePromptStatus" class="muted">Chọn một nhiệm vụ để tạo prompt giảng dạy và khảo thí cho ChatGPT.</p><textarea id="satellitePromptText" hidden rows="8" style="width:100%;margin:8px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px"></textarea><label for="satelliteEvidence"><b>Bằng chứng sau khi học và kiểm tra</b></label><textarea id="satelliteEvidence" rows="3" placeholder="Dán tóm tắt nhận xét/kết quả và câu trả lời thể hiện bạn đã hiểu..." style="width:100%;margin:6px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px">${escapeHTML(p.evidence||"")}</textarea><p class="muted">Ứng dụng không tự đọc được kết quả trong cuộc trò chuyện ChatGPT. Bạn ghi lại bằng chứng sau khi được kiểm tra; chỉ ghi nhận đúng với kết quả thực tế.</p><div class="satellite-assess"><button type="button" class="good" id="satellitePass">Ghi nhận mức sau đánh giá</button><button type="button" class="btn" id="satelliteFail">Ghi nhận mức sau ôn tập</button></div><p><b>Lịch sử đánh giá:</b> ${history.length?history.slice(-4).map(x=>escapeHTML(typeof x==="string"?x:(x.date||"")+" · "+(x.result||"") +" · "+(x.from??"")+"→"+(x.to??""))).join(" · "):"Chưa có lịch sử riêng."}</p>`;$("satelliteBackToOrbit").addEventListener("click",()=>{detail.hidden=true;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.remove("selected"));const topic=allTopics().find(x=>x.id===id),all=rec(id).lessons||[];initPlanet3D(levelColor(Math.round(satelliteBrightness(all)/20)),all,-1);$("planetName").textContent=topic?.name||"Hành tinh tri thức";$("planetMeta").textContent=(topic?.g?.name||"")+" · "+(topic?.gr?.name||"")+" · Toàn bộ vệ tinh";});detail.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{const taskIndex=Number(b.dataset.task),name=taskNames[taskIndex];$("satelliteTaskTitle").textContent=name;startSatelliteTask(id,index,taskIndex)}));$("satellitePass").addEventListener("click",()=>recordSatelliteAssessment(id,index,true));$("satelliteFail").addEventListener("click",()=>recordSatelliteAssessment(id,index,false));}
 function zoomToPlanet(id){
  const pos=planetPosition(id);if(!pos){console.error("Không tìm thấy tọa độ hành tinh:",id);return}
