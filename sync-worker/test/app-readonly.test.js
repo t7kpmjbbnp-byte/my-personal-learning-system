@@ -109,6 +109,7 @@ test("activity queue survives interruption between sequential events and resumes
     topicDescriptor: () => ({ title: "Synthetic topic", map: "Test" }),
     getCloudActivityEvents: async () => requests.length >= 2 ? [{ eventId: "evt-1" }] : [],
     fetch: async (_url, options) => {
+      if (!options) return { status: 200, ok: true, json: async () => ({ events: requests.length >= 2 ? [{ eventId: "evt-1" }] : [], hasMore: false }) };
       const body = JSON.parse(options.body);
       requests.push(body);
       if (body.eventId === "evt-2" && failSecond) throw new Error("synthetic offline interruption");
@@ -157,6 +158,7 @@ test("activity queue is not deleted when acknowledged revision cannot be persist
     topicDescriptor: () => ({ title: "Synthetic topic", map: "Test" }),
     getCloudActivityEvents: async () => [],
     fetch: async (_url, options) => {
+      if (!options) return { status: 200, ok: true, json: async () => ({ events: [], hasMore: false }) };
       calls++;
       const body = JSON.parse(options.body);
       return { status: 200, ok: true, json: async () => ({ revision: 7 }) };
