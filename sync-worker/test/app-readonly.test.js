@@ -30,9 +30,9 @@ test("cloud check never writes learning data", () => {
 
 test("record comparison ignores object key order but preserves array order", () => {
   const start = html.indexOf("function stableJson(value){");
-  const end = html.indexOf("\n\n// Cloud check", start);
+  const end = html.indexOf("// Cloud check", start);
   assert.ok(start >= 0 && end > start, "stable JSON helper exists");
-  const stableJson = runInNewContext("(" + html.slice(start, end) + ")");
+  const stableJson = runInNewContext("(" + html.slice(start, end).trim() + ")");
   assert.equal(stableJson({ a: 1, b: { y: 2, x: 3 } }), stableJson({ b: { x: 3, y: 2 }, a: 1 }));
   assert.notEqual(stableJson([1, 2]), stableJson([2, 1]));
   assert.match(html, /stableJson\(remoteRecord\)===stableJson\(local\)/);
