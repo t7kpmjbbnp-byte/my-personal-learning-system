@@ -278,7 +278,9 @@ async function syncTopicActivityEvents(topicId,record,meta){
   if(!event||typeof event.eventId!=="string"||!event.eventId)continue;
   let pending=queue[topicId];
   if(pending&&pending.eventId!==event.eventId){
+   const completedEventId=pending.eventId;
    await submitActivityEvent(topicId,pending,meta,queue);
+   cloudIds.add(completedEventId);
    pending=null;
   }
   if(!pending&&cloudIds.has(event.eventId))continue;
