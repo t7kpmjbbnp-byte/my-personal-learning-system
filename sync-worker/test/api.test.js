@@ -210,3 +210,60 @@ test("login rate limits are isolated by client IP", async t => {
   }), env);
   assert.equal(otherIp.status, 401);
 });
+
+
+test("event history pagination forwards the Notion cursor and returns continuation metadata", async t => {
+  const env = makeEnv();
+  const token = await createSessionToken(SECRET);
+  const requests = [];
+  mockFetch(t, async (request, init = {}) => {
+    const url = new URL(request.url || request);
+    const method = init.method || request.method || "GET";
+    const body = method === "POST" ? JSON.parse(init.body) : null;
+    requests.push({ url: url.pathname, body });
+    if (requests.length === 1) {
+      return notionResponse({
+        results: [{
+          id: "event-page-1",
+          properties: {
+            "Event ID": { title: [{ plain_text: "event-1" }] },
+            "Topic ID": { rich_text: [{ plain_text: "topic-a" }] },
+            "Loại sự kiện": { select: { name: "Học" } },
+            "Thời điểm": { date: { start: "2026-11-29T06:00:00.000Z" } },
+            "Payload JSON": { rich_text: [{ plain_text: '{"level":1}' }] }
+          }
+        }],
+        has_more: true,
+        next_cursor: "cursor-page-2"
+      });
+    }
+    return notionResponse({ results: [], has_more: false, next_cursor: null });
+  });
+
+  const first = await worker.fetch(new Request(
+    "https://worker.test/v1/events?topicId=topic-a",
+    { headers: { origin: ORIGIN, authorization: "Bearer " + token } }
+  ), env);
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("cache-control"), "no-store");
+  const firstBody = await first.json();
+  assert.equal(firstBody.events[0].eventId, "event-1");
+  assert.deepEqual(firstBody.events[0].payload, { level: 1 });
+  assert.equal(firstBody.hasMore, true);
+  assert.equal(firstBody.nextCursor, "cursor-page-2");
+
+  const second = await worker.fetch(new Request(
+    "https://worker.test/v1/events?topicId=topic-a&cursor=cursor-page-2",
+    { headers: { origin: ORIGIN, authorization: "Bearer " + token } }
+  ), env);
+  assert.equal(second.status, 200);
+  const secondBody = await second.json();
+  assert.equal(secondBody.hasMore, false);
+  assert.equal(secondBody.nextCursor, null);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[1].body, {
+    filter: { property: "Topic ID", rich_text: { equals: "topic-a" } },
+    page_size: 100,
+    start_cursor: "cursor-page-2"
+  });
+});
