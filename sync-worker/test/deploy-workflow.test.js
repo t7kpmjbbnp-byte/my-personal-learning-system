@@ -23,5 +23,8 @@ test("Worker deployment uploads runtime secrets after deploy and checks health w
   assert.ok(workflow.includes("/health"));
   assert.ok(workflow.includes("/auth/login"));
   assert.ok(workflow.includes("/v1/states"));
+  assert.ok(workflow.includes("${#SESSION_SIGNING_SECRET} -lt 29"));
+  assert.ok(workflow.includes("must contain at least 29 characters"));
+  assert.ok(!workflow.includes("${#SESSION_SIGNING_SECRET} -lt 32"));
   assert.ok(workflow.includes("No learning data was written"));
 });
