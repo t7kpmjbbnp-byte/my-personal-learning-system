@@ -245,12 +245,12 @@ test("conflict diff reports nested changed fields and preserves array values as 
   const stableEnd = html.indexOf("// Single-owner login", stableStart);
   const stable = html.slice(stableStart, stableEnd).trim();
   const helper = html.slice(start, end).trim();
-  const collect = runInNewContext("(" + stable + "\n" + helper + "\ncollectConflictDiff)");
+  const collect = runInNewContext("(()=>{" + stable + "\n" + helper + "\nreturn collectConflictDiff;})()");
   const diffs = collect(
     { level: 2, assessments: [{ score: 3 }], extra: true },
     { level: 3, assessments: [{ score: 4 }], cloudOnly: "kept" }
   );
-  assert.deepEqual(diffs.map(item => item.path), ["assessments", "cloudOnly", "extra", "level"]);
+  assert.deepEqual(Array.from(diffs, item => item.path), ["assessments", "cloudOnly", "extra", "level"]);
   assert.equal(diffs.find(item => item.path === "level").local, 2);
   assert.equal(diffs.find(item => item.path === "level").cloud, 3);
 });
