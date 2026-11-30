@@ -1,0 +1,23 @@
+name: Open Source Lab validation
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/**"
+      - ".github/workflows/open-source-lab-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate registry, script syntax, and synthetic fixture
+        run: python 05_OPEN_SOURCE_LAB/scripts/validate_lab.py
