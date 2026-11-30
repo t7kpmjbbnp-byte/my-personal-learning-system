@@ -354,9 +354,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // then settles at its dock and waits for direct interaction with its visible hull.
   let introActive = !reducedMotion;
   const introStartedAt = clock.getElapsedTime();
-  const introStartPosition = new THREE.Vector3(-2.6, -1.55, 7.8);
-  const introHolePosition = new THREE.Vector3(0, 0.15, -5.4);
-  const gateExitPosition = new THREE.Vector3(0, -0.45, 2.45);
+  // Wider approach: the ship begins farther from A1 so the gravitational pull reads clearly.
+  const introStartPosition = new THREE.Vector3(-3.0, -1.35, 10.2);
+  const introHolePosition = new THREE.Vector3(0, 0.15, -5.25);
+  const gateExitPosition = new THREE.Vector3(0, -0.45, 2.15);
   const dockPosition = new THREE.Vector3(0, -1.25, 6.0);
   let launchStartedAt = null;
 
@@ -434,33 +435,64 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
     if (introActive) {
       const introTime = t - introStartedAt;
-      const pullDuration = 2.45;
-      const emergeAt = 3.35;
-      const introEnd = 6.8;
-      if (introTime < pullDuration) {
-        const p = THREE.MathUtils.clamp(introTime / pullDuration, 0, 1);
+      // 0–3.8s: visible struggle against the pull. 3.8–4.7s: the ship finally
+      // loses the fight and is swallowed. 4.9s onward: a nose-first Warp escape.
+      const struggleEnd = 3.8;
+      const swallowedEnd = 4.7;
+      const warpStart = 4.9;
+      const emergeEnd = 6.35;
+      const introEnd = 7.8;
+
+      if (introTime < struggleEnd) {
+        const p = THREE.MathUtils.clamp(introTime / struggleEnd, 0, 1);
+        const eased = p * p * (3 - 2 * p);
+        const pull = new THREE.Vector3().lerpVectors(introStartPosition, introHolePosition, eased * 0.78);
+        const resistance = Math.sin(introTime * 11.5) * (0.12 + p * 0.12);
+        ship.visible = true;
+        ship.position.set(pull.x + Math.sin(introTime * 5.2) * (0.2 + p * 0.18),
+          pull.y + resistance, pull.z);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.92, 0.56, p));
+        // Pitch/roll-like rocking communicates thrust fighting the tidal pull.
+        ship.rotation.set(-Math.PI / 2 + Math.sin(introTime * 8.5) * 0.055,
+          Math.sin(introTime * 3.8) * 0.12, Math.sin(introTime * 7.2) * 0.075);
+        enginePods.forEach(flame => { flame.material.opacity = 0.9; });
+      } else if (introTime < swallowedEnd) {
+        const p = THREE.MathUtils.clamp((introTime - struggleEnd) / (swallowedEnd - struggleEnd), 0, 1);
         const eased = p * p * p;
         ship.visible = true;
-        ship.position.lerpVectors(introStartPosition, introHolePosition, eased);
-        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.84, 0.025, eased));
-        ship.rotation.z = Math.sin(p * Math.PI) * 0.42;
-      } else if (introTime < emergeAt) {
+        ship.position.lerpVectors(introHolePosition.clone().add(new THREE.Vector3(0, 0, 1.25)), introHolePosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.56, 0.012, eased));
+        ship.rotation.set(-Math.PI / 2 + p * 0.18, Math.sin(p * Math.PI) * 0.22, p * 0.12);
+        warpGate.visible = false;
+      } else if (introTime < warpStart) {
         ship.visible = false;
         warpGate.visible = true;
-        const p = THREE.MathUtils.clamp((introTime - pullDuration) / (emergeAt - pullDuration), 0, 1);
-        warpGate.scale.setScalar(0.025 + (1 - Math.pow(1 - p, 3)) * 0.975);
-        warpGate.rotation.z = t * 0.2;
-        gateLight.intensity = 7 + p * 2;
-      } else if (introTime < introEnd) {
+        const p = THREE.MathUtils.clamp((introTime - swallowedEnd) / (warpStart - swallowedEnd), 0, 1);
+        warpGate.scale.setScalar(0.04 + p * 0.96);
+        warpGate.rotation.z = -t * 0.7;
+        gateLight.intensity = 6 + p * 3;
+      } else if (introTime < emergeEnd) {
         ship.visible = true;
-        const p = THREE.MathUtils.clamp((introTime - emergeAt) / (introEnd - emergeAt), 0, 1);
+        warpGate.visible = true;
+        const p = THREE.MathUtils.clamp((introTime - warpStart) / (emergeEnd - warpStart), 0, 1);
         const eased = 1 - Math.pow(1 - p, 3);
-        ship.position.lerpVectors(gateExitPosition, dockPosition, eased);
-        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.12, 1, eased));
-        ship.rotation.z = (1 - eased) * 0.16;
-        const gateFade = THREE.MathUtils.clamp((introTime - 5.75) / 0.95, 0, 1);
-        warpGate.scale.setScalar(1 - gateFade);
-        gateLight.intensity = 8 * (1 - gateFade);
+        ship.position.lerpVectors(gateExitPosition, new THREE.Vector3(0, -0.55, 4.65), eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.34, 1.12, eased));
+        // Nose points toward the viewer during the escape, so the bow/canopy is visible.
+        ship.rotation.set(-Math.PI / 2, Math.PI, 0);
+        warpGate.scale.setScalar(1 - p * 0.72);
+        warpGate.rotation.z = -t * 0.85;
+        gateLight.intensity = 9 * (1 - p * 0.55);
+      } else if (introTime < introEnd) {
+        const p = THREE.MathUtils.clamp((introTime - emergeEnd) / (introEnd - emergeEnd), 0, 1);
+        const eased = p * p * (3 - 2 * p);
+        ship.visible = true;
+        ship.position.lerpVectors(new THREE.Vector3(0, -0.55, 4.65), dockPosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(1.12, 1, eased));
+        // After the nose-first exit, turn around gradually to face A1 and wait.
+        ship.rotation.set(-Math.PI / 2, Math.PI * (1 - eased), 0);
+        warpGate.scale.setScalar(0.28 * (1 - eased));
+        gateLight.intensity = 4 * (1 - eased);
       } else {
         introActive = false;
         ship.visible = true;
