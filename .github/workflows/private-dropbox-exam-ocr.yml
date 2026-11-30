@@ -33,8 +33,8 @@ jobs:
       - name: Download exam images from private Dropbox, OCR, and save privately
         env:
           DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
-          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
-          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR
+          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội/Đề 2025
+          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR_DE_2025
         run: |
           if [ -z "$DROPBOX_ACCESS_TOKEN" ]; then
             echo "::error::Missing repository secret DROPBOX_ACCESS_TOKEN. Add a Dropbox API token with files.metadata.read, files.content.read, and files.content.write scopes."
@@ -44,12 +44,12 @@ jobs:
       - name: Upsert OCR intake metadata in Notion (safe, no question text)
         env:
           DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
-          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR
-          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
+          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR_DE_2025
+          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội/Đề 2025
           NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
           NOTION_DATA_SOURCE_ID: 4255a63d-7bde-81bb-8353-000b29d63cf3
-          NOTION_SOURCE_CODE: SRC-EXAM-NOICOSO2-2018-2019-M210
-          NOTION_SOURCE_TITLE: Đề thi Nội cơ sở 2 – HKI 2018–2019 – Mã 210
+          NOTION_SOURCE_CODE: SRC-EXAM-NOICOSO-2025-7IMG
+          NOTION_SOURCE_TITLE: Bộ đề 2025 – 7 ảnh (đang phân loại)
           NOTION_SUBJECT: Nội khoa
           NOTION_SOURCE_TYPE: PDF
           NOTION_INTAKE_STATUS: Đang kiểm chứng
