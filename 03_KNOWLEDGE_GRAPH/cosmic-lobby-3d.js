@@ -23,7 +23,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x02050d);
+  scene.background = new THREE.Color(0x08172b);
   const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
   // God View rotated 45 degrees to the left around A1 while keeping the full approach visible.
   const cameraTarget = new THREE.Vector3(0, 0, -3.5);
@@ -37,7 +37,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.48;
 
   const clock = new THREE.Clock();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -63,7 +63,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     scene.add(points);
     return points;
   }
-  const starLayers = [makeStars(900, 18, 0.035, 0.72), makeStars(300, 13, 0.065, 0.92)];
+  const starLayers = [makeStars(1250, 22, 0.042, 0.92), makeStars(420, 16, 0.075, 1.0)];
 
   function nebulaTexture(inner, outer) {
     const c = document.createElement("canvas");
@@ -409,14 +409,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const shipLight = new THREE.PointLight(0x9ac7dd, 1.6, 4.5);
   ship.add(shipLight);
   shipLight.position.set(0, -0.95, 0.2);
-  scene.add(new THREE.AmbientLight(0x8aa8ca, 1.3));
-  const keyLight = new THREE.DirectionalLight(0xc8d2d8, 2.5);
+  scene.add(new THREE.AmbientLight(0xa8c9ed, 1.85));
+  const keyLight = new THREE.DirectionalLight(0xe3f1ff, 3.1);
   keyLight.position.set(-4, 6, 8);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x7b9eae, 1.5);
+  const rimLight = new THREE.DirectionalLight(0x9edbff, 2.0);
   rimLight.position.set(5, 1, -5);
   scene.add(rimLight);
-  const warmLight = new THREE.PointLight(0xffa66b, 2.4, 22);
+  const warmLight = new THREE.PointLight(0xffb77d, 3.3, 26);
   warmLight.position.set(0, 1.0, 3);
   scene.add(warmLight);
 
