@@ -119,6 +119,26 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 .cosmic-login-content{bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px))!important;top:auto!important;left:0!important;right:0!important;transform:none!important}
 .cosmic-login-mark,.cosmic-login-title,.cosmic-login-subtitle,.cosmic-learning-route,.cosmic-login-status,.cosmic-login-logout{display:none!important}
 .cosmic-login-actions{display:flex!important;justify-content:center!important}
+
+/* Cinematic black hole: fewer layers, restrained glow, GPU-friendly motion */
+.cosmic-login-nebula{filter:none!important;background:
+ radial-gradient(ellipse at 50% 49%,#020308 0 16%,transparent 17%),
+ radial-gradient(ellipse at 50% 50%,#b64a1730 0,transparent 34%),
+ radial-gradient(ellipse at 22% 70%,#9a4d2820 0,transparent 32%),
+ radial-gradient(ellipse at 78% 25%,#6b78951c 0,transparent 34%),
+ linear-gradient(180deg,#030711 0%,#080b13 52%,#02040a 100%)!important}
+.cosmic-login-lobby:after{filter:none!important;opacity:.45!important;background:radial-gradient(ellipse at 50% 50%,transparent 22%,#080b13aa 75%)!important}
+.cosmic-blackhole{width:min(92vw,900px)!important;filter:none!important;isolation:isolate}
+.cosmic-blackhole:before{inset:23% 14%!important;border-radius:50%;background:radial-gradient(ellipse at center,#000 0 33%,#010102 44%,transparent 58%)!important;box-shadow:0 0 0 2px #ffce8b20,0 0 28px 12px #ff9b3b55,0 0 70px 24px #d75b1e33!important}
+.cosmic-blackhole:after{inset:28% 3%!important;border:clamp(8px,1.7vw,18px) solid transparent!important;border-top-color:#fff2d8!important;border-bottom-color:#ff9a37!important;border-left-color:#f7b75c88!important;border-right-color:#ff6b2c88!important;transform:rotate(-19deg) scaleY(.43)!important;filter:none!important;box-shadow:0 0 10px #fff1c9,0 0 28px #ff9d39,0 0 62px #d84a1d88!important;animation:blackhole-disk 34s linear infinite!important}
+.cosmic-blackhole .blackhole-core{width:30%!important;background:radial-gradient(circle,#000 0 68%,#020203 82%,transparent 100%)!important;box-shadow:0 0 0 9px #000,0 0 22px 12px #000,0 0 48px 20px #000!important}
+.cosmic-blackhole .blackhole-lens{inset:29% 13%!important;border:1px solid #fff1d388!important;box-shadow:0 0 8px #ffe3b0,0 0 20px #ff8b35aa,inset 0 0 12px #ffbd6a66!important;transform:rotateX(69deg) rotateZ(-19deg)!important;animation:blackhole-lens 24s ease-in-out infinite alternate!important}
+.cosmic-blackhole .blackhole-stream{inset:4%!important;background:conic-gradient(from 20deg,transparent 0 12%,#ff9a3622 15%,transparent 21% 37%,#fff0c622 40%,transparent 47% 68%,#e75b2222 72%,transparent 79%)!important;mask:radial-gradient(ellipse,transparent 0 30%,#000 40% 60%,transparent 72%)!important;animation:blackhole-disk 70s linear infinite!important}
+.blackhole-particle{box-shadow:0 0 4px 1px #ffbd66!important;will-change:transform,opacity}
+.blackhole-particle:nth-of-type(2n){background:radial-gradient(circle,#fff 0 20%,#ffdca0 55%,#f27c2a 100%)!important;box-shadow:0 0 4px 1px #ffcf8a!important}
+@keyframes blackhole-infall{0%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.7)}12%{opacity:.9}72%{opacity:1;transform:rotate(calc(var(--angle) + 270deg)) translateX(18%) scale(.55)}100%{opacity:0;transform:rotate(calc(var(--angle) + 390deg)) translateX(2px) scale(.08)}}
+@media(max-width:640px){.cosmic-blackhole{width:118vw!important;top:47%!important}.cosmic-blackhole:after{inset:30% -8%!important}.cosmic-login-nebula:before{display:none!important}}
+@media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-lens,.cosmic-blackhole .blackhole-stream,.blackhole-particle{animation:none!important}}
 </style>
 </head>
 <body class="cosmic-login-open">
@@ -127,21 +147,13 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  <div class="cosmic-login-nebula" aria-hidden="true"></div>
  <div class="cosmic-blackhole" aria-hidden="true"><div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:8deg;--radius:43%;--duration:7.2s;--delay:0s;--size:5px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:31deg;--radius:36%;--duration:8.4s;--delay:-0.83s;--size:4px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:54deg;--radius:49%;--duration:6.8s;--delay:-1.66s;--size:4px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:77deg;--radius:39%;--duration:9.1s;--delay:-2.4899999999999998s;--size:3px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:101deg;--radius:46%;--duration:7.7s;--delay:-3.32s;--size:5px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:124deg;--radius:34%;--duration:8.8s;--delay:-4.1499999999999995s;--size:4px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:147deg;--radius:48%;--duration:6.5s;--delay:-4.9799999999999995s;--size:3px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:169deg;--radius:41%;--duration:9.4s;--delay:-5.81s;--size:4px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:192deg;--radius:45%;--duration:7.1s;--delay:-6.64s;--size:5px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:215deg;--radius:37%;--duration:8.1s;--delay:-7.47s;--size:3px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:238deg;--radius:50%;--duration:6.9s;--delay:-8.299999999999999s;--size:4px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:261deg;--radius:40%;--duration:9.2s;--delay:-9.129999999999999s;--size:4px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:284deg;--radius:47%;--duration:7.5s;--delay:-9.959999999999999s;--size:5px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:307deg;--radius:35%;--duration:8.6s;--delay:-10.79s;--size:4px"></i>
   <i class="blackhole-particle" aria-hidden="true" style="--angle:330deg;--radius:44%;--duration:6.7s;--delay:-11.62s;--size:4px"></i>
-  <i class="blackhole-particle" aria-hidden="true" style="--angle:350deg;--radius:38%;--duration:9s;--delay:-12.45s;--size:3px"></i>
  </div>
  
  

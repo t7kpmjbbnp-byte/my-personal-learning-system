@@ -779,7 +779,7 @@ function showMotherSystem3D(galaxyId){
  try{
   disposeMotherSystem3D();
   const canvas=$("motherSystemCanvas");if(!canvas)throw new Error("Không tìm thấy canvas hệ hành tinh sau khi khởi tạo lại.");
-  const renderer=pendingRenderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
+  const renderer=pendingRenderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setClearColor(0x000000,0);
    const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1322);const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,10.2,22);camera.lookAt(0,0,0);
    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
    const nebulaCanvas=document.createElement("canvas");nebulaCanvas.width=512;nebulaCanvas.height=512;const nebulaCtx=nebulaCanvas.getContext("2d");
@@ -823,7 +823,7 @@ function showMotherSystem3D(galaxyId){
   selectedMotherTopic=null;renderer.render(scene,camera);pendingRenderer=null;$("universeView").classList.add("mother-3d-ready");resumeMotherSystem3D();requestAnimationFrame(()=>$("universeView").classList.remove("mother-system-enter"));
  }catch(err){if(motherSystem3D?.galaxyId===galaxyId)disposeMotherSystem3D();else if(pendingRenderer){pendingRenderer.dispose();pendingRenderer.forceContextLoss?.();const failedCanvas=$("motherSystemCanvas");if(failedCanvas){const fresh=failedCanvas.cloneNode(false);fresh.id="motherSystemCanvas";failedCanvas.replaceWith(fresh)}}$("universeView").classList.remove("mother-3d-ready");$("universeView").classList.remove("mother-system-enter");console.error("mother system 3D:",err);showMotherSystemFallback("Không khởi tạo được mô hình 3D trên thiết bị này. Các hành tinh dự phòng vẫn có thể chọn trực tiếp để mở vệ tinh bài học.")}
 }
-function renderStars(){let s="";for(let i=0;i<1800;i++){let x=-4000+(i*137.51)%9000,y=-2200+(i*83.17)%5000,r=(i%11===0)?2.1:(i%4===0?1.15:.65),op=.2+(i%6)*.105;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#d9efff" opacity="${op}"/>`}$("stars").innerHTML=s}
+function renderStars(){let s="";for(let i=0;i<720;i++){let x=-4000+(i*137.51)%9000,y=-2200+(i*83.17)%5000,r=(i%11===0)?2.1:(i%4===0?1.15:.65),op=.2+(i%6)*.105;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#d9efff" opacity="${op}"/>`}$("stars").innerHTML=s}
 function renderMap(){
  let con="",gal="";
  const maxContent=Math.max(...curriculum.map(g=>galaxyContent(g).total),1);
