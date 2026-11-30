@@ -122,6 +122,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   });
   const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.18, 7.15, 384, 12), diskMaterial);
   disk.add(diskMesh);
+  const outerPlasma = new THREE.Mesh(
+    new THREE.RingGeometry(5.6, 8.4, 320, 4),
+    new THREE.MeshBasicMaterial({ color: 0x9b4c2a, transparent: true, opacity: 0.11, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  disk.add(outerPlasma);
 
   const photonRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.205, 0.028, 20, 280),
@@ -181,10 +186,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x182b38, metalness: 0.36, roughness: 0.12, transmission: 0.12, transparent: true, opacity: 0.96, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x07131c, emissiveIntensity: 0.16 });
   const blueLight = new THREE.MeshBasicMaterial({ color: 0x70ddff });
   const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.31, 2.18, 24, 4, false), hullMat);
-  shipHull.position.y = 0.12;
+  shipHull.position.y = 0.05;
   ship.add(shipHull);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.42, 24), edgeMat);
-  nose.position.y = 1.02;
+  nose.position.y = 1.35;
   ship.add(nose);
   const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.82, 0.28), edgeMat);
   dorsal.position.set(0, -0.25, 0.18);
@@ -194,17 +199,17 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ship.add(spine);
   const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.19, 40, 28), glassMat);
   cockpit.scale.set(0.82, 1.2, 0.72);
-  cockpit.position.set(0, 0.37, 0.24);
+  cockpit.position.set(0, 0.56, 0.19);
   ship.add(cockpit);
   const cockpitFrame = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.018, 10, 48), edgeMat);
   cockpitFrame.scale.set(0.86, 1.15, 1);
-  cockpitFrame.position.set(0, 0.36, 0.24);
+  cockpitFrame.position.set(0, 0.55, 0.19);
   ship.add(cockpitFrame);
 
   function addWing(side) {
     const shape = new THREE.Shape();
-    shape.moveTo(0, 0.48); shape.lineTo(side * 1.08, -0.28); shape.lineTo(side * 0.88, -0.48);
-    shape.lineTo(side * 0.24, -0.20); shape.lineTo(0, -0.16); shape.closePath();
+    shape.moveTo(0, 0.42); shape.lineTo(side * 1.42, -0.18); shape.lineTo(side * 1.25, -0.39);
+    shape.lineTo(side * 0.30, -0.30); shape.lineTo(0, -0.20); shape.closePath();
     const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.035, bevelThickness: 0.035 }), hullMat);
     wing.position.z = -0.02;
     ship.add(wing);
@@ -217,6 +222,23 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     ship.add(nav);
   }
   addWing(-1); addWing(1);
+  // Exposed radiator panels and small service modules give the craft an industrial,
+  // near-future spacecraft silhouette rather than a toy-like fighter profile.
+  for (const side of [-1, 1]) {
+    const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.16), darkMat);
+    radiator.position.set(side * 0.83, -0.05, -0.11);
+    radiator.rotation.z = side * -0.14;
+    ship.add(radiator);
+    for (let fin = 0; fin < 5; fin++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.18), edgeMat);
+      rib.position.set(side * (0.58 + fin * 0.12), -0.05, -0.11);
+      ship.add(rib);
+    }
+    const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 16), darkMat);
+    sensor.rotation.z = Math.PI / 2;
+    sensor.position.set(side * 0.42, 0.12, 0.04);
+    ship.add(sensor);
+  }
   // Raised wing spars and segmented armor make the silhouette read as a volumetric craft.
   for (const side of [-1, 1]) {
     const spar = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.075, 0.19), edgeMat);
@@ -241,7 +263,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     nozzle.position.set(x, -0.66, 0.13);
     ship.add(nozzle);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.72, 24), new THREE.MeshBasicMaterial({ color: 0x55cfff, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending }));
-    flame.position.set(x, -1.08, -0.02);
+    flame.position.set(x, -0.91, -0.02);
     flame.rotation.x = Math.PI;
     ship.add(flame);
     enginePods.push(flame);
