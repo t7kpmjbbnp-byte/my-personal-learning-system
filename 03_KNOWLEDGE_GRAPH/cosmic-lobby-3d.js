@@ -18,7 +18,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02050d);
-  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
   camera.position.set(0, 0.25, 17.5);
   camera.lookAt(0, -0.15, 0);
 
@@ -103,11 +103,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       varying vec2 vUv; varying vec3 vPos; uniform float uTime;
       void main(){
         vec2 p=vPos.xy; float r=length(p); float a=atan(p.y,p.x);
-        float ring=smoothstep(1.12,1.34,r)*(1.0-smoothstep(2.72,2.98,r));
+        float ring=smoothstep(1.14,1.42,r)*(1.0-smoothstep(6.75,7.18,r));
         float bands=0.68+0.22*sin(a*17.0+uTime*0.7+r*7.0)+0.10*sin(a*39.0-uTime*1.2);
-        float hot=exp(-pow((r-1.43)*2.3,2.0));
-        vec3 dark=vec3(0.30,0.055,0.012);
-        vec3 orange=vec3(1.0,0.25,0.035);
+        float innerHot=exp(-pow((r-1.48)*2.0,2.0)); float outerHot=exp(-pow((r-5.9)*0.72,2.0)); float hot=max(innerHot,outerHot*0.24);
+        vec3 dark=vec3(0.055,0.035,0.028);
+        vec3 orange=vec3(0.72,0.24,0.075);
         vec3 gold=vec3(1.0,0.72,0.34);
         vec3 white=vec3(1.0,0.91,0.72);
         vec3 col=mix(dark,orange,smoothstep(1.2,1.65,r));
@@ -120,18 +120,18 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         #include <colorspace_fragment>
       }`
   });
-  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.13, 2.98, 256, 8), diskMaterial);
+  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.18, 7.15, 384, 12), diskMaterial);
   disk.add(diskMesh);
 
   const photonRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.19, 0.065, 24, 220),
+    new THREE.TorusGeometry(1.205, 0.028, 20, 280),
     new THREE.MeshBasicMaterial({ color: 0xffd39a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
   );
   photonRing.scale.set(1, 0.46, 1);
   photonRing.rotation.copy(disk.rotation);
   blackHole.add(photonRing);
   const photonHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(1.29, 0.12, 20, 220),
+    new THREE.TorusGeometry(1.32, 0.075, 24, 280),
     new THREE.MeshBasicMaterial({ color: 0xff9b43, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
   );
   photonHalo.scale.set(1, 0.43, 1);
@@ -139,7 +139,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   blackHole.add(photonHalo);
 
   const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(2.42, 0.13, 12, 180),
+    new THREE.TorusGeometry(6.65, 0.18, 16, 280),
     new THREE.MeshBasicMaterial({ color: 0xff7626, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
   );
   outerRing.scale.set(1, 0.38, 1);
@@ -175,15 +175,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // Detailed silver-Titan ship assembled from real meshes; the clickable control is only a hit target.
   const ship = new THREE.Group();
   ship.rotation.set(0.28, -0.48, -0.12);
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0xa9bdca, metalness: 0.92, roughness: 0.2, emissive: 0x061521, emissiveIntensity: 0.18 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe4f5ff, metalness: 0.88, roughness: 0.16, emissive: 0x173e55, emissiveIntensity: 0.32 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x172b3c, metalness: 0.78, roughness: 0.3 });
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x54caff, metalness: 0.55, roughness: 0.08, transmission: 0.22, transparent: true, opacity: 0.92, emissive: 0x0c4b78, emissiveIntensity: 0.5 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x87939a, metalness: 0.78, roughness: 0.42, emissive: 0x080d12, emissiveIntensity: 0.08 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c3, metalness: 0.82, roughness: 0.34, emissive: 0x11191e, emissiveIntensity: 0.12 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x20282d, metalness: 0.72, roughness: 0.48 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x182b38, metalness: 0.36, roughness: 0.12, transmission: 0.12, transparent: true, opacity: 0.96, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x07131c, emissiveIntensity: 0.16 });
   const blueLight = new THREE.MeshBasicMaterial({ color: 0x70ddff });
-  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.38, 1.72, 12, 3, false), hullMat);
+  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.31, 2.18, 24, 4, false), hullMat);
   shipHull.position.y = 0.12;
   ship.add(shipHull);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 16), edgeMat);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.42, 24), edgeMat);
   nose.position.y = 1.02;
   ship.add(nose);
   const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.82, 0.28), edgeMat);
@@ -192,11 +192,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.20, 0.95, 12), edgeMat);
   spine.position.y = -0.35;
   ship.add(spine);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.255, 40, 28), glassMat);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.19, 40, 28), glassMat);
   cockpit.scale.set(0.82, 1.2, 0.72);
   cockpit.position.set(0, 0.37, 0.24);
   ship.add(cockpit);
-  const cockpitFrame = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.027, 8, 40), edgeMat);
+  const cockpitFrame = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.018, 10, 48), edgeMat);
   cockpitFrame.scale.set(0.86, 1.15, 1);
   cockpitFrame.position.set(0, 0.36, 0.24);
   ship.add(cockpitFrame);
@@ -252,17 +252,17 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ship.scale.setScalar(0.86);
   scene.add(ship);
 
-  const shipLight = new THREE.PointLight(0x71d9ff, 3.2, 6);
+  const shipLight = new THREE.PointLight(0x9ac7dd, 2.2, 5);
   ship.add(shipLight);
   shipLight.position.set(0, -0.95, 0.2);
   scene.add(new THREE.AmbientLight(0x8aa8ca, 1.3));
-  const keyLight = new THREE.DirectionalLight(0xe5f4ff, 3.1);
+  const keyLight = new THREE.DirectionalLight(0xc8d2d8, 2.5);
   keyLight.position.set(-4, 6, 8);
   scene.add(keyLight);
-  const rimLight = new THREE.DirectionalLight(0x5abfff, 2.4);
+  const rimLight = new THREE.DirectionalLight(0x7b9eae, 1.5);
   rimLight.position.set(5, 1, -5);
   scene.add(rimLight);
-  const warmLight = new THREE.PointLight(0xff8a36, 5.0, 12);
+  const warmLight = new THREE.PointLight(0xffa66b, 3.8, 22);
   warmLight.position.set(0, 1.0, 3);
   scene.add(warmLight);
 
@@ -270,12 +270,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
     camera.aspect = aspect;
-    camera.fov = aspect < 0.72 ? 48 : 42;
+    camera.fov = aspect < 0.72 ? 54 : 48;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     const narrow = aspect < 0.72;
-    blackHole.scale.setScalar(narrow ? 0.76 : 0.94);
-    blackHole.position.y = narrow ? 0.75 : 0.95;
+    blackHole.scale.setScalar(narrow ? 0.88 : 1.12);
+    blackHole.position.y = narrow ? 0.95 : 1.25;
     ship.scale.setScalar(narrow ? 0.88 : 1.02);
     ship.userData.dockY = narrow ? -4.25 : -4.35;
   }
@@ -297,7 +297,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       material.emissive.set(shipAwake ? 0x38bfff : 0x173e55);
       material.emissiveIntensity = shipAwake ? 1.35 : 0.32;
     });
-    shipLight.intensity = shipAwake ? 8 : 3.2;
+    shipLight.intensity = shipAwake ? 6.5 : 2.2;
     login.classList.toggle("ship-awake", shipAwake);
     login.setAttribute("aria-pressed", String(shipAwake));
   }
@@ -309,7 +309,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
   });
   login.addEventListener("pointerleave", () => {
-    if (!shipAwake) shipLight.intensity = 3.2;
+    if (!shipAwake) shipLight.intensity = 2.2;
   });
 
   const introStart = clock.getElapsedTime();
