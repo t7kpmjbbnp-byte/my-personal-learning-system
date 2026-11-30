@@ -331,9 +331,9 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 </style>
 
 <style id="cosmic-fullscreen-control">
-.cosmic-fullscreen-toggle{position:absolute;left:18px;top:max(16px,env(safe-area-inset-top));z-index:12;padding:9px 12px;border:1px solid #9bdcff55;border-radius:10px;background:#061426cc;color:#dff6ff;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;backdrop-filter:blur(12px);cursor:pointer;pointer-events:auto;box-shadow:0 0 24px #3b9bd522}
-.cosmic-fullscreen-toggle:hover,.cosmic-fullscreen-toggle:focus-visible{outline:2px solid #e7fbff;outline-offset:3px;background:#0b2540}
-@media(max-width:640px){.cosmic-fullscreen-toggle{left:10px;top:max(10px,env(safe-area-inset-top));padding:8px 10px;font-size:10px}}
+.cosmic-fullscreen-toggle{position:fixed!important;right:max(22px,env(safe-area-inset-right) + 14px)!important;top:max(20px,env(safe-area-inset-top) + 12px)!important;z-index:99999!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:46px;padding:0 18px!important;border:1px solid #c5f1ff!important;border-radius:14px!important;background:linear-gradient(135deg,#153b60f2,#07182df5)!important;color:#f2fcff!important;font:800 12px/1 system-ui,sans-serif!important;letter-spacing:.09em!important;text-shadow:0 1px 8px #000!important;box-shadow:0 0 0 3px #70d7ff22,0 8px 30px #0009,0 0 28px #45c7ff77!important;backdrop-filter:blur(14px);cursor:pointer;pointer-events:auto!important;visibility:visible!important;opacity:1!important}
+.cosmic-fullscreen-toggle:hover,.cosmic-fullscreen-toggle:focus-visible{outline:3px solid #e7fbff!important;outline-offset:4px!important;background:linear-gradient(135deg,#1d5683,#0b2540)!important;box-shadow:0 0 0 4px #70d7ff33,0 8px 34px #000b,0 0 38px #45c7ffaa!important}
+@media(max-width:640px){.cosmic-fullscreen-toggle{right:max(12px,env(safe-area-inset-right) + 8px)!important;top:max(12px,env(safe-area-inset-top) + 8px)!important;min-height:42px;padding:0 13px!important;font-size:10px!important}}
 </style>
 </head>
 <body class="cosmic-login-open">
@@ -436,18 +436,26 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
  });
 
  const fullscreenToggle=document.getElementById("cosmicFullscreenToggle");
+ const fullscreenLobby=document.querySelector(".cosmic-login-lobby");
  if(fullscreenToggle){
-  const updateFullscreenLabel=()=>{fullscreenToggle.textContent=document.fullscreenElement?"↙ THOÁT TOÀN MÀN HÌNH":"⛶ TOÀN MÀN HÌNH";};
+  const updateFullscreenLabel=()=>{
+   const active=!!document.fullscreenElement;
+   fullscreenToggle.textContent=active?"↙ THOÁT TOÀN MÀN HÌNH":"⛶ TOÀN MÀN HÌNH";
+   fullscreenToggle.setAttribute("aria-label",active?"Thoát chế độ toàn màn hình":"Bật chế độ toàn màn hình");
+   fullscreenToggle.setAttribute("aria-pressed",String(active));
+  };
   fullscreenToggle.addEventListener("click",async()=>{
    try{
     if(document.fullscreenElement){await document.exitFullscreen();}
-    else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:"hide"});}
-    else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen();}
-    else{status.textContent="Trình duyệt này không hỗ trợ chế độ toàn màn hình; sảnh vẫn hiển thị tràn khung cửa sổ.";status.classList.add("visible");}
-   }catch(error){status.textContent="Không thể bật toàn màn hình trên trình duyệt này.";status.classList.add("visible");}
+    else if(fullscreenLobby?.requestFullscreen){await fullscreenLobby.requestFullscreen({navigationUI:"hide"});}
+    else if(fullscreenLobby?.webkitRequestFullscreen){fullscreenLobby.webkitRequestFullscreen();}
+    else{status.textContent="Trình duyệt này không hỗ trợ API toàn màn hình.";status.classList.add("visible");}
+   }catch(error){status.textContent="Không bật được toàn màn hình. Hãy thử phím F11 của trình duyệt.";status.classList.add("visible");}
    updateFullscreenLabel();
   });
   document.addEventListener("fullscreenchange",updateFullscreenLabel);
+  document.addEventListener("webkitfullscreenchange",updateFullscreenLabel);
+  updateFullscreenLabel();
  }
 })();
 </script>
