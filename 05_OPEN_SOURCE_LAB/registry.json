@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-30",
+  "status": "research-candidates-not-approved",
+  "entries": [
+    {
+      "id": "OSL-001",
+      "name": "Docling",
+      "repository": "https://github.com/docling-project/docling",
+      "category": "document-ingestion",
+      "potentialUse": "Convert supported document formats into structured content for source indexing.",
+      "evaluationStatus": "not-audited",
+      "risksToCheck": [
+        "license and transitive dependencies",
+        "OCR quality for Vietnamese medical PDFs",
+        "local processing and data retention",
+        "tables and figure extraction accuracy"
+      ],
+      "decision": "evaluate-only"
+    },
+    {
+      "id": "OSL-002",
+      "name": "FSRS",
+      "repository": "https://github.com/open-spaced-repetition",
+      "category": "spaced-repetition",
+      "potentialUse": "Research scheduling algorithms for review planning.",
+      "evaluationStatus": "not-audited",
+      "risksToCheck": [
+        "select the correct maintained implementation",
+        "validate scheduling against learner-controlled review data",
+        "preserve existing review history",
+        "avoid equating scheduled review with mastery"
+      ],
+      "decision": "evaluate-only"
+    },
+    {
+      "id": "OSL-003",
+      "name": "RAGFlow",
+      "repository": "https://github.com/infiniflow/ragflow",
+      "category": "retrieval-and-grounded-qa",
+      "potentialUse": "Prototype retrieval over approved source materials with traceable citations.",
+      "evaluationStatus": "not-audited",
+      "risksToCheck": [
+        "deployment complexity and resource cost",
+        "data privacy and external service boundaries",
+        "citation faithfulness",
+        "dependency and container security"
+      ],
+      "decision": "evaluate-only"
+    },
+    {
+      "id": "OSL-004",
+      "name": "PageIndex",
+      "repository": "https://github.com/VectifyAI/PageIndex",
+      "category": "document-indexing",
+      "potentialUse": "Evaluate hierarchical document navigation and retrieval for textbook structures.",
+      "evaluationStatus": "not-audited",
+      "risksToCheck": [
+        "license and project maintenance",
+        "Vietnamese document performance",
+        "page-level provenance accuracy",
+        "runtime and API cost"
+      ],
+      "decision": "evaluate-only"
+    }
+  ],
+  "reviewPolicy": {
+    "statusVocabulary": [
+      "candidate",
+      "triage",
+      "sandbox-testing",
+      "review-required",
+      "approved",
+      "rejected",
+      "deprecated"
+    ],
+    "requireHumanReview": true,
+    "productionAutoImport": false,
+    "productionDataAccess": false,
+    "requireLicenseReview": true,
+    "requireSecurityReview": true
+  }
+}
