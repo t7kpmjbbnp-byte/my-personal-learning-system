@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Private Dropbox -> Docling image OCR bridge. Never logs extracted exam text."""
+from __future__ import annotations
+import json, os, sys, tempfile, urllib.request, urllib.error
+from datetime import datetime, timezone
+from pathlib import PurePosixPath
+from docling.document_converter import DocumentConverter
+
+API = "https://api.dropboxapi.com/2"
+CONTENT = "https://content.dropboxapi.com/2"
+TOKEN = os.environ["DROPBOX_ACCESS_TOKEN"]
+SOURCE_FOLDER = os.environ.get("DROPBOX_SOURCE_FOLDER", "/File Ảnh Đề Nội")
+DEST_FOLDER = os.environ.get("DROPBOX_DEST_FOLDER", "/SACH_TROI_OCR")
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
+
+def request(url: str, *, data: bytes, headers: dict) -> bytes:
+    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response:
+            return response.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:1000]
+        raise RuntimeError(f"Dropbox API HTTP {exc.code}: {detail}") from exc
+
+def api(path: str, payload: dict) -> dict:
+    raw = request(API + path, data=json.dumps(payload).encode(),
+                  headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"})
+    return json.loads(raw)
+
+def list_images() -> list[dict]:
+    result = api("/files/list_folder", {"path": SOURCE_FOLDER, "recursive": False, "include_deleted": False})
+    entries = result.get("entries", [])
+    while result.get("has_more"):
+        result = api("/files/list_folder/continue", {"cursor": result["cursor"]})
+        entries.extend(result.get("entries", []))
+    return sorted([x for x in entries if x.get(".tag") == "file" and
+                   PurePosixPath(x["name"]).suffix.lower() in IMAGE_EXTS],
+                  key=lambda x: x["name"])
+
+def download(entry: dict) -> bytes:
+    arg = json.dumps({"path": entry["id"]}, separators=(",", ":"))
+    return request(CONTENT + "/files/download", data=b"", headers={
+        "Authorization": f"Bearer {TOKEN}", "Dropbox-API-Arg": arg})
+
+def ensure_destination() -> None:
+    try:
+        api("/files/create_folder_v2", {"path": DEST_FOLDER, "autorename": False})
+    except RuntimeError as exc:
+        if "conflict" not in str(exc).lower():
+            raise
+
+def upload(path: str, body: bytes) -> None:
+    arg = json.dumps({"path": path, "mode": "overwrite", "autorename": False,
+                      "mute": True}, separators=(",", ":"))
+    request(CONTENT + "/files/upload", data=body, headers={
+        "Authorization": f"Bearer {TOKEN}", "Dropbox-API-Arg": arg,
+        "Content-Type": "application/octet-stream"})
+
+def main() -> int:
+    entries = list_images()
+    if not entries:
+        raise RuntimeError(f"No supported raster images found in {SOURCE_FOLDER}")
+    ensure_destination()
+    converter = DocumentConverter()
+    manifest = []
+    for entry in entries:
+        source = download(entry)
+        suffix = PurePosixPath(entry["name"]).suffix.lower()
+        with tempfile.NamedTemporaryFile(prefix="sach-troi-", suffix=suffix) as temporary:
+            temporary.write(source)
+            temporary.flush()
+            result = converter.convert(temporary.name)
+        doc = result.document
+        markdown = doc.export_to_markdown()
+        structured = {
+            "format": "SACH_TROI_EXAM_OCR_V1",
+            "source": {"name": entry["name"], "path": entry["path_display"],
+                       "id": entry["id"], "size": entry.get("size"),
+                       "rev": entry.get("rev"), "content_hash": entry.get("content_hash")},
+            "extracted_at_utc": datetime.now(timezone.utc).isoformat(),
+            "parser": "docling", "parser_version": "2.154.0",
+            "review_status": "pending-human-review",
+            "clinical_validation": False, "indexed": False, "published": False,
+            "page_count": len(getattr(doc, "pages", {})),
+            "markdown": markdown, "structured_document": doc.export_to_dict()
+        }
+        stem = PurePosixPath(entry["name"]).stem
+        upload(f"{DEST_FOLDER}/{stem}.md", markdown.encode("utf-8"))
+        upload(f"{DEST_FOLDER}/{stem}.json",
+               json.dumps(structured, ensure_ascii=False, indent=2).encode("utf-8"))
+        manifest.append({"source_name": entry["name"], "status": "ocr_uploaded",
+                         "markdown": f"{DEST_FOLDER}/{stem}.md",
+                         "json": f"{DEST_FOLDER}/{stem}.json",
+                         "page_count": structured["page_count"]})
+        print(f"OCR_OK {entry['name']} pages={structured['page_count']} (text withheld)")
+    upload(f"{DEST_FOLDER}/manifest.json",
+           json.dumps({"format":"SACH_TROI_OCR_MANIFEST_V1","sources":manifest},
+                      ensure_ascii=False, indent=2).encode("utf-8"))
+    print(f"COMPLETE: {len(manifest)} images OCR-processed; outputs saved privately to {DEST_FOLDER}.")
+    return 0
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        print(f"INGESTION_FAILED: {type(exc).__name__}: {exc}", file=sys.stderr)
+        raise
