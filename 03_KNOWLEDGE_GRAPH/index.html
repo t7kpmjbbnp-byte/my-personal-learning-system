@@ -279,35 +279,42 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 @media(max-width:640px){.cosmic-blackhole{width:min(112vw,560px)!important;top:40%!important;max-height:none!important}.blackhole-disk-back,.blackhole-disk-front{width:124%;height:78%}.cosmic-ship-key.ship-intro{animation-duration:5s!important}.cosmic-ship-key.ship-intro .cosmic-ship-art{animation-duration:5s!important}}
 @media(prefers-reduced-motion:reduce){.blackhole-disk-back,.blackhole-disk-front{animation:none!important}}
 </style>
+<style id="cosmic-3d-lobby-overrides">
+html,body{width:100%;height:100%;margin:0;background:#02050d}
+body.cosmic-login-open{overflow:hidden;background:#02050d}
+.cosmic-login-lobby{position:fixed!important;inset:0!important;display:block!important;overflow:hidden!important;isolation:isolate;background:#02050d!important}
+.cosmic-login-lobby:before,.cosmic-login-lobby:after,.cosmic-login-nebula,.cosmic-nebula-depth,.cosmic-blackhole{display:none!important}
+.cosmic-3d-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:0;outline:0}
+.cosmic-login-content{position:absolute!important;inset:0!important;z-index:8!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow:visible!important;transform:none!important;pointer-events:none!important;display:block!important}
+.cosmic-login-actions{position:absolute!important;left:50%!important;bottom:max(5.8vh,calc(env(safe-area-inset-bottom) + 28px))!important;transform:translateX(-50%)!important;display:block!important;pointer-events:auto!important}
+.cosmic-ship-key{position:relative!important;display:grid!important;place-items:center!important;width:clamp(88px,11vw,116px)!important;height:clamp(88px,11vw,116px)!important;padding:0!important;border:1px solid #aeeaff55!important;border-radius:50%!important;background:radial-gradient(circle,#a9eaff0a 0 48%,#68caff0b 62%,transparent 72%)!important;box-shadow:0 0 0 8px #73d8ff0a,0 0 28px #54caff22,inset 0 0 18px #8ee6ff0a!important;color:#dff8ff!important;cursor:pointer!important;pointer-events:auto!important;animation:none!important;opacity:1!important;transform:none!important}
+.cosmic-ship-key:before{content:"";position:absolute;inset:-9px;border:1px solid #a4e7ff44;border-radius:50%;animation:cosmic-hit-pulse 3s ease-in-out infinite}
+.cosmic-ship-key:after{content:"";position:absolute;inset:-18px;border:1px solid #a4e7ff1c;border-radius:50%}
+.cosmic-ship-key:hover,.cosmic-ship-key:focus-visible{outline:2px solid #e6fbff!important;outline-offset:7px!important;box-shadow:0 0 0 8px #73d8ff17,0 0 42px #54caff55!important}
+.cosmic-ship-key:disabled{cursor:wait!important}
+.cosmic-ship-key .cosmic-ship-hit-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.cosmic-login-lobby[data-scene-fallback="true"] .cosmic-ship-key:after{content:"✦";inset:0;display:grid;place-items:center;color:#b9edff;font-size:32px}
+.cosmic-login-status{position:absolute!important;left:50%!important;bottom:calc(max(5.8vh,env(safe-area-inset-bottom) + 28px) - 28px)!important;transform:translate(-50%,100%)!important;width:min(90vw,480px)!important;margin:0!important;padding:9px 13px!important;border:1px solid #85cfff2b!important;border-radius:12px!important;background:#030b18c9!important;color:#c5eaff!important;font-size:10px!important;letter-spacing:.08em!important;text-align:center!important;backdrop-filter:blur(12px)!important;pointer-events:none!important;display:none!important}
+.cosmic-login-status.visible{display:block!important}
+.cosmic-login-logout{position:absolute!important;right:18px!important;top:max(16px,env(safe-area-inset-top))!important;margin:0!important;padding:8px 11px!important;border:1px solid #9ecce933!important;border-radius:9px!important;background:#071426a8!important;color:#bad7ef!important;font:11px system-ui,sans-serif!important;pointer-events:auto!important;backdrop-filter:blur(10px)!important}
+@keyframes cosmic-hit-pulse{0%,100%{transform:scale(.97);opacity:.45}50%{transform:scale(1.06);opacity:.95}}
+@media(max-width:640px){.cosmic-login-actions{bottom:calc(env(safe-area-inset-bottom) + 55px)!important}.cosmic-ship-key{width:88px!important;height:88px!important}.cosmic-login-status{bottom:calc(env(safe-area-inset-bottom) + 17px)!important;font-size:9px!important}.cosmic-login-logout{right:12px!important;top:calc(env(safe-area-inset-top) + 10px)!important}}
+@media(prefers-reduced-motion:reduce){.cosmic-ship-key:before{animation:none!important}}
+</style>
 </head>
 <body class="cosmic-login-open">
 
-<main class="cosmic-login-lobby" aria-label="Sảnh vào SÁCH TRỜI">
- <div class="cosmic-login-nebula" aria-hidden="true"></div>
- <div class="cosmic-nebula-depth" aria-hidden="true"><span></span><span></span><span></span></div>
- <div class="cosmic-blackhole" aria-hidden="true">
-  <div class="blackhole-disk-back" aria-hidden="true"></div><div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-core"></div><div class="blackhole-lens"></div><div class="blackhole-disk-front" aria-hidden="true"></div>
-  <i class="blackhole-particle" style="--angle:8deg;--radius:48%"></i><i class="blackhole-particle" style="--angle:62deg;--radius:54%"></i>
-  <i class="blackhole-particle" style="--angle:119deg;--radius:50%"></i><i class="blackhole-particle" style="--angle:184deg;--radius:53%"></i>
-  <i class="blackhole-particle" style="--angle:247deg;--radius:49%"></i><i class="blackhole-particle" style="--angle:311deg;--radius:55%"></i>
- </div>
- <section class="cosmic-login-content">
+<main class="cosmic-login-lobby" aria-label="Sảnh vũ trụ 3D SÁCH TRỜI">
+ <canvas id="cosmic3DScene" class="cosmic-3d-canvas" aria-hidden="true"></canvas>
+ <section class="cosmic-login-content" aria-label="Cổng vào SÁCH TRỜI">
   <div class="cosmic-login-actions">
-   <button class="cosmic-ship-key ship-intro" id="cosmicLoginButton" type="button" aria-label="Chạm vào phi thuyền để vào bản đồ SÁCH TRỜI" disabled>
-    <svg class="cosmic-ship-art" viewBox="0 0 120 120" aria-hidden="true">
-     <defs><linearGradient id="shipMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".38" stop-color="#9ddfff"/><stop offset=".72" stop-color="#477eae"/><stop offset="1" stop-color="#e6f8ff"/></linearGradient><radialGradient id="shipGlass"><stop stop-color="#e9ffff"/><stop offset=".45" stop-color="#69d8ff"/><stop offset="1" stop-color="#174b82"/></radialGradient><linearGradient id="shipFlame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#77e5ff"/><stop offset="1" stop-color="#478dff" stop-opacity="0"/></linearGradient></defs>
-     <path d="M60 9 C73 25 83 49 82 73 L60 94 38 73 C37 49 47 25 60 9Z" fill="url(#shipMetal)" stroke="#eafaff" stroke-width="2"/>
-     <path d="M60 27 C69 39 72 52 70 64 L60 72 50 64 C48 52 51 39 60 27Z" fill="url(#shipGlass)" stroke="#dffaff" stroke-width="1.5"/>
-     <path d="M39 58 17 77 37 79 48 70M81 58 103 77 83 79 72 70" fill="#568db8" stroke="#d9f5ff" stroke-width="2"/>
-     <path d="M51 79 60 111 69 79 60 87Z" fill="url(#shipFlame)" opacity=".95"/><path d="M56 82 60 101 64 82" fill="#fff" opacity=".9"/>
-     <circle cx="60" cy="55" r="3" fill="#fff"/>
-    </svg><span class="ship-wake" aria-hidden="true"></span>
+   <button class="cosmic-ship-key ship-intro" id="cosmicLoginButton" type="button" aria-label="Chạm vào phi thuyền 3D để đăng nhập và mở bản đồ SÁCH TRỜI" disabled>
+    <span class="cosmic-ship-hit-label">Vào vũ trụ SÁCH TRỜI</span>
    </button>
   </div>
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
  </section>
- 
 </main>
 <script>
 (function(){
@@ -388,5 +395,6 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  });
 })();
 </script>
+<script type="module" src="./cosmic-lobby-3d.js"></script>
 </body>
 </html>
