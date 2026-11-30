@@ -1304,7 +1304,18 @@ window.addEventListener("resize",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("resize",scheduleUniverseResize,{passive:true});
 window.visualViewport?.addEventListener("scroll",scheduleUniverseResize,{passive:true});
 $("planetBack").addEventListener("click",returnToGalaxy);$("galaxyBack").addEventListener("click",returnToUniverse);
-$("planetOpenLesson").addEventListener("click",()=>{returnToGalaxy();$("detail").scrollIntoView({behavior:"smooth",block:"start"})});
+$("planetOpenLesson").addEventListener("click",()=>{
+ const topicId=activeTopic;
+ if(!topicId||mapScene!=="planet"){
+  console.warn("SÁCH TRỜI: Không có hành tinh đang mở để hiển thị bảng học tập.");
+  return;
+ }
+ // Keep Scene 3 and its selected mother planet; this button opens the assessment panel,
+ // it must not call returnToGalaxy() or clear activeTopic.
+ renderDetail();
+ const detail=$("detail");
+ if(detail)detail.scrollIntoView({behavior:"smooth",block:"start"});
+});
 
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlanet3D();pauseMotherSystem3D();return}if(mapScene==="planet")resumePlanet3D();else if(mapScene==="galaxy")resumeMotherSystem3D()});
 
