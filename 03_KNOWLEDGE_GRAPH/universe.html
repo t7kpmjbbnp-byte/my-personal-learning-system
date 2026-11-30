@@ -173,7 +173,7 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 .universe.zoomed .planet-visual{left:37%;top:42%;width:clamp(360px,46vw,520px)}
 @media(max-width:720px){.universe.zoomed{min-height:760px}.universe.zoomed>svg{height:460px!important;min-height:460px!important}.universe.zoomed .planet-visual{left:50%;top:30%;width:min(86vw,430px)}.universe.zoomed .planet-panel{top:auto!important;bottom:8px!important;max-height:30%!important}}
 
-#motherSystem3D{transform-origin:center center;will-change:opacity,transform,filter}#motherSystem3D.scene-transition-out{opacity:0!important;filter:blur(7px)!important;transform:scale(.91)!important;transition:opacity .88s ease,transform .92s cubic-bezier(.16,1,.3,1),filter .88s ease;pointer-events:none!important}
+#motherSystem3D{transform-origin:center center;will-change:opacity,transform,filter}.satellite-task.active{border-color:#8edcff;background:#173d5c;box-shadow:0 0 0 2px #62bfff33}#motherSystem3D.scene-transition-out{opacity:0!important;filter:blur(7px)!important;transform:scale(.91)!important;transition:opacity .88s ease,transform .92s cubic-bezier(.16,1,.3,1),filter .88s ease;pointer-events:none!important}
 .planet-visual{transition:transform 1.12s cubic-bezier(.16,1,.3,1),opacity .82s ease}
 </style>
 
@@ -975,8 +975,9 @@ function startSatelliteTask(id,index,taskIndex){
  const prompt=satellitePrompt(id,index,task),status=$("satellitePromptStatus");
  status.textContent="Đang mở ChatGPT với nhiệm vụ: "+task;
  const url="https://chatgpt.com/?q="+encodeURIComponent(prompt);
- const opened=window.open(url,"_blank","noopener,noreferrer");
- if(!opened)status.textContent="Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên để vào ChatGPT với prompt đã điền sẵn.";
+ const opened=window.open(url,"_blank");
+ if(opened){opened.opener=null;status.textContent="Đã mở ChatGPT trong tab mới với prompt nhiệm vụ đã điền sẵn.";}
+ else status.textContent="Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên để vào ChatGPT với prompt đã điền sẵn.";
 }
 async function recordSatelliteAssessment(id,index,passed){
  const r=rec(id),previousRecord=JSON.parse(JSON.stringify(r)),lesson=(r.lessons||[])[index];if(!lesson)return;
@@ -1273,5 +1274,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
  paint();
 })();
 
+if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();
 </script></body></html>
