@@ -324,6 +324,10 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 }
 @media(prefers-reduced-motion:reduce){.cosmic-login-lobby.warp-gate-open .cosmic-3d-canvas{filter:none}}
 </style>
+<style id="ship-mesh-only-pointer-target">
+.cosmic-login-actions,.cosmic-ship-key{pointer-events:none!important}
+.cosmic-ship-key.ship-intro,.cosmic-ship-key.ship-ready{animation:none!important;transform:none!important}
+</style>
 </head>
 <body class="cosmic-login-open">
 
@@ -361,8 +365,17 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.classList.remove("ship-intro");
   login.classList.add("ship-ready");
   logout.classList.add("visible");
-  status.textContent="XÁC THỰC THÀNH CÔNG · PHI THUYỀN ĐÃ Ở ĐIỂM CHỜ · CHẠM TÀU ĐỂ VÀO BẢN ĐỒ";
+  status.textContent=message||"XÁC THỰC THÀNH CÔNG · CHẠM TÀU ĐỂ VÀO BẢN ĐỒ";
   status.classList.add("visible");
+ }
+ function launchToMap(){
+  login.disabled=true;
+  status.textContent="WARP DRIVE ĐÃ KÍCH HOẠT · ĐANG ĐI VÀO VŨ TRỤ TRI THỨC";
+  status.classList.add("visible");
+  login.classList.add("ship-warp");
+  document.querySelector(".cosmic-login-lobby")?.classList.add("warp-out");
+  window.dispatchEvent(new Event("cosmic:launch"));
+  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),1100);
  }
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
@@ -387,14 +400,9 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    });
   }
  }
- if(reducedMotion){finishIntro()}else{window.setTimeout(finishIntro,5000)}
+ if(reducedMotion){finishIntro()}else{window.setTimeout(finishIntro,7000)}
  login.addEventListener("click",async()=>{
-  if(authenticated){
-   login.disabled=true;
-   status.textContent="ĐANG MỞ BẢN ĐỒ TINH HỆ...";
-   window.location.assign("./universe.html?fromLobby=1");
-   return;
-  }
+  if(authenticated){launchToMap();return;}
   const password=window.prompt("Nhập mật khẩu chủ sở hữu SÁCH TRỜI. Mật khẩu chỉ gửi trực tiếp tới Worker xác thực.");
   if(!password)return;
   login.disabled=true;status.classList.add("visible");status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
@@ -407,6 +415,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    sessionStorage.setItem(KEY,token);
    const message=await verifySession(token);
    ready(message);
+   launchToMap();
   }catch(error){
    token="";sessionStorage.removeItem(KEY);
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
