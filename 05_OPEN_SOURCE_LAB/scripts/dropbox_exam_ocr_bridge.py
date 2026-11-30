@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Private Dropbox -> Docling image OCR bridge. Never logs extracted exam text."""
 from __future__ import annotations
-import json, os, sys, urllib.request, urllib.error
+import json, os, sys, tempfile, urllib.request, urllib.error
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from docling.document_converter import DocumentConverter
@@ -65,7 +65,11 @@ def main() -> int:
     manifest = []
     for entry in entries:
         source = download(entry)
-        result = converter.convert(source=__import__("io").BytesIO(source), filename=entry["name"])
+        suffix = PurePosixPath(entry["name"]).suffix.lower()
+        with tempfile.NamedTemporaryFile(prefix="sach-troi-", suffix=suffix) as temporary:
+            temporary.write(source)
+            temporary.flush()
+            result = converter.convert(temporary.name)
         doc = result.document
         markdown = doc.export_to_markdown()
         structured = {
