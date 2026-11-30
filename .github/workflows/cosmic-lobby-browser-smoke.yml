@@ -1,0 +1,47 @@
+name: Cosmic Lobby Browser Smoke Test
+
+on:
+  pull_request:
+    paths:
+      - "03_KNOWLEDGE_GRAPH/index.html"
+      - "03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js"
+      - "tests/cosmic-lobby-smoke.mjs"
+      - ".github/workflows/cosmic-lobby-browser-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --directory 03_KNOWLEDGE_GRAPH >/tmp/sach-troi-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/sach-troi-http.log
+          exit 1
+      - name: Test desktop and mobile lobby in Chromium
+        run: node tests/cosmic-lobby-smoke.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-lobby-browser-screenshots
+          path: artifacts/cosmic-lobby-*.png
+          if-no-files-found: warn
+          retention-days: 7
