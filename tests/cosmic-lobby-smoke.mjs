@@ -110,7 +110,7 @@ async function runViewport(name, width, height) {
 
     // Probe the visible canvas, not the invisible DOM button. The 3D raycaster
     // must hit the ship mesh and activate the normal owner-login flow.
-    await page.evaluate(() => {
+    const tapShipCanvas = async () => page.evaluate(() => {
       const canvas = document.querySelector("#cosmic3DScene");
       const rect = canvas.getBoundingClientRect();
       for (let y = 30; y <= 85; y += 5) {
@@ -127,7 +127,16 @@ async function runViewport(name, width, height) {
       }
     });
 
-    await page.waitForURL(/universe\.html\?fromLobby=1/, { timeout: 8000 });
+    // The owner flow is intentionally two-step: authenticate first, then
+    // activate the ship to launch. Wait for the authenticated UI before the
+    // second raycast so the smoke test exercises the real interaction order.
+    await tapShipCanvas();
+    await page.waitForFunction(() =>
+      document.querySelector("#cosmicLogoutButton")?.classList.contains("visible"),
+      { timeout: 8000 }
+    );
+    await tapShipCanvas();
+    await page.waitForURL(/universe\.html\?fromLobby=1/, { timeout: 10000 });
     if (loginCalls !== 1 || stateCalls !== 1 || eventCalls !== 1) {
       throw new Error(`${name}: mocked owner-login flow counts unexpected: login=${loginCalls}, states=${stateCalls}, events=${eventCalls}`);
     }

@@ -243,10 +243,10 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 .cosmic-ship-key.ship-intro .cosmic-ship-art{animation:ship-spin-in 8.4s ease-in-out both}
 .cosmic-ship-key.ship-ready{animation:ship-hover 3.2s ease-in-out infinite}
 .cosmic-ship-key.ship-ready .cosmic-ship-art{animation:ship-engine-idle 1.8s ease-in-out infinite}
-.cosmic-ship-key.ship-warp{animation:ship-launch 2.3s cubic-bezier(.2,.8,.25,1) forwards!important;pointer-events:none}
-.cosmic-ship-key.ship-warp .cosmic-ship-art{animation:ship-launch-roll 2.3s ease-in forwards}
+.cosmic-ship-key.ship-warp{animation:ship-launch 2.8s cubic-bezier(.2,.8,.25,1) forwards!important;pointer-events:none}
+.cosmic-ship-key.ship-warp .cosmic-ship-art{animation:ship-launch-roll 2.8s ease-in forwards}
 .ship-wake{position:absolute;z-index:0;left:50%;top:72%;width:14px;height:55px;transform:translateX(-50%);border-radius:50%;background:linear-gradient(#b8f4ff,#57bfff66,transparent);filter:blur(7px);opacity:.7}
-.cosmic-login-lobby.warp-out{animation:warp-scene 2.3s ease-in forwards}
+.cosmic-login-lobby.warp-out{animation:warp-scene 2.8s ease-in forwards}
 .cosmic-login-status{position:absolute!important;left:50%;bottom:calc(max(7vh,env(safe-area-inset-bottom) + 28px) - 32px);transform:translate(-50%,100%);width:min(90vw,420px);text-align:center;pointer-events:none}
 @keyframes ship-blackhole-journey{0%{opacity:1;transform:translateY(0) scale(1) rotate(0)}27%{opacity:1;transform:translateY(-39vh) scale(.72) rotate(420deg)}39%{opacity:1;transform:translateY(-46vh) scale(.13) rotate(760deg)}45%{opacity:0;transform:translateY(-47vh) scale(.012) rotate(920deg)}55%{opacity:0;transform:translateY(-47vh) scale(.012) rotate(1080deg)}63%{opacity:1;transform:translateY(-43vh) scale(.12) rotate(1260deg)}76%{opacity:1;transform:translateY(-25vh) scale(.62) rotate(1500deg)}88%{opacity:1;transform:translateY(3vh) scale(1.12) rotate(1660deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(1720deg)}}
 @keyframes ship-spin-in{0%,100%{filter:drop-shadow(0 0 9px #8de7ffcc)}38%{filter:drop-shadow(0 0 25px #fff) brightness(2)}52%{filter:drop-shadow(0 0 38px #fff) brightness(2.5)}75%{filter:drop-shadow(0 0 22px #8de7ff) brightness(1.5)}}
@@ -378,7 +378,10 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   status.classList.add("visible");
  }
  function launchToMap(){
+  if(login.dataset.launching==="true")return;
+  login.dataset.launching="true";
   login.disabled=true;
+  sessionStorage.setItem("sach_troi_launching","1");
   if(document.fullscreenElement)sessionStorage.setItem("sach_troi_restore_fullscreen","1");
   else sessionStorage.removeItem("sach_troi_restore_fullscreen");
   status.textContent="WARP DRIVE ĐÃ KÍCH HOẠT · ĐANG ĐI VÀO VŨ TRỤ TRI THỨC";
@@ -386,8 +389,12 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.classList.add("ship-warp");
   document.querySelector(".cosmic-login-lobby")?.classList.add("warp-out");
   window.dispatchEvent(new Event("cosmic:launch"));
-  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),2850);
+  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),3050);
  }
+ document.addEventListener("fullscreenchange",()=>{
+  if(document.fullscreenElement)sessionStorage.setItem("sach_troi_restore_fullscreen","1");
+  else if(sessionStorage.getItem("sach_troi_launching")!=="1")sessionStorage.removeItem("sach_troi_restore_fullscreen");
+ });
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
   const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
