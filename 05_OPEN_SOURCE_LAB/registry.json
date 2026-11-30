@@ -9,14 +9,30 @@
       "repository": "https://github.com/docling-project/docling",
       "category": "document-ingestion",
       "potentialUse": "Convert supported document formats into structured content for source indexing.",
-      "evaluationStatus": "not-audited",
+      "evaluationStatus": "partially-triaged",
       "risksToCheck": [
         "license and transitive dependencies",
         "OCR quality for Vietnamese medical PDFs",
         "local processing and data retention",
-        "tables and figure extraction accuracy"
+        "tables and figure extraction accuracy",
+        "test Vietnamese OCR via Tesseract vie model in the exact Docling version and local environment",
+        "record model/dependency licenses and model download provenance",
+        "measure table and page provenance fidelity on synthetic fixtures before any authorized real sample"
       ],
-      "decision": "evaluate-only"
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "MIT (upstream README; individual model/package licenses remain separate)",
+        "pdfAndStructuredExport": "official documentation lists PDF input and JSON/Markdown outputs",
+        "localProcessing": "upstream documentation describes local and air-gapped execution capability",
+        "vietnameseOcr": "not yet confirmed as a Docling-native OCR language; Tesseract upstream provides vie.traineddata and can be evaluated as an OCR backend",
+        "verificationDate": "2026-11-30",
+        "evidenceUrls": [
+          "https://github.com/docling-project/docling",
+          "https://docling-project.github.io/docling/usage/supported_formats/",
+          "https://docling-project.github.io/docling/concepts/ocr/",
+          "https://github.com/tesseract-ocr/tessdata"
+        ]
+      }
     },
     {
       "id": "OSL-002",
