@@ -114,6 +114,22 @@ jobs:
             exit 1
           fi
 
+          # Confirm the existing Topic State source is still visible to this
+          # Worker token. This distinguishes a general token problem from
+          # access missing only on the newly added Question Bank data source.
+          states_file="$(mktemp)"
+          states_status="$(curl --silent --show-error --output "$states_file" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $session" \
+            "$WORKER_URL/v1/states")"
+          states_body="$(cat "$states_file")"
+          rm -f "$states_file"
+          if [[ "$states_status" != "200" ]]; then
+            states_code="$(printf '%s' "$states_body" | jq -r '.code // .error // "unstructured_error"' 2>/dev/null || echo "unstructured_error")"
+            echo "::error::Existing Topic State read failed (HTTP $states_status; code: $states_code)."
+            exit 1
+          fi
+          echo "Existing Topic State source is accessible to the Worker token."
+
           # Keep the response body for safe diagnostics: the Worker returns only
           # a sanitized error code/status, never credentials or Notion response text.
           response_file="$(mktemp)"
