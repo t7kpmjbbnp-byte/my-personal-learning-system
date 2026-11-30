@@ -87,14 +87,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   scene.add(blackHole);
 
   const core = new THREE.Mesh(
-    new THREE.SphereGeometry(1.12, 96, 64),
+    new THREE.SphereGeometry(1.24, 128, 96),
     new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.18, metalness: 0.15, clearcoat: 0.4 })
   );
   blackHole.add(core);
 
   const horizonGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(1.18, 64, 48),
-    new THREE.MeshBasicMaterial({ color: 0x080503, side: THREE.BackSide, transparent: true, opacity: 0.55 })
+    new THREE.SphereGeometry(1.135, 96, 64),
+    new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, transparent: true, opacity: 0.98 })
   );
   blackHole.add(horizonGlow);
 
@@ -102,63 +102,67 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   disk.rotation.set(THREE.MathUtils.degToRad(69), 0, THREE.MathUtils.degToRad(-13));
   blackHole.add(disk);
 
+  // A1 scientific black hole: a clean spherical event horizon, one very thin photon ring,
+  // and an inclined, turbulent plasma accretion disk with strong Doppler asymmetry.
   const diskMaterial = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: uniforms.time },
-    vertexShader: `varying vec2 vUv; varying vec3 vPos; void main(){vUv=uv;vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    vertexShader: `varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader: `
-      varying vec2 vUv; varying vec3 vPos; uniform float uTime;
+      varying vec3 vPos; uniform float uTime;
       void main(){
         vec2 p=vPos.xy; float r=length(p); float a=atan(p.y,p.x);
-        float ring=smoothstep(1.14,1.42,r)*(1.0-smoothstep(6.75,7.18,r));
-        float bands=0.68+0.22*sin(a*17.0+uTime*0.7+r*7.0)+0.10*sin(a*39.0-uTime*1.2);
-        float innerHot=exp(-pow((r-1.48)*2.0,2.0)); float outerHot=exp(-pow((r-5.9)*0.72,2.0)); float hot=max(innerHot,outerHot*0.24);
-        vec3 dark=vec3(0.055,0.035,0.028);
-        vec3 orange=vec3(0.72,0.24,0.075);
-        vec3 gold=vec3(1.0,0.72,0.34);
-        vec3 white=vec3(1.0,0.91,0.72);
-        vec3 col=mix(dark,orange,smoothstep(1.2,1.65,r));
-        col=mix(col,gold,hot*0.82);
-        col=mix(col,white,pow(hot,5.0)*0.72);
-        float Doppler=0.70+0.30*cos(a-0.5);
-        float alpha=ring*bands*Doppler;
-        gl_FragColor=vec4(col*bands*Doppler,alpha);
+        float innerEdge=smoothstep(1.24,1.62,r);
+        float outerEdge=1.0-smoothstep(6.55,7.35,r);
+        float radial=innerEdge*outerEdge;
+        float turbulence=0.72+0.13*sin(a*13.0+r*5.0-uTime*0.7)+0.09*sin(a*29.0-r*11.0+uTime*1.15)+0.045*sin(a*57.0+r*19.0-uTime*1.8);
+        float innerHeat=exp(-pow((r-1.72)*1.15,2.0));
+        float midHeat=exp(-pow((r-3.25)*0.42,2.0));
+        float doppler=clamp(0.48+0.58*cos(a-0.45),0.12,1.0);
+        vec3 deep=vec3(0.12,0.035,0.012);
+        vec3 ember=vec3(0.72,0.19,0.035);
+        vec3 gold=vec3(1.0,0.57,0.19);
+        vec3 white=vec3(1.0,0.88,0.66);
+        vec3 col=mix(deep,ember,clamp(0.35+innerHeat*0.55+midHeat*0.2,0.0,1.0));
+        col=mix(col,gold,clamp(innerHeat*0.78*doppler,0.0,1.0));
+        col=mix(col,white,pow(innerHeat*doppler,3.0)*0.68);
+        float filament=0.82+0.18*sin(a*41.0+r*22.0-uTime*1.7);
+        float alpha=radial*turbulence*filament*(0.48+0.52*doppler);
+        gl_FragColor=vec4(col*turbulence*doppler,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   });
-  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.18, 7.15, 384, 12), diskMaterial);
+  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.28, 7.3, 512, 24), diskMaterial);
   disk.add(diskMesh);
-  const outerPlasma = new THREE.Mesh(
-    new THREE.RingGeometry(5.6, 8.4, 320, 4),
-    new THREE.MeshBasicMaterial({ color: 0x9b4c2a, transparent: true, opacity: 0.11, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+
+  // The far side of the disk is bent upward into a gravitational-lensing arc;
+  // it is a plasma continuation, not an ornamental complete ring.
+  const lensingCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-6.1, 0.35, -0.22),
+    new THREE.Vector3(-4.8, 2.05, -0.3),
+    new THREE.Vector3(-2.7, 3.55, -0.36),
+    new THREE.Vector3(0.0, 4.15, -0.4),
+    new THREE.Vector3(2.8, 3.48, -0.36),
+    new THREE.Vector3(4.9, 1.85, -0.3),
+    new THREE.Vector3(6.0, 0.25, -0.22)
+  ]);
+  const lensingArc = new THREE.Mesh(
+    new THREE.TubeGeometry(lensingCurve, 180, 0.19, 12, false),
+    new THREE.MeshBasicMaterial({ color: 0xff9a45, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false })
   );
-  disk.add(outerPlasma);
+  lensingArc.position.z = -0.42;
+  blackHole.add(lensingArc);
 
   const photonRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.205, 0.028, 20, 280),
-    new THREE.MeshBasicMaterial({ color: 0xffd39a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
+    new THREE.TorusGeometry(1.245, 0.018, 12, 320),
+    new THREE.MeshBasicMaterial({ color: 0xffdfb2, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending })
   );
-  photonRing.scale.set(1, 0.46, 1);
+  photonRing.scale.set(1, 0.48, 1);
   photonRing.rotation.copy(disk.rotation);
   blackHole.add(photonRing);
-  const photonHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(1.32, 0.075, 24, 280),
-    new THREE.MeshBasicMaterial({ color: 0xff9b43, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
-  );
-  photonHalo.scale.set(1, 0.43, 1);
-  photonHalo.rotation.copy(disk.rotation);
-  blackHole.add(photonHalo);
 
-  const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(7.7, 0.13, 16, 320),
-    new THREE.MeshBasicMaterial({ color: 0xff7626, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
-  );
-  outerRing.scale.set(1, 0.38, 1);
-  outerRing.rotation.copy(disk.rotation);
-  blackHole.add(outerRing);
-
-  const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
+  const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
   for (const sign of [-1, 1]) {
     const jet = new THREE.Mesh(new THREE.ConeGeometry(0.34, 8.8, 48, 1, true), jetMaterial.clone());
     jet.position.set(0, sign * 5.0, -0.15);
@@ -184,105 +188,108 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ size: 0.028, vertexColors: true, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false }));
   disk.add(dust);
 
-  // Detailed silver-Titan ship assembled from real meshes; the clickable control is only a hit target.
+  // B2 interstellar vessel: central command spine, panoramic forward cockpit,
+  // titanium habitation ring, blue core reactor and twin aft stabilizer booms.
+  // This is a deep-space exploration craft, deliberately not an aircraft/fighter.
   const ship = new THREE.Group();
-  // Nose points into the scene (-Z); the camera sees the ship from behind.
   ship.rotation.set(-Math.PI / 2, 0, 0);
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x87939a, metalness: 0.78, roughness: 0.42, emissive: 0x080d12, emissiveIntensity: 0.08 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c3, metalness: 0.82, roughness: 0.34, emissive: 0x11191e, emissiveIntensity: 0.12 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x20282d, metalness: 0.72, roughness: 0.48 });
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x182b38, metalness: 0.36, roughness: 0.12, transmission: 0.12, transparent: true, opacity: 0.96, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x07131c, emissiveIntensity: 0.16 });
-  const blueLight = new THREE.MeshBasicMaterial({ color: 0x70ddff });
-  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.31, 2.18, 24, 4, false), hullMat);
-  shipHull.position.y = 0.05;
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9aa6ac, metalness: 0.86, roughness: 0.31 });
+  const brightTitan = new THREE.MeshStandardMaterial({ color: 0xc6ced1, metalness: 0.9, roughness: 0.24 });
+  const shadowTitan = new THREE.MeshStandardMaterial({ color: 0x303a40, metalness: 0.82, roughness: 0.4 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: 0x18252d, metalness: 0.64, roughness: 0.34 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x244b60, metalness: 0.28, roughness: 0.08, transmission: 0.24, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x0b2937, emissiveIntensity: 0.32 });
+  const cyanMat = new THREE.MeshBasicMaterial({ color: 0x49dfff });
+  const blueCoreMat = new THREE.MeshStandardMaterial({ color: 0x1b8cb9, metalness: 0.42, roughness: 0.2, emissive: 0x087fcb, emissiveIntensity: 2.1 });
+  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 2.65, 40, 5), hullMat);
+  shipHull.position.y = 0.02;
   ship.add(shipHull);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.42, 24), edgeMat);
-  nose.position.y = 1.35;
-  ship.add(nose);
-  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.82, 0.28), edgeMat);
-  dorsal.position.set(0, -0.25, 0.18);
-  ship.add(dorsal);
-  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.20, 0.95, 12), edgeMat);
-  spine.position.y = -0.35;
-  ship.add(spine);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.19, 40, 28), glassMat);
-  cockpit.scale.set(0.82, 1.2, 0.72);
-  cockpit.position.set(0, 0.56, 0.19);
-  ship.add(cockpit);
-  const cockpitFrame = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.018, 10, 48), edgeMat);
-  cockpitFrame.scale.set(0.86, 1.15, 1);
-  cockpitFrame.position.set(0, 0.55, 0.19);
-  ship.add(cockpitFrame);
 
-  function addWing(side) {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0.42); shape.lineTo(side * 1.42, -0.18); shape.lineTo(side * 1.25, -0.39);
-    shape.lineTo(side * 0.30, -0.30); shape.lineTo(0, -0.20); shape.closePath();
-    const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.035, bevelThickness: 0.035 }), hullMat);
-    wing.position.z = -0.02;
-    ship.add(wing);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.035), edgeMat);
-    trim.position.set(side * 0.72, -0.23, 0.11);
-    trim.rotation.z = side * -0.35;
-    ship.add(trim);
-    const nav = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), blueLight);
-    nav.position.set(side * 0.98, -0.29, 0.13);
-    ship.add(nav);
-  }
-  addWing(-1); addWing(1);
-  // Exposed radiator panels and small service modules give the craft an industrial,
-  // near-future spacecraft silhouette rather than a toy-like fighter profile.
-  for (const side of [-1, 1]) {
-    const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.16), darkMat);
-    radiator.position.set(side * 0.83, -0.05, -0.11);
-    radiator.rotation.z = side * -0.14;
-    ship.add(radiator);
-    for (let fin = 0; fin < 5; fin++) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.16, 0.18), edgeMat);
-      rib.position.set(side * (0.58 + fin * 0.12), -0.05, -0.11);
-      ship.add(rib);
-    }
-    const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.22, 16), darkMat);
-    sensor.rotation.z = Math.PI / 2;
-    sensor.position.set(side * 0.42, 0.12, 0.04);
-    ship.add(sensor);
-  }
-  // Raised wing spars and segmented armor make the silhouette read as a volumetric craft.
-  for (const side of [-1, 1]) {
-    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.075, 0.19), edgeMat);
-    spar.position.set(side * 0.52, -0.12, 0.12);
-    spar.rotation.z = side * -0.28;
-    ship.add(spar);
-    for (let i = 0; i < 3; i++) {
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.14), darkMat);
-      panel.position.set(side * (0.38 + i * 0.19), -0.18 - i * 0.055, 0.205);
-      panel.rotation.z = side * -0.28;
-      ship.add(panel);
-    }
-  }
+  // Broad forward command module and panoramic observation canopy.
+  const bow = new THREE.Mesh(new THREE.SphereGeometry(0.48, 48, 32), brightTitan);
+  bow.scale.set(0.9, 0.82, 0.88);
+  bow.position.y = 1.18;
+  ship.add(bow);
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.39, 48, 32), glassMat);
+  canopy.scale.set(1.02, 0.72, 0.88);
+  canopy.position.set(0, 1.39, 0.025);
+  ship.add(canopy);
+  const canopyRim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.035, 12, 64), brightTitan);
+  canopyRim.scale.set(1.05, 0.78, 1);
+  canopyRim.position.set(0, 1.35, 0.02);
+  ship.add(canopyRim);
 
-  const enginePods = [];
-  for (const x of [-0.18, 0.18]) {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.14, 0.34, 20), darkMat);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(x, -0.66, -0.02);
+  // Rotating habitation/engineering ring around the ship's central spine.
+  const habitatRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.105, 18, 112), brightTitan);
+  habitatRing.rotation.x = Math.PI / 2;
+  habitatRing.position.y = 0.12;
+  ship.add(habitatRing);
+  const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.026, 10, 112), cyanMat);
+  ringInner.rotation.x = Math.PI / 2;
+  ringInner.position.y = 0.12;
+  ship.add(ringInner);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.25), shadowTitan);
+    pod.position.set(Math.cos(a) * 0.74, 0.12, Math.sin(a) * 0.74);
     ship.add(pod);
-    const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.025, 8, 24), edgeMat);
-    nozzle.position.set(x, -0.66, 0.13);
+  }
+
+  // Exposed blue plasma reactor at the heart of the vessel.
+  const reactor = new THREE.Mesh(new THREE.SphereGeometry(0.29, 40, 32), blueCoreMat);
+  reactor.position.set(0, -0.28, 0.02);
+  ship.add(reactor);
+  const reactorCage = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 12, 72), cyanMat);
+  reactorCage.position.copy(reactor.position);
+  ship.add(reactorCage);
+  const reactorLight = new THREE.PointLight(0x28bfff, 2.8, 4);
+  reactorLight.position.copy(reactor.position);
+  ship.add(reactorLight);
+
+  // Two long aft stabilizer booms trail behind the habitation ring; no swept airplane wings.
+  for (const side of [-1, 1]) {
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.65, 0.14), brightTitan);
+    boom.position.set(side * 0.86, -0.72, 0);
+    boom.rotation.z = side * -0.08;
+    ship.add(boom);
+    const stabilizer = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.66, 0.075), hullMat);
+    stabilizer.position.set(side * 0.92, -1.48, 0);
+    stabilizer.rotation.z = side * -0.12;
+    ship.add(stabilizer);
+    const cyanStrip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.48, 0.018), cyanMat);
+    cyanStrip.position.set(side * 0.92, -1.47, 0.045);
+    ship.add(cyanStrip);
+  }
+
+  // Three aft-facing propulsion bells and a large central exhaust aperture.
+  const enginePods = [];
+  for (const x of [-0.27, 0, 0.27]) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.48, 28), shadowTitan);
+    pod.rotation.x = Math.PI / 2;
+    pod.position.set(x, -1.22, -0.02);
+    ship.add(pod);
+    const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.035, 12, 32), brightTitan);
+    nozzle.position.set(x, -1.47, -0.02);
     ship.add(nozzle);
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.72, 24), new THREE.MeshBasicMaterial({ color: 0x55cfff, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending }));
-    flame.position.set(x, -0.91, -0.02);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0x48cfff, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending }));
+    flame.position.set(x, -1.78, -0.02);
     flame.rotation.x = Math.PI;
     ship.add(flame);
     enginePods.push(flame);
   }
-  const belly = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.22), darkMat);
-  belly.position.set(0, -0.62, 0.1);
-  ship.add(belly);
+  const aftShield = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 40), ceramic);
+  aftShield.position.y = -1.15;
+  ship.add(aftShield);
+  const hullBands = [-0.72, 0.48, 0.88];
+  for (const y of hullBands) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(y === -0.72 ? 0.39 : 0.34, 0.026, 10, 64), brightTitan);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = y;
+    ship.add(band);
+  }
   ship.scale.setScalar(0.86);
   scene.add(ship);
 
-  // Warp aperture floats directly ahead of the ship, between the camera and the black hole.
+  // The Warp aperture is a spacetime distortion, not a permanent decorative ring.
   const warpGate = new THREE.Group();
   warpGate.position.set(0, -0.45, 2.15);
   warpGate.visible = false;
@@ -328,16 +335,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     camera.position.set(0, narrow ? 1.3 : 1.8, 16.5);
     camera.lookAt(0, 0, -8);
     camera.updateProjectionMatrix();
-    blackHole.scale.setScalar(narrow ? 1.32 : 2.0);
+    blackHole.scale.setScalar(narrow ? 1.58 : 2.15);
     blackHole.position.set(0, 0.15, -8);
-    ship.scale.setScalar(narrow ? 1.0 : 1.22);
+    ship.scale.setScalar(narrow ? 1.05 : 1.28);
     ship.position.set(0, -1.25, 6.0);
     ship.userData.dockY = -1.25;
   }
   resize();
   window.addEventListener("resize", resize, { passive: true });
 
-  // The ship is a real 3D mesh group. The visible circular control sits over its dock position.
+  // The ship is a real 3D mesh group. Its transparent hit target overlays the craft itself.
   const shipMaterials = [];
   ship.traverse(node => {
     if (node.isMesh) {
@@ -362,6 +369,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       material.emissive.set(shipAwake ? 0x38bfff : 0x173e55);
       material.emissiveIntensity = shipAwake ? 1.35 : 0.32;
     });
+    reactorLight.intensity = 7.5;
     shipLight.intensity = shipAwake ? 6.5 : 2.2;
     login.classList.toggle("ship-awake", shipAwake);
     login.setAttribute("aria-pressed", String(shipAwake));
@@ -384,8 +392,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!reducedMotion) {
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
-      photonHalo.rotation.z = -0.22 - t * 0.035;
-      outerRing.rotation.z = -0.22 - t * 0.025;
+      lensingArc.rotation.z = Math.sin(t * 0.12) * 0.006;
       dust.rotation.z = t * 0.08;
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
@@ -394,6 +401,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       ship.position.y = -1.25 + Math.sin(t * 0.8) * 0.035;
       const pulse = (shipAwake ? 1.18 : 0.82) + Math.sin(t * (shipAwake ? 8 : 4.8)) * (shipAwake ? 0.22 : 0.1);
       for (const flame of enginePods) flame.scale.set(1, pulse, 1);
+      reactorLight.intensity = shipAwake ? 7.5 + Math.sin(t * 4) * 0.5 : 2.8 + Math.sin(t * 2.5) * 0.35;
     }
     if (warpStartedAt !== null) {
       const p = THREE.MathUtils.clamp((t - warpStartedAt) / 1.25, 0, 1);
