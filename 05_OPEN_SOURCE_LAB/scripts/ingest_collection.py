@@ -15,8 +15,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SUPPORTED = {'.pdf', '.docx', '.pptx', '.xlsx', '.html', '.md', '.txt'}
-CONFIG = {'export': 'docling-json+markdown-v1', 'page_provenance': 'preserve'}
+# Raster images are first-class sources: Docling's image pipeline applies OCR.
+SUPPORTED = {'.pdf', '.docx', '.pptx', '.xlsx', '.html', '.md', '.txt',
+             '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}
+IMAGE_FORMATS = {'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'}
+CONFIG = {
+    'export': 'docling-json+markdown-v1',
+    'page_provenance': 'preserve',
+    'image_ocr': 'docling-default',
+}
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
@@ -76,18 +83,20 @@ def main() -> int:
     files = sorted(p for p in source_root.rglob('*') if p.is_file() and p.suffix.lower() in SUPPORTED)
     failures = []
     counts = {'discovered': len(files), 'processed': 0, 'cached': 0, 'failed': 0}
+    converter = DocumentConverter()
     for source in files:
         try:
             digest = sha256_file(source)
             source_id = 'src_' + digest[:20]
             key = hashlib.sha256(f'{digest}:{docling_version}:{config_hash}'.encode()).hexdigest()
-            previous = checkpoint['items'].get(str(source.relative_to(source_root)))
+            relative = str(source.relative_to(source_root))
+            previous = checkpoint['items'].get(relative)
             record_path = output / 'records' / f'{source_id}.json'
             markdown_path = output / 'records' / f'{source_id}.md'
             if previous and previous.get('cache_key') == key and record_path.exists() and markdown_path.exists():
                 counts['cached'] += 1
                 continue
-            result = DocumentConverter().convert(str(source))
+            result = converter.convert(str(source))
             document = result.document
             structured = document.export_to_dict()
             markdown = document.export_to_markdown()
@@ -96,9 +105,10 @@ def main() -> int:
                 'format': 'SACH_TROI_SOURCE_RECORD_V1',
                 'source_id': source_id,
                 'source_name': source.name,
-                'source_relative_path': str(source.relative_to(source_root)),
+                'source_relative_path': relative,
                 'source_sha256': digest,
                 'source_size_bytes': source.stat().st_size,
+                'source_media_type': 'image' if source.suffix.lower() in IMAGE_FORMATS else 'document',
                 'parser': 'docling',
                 'parser_version': docling_version,
                 'config_hash': config_hash,
@@ -112,7 +122,7 @@ def main() -> int:
             }
             atomic_json(record_path, record)
             atomic_text(markdown_path, markdown)
-            checkpoint['items'][str(source.relative_to(source_root))] = {
+            checkpoint['items'][relative] = {
                 'source_id': source_id, 'source_sha256': digest, 'cache_key': key,
                 'record': str(record_path.relative_to(output)),
                 'markdown': str(markdown_path.relative_to(output)),
