@@ -228,6 +228,39 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 @media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens,.cosmic-blackhole .blackhole-particle{animation:none!important}}
 </style>
 
+<style id="ship-key-and-warp-sequence">
+.cosmic-blackhole{z-index:1!important;left:50%!important;top:42%!important;width:min(94vw,760px)!important;max-width:94vw!important;aspect-ratio:1.42!important;filter:drop-shadow(0 0 44px #f18a3b66)!important}
+.cosmic-blackhole:after{width:96%!important;height:61%!important}
+.cosmic-login-content{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;pointer-events:none!important;transform:none!important;z-index:8!important}
+.cosmic-login-actions{position:absolute;left:50%;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 28px));transform:translateX(-50%);display:block;pointer-events:auto}
+.cosmic-ship-key{position:relative;display:grid;place-items:center;width:clamp(76px,12vw,104px);height:clamp(76px,12vw,104px);padding:0;border:1px solid #c9f4ff;border-radius:50%;background:radial-gradient(circle at 35% 25%,#c9f5ff55,#1b527d 45%,#091b37 78%);box-shadow:0 0 0 5px #7ddcff17,0 0 28px #58caff88,0 0 70px #397bd966,inset 0 2px 9px #fff8;cursor:pointer;touch-action:manipulation;overflow:visible;transition:filter .2s,box-shadow .2s}
+.cosmic-ship-key:before{content:"";position:absolute;inset:-9px;border:1px solid #9de9ff66;border-radius:50%;box-shadow:0 0 22px #55cfff55;animation:ship-key-pulse 2.8s ease-in-out infinite}
+.cosmic-ship-key:after{content:"";position:absolute;inset:-17px;border:1px solid #9de9ff22;border-radius:50%}
+.cosmic-ship-art{position:relative;z-index:2;width:72%;height:72%;overflow:visible;filter:drop-shadow(0 0 9px #8de7ffcc)}
+.cosmic-ship-key:hover,.cosmic-ship-key:focus-visible{outline:2px solid #e7fbff;outline-offset:7px;filter:brightness(1.22);box-shadow:0 0 0 7px #7ddcff25,0 0 48px #58caffcc,0 0 90px #397bd988}
+.cosmic-ship-key:disabled{cursor:wait}
+.cosmic-ship-key.ship-intro{animation:ship-blackhole-journey 2.65s cubic-bezier(.55,.02,.3,1) both;pointer-events:none}
+.cosmic-ship-key.ship-intro .cosmic-ship-art{animation:ship-spin-in 2.65s ease-in-out both}
+.cosmic-ship-key.ship-ready{animation:ship-hover 3.2s ease-in-out infinite}
+.cosmic-ship-key.ship-ready .cosmic-ship-art{animation:ship-engine-idle 1.8s ease-in-out infinite}
+.cosmic-ship-key.ship-warp{animation:ship-launch .82s cubic-bezier(.2,.8,.25,1) forwards!important;pointer-events:none}
+.cosmic-ship-key.ship-warp .cosmic-ship-art{animation:ship-launch-roll .82s ease-in forwards}
+.ship-wake{position:absolute;z-index:0;left:50%;top:72%;width:14px;height:55px;transform:translateX(-50%);border-radius:50%;background:linear-gradient(#b8f4ff,#57bfff66,transparent);filter:blur(7px);opacity:.7}
+.cosmic-login-lobby.warp-out{animation:warp-scene .82s ease-in forwards}
+.cosmic-login-status{position:absolute!important;left:50%;bottom:calc(max(7vh,env(safe-area-inset-bottom) + 28px) - 32px);transform:translate(-50%,100%);width:min(90vw,420px);text-align:center;pointer-events:none}
+@keyframes ship-blackhole-journey{0%{opacity:1;transform:translateY(0) scale(1) rotate(0)}34%{opacity:1;transform:translateY(-42vh) scale(.09) rotate(720deg)}43%{opacity:0;transform:translateY(-44vh) scale(.015) rotate(900deg)}51%{opacity:0;transform:translateY(-44vh) scale(.02) rotate(1080deg)}66%{opacity:1;transform:translateY(-28vh) scale(.5) rotate(1260deg)}82%{opacity:1;transform:translateY(5vh) scale(1.13) rotate(1440deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(1440deg)}}
+@keyframes ship-spin-in{0%,100%{filter:drop-shadow(0 0 9px #8de7ffcc)}38%{filter:drop-shadow(0 0 25px #fff) brightness(2)}52%{filter:drop-shadow(0 0 38px #fff) brightness(2.5)}75%{filter:drop-shadow(0 0 22px #8de7ff) brightness(1.5)}}
+@keyframes ship-hover{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes ship-engine-idle{0%,100%{filter:drop-shadow(0 0 8px #8de7ffcc)}50%{filter:drop-shadow(0 0 17px #8de7ff)}}
+@keyframes ship-key-pulse{0%,100%{transform:scale(.96);opacity:.55}50%{transform:scale(1.08);opacity:1}}
+@keyframes ship-launch{0%{transform:translateY(0) scale(1);opacity:1}25%{transform:translateY(18px) scale(1.2);opacity:1}100%{transform:translateY(-110vh) scale(5);opacity:0}}
+@keyframes ship-launch-roll{0%{transform:rotate(0)}100%{transform:rotate(24deg)}}
+@keyframes warp-scene{to{filter:brightness(3) saturate(1.8);transform:scale(1.08);opacity:0}}
+@media(max-width:640px){.cosmic-blackhole{width:min(96vw,520px)!important;top:40%!important;max-height:52svh!important}.cosmic-blackhole:after{width:98%!important;height:61%!important}.cosmic-login-actions{bottom:calc(env(safe-area-inset-bottom) + 52px)}.cosmic-ship-key{width:86px;height:86px}.cosmic-login-status{bottom:calc(env(safe-area-inset-bottom) + 18px);font-size:10px}}
+@media(max-height:650px){.cosmic-blackhole{width:min(76vw,560px)!important;top:40%!important}.cosmic-login-actions{bottom:4vh}}
+@media(prefers-reduced-motion:reduce){.cosmic-ship-key.ship-intro,.cosmic-ship-key.ship-ready,.cosmic-ship-key.ship-warp,.cosmic-ship-key.ship-intro .cosmic-ship-art,.cosmic-ship-key.ship-ready .cosmic-ship-art{animation:none!important}.cosmic-ship-key.ship-intro{opacity:1;transform:none}.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens,.cosmic-blackhole .blackhole-particle{animation:none!important}}
+</style>
+
 </head>
 <body class="cosmic-login-open">
 
@@ -242,7 +275,16 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  </div>
  <section class="cosmic-login-content">
   <div class="cosmic-login-actions">
-   <button class="cosmic-login-button" id="cosmicLoginButton" type="button"><span>TIẾN HÀNH ĐĂNG NHẬP</span><i aria-hidden="true">↗</i></button>
+   <button class="cosmic-ship-key ship-intro" id="cosmicLoginButton" type="button" aria-label="Chạm vào phi thuyền để vào bản đồ SÁCH TRỜI" disabled>
+    <svg class="cosmic-ship-art" viewBox="0 0 120 120" aria-hidden="true">
+     <defs><linearGradient id="shipMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".38" stop-color="#9ddfff"/><stop offset=".72" stop-color="#477eae"/><stop offset="1" stop-color="#e6f8ff"/></linearGradient><radialGradient id="shipGlass"><stop stop-color="#e9ffff"/><stop offset=".45" stop-color="#69d8ff"/><stop offset="1" stop-color="#174b82"/></radialGradient><linearGradient id="shipFlame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#77e5ff"/><stop offset="1" stop-color="#478dff" stop-opacity="0"/></linearGradient></defs>
+     <path d="M60 9 C73 25 83 49 82 73 L60 94 38 73 C37 49 47 25 60 9Z" fill="url(#shipMetal)" stroke="#eafaff" stroke-width="2"/>
+     <path d="M60 27 C69 39 72 52 70 64 L60 72 50 64 C48 52 51 39 60 27Z" fill="url(#shipGlass)" stroke="#dffaff" stroke-width="1.5"/>
+     <path d="M39 58 17 77 37 79 48 70M81 58 103 77 83 79 72 70" fill="#568db8" stroke="#d9f5ff" stroke-width="2"/>
+     <path d="M51 79 60 111 69 79 60 87Z" fill="url(#shipFlame)" opacity=".95"/><path d="M56 82 60 101 64 82" fill="#fff" opacity=".9"/>
+     <circle cx="60" cy="55" r="3" fill="#fff"/>
+    </svg><span class="ship-wake" aria-hidden="true"></span>
+   </button>
   </div>
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
