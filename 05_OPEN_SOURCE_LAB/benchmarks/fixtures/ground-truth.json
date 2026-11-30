@@ -53,6 +53,45 @@
         "A → B",
         "B ↔ C"
       ]
+    },
+    {
+      "id": "VN-DOC-03",
+      "file": "vn-doc-03-labelled-diagram.svg",
+      "expectedCanvas": {
+        "width": 1200,
+        "height": 760
+      },
+      "requiredLabels": [
+        "Hạ sườn phải",
+        "Thượng vị",
+        "Hạ sườn trái",
+        "Mạng sườn phải",
+        "Quanh rốn",
+        "Mạng sườn trái",
+        "Hố chậu phải",
+        "Hạ vị",
+        "Hố chậu trái"
+      ]
+    },
+    {
+      "id": "VN-DOC-05",
+      "file": "vn-doc-05-multipage.html",
+      "expectedPages": 3,
+      "requiredStrings": [
+        "SYN-MULTI-005",
+        "Bảng số liệu",
+        "HÌNH A",
+        "Điểm A → Điểm B → Điểm C"
+      ],
+      "expectedTable": {
+        "rows": 4,
+        "columns": 4
+      },
+      "expectedSectionPages": {
+        "Giới thiệu": 1,
+        "Bảng số liệu": 2,
+        "Hình và chú thích": 3
+      }
     }
   ],
   "note": "Ground truth applies only to the synthetic text sources. PDF/PNG rendering and page-level expected coordinates have not yet been created."
