@@ -317,15 +317,22 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
  let token=sessionStorage.getItem(KEY)||"";
+ let authenticated=false;
  function locked(message){
-  login.hidden=false;logout.classList.remove("visible");
+  authenticated=false;
+  login.hidden=false;login.setAttribute("aria-label","Chạm vào phi thuyền để đăng nhập và mở SÁCH TRỜI");logout.classList.remove("visible");
   status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
   status.classList.add("visible");
  }
  function ready(message){
-  login.hidden=true;logout.classList.add("visible");
-  status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ";
-  window.location.replace("./universe.html?fromLobby=1");
+  authenticated=true;
+  login.hidden=false;login.disabled=false;
+  login.setAttribute("aria-label","Chạm vào phi thuyền để mở bản đồ tinh hệ SÁCH TRỜI");
+  login.classList.remove("ship-intro");
+  login.classList.add("ship-ready");
+  logout.classList.add("visible");
+  status.textContent="XÁC THỰC THÀNH CÔNG · PHI THUYỀN ĐÃ Ở ĐIỂM CHỜ · CHẠM TÀU ĐỂ VÀO BẢN ĐỒ";
+  status.classList.add("visible");
  }
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
@@ -352,6 +359,12 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  }
  if(reducedMotion){finishIntro()}else{window.setTimeout(finishIntro,5000)}
  login.addEventListener("click",async()=>{
+  if(authenticated){
+   login.disabled=true;
+   status.textContent="ĐANG MỞ BẢN ĐỒ TINH HỆ...";
+   window.location.assign("./universe.html?fromLobby=1");
+   return;
+  }
   const password=window.prompt("Nhập mật khẩu chủ sở hữu SÁCH TRỜI. Mật khẩu chỉ gửi trực tiếp tới Worker xác thực.");
   if(!password)return;
   login.disabled=true;status.classList.add("visible");status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
