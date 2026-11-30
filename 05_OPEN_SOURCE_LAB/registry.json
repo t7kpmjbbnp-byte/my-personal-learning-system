@@ -88,8 +88,10 @@
           "https://github.com/docling-project/docling-core/security",
           "https://limbo.watch/advisory/GHSA-39r3-7827-8r2r/",
           "https://limbo.watch/advisory/GHSA-4gw8-58r9-7492/",
-          "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/"
-        ]
+          "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/",
+          "https://github.com/docling-project/docling/blob/v2.154.0/pyproject.toml"
+        ],
+        "dependencyConstraintAtTag": "docling-core>=2.108.0,<3.0.0 in Docling v2.154.0 pyproject.toml; this minimum is above the older docling-core GHSA-jmmv-h3mp-59v8 fixed version 2.74.1, but the exact installed resolution and all current core advisories still require SBOM/lock review."
       }
     },
     {
@@ -202,10 +204,11 @@
         "codeLicense": "MIT",
         "packageVersion": "0.8.3",
         "latestRelease": "v0.8.3",
-        "releaseDate": "2026-11-30",
+        "releaseDate": null,
         "packageDevelopmentStatus": "Alpha",
         "runtimeNotes": "Python SDK declares integrations for OpenAI, LiteLLM, MCP and optional Anthropic SDK; local mode does not itself prove offline/no-egress operation.",
-        "remainingReview": "Pin dependencies; review security advisories and data egress; benchmark page-level provenance, Vietnamese document performance, token cost and local-only configuration."
+        "remainingReview": "Pin dependencies; review security advisories and data egress; benchmark page-level provenance, Vietnamese document performance, token cost and local-only configuration.",
+        "latestTag": "v0.8.3 (pyproject.toml at tag)"
       },
       "securityReview": {
         "reviewedAt": "2026-11-30",
@@ -215,21 +218,24 @@
           {
             "issue": 585,
             "title": "exec() of tool parameter metadata in agent_tools.py",
-            "risk": "Potential arbitrary code execution if tool schema defaults are attacker-influenced; issue report/reproduction not independently verified."
+            "risk": "Potential arbitrary code execution if tool schema defaults are attacker-influenced; issue report/reproduction not independently verified.",
+            "status": "confirmed-open-on-2026-11-30"
           },
           {
             "issue": 584,
             "title": "CLI path traversal in tree_optimize.py output/log paths",
-            "risk": "Potential overwrite of user-writable files through CLI-supplied paths; issue report/reproduction not independently verified."
+            "risk": "Potential overwrite of user-writable files through CLI-supplied paths; issue report/reproduction not independently verified.",
+            "status": "confirmed-open-on-2026-11-30"
           },
           {
             "issue": 586,
             "title": "Use of non-cryptographic random.sample in validation sampling",
-            "risk": "Context-dependent; likely informational unless sampling controls a security/trust decision."
+            "risk": "Context-dependent; likely informational unless sampling controls a security/trust decision.",
+            "status": "confirmed-open-on-2026-11-30"
           }
         ],
         "otherSignals": [
-          "Issue #174 previously reported unbounded TOC transformation retries causing DoS/API cost exhaustion; the issue is closed, but exact fixed commit/version still needs verification.",
+          "Issue #174 reported unbounded TOC transformation retries/DoS and is closed (2026-07-03); the exact fix commit/version still needs verification.",
           "Current SDK metadata includes provider/LLM and MCP dependencies; local mode does not establish offline/no-egress."
         ],
         "decision": "evaluate-only; hold execution until relevant security reports are triaged and fixed status verified",
@@ -244,7 +250,8 @@
           "https://github.com/VectifyAI/PageIndex/issues/585",
           "https://github.com/VectifyAI/PageIndex/issues/584",
           "https://github.com/VectifyAI/PageIndex/issues/586",
-          "https://github.com/VectifyAI/PageIndex/issues/174"
+          "https://github.com/VectifyAI/PageIndex/issues/174",
+          "https://github.com/VectifyAI/PageIndex/blob/v0.8.3/pyproject.toml"
         ]
       }
     }
