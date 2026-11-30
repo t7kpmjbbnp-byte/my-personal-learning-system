@@ -34,7 +34,7 @@ async function runViewport(name, width, height) {
   page.on("requestfailed", request => failedRequests.push(request.url()));
 
   await page.addInitScript(() => {
-    window.prompt = () => "ci-test-password";
+    window.prompt = () => { throw new Error("Native prompt must not be used in fullscreen flow"); };
     let activeFullscreenElement = null;
     Object.defineProperty(document, "fullscreenElement", {
       configurable: true,
@@ -131,8 +131,12 @@ async function runViewport(name, width, height) {
     // activate the ship to launch. Wait for the authenticated UI before the
     // second raycast so the smoke test exercises the real interaction order.
     await tapShipCanvas();
+    await page.locator("#ownerLoginDialog").waitFor({ state: "visible", timeout: 8000 });
+    await page.locator("#ownerPassword").fill("ci-test-password");
+    await page.locator("#ownerLoginSubmit").click();
     await page.waitForFunction(() =>
-      document.querySelector("#cosmicLogoutButton")?.classList.contains("visible"),
+      document.querySelector("#cosmicLogoutButton")?.classList.contains("visible") &&
+      document.querySelector("#ownerLoginDialog")?.hidden,
       { timeout: 8000 }
     );
     const topDocumentPath = await page.evaluate(() => location.pathname);
@@ -142,10 +146,14 @@ async function runViewport(name, width, height) {
       topDocumentPath: location.pathname,
       framePath: document.querySelector("#cosmicMapFrame")?.contentWindow?.location?.pathname || "",
       fullscreenRetained: document.fullscreenElement === document.querySelector(".cosmic-login-lobby"),
-      frameVisible: !document.querySelector("#cosmicMapFrame")?.hidden
+      frameVisible: !document.querySelector("#cosmicMapFrame")?.hidden,
+      frameOpacity: Number(getComputedStyle(document.querySelector("#cosmicMapFrame")).opacity),
+      lobbyOpacity: Number(getComputedStyle(document.querySelector(".cosmic-login-lobby")).opacity),
+      framePointerEvents: getComputedStyle(document.querySelector("#cosmicMapFrame")).pointerEvents
     }));
     if (handoff.topDocumentPath !== topDocumentPath || !handoff.framePath.endsWith("/universe.html") ||
-        !handoff.fullscreenRetained || !handoff.frameVisible) {
+        !handoff.fullscreenRetained || !handoff.frameVisible || handoff.frameOpacity < 0.99 ||
+        handoff.lobbyOpacity < 0.99 || handoff.framePointerEvents === "none") {
       throw new Error(`${name}: fullscreen/document handoff failed: ${JSON.stringify(handoff)}`);
     }
     if (loginCalls !== 1 || stateCalls !== 1 || eventCalls !== 1) {
