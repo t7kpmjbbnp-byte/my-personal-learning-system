@@ -162,8 +162,10 @@ function multiSelectValues(page, property) {
 function questionPayload(page) {
   const properties = page?.properties || {};
   const rawOptions = richTextValue(page, "Lua chon OCR");
-  const matches = [...rawOptions.matchAll(/(?:^|[;\\n])\\s*([ABCD])[.)]\\s*([^;\\n]+?)(?=\\s*(?:[;\\n]|$))/g)];
-  const options = matches.map(match => ({ key: match[1], text: match[2].trim() }));
+  const options = rawOptions.split(/[;\\r\\n]+/).map(part => {
+    const match = part.trim().match(/^([ABCD])[.)]\\s*(.+)$/);
+    return match ? { key: match[1], text: match[2].trim() } : null;
+  }).filter(Boolean);
   return {
     id: titleText(page, "Ma cau"),
     question: richTextValue(page, "Cau hoi OCR"),
