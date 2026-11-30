@@ -19,7 +19,7 @@ Reduce the time from a large authorized source collection to a searchable, page-
 
 ## Current local batch runner
 
-` scripts/ingest_collection.py ` (remove the surrounding spaces when invoking) accepts a directory of supported local files, creates a stable source ID from SHA-256, exports structured JSON and Markdown, and atomically checkpoints each completed document. It caches by source checksum + Docling version + extraction configuration, so unchanged files are skipped on subsequent runs. Failed files are recorded separately and do not stop the remaining collection. Every record remains `pending-human-review`; indexing and publication are explicitly false.
+` scripts/ingest_collection.py ` (remove the surrounding spaces when invoking) accepts a directory of supported local files, including raster images (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`) through Docling's image/OCR path, creates a stable source ID from SHA-256, exports structured JSON and Markdown, and atomically checkpoints each completed source. Image OCR output is explicitly tagged as image-originated and remains pending human review. It caches by source checksum + Docling version + extraction configuration, so unchanged files are skipped on subsequent runs. Failed files are recorded separately and do not stop the remaining collection. Every record remains `pending-human-review`; indexing and publication are explicitly false.
 
 Example in a private local environment:
 
@@ -36,7 +36,7 @@ Keep both input and output on approved local/private storage. Do not commit extr
 - Cache by source SHA-256 + parser version + configuration hash; skip unchanged documents.
 - Persist a checkpoint after each document/page batch; retry only failed units.
 - Separate extraction, validation, and indexing queues.
-- Use a fast path for digital-text PDFs and OCR only for scanned pages.
+- Use a fast path for digital-text PDFs and OCR only for scanned pages. Treat standalone raster exam photographs as OCR inputs; preserve each original image checksum and source filename.
 - Route low-confidence pages to OCR fallback instead of re-running the corpus.
 - Measure timing and resource usage; do not promise an ETA before representative benchmarking.
 
@@ -60,7 +60,7 @@ Raw extraction is immutable. Human corrections are separate, attributable overla
 - Do not execute macros, embedded scripts, or active content from source documents.
 
 ## Pilot acceptance gates
-1. Synthetic fixture test passes.
+1. Synthetic PDF and raster-image OCR fixtures pass, including OCR text, numeric strings, provenance, and idempotent collection intake.
 2. Digital PDF and scanned-page paths are measured separately.
 3. Every output unit has valid source/page provenance.
 4. No silent loss of numbers, units, or Vietnamese diacritics in fixtures.
