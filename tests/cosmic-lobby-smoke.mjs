@@ -35,6 +35,19 @@ async function runViewport(name, width, height) {
 
   await page.addInitScript(() => {
     window.prompt = () => "ci-test-password";
+    let activeFullscreenElement = null;
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => activeFullscreenElement
+    });
+    Element.prototype.requestFullscreen = async function () {
+      activeFullscreenElement = this;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    };
+    document.exitFullscreen = async function () {
+      activeFullscreenElement = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    };
   });
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
@@ -77,6 +90,21 @@ async function runViewport(name, width, height) {
     if (!scene.webgl || scene.canvasWidth < 100 || scene.canvasHeight < 100) {
       throw new Error(`${name}: WebGL scene did not initialize: ${JSON.stringify(scene)}`);
     }
+
+    const fullscreen = page.locator("#cosmicFullscreenToggle");
+    if (!(await fullscreen.isVisible())) throw new Error(`${name}: fullscreen control is not visible`);
+    const fullscreenBox = await fullscreen.boundingBox();
+    if (!fullscreenBox || fullscreenBox.x < 0 || fullscreenBox.y < 0 ||
+        fullscreenBox.x + fullscreenBox.width > width || fullscreenBox.y + fullscreenBox.height > height) {
+      throw new Error(`${name}: fullscreen control is outside the viewport: ${JSON.stringify(fullscreenBox)}`);
+    }
+    await fullscreen.click();
+    await page.waitForFunction(() => document.fullscreenElement?.classList.contains("cosmic-login-lobby"));
+    if (!(await fullscreen.textContent()).includes("THOÁT TOÀN MÀN HÌNH")) {
+      throw new Error(`${name}: fullscreen label did not update after entering fullscreen`);
+    }
+    await fullscreen.click();
+    await page.waitForFunction(() => !document.fullscreenElement);
 
     await page.screenshot({ path: `artifacts/cosmic-lobby-${name}.png`, fullPage: true });
 
