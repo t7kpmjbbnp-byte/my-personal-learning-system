@@ -114,3 +114,26 @@ The complete original app event (including satellite lesson details) is retained
 A separate local activity retry queue stores the exact event ID and request body before network submission. If a response is lost after Notion creates the row, retrying the same ID/body uses the Worker idempotency and partial-write reconciliation path. A revision conflict leaves the queued event intact and is surfaced to the owner; it is not silently discarded. No old aggregate history is converted into fabricated event rows.
 
 The app still requires the owner to press **Đồng bộ tiến trình**. No background sync is introduced. As of 2026-11-29, the Worker deployment and health/auth smoke checks were reported successful, and the owner confirmed the two-device acceptance. The current live Notion row counts and authenticated data-source access were not independently re-verified in this review. No real learning-data migration or write was performed by this documentation update.
+
+
+## Private exam question bank API (2026-11-30)
+
+The Worker can serve the private Notion question bank without exposing answer keys in the question-list response.
+
+Configuration:
+- Non-secret `QUESTION_BANK_SOURCE_ID` points to the Notion question bank data source. It is configured in `wrangler.jsonc`.
+- The Notion integration must be explicitly granted access to the question bank data source in addition to the two progress data sources.
+- No exam text or answer keys are copied into the public GitHub Pages app or committed to this repository.
+
+Endpoints (all require the owner session):
+- `GET /v1/question-bank` — returns OCR-approved questions only (`Trang thai OCR = Tam trich xuat`), paginated, and does not return answer keys.
+- `GET /v1/question-bank?includeReview=true` — diagnostic listing that includes OCR-review rows; still does not return answer keys. Do not use this flag in the learner-facing practice mode.
+- `POST /v1/question-bank/answer` with JSON `{"questionId":"NOICOSO-2025-M01-Q01","selectedOption":"A"}` — evaluates one submitted answer server-side. It returns the correct option only after submission and only when the row is OCR-approved and has an A/B/C/D key.
+- Review-required or key-missing rows return HTTP 409 and cannot be scored.
+
+Safety boundaries:
+- The question-bank API is read/evaluate-only. It has no route that writes to Topic State or Event Log.
+- Answer evaluation returns `progressChanged: false`; it does not award mastery, alter the five light levels, or append learning events.
+- A future app practice screen must submit the chosen option before displaying the answer, and must keep this practice history separate from mastery evidence.
+- OCR-approved means only that the current intake status is `Tam trich xuat`; it does not mean the medical content or answer key was independently verified.
+- Deployment remains manual-only. Add the Notion integration's access to the question bank source before attempting a live authenticated read.
