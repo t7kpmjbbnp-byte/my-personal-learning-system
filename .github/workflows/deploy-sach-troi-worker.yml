@@ -20,7 +20,7 @@ jobs:
       - name: Check out the approved Worker branch
         uses: actions/checkout@v4
         with:
-          ref: feat/sach-troi-cloud-sync
+          ref: main
 
       - name: Verify Cloudflare deployment credentials are configured
         shell: bash
@@ -74,6 +74,7 @@ jobs:
         shell: bash
         env:
           WORKER_URL: https://sach-troi-sync.h4grph4ms2.workers.dev
+          OWNER_LOGIN_PASSWORD: ${{ secrets.OWNER_LOGIN_PASSWORD }}
         run: |
           set -euo pipefail
           health="$(curl --fail --silent --show-error "$WORKER_URL/health")"
@@ -96,3 +97,35 @@ jobs:
           fi
 
           echo "Worker health and secret-presence checks passed. No learning data was written."
+      - name: Verify authenticated read-only question bank access
+        shell: bash
+        env:
+          WORKER_URL: https://sach-troi-sync.h4grph4ms2.workers.dev
+          OWNER_LOGIN_PASSWORD: ${{ secrets.OWNER_LOGIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          login_response="$(curl --fail --silent --show-error \
+            --request POST "$WORKER_URL/auth/login" \
+            --header 'content-type: application/json' \
+            --data "$(jq -n --arg password "$OWNER_LOGIN_PASSWORD" '{password:$password}')")"
+          session="$(printf '%s' "$login_response" | jq -r '.token // empty')"
+          if [[ -z "$session" ]]; then
+            echo "::error::Owner login did not return a session."
+            exit 1
+          fi
+
+          questions="$(curl --fail --silent --show-error \
+            --header "Authorization: Bearer $session" \
+            "$WORKER_URL/v1/question-bank")"
+          count="$(printf '%s' "$questions" | jq '.questions | length')"
+          if [[ "$count" -lt 1 ]]; then
+            echo "::error::Authenticated Notion read returned no OCR-approved questions."
+            exit 1
+          fi
+          printf '%s' "$questions" | jq -e '.answerKeysIncluded == false' >/dev/null
+          if printf '%s' "$questions" | jq -e 'any(.questions[]; has("correctOption") or has("answer"))' >/dev/null; then
+            echo "::error::Question list unexpectedly contains answer-key fields."
+            exit 1
+          fi
+          printf 'Authenticated question-bank read passed: %s OCR-approved questions. No learning data was written.\n' "$count"
+
