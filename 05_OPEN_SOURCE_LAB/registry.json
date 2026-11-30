@@ -31,7 +31,11 @@
           "https://docling-project.github.io/docling/usage/supported_formats/",
           "https://docling-project.github.io/docling/concepts/ocr/",
           "https://github.com/tesseract-ocr/tessdata"
-        ]
+        ],
+        "latestRelease": "v2.155.0",
+        "releaseDate": "2026-11-30",
+        "packageLicense": "MIT",
+        "remainingReview": "Transitive dependency and model-weight licenses, security advisories/SBOM, Vietnamese OCR benchmark and local data-flow review remain incomplete."
       }
     },
     {
@@ -40,14 +44,22 @@
       "repository": "https://github.com/open-spaced-repetition",
       "category": "spaced-repetition",
       "potentialUse": "Research scheduling algorithms for review planning.",
-      "evaluationStatus": "not-audited",
+      "evaluationStatus": "partially-triaged",
       "risksToCheck": [
         "select the correct maintained implementation",
         "validate scheduling against learner-controlled review data",
         "preserve existing review history",
         "avoid equating scheduled review with mastery"
       ],
-      "decision": "evaluate-only"
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "BSD-3-Clause",
+        "packageVersion": "7.0.0",
+        "latestRelease": "v7.0.0",
+        "releaseDate": "2026-11-10",
+        "source": "Cargo.toml and official GitHub release",
+        "remainingReview": "Choose implementation and model version; review dependency advisories; benchmark scheduling separately from SÁCH TRỜI mastery; preserve prior review history."
+      }
     },
     {
       "id": "OSL-003",
@@ -55,14 +67,21 @@
       "repository": "https://github.com/infiniflow/ragflow",
       "category": "retrieval-and-grounded-qa",
       "potentialUse": "Prototype retrieval over approved source materials with traceable citations.",
-      "evaluationStatus": "not-audited",
+      "evaluationStatus": "partially-triaged",
       "risksToCheck": [
         "deployment complexity and resource cost",
         "data privacy and external service boundaries",
         "citation faithfulness",
         "dependency and container security"
       ],
-      "decision": "evaluate-only"
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "Apache-2.0",
+        "latestRelease": "v1.0.0",
+        "releaseDate": "2026-11-06",
+        "upstreamStatus": "1.0.0 General Availability",
+        "remainingReview": "Review Docker images, SBOM, dependency/security advisories, model connectors, data flows, resource footprint and rollback in an isolated synthetic-data environment."
+      }
     },
     {
       "id": "OSL-004",
@@ -70,14 +89,23 @@
       "repository": "https://github.com/VectifyAI/PageIndex",
       "category": "document-indexing",
       "potentialUse": "Evaluate hierarchical document navigation and retrieval for textbook structures.",
-      "evaluationStatus": "not-audited",
+      "evaluationStatus": "partially-triaged",
       "risksToCheck": [
         "license and project maintenance",
         "Vietnamese document performance",
         "page-level provenance accuracy",
         "runtime and API cost"
       ],
-      "decision": "evaluate-only"
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "MIT",
+        "packageVersion": "0.8.3",
+        "latestRelease": "v0.8.3",
+        "releaseDate": "2026-11-30",
+        "packageDevelopmentStatus": "Alpha",
+        "runtimeNotes": "Python SDK declares integrations for OpenAI, LiteLLM, MCP and optional Anthropic SDK; local mode does not itself prove offline/no-egress operation.",
+        "remainingReview": "Pin dependencies; review security advisories and data egress; benchmark page-level provenance, Vietnamese document performance, token cost and local-only configuration."
+      }
     }
   ],
   "reviewPolicy": {
