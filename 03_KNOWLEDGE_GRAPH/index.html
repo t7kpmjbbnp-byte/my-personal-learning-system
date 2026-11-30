@@ -384,7 +384,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.classList.add("ship-warp");
   document.querySelector(".cosmic-login-lobby")?.classList.add("warp-out");
   window.dispatchEvent(new Event("cosmic:launch"));
-  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),1100);
+  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),2550);
  }
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
