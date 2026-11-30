@@ -135,8 +135,19 @@ async function runViewport(name, width, height) {
       document.querySelector("#cosmicLogoutButton")?.classList.contains("visible"),
       { timeout: 8000 }
     );
+    const topDocumentPath = await page.evaluate(() => location.pathname);
     await tapShipCanvas();
-    await page.waitForURL(/universe\.html\?fromLobby=1/, { timeout: 10000 });
+    await page.frameLocator("#cosmicMapFrame").locator("#universeView").waitFor({ state: "attached", timeout: 15000 });
+    const handoff = await page.evaluate(() => ({
+      topDocumentPath: location.pathname,
+      framePath: document.querySelector("#cosmicMapFrame")?.contentWindow?.location?.pathname || "",
+      fullscreenRetained: document.fullscreenElement === document.querySelector(".cosmic-login-lobby"),
+      frameVisible: !document.querySelector("#cosmicMapFrame")?.hidden
+    }));
+    if (handoff.topDocumentPath !== topDocumentPath || !handoff.framePath.endsWith("/universe.html") ||
+        !handoff.fullscreenRetained || !handoff.frameVisible) {
+      throw new Error(`${name}: fullscreen/document handoff failed: ${JSON.stringify(handoff)}`);
+    }
     if (loginCalls !== 1 || stateCalls !== 1 || eventCalls !== 1) {
       throw new Error(`${name}: mocked owner-login flow counts unexpected: login=${loginCalls}, states=${stateCalls}, events=${eventCalls}`);
     }
