@@ -28,6 +28,31 @@ body.cosmic-login-open{overflow:hidden;background:#020611}body.cosmic-login-open
 @keyframes cosmic-login-drift{from{background-position:0 0,0 0}to{background-position:420px 330px,-420px -330px}}
 @media(max-width:640px){.cosmic-blackhole{width:150vw;top:45%}.cosmic-login-content{padding:22px 12px;transform:translateY(-2vh)}.cosmic-login-title{font-size:clamp(40px,13vw,66px)}.cosmic-login-subtitle{margin:18px auto 20px;font-size:12px}.cosmic-login-button{padding:16px 17px;letter-spacing:.13em}}
 @media(prefers-reduced-motion:reduce){.cosmic-login-lobby:before,.cosmic-login-button{transition:none!important}}
+
+/* Cinematic black-hole scene: dark event horizon, photon ring, hot accretion disk and relativistic jets. */
+.cosmic-blackhole{position:absolute;z-index:-2;left:50%;top:48%;width:min(128vw,1320px);aspect-ratio:1.18;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 75px #174a88aa);perspective:1100px}
+.cosmic-blackhole:before{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 48% 45%,#000 0 58%,#010207 68%,#030711 77%,transparent 79%);box-shadow:0 0 0 18px #02040a,0 0 38px 26px #000,0 0 100px 55px #000,0 0 170px 75px #020711}
+.cosmic-blackhole:after{content:"";position:absolute;left:50%;top:50%;width:90%;height:58%;transform:translate(-50%,-50%) rotateX(73deg) rotateZ(-13deg);border-radius:50%;background:conic-gradient(from 8deg,transparent 0 8%,#142e55 10%,#65bfff 13%,#f7e6c7 16%,#ffbd75 19%,#a94d2c 23%,transparent 27% 39%,#1b3763 43%,#8edbff 47%,#fff0d6 50%,#e98245 54%,#612a36 58%,transparent 63% 78%,#183d70 82%,#9bdcff 86%,#ffe9c6 89%,#c86b48 93%,transparent 97%);filter:blur(2px) saturate(1.35);mask:radial-gradient(ellipse,transparent 0 26%,#000 29% 49%,transparent 56%);box-shadow:0 0 35px #7bcaff99;animation:blackhole-disk 34s linear infinite}
+.cosmic-blackhole .blackhole-stream{position:absolute;left:50%;top:50%;width:112%;height:74%;transform:translate(-50%,-50%) rotateX(73deg) rotateZ(-13deg);border-radius:50%;background:repeating-conic-gradient(from 0deg,transparent 0 4deg,#9bdcff17 5deg,#ffd4a51c 6deg,transparent 8deg 13deg);mask:radial-gradient(ellipse,transparent 0 25%,#000 33% 52%,transparent 63%);filter:blur(5px);animation:blackhole-disk 70s linear infinite}
+.cosmic-blackhole .blackhole-lens{position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-13deg);border:3px solid #fff0d7;border-radius:50%;box-shadow:0 0 9px 3px #fff,inset 0 0 16px #91d8ff,0 0 28px 12px #72caffaa,0 0 54px 20px #e58a53aa;filter:blur(.5px);animation:blackhole-lens 12s ease-in-out infinite alternate}
+.cosmic-blackhole .blackhole-core{position:absolute;left:50%;top:50%;width:28%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#000 0 66%,#010207 74%,#030712 82%,transparent 84%);box-shadow:0 0 0 13px #000,0 0 42px 28px #000,0 0 95px 50px #01040b}
+.cosmic-blackhole .blackhole-jet{position:absolute;left:50%;top:50%;width:9%;height:92%;transform:translate(-50%,-50%);background:linear-gradient(0deg,transparent 0%,#8fdcff08 28%,#a8dcff35 45%,#e9f6ff88 49%,#b4e7ff35 54%,#8fdcff08 72%,transparent 100%);filter:blur(18px);mix-blend-mode:screen}
+@keyframes blackhole-disk{from{rotate:0deg}to{rotate:360deg}}
+@keyframes blackhole-lens{from{filter:brightness(.85);scale:.97}to{filter:brightness(1.2);scale:1.04}}
+.cosmic-login-content{width:min(900px,94vw);max-height:100svh;overflow-y:auto;scrollbar-width:none;padding:24px 16px 20px}
+.cosmic-login-content::-webkit-scrollbar{display:none}
+.cosmic-learning-route{width:min(790px,100%);margin:18px auto 18px;text-align:left}
+.cosmic-learning-kicker{margin:0 0 9px;text-align:center;color:#a9c9e8;font-size:9px;font-weight:850;letter-spacing:.22em}
+.cosmic-learning-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.cosmic-learning-card{min-width:0;padding:12px 12px 11px;border:1px solid #7eb8df4a;border-radius:13px;background:linear-gradient(145deg,#0b1a2bd9,#07101fdc);box-shadow:inset 0 1px #ffffff12,0 8px 28px #0005;backdrop-filter:blur(9px)}
+.cosmic-learning-card .step{display:block;margin-bottom:5px;color:#8bcfff;font-size:9px;font-weight:900;letter-spacing:.16em}
+.cosmic-learning-card strong{display:block;color:#f2f8ff;font-size:12px;line-height:1.35}
+.cosmic-learning-card p{margin:6px 0 0;color:#b6cce2;font-size:10px;line-height:1.5}
+.cosmic-learning-card .reason{display:block;margin-top:7px;color:#9adbcf;font-size:9px;font-weight:750}
+.cosmic-login-subtitle{margin:16px auto 17px}
+@media(max-width:640px){.cosmic-blackhole{width:178vw;top:43%}.cosmic-login-content{width:96vw;padding:15px 9px calc(16px + env(safe-area-inset-bottom))}.cosmic-learning-route{margin:12px auto}.cosmic-learning-cards{grid-template-columns:1fr;gap:6px}.cosmic-learning-card{display:grid;grid-template-columns:42px 1fr;column-gap:8px;padding:8px 10px}.cosmic-learning-card .step{grid-row:span 3;margin:2px 0 0;font-size:9px}.cosmic-learning-card strong{font-size:11px}.cosmic-learning-card p{margin-top:3px;font-size:9px}.cosmic-learning-card .reason{margin-top:3px;font-size:9px}.cosmic-login-subtitle{margin:12px auto 13px}.cosmic-login-title{margin:12px 0 6px}}
+@media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens{animation:none!important}}
+
 </style>
 <style>
 html,body{width:100%;height:100%;min-height:100%;margin:0;background:#020611}
@@ -57,13 +82,21 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 
 <main class="cosmic-login-lobby" aria-label="Sảnh vào SÁCH TRỜI">
  <div class="cosmic-login-nebula" aria-hidden="true"></div>
- <div class="cosmic-blackhole" aria-hidden="true"><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div></div>
+ <div class="cosmic-blackhole" aria-hidden="true"><div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div></div>
  
  
  <section class="cosmic-login-content">
   <div class="cosmic-login-mark">Knowledge universe</div>
   <h1 class="cosmic-login-title">SÁCH TRỜI<span>THE UNIVERSE OF KNOWLEDGE</span></h1>
   <p class="cosmic-login-subtitle">Một vũ trụ tri thức đang chờ được khám phá. Đăng nhập chủ sở hữu để mở cánh cổng và tiếp tục hành trình của bạn.</p>
+  <section class="cosmic-learning-route" aria-label="Lộ trình học tập gợi ý">
+   <p class="cosmic-learning-kicker">LA BÀN KHỞI HÀNH · THỨ TỰ GỢI Ý</p>
+   <div class="cosmic-learning-cards">
+    <article class="cosmic-learning-card"><span class="step">01 · NỀN TẢNG</span><strong>Triệu chứng học tiêu hóa</strong><p>Học triệu chứng cơ năng, cách khám bụng, dấu hiệu và hội chứng trước khi đi sâu vào xét nghiệm.</p><span class="reason">Nên bắt đầu tại đây · xây tư duy lâm sàng</span></article>
+    <article class="cosmic-learning-card"><span class="step">02 · CÔNG CỤ</span><strong>CLS Tiêu hóa</strong><p>Tiếp nối bằng siêu âm, nội soi, X-quang, CT và xét nghiệm: mỗi phương pháp trả lời câu hỏi gì, có giới hạn nào.</p><span class="reason">Học sau khi đã biết cần tìm điều gì</span></article>
+    <article class="cosmic-learning-card"><span class="step">03 · VẬN DỤNG</span><strong>Nội khoa · ca học</strong><p>Kết nối kiến thức vào tình huống như xơ gan, dịch báng, SAAG và viêm phúc mạc tự phát.</p><span class="reason">Dùng để tích hợp và luyện suy luận</span></article>
+   </div>
+  </section>
   <div class="cosmic-login-actions">
    <button class="cosmic-login-button" id="cosmicLoginButton" type="button">✦ ĐĂNG NHẬP VÀO VŨ TRỤ ✦</button>
   </div>
