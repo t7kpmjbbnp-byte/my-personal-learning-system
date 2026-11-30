@@ -10,6 +10,7 @@ on:
     branches:
       - main
       - "feat/sach-troi-*"
+      - "feat/notion-question-bank-api"
     paths:
       - "sync-worker/**"
       - "03_KNOWLEDGE_GRAPH/universe.html"
