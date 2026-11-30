@@ -1267,6 +1267,16 @@ function locked(message){
 }
 function enterUniverse(){
  if(!syncAccessToken){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
+ // Re-enter the star-system overview explicitly; do not inherit a stale scene from a prior visit.
+ mapScene="universe";activeGalaxy=null;activeTopic=null;
+ pauseMotherSystem3D();pausePlanet3D();
+ $("universeView").classList.remove("zoomed","galaxy-view","mother-3d-ready","mother-system-enter");
+ $("universeView").classList.remove("cosmic-login-entered");
+ $("galaxyBack").hidden=true;$("planetPanel").classList.remove("open");
+ $("planetVisual").classList.remove("active");$("planetVisual").style.removeProperty("visibility");
+ $("motherSystem3D").style.display="none";
+ $("space").setAttribute("viewBox","0 0 1000 660");
+ renderStars();renderMap();renderBranches();renderDetail();
  lobby.hidden=true;
  document.body.classList.remove("cosmic-login-open");
  $("universeView").classList.add("cosmic-login-entered");
