@@ -1,0 +1,30 @@
+name: Private Dropbox exam OCR bridge
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ocr-private-dropbox-exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Docling
+        run: python -m pip install --upgrade pip && python -m pip install "docling==2.154.0"
+      - name: Download exam images from private Dropbox, OCR, and save privately
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
+          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR
+        run: |
+          if [ -z "$DROPBOX_ACCESS_TOKEN" ]; then
+            echo "::error::Missing repository secret DROPBOX_ACCESS_TOKEN. Add a Dropbox API token with files.metadata.read, files.content.read, and files.content.write scopes."
+            exit 1
+          fi
+          python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_ocr_bridge.py
