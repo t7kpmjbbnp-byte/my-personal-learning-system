@@ -38,7 +38,7 @@ async function runViewport(name, width, height) {
   });
   await page.route("**/*", async route => {
     const url = new URL(route.request().url());
-    if (url.hostname !== "sach-troi-sync.h4grph4ms.workers.dev") {
+    if (url.hostname !== "sach-troi-sync.h4grph4ms2.workers.dev") {
       await route.continue();
       return;
     }
