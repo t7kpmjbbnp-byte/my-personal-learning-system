@@ -87,13 +87,13 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   scene.add(blackHole);
 
   const core = new THREE.Mesh(
-    new THREE.SphereGeometry(1.24, 128, 96),
+    new THREE.SphereGeometry(1.58, 128, 96),
     new THREE.MeshBasicMaterial({ color: 0x000000 })
   );
   blackHole.add(core);
 
   const horizonGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(1.205, 96, 64),
+    new THREE.SphereGeometry(1.535, 96, 64),
     new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide, transparent: true, opacity: 1.0 })
   );
   blackHole.add(horizonGlow);
@@ -112,8 +112,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       varying vec3 vPos; uniform float uTime;
       void main(){
         vec2 p=vPos.xy; float r=length(p); float a=atan(p.y,p.x);
-        float innerEdge=smoothstep(1.24,1.62,r);
-        float outerEdge=1.0-smoothstep(6.55,7.35,r);
+        float innerEdge=smoothstep(1.58,2.02,r);
+        float outerEdge=1.0-smoothstep(7.55,8.45,r);
         float radial=innerEdge*outerEdge;
         float turbulence=0.72+0.13*sin(a*13.0+r*5.0-uTime*0.7)+0.09*sin(a*29.0-r*11.0+uTime*1.15)+0.045*sin(a*57.0+r*19.0-uTime*1.8);
         float innerHeat=exp(-pow((r-1.72)*1.15,2.0));
@@ -133,7 +133,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         #include <colorspace_fragment>
       }`
   });
-  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.28, 7.3, 512, 24), diskMaterial);
+  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.62, 8.4, 512, 24), diskMaterial);
   disk.add(diskMesh);
 
   // The far side of the disk is bent upward into a gravitational-lensing arc;
@@ -153,9 +153,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   );
   lensingArc.position.z = -0.42;
   blackHole.add(lensingArc);
+  const lensingArcLower = lensingArc.clone();
+  lensingArcLower.scale.y = -1;
+  lensingArcLower.material = lensingArc.material.clone();
+  lensingArcLower.material.opacity = 0.22;
+  lensingArcLower.material.side = THREE.DoubleSide;
+  blackHole.add(lensingArcLower);
 
   const photonRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.245, 0.012, 12, 384),
+    new THREE.TorusGeometry(1.585, 0.018, 12, 384),
     new THREE.MeshBasicMaterial({ color: 0xfff0d8, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   photonRing.scale.set(1, 0.48, 1);
@@ -177,7 +183,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const dustColors = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = 1.45 + Math.random() * 6.55;
+    const r = 1.78 + Math.random() * 7.35;
     dustPositions[i * 3] = Math.cos(a) * r;
     dustPositions[i * 3 + 1] = Math.sin(a) * r * 0.34;
     dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 0.12;
@@ -200,22 +206,38 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x244b60, metalness: 0.28, roughness: 0.08, transmission: 0.24, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x0b2937, emissiveIntensity: 0.32 });
   const cyanMat = new THREE.MeshBasicMaterial({ color: 0x49dfff });
   const blueCoreMat = new THREE.MeshStandardMaterial({ color: 0x1b8cb9, metalness: 0.42, roughness: 0.2, emissive: 0x087fcb, emissiveIntensity: 2.1 });
-  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 2.65, 40, 5), hullMat);
+  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 3.05, 48, 6), hullMat);
   shipHull.position.y = 0.02;
   ship.add(shipHull);
 
   // Broad forward command module and panoramic observation canopy.
-  const bow = new THREE.Mesh(new THREE.SphereGeometry(0.48, 48, 32), brightTitan);
-  bow.scale.set(0.9, 0.82, 0.88);
-  bow.position.y = 1.18;
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.49, 1.02, 8, 2), brightTitan);
+  bow.scale.set(0.96, 1.04, 0.94);
+  bow.position.y = 1.22;
   ship.add(bow);
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.39, 48, 32), glassMat);
+  const prowSpine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.08, 0.18), brightTitan);
+  prowSpine.position.set(0, 1.16, 0.34);
+  ship.add(prowSpine);
+  const prowSensor = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), cyanMat);
+  prowSensor.position.set(0, 1.82, 0.05);
+  ship.add(prowSensor);
+  for (const side of [-1, 1]) {
+    const forwardArmor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.5), shadowTitan);
+    forwardArmor.position.set(side * 0.43, 0.82, 0.08);
+    forwardArmor.rotation.z = side * -0.28;
+    ship.add(forwardArmor);
+    const armorRidge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.52), brightTitan);
+    armorRidge.position.set(side * 0.55, 0.82, 0.19);
+    armorRidge.rotation.z = side * -0.28;
+    ship.add(armorRidge);
+  }
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 32), glassMat);
   canopy.scale.set(1.02, 0.72, 0.88);
-  canopy.position.set(0, 1.39, 0.025);
+  canopy.position.set(0, 1.45, 0.035);
   ship.add(canopy);
-  const canopyRim = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.035, 12, 64), brightTitan);
+  const canopyRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 12, 64), brightTitan);
   canopyRim.scale.set(1.05, 0.78, 1);
-  canopyRim.position.set(0, 1.35, 0.02);
+  canopyRim.position.set(0, 1.43, 0.03);
   ship.add(canopyRim);
 
   // Paired armored engineering modules broaden the spacecraft silhouette without aircraft wings.
@@ -316,23 +338,56 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ship.scale.setScalar(0.86);
   scene.add(ship);
 
-  // The Warp aperture is a spacetime distortion, not a permanent decorative ring.
+  // Warp is a torn seam in spacetime: an asymmetric rift with a dark depth,
+  // turbulent plasma inside, a fractured luminous edge and branching stress cracks.
   const warpGate = new THREE.Group();
   warpGate.position.set(0, -0.45, 2.15);
   warpGate.visible = false;
-  const gateCore = new THREE.Mesh(new THREE.CircleGeometry(1.78, 96), new THREE.ShaderMaterial({
+  const riftShape = new THREE.Shape();
+  riftShape.moveTo(-0.12, 1.92);
+  riftShape.lineTo(0.28, 1.42);
+  riftShape.lineTo(0.16, 0.94);
+  riftShape.lineTo(0.52, 0.38);
+  riftShape.lineTo(0.31, -0.18);
+  riftShape.lineTo(0.48, -0.76);
+  riftShape.lineTo(0.08, -1.88);
+  riftShape.lineTo(-0.22, -1.34);
+  riftShape.lineTo(-0.08, -0.82);
+  riftShape.lineTo(-0.48, -0.26);
+  riftShape.lineTo(-0.29, 0.28);
+  riftShape.lineTo(-0.54, 0.96);
+  riftShape.lineTo(-0.12, 1.92);
+  const riftGeometry = new THREE.ShapeGeometry(riftShape, 48);
+  riftGeometry.scale(3.6, 1.5, 1);
+  const riftCore = new THREE.Mesh(riftGeometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: uniforms.time },
-    vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
-    fragmentShader: `varying vec2 vUv; uniform float uTime; void main(){vec2 p=vUv-0.5;float r=length(p);float a=atan(p.y,p.x);float edge=1.0-smoothstep(0.43,0.5,r);float swirl=0.5+0.5*sin(a*8.0+r*44.0-uTime*3.2);float rays=0.5+0.5*cos(a*19.0-uTime*2.1);vec3 c=mix(vec3(0.015,0.08,0.22),vec3(0.12,0.72,1.0),swirl*0.7+rays*0.2);float alpha=edge*(0.18+0.36*swirl);gl_FragColor=vec4(c,alpha);}`
+    vertexShader: `varying vec2 vUv; varying vec3 vPos; void main(){vUv=uv;vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vPos; uniform float uTime; void main(){float turbulence=0.5+0.5*sin(vPos.y*17.0-vPos.x*9.0-uTime*4.0)*sin(vPos.x*23.0+uTime*2.7);float veins=pow(0.5+0.5*sin(vPos.y*39.0+vPos.x*21.0-uTime*6.0),5.0);vec3 deep=vec3(0.002,0.008,0.025);vec3 blue=vec3(0.025,0.28,0.62);vec3 ice=vec3(0.28,0.82,1.0);vec3 c=mix(deep,blue,turbulence*0.8);c=mix(c,ice,veins*0.72);float alpha=0.48+0.22*turbulence+0.18*veins;gl_FragColor=vec4(c,alpha);}`
   }));
-  gateCore.position.z = -0.025;
-  warpGate.add(gateCore);
-  const gateRim = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.075, 20, 160), new THREE.MeshBasicMaterial({ color: 0x8beaff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }));
-  warpGate.add(gateRim);
-  const gateRimOuter = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.022, 12, 160), new THREE.MeshBasicMaterial({ color: 0x399dff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending }));
-  warpGate.add(gateRimOuter);
-  const gateLight = new THREE.PointLight(0x39bfff, 0, 10);
+  riftCore.position.z = -0.035;
+  warpGate.add(riftCore);
+  const riftPoints = riftShape.getPoints(180).map(p => new THREE.Vector3(p.x * 3.6, p.y * 1.5, 0.055));
+  const riftCurve = new THREE.CatmullRomCurve3(riftPoints, true, "centripetal");
+  const riftEdge = new THREE.Mesh(new THREE.TubeGeometry(riftCurve, 260, 0.052, 12, true),
+    new THREE.MeshBasicMaterial({ color: 0x9beaff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }));
+  warpGate.add(riftEdge);
+  const riftHalo = new THREE.Mesh(new THREE.TubeGeometry(riftCurve, 260, 0.13, 10, true),
+    new THREE.MeshBasicMaterial({ color: 0x247dff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false }));
+  warpGate.add(riftHalo);
+  const crackPositions = [];
+  for (let i = 0; i < 9; i++) {
+    const side = i % 2 ? 1 : -1;
+    const y = -1.45 + i * 0.34;
+    const x = side * (0.38 + (i % 3) * 0.045);
+    crackPositions.push(x * 3.6, y * 1.5, 0.065, (x + side * (0.28 + (i % 2) * 0.12)) * 3.6, (y + (i % 2 ? 0.22 : -0.2)) * 1.5, 0.065);
+    crackPositions.push(x + side * (0.28 + (i % 2) * 0.12), y + (i % 2 ? 0.22 : -0.2), 0.065,
+      x + side * (0.46 + (i % 3) * 0.08), y + (i % 2 ? 0.4 : -0.38), 0.065);
+  }
+  const crackGeometry = new THREE.BufferGeometry();
+  crackGeometry.setAttribute("position", new THREE.Float32BufferAttribute(crackPositions, 3));
+  warpGate.add(new THREE.LineSegments(crackGeometry, new THREE.LineBasicMaterial({ color: 0x72cfff, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending })));
+  const gateLight = new THREE.PointLight(0x39bfff, 0, 12);
   warpGate.add(gateLight);
   scene.add(warpGate);
 
@@ -356,7 +411,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const introStartedAt = clock.getElapsedTime();
   // Wider approach: the ship begins farther from A1 so the gravitational pull reads clearly.
   const introStartPosition = new THREE.Vector3(-3.0, -1.35, 10.2);
-  const introHolePosition = new THREE.Vector3(0, 0.15, -5.25);
+  const introHolePosition = new THREE.Vector3(0, 0.15, -6.65);
   const gateExitPosition = new THREE.Vector3(0, -0.45, 2.15);
   const dockPosition = new THREE.Vector3(0, -1.25, 6.0);
   let launchStartedAt = null;
@@ -374,9 +429,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     camera.position.set(narrow ? -2.2 : -3.6, narrow ? 1.3 : 1.8, 16.5);
     camera.lookAt(0, 0, -8);
     camera.updateProjectionMatrix();
-    blackHole.scale.setScalar(narrow ? 1.12 : 1.28);
+    blackHole.scale.setScalar(narrow ? 1.48 : 1.72);
     blackHole.position.set(0, 0.15, -8);
-    ship.userData.dockScale = narrow ? 1.42 : 1.62;
+    ship.userData.dockScale = narrow ? 1.52 : 1.76;
     ship.position.copy(introActive ? introStartPosition : dockPosition);
     ship.scale.setScalar(ship.userData.dockScale * (introActive ? 0.84 : 1));
     ship.userData.dockY = -1.25;
@@ -520,6 +575,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
       lensingArc.rotation.z = Math.sin(t * 0.12) * 0.006;
+      lensingArcLower.rotation.z = -Math.sin(t * 0.12) * 0.006;
       dust.rotation.z = t * 0.08;
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
