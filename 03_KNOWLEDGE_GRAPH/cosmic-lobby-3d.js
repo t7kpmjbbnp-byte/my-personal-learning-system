@@ -752,7 +752,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.visible = false;
         warpGate.visible = true;
         const p = THREE.MathUtils.clamp((introTime - swallowedEnd) / (warpStart - swallowedEnd), 0, 1);
-        const settle = p * p * (3 - 2 * p);
         warpGate.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.035);
         warpGate.rotation.z = -t * 0.48;
         gateLight.intensity = 9 + Math.sin(p * Math.PI) * 1.2;
