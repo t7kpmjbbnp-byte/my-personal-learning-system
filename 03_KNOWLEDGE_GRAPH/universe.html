@@ -198,7 +198,7 @@ body.cosmic-login-open{overflow:hidden;background:#020611}body.cosmic-login-open
 .cosmic-login-content{position:relative;z-index:2;width:min(760px,92vw);padding:32px 22px 26px;text-align:center;transform:translateY(-1vh)}.cosmic-login-mark{display:inline-flex;align-items:center;gap:10px;color:#a8dfff;font-size:10px;font-weight:900;letter-spacing:.34em;text-transform:uppercase;text-shadow:0 0 24px #59baff88}.cosmic-login-mark:before,.cosmic-login-mark:after{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,#7bcaff)}.cosmic-login-mark:after{transform:scaleX(-1)}
 .cosmic-login-title{margin:19px 0 8px;font-size:clamp(42px,8.5vw,94px);line-height:.98;font-weight:950;letter-spacing:.075em;color:#f5fbff;text-shadow:0 0 22px #9bd8ff66,0 0 70px #438bdb66,0 8px 32px #000}.cosmic-login-title span{display:block;margin-top:13px;font-size:clamp(12px,1.7vw,17px);letter-spacing:.48em;font-weight:650;color:#b8d8f5}.cosmic-login-subtitle{max-width:520px;margin:24px auto 28px;color:#c0d4e9;font-size:clamp(12px,1.5vw,15px);line-height:1.8;letter-spacing:.04em}
 .cosmic-login-destinations{position:relative;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 13px;max-width:660px;margin:0 auto 30px;min-height:58px}.cosmic-login-destination{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #9acfff38;border-radius:999px;background:linear-gradient(135deg,#102d4ca8,#10182fa8);box-shadow:inset 0 1px #ffffff10,0 8px 26px #0005;color:#d8eaff;font-size:11px;font-weight:650;letter-spacing:.02em;backdrop-filter:blur(8px);animation:cosmic-destination-float var(--float-duration,8s) ease-in-out infinite;animation-delay:var(--float-delay,0s)}.cosmic-login-destination:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#9ddcff;box-shadow:0 0 10px #75caff}
-.cosmic-login-actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}.cosmic-login-button{position:relative;min-width:min(330px,88vw);padding:17px 25px;border:1px solid #c8efff;border-radius:999px;background:linear-gradient(110deg,#174a78,#246eaa 48%,#5749a5);box-shadow:0 0 0 5px #70caff12,0 0 34px #4faeff66,inset 0 1px #ffffff75;color:#fff;font:900 12px/1.2 system-ui,sans-serif;letter-spacing:.19em;cursor:pointer;transition:transform .2s,box-shadow .2s,filter .2s}.cosmic-login-button:hover,.cosmic-login-button:focus-visible{outline:2px solid #d5f2ff;outline-offset:4px;transform:translateY(-2px);filter:brightness(1.13);box-shadow:0 0 0 7px #70caff18,0 0 48px #5cbaff99,inset 0 1px #fff}.cosmic-login-button:disabled{opacity:.65;cursor:wait;transform:none}
+.cosmic-login-actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}.cosmic-login-button{position:relative;z-index:5;pointer-events:auto;touch-action:manipulation;min-width:min(330px,88vw);padding:17px 25px;border:1px solid #c8efff;border-radius:999px;background:linear-gradient(110deg,#174a78,#246eaa 48%,#5749a5);box-shadow:0 0 0 5px #70caff12,0 0 34px #4faeff66,inset 0 1px #ffffff75;color:#fff;font:900 12px/1.2 system-ui,sans-serif;letter-spacing:.19em;cursor:pointer;transition:transform .2s,box-shadow .2s,filter .2s}.cosmic-login-button:hover,.cosmic-login-button:focus-visible{outline:2px solid #d5f2ff;outline-offset:4px;transform:translateY(-2px);filter:brightness(1.13);box-shadow:0 0 0 7px #70caff18,0 0 48px #5cbaff99,inset 0 1px #fff}.cosmic-login-button:disabled{opacity:.65;cursor:wait;transform:none}
 .cosmic-login-status{min-height:22px;margin:16px auto 0;color:#9fc5e7;font-size:11px;letter-spacing:.03em}.cosmic-login-logout{display:none;margin:7px auto 0;border:0;background:transparent;color:#91acc9;font:11px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cosmic-login-logout.visible{display:block}.cosmic-login-footer{position:absolute;left:18px;right:18px;bottom:17px;display:flex;justify-content:space-between;gap:12px;color:#6685a7;font-size:9px;letter-spacing:.14em;text-transform:uppercase}
 @keyframes cosmic-login-drift{from{background-position:0 0,0 0}to{background-position:420px 330px,-420px -330px}}@keyframes cosmic-destination-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media(max-width:640px){.cosmic-login-content{padding:22px 12px;transform:translateY(-2vh)}.cosmic-login-title{font-size:clamp(40px,13vw,66px)}.cosmic-login-subtitle{margin:18px auto 20px;font-size:12px}.cosmic-login-destinations{gap:8px;max-width:360px;margin-bottom:22px}.cosmic-login-destination{padding:7px 9px;font-size:10px}.cosmic-login-button{padding:16px 17px;letter-spacing:.13em}.cosmic-login-planet{width:340px;right:-28%;bottom:-26%}.cosmic-login-footer{justify-content:center;text-align:center;bottom:10px;font-size:8px}.cosmic-login-footer span:first-child{display:none}}
@@ -1267,18 +1267,18 @@ function locked(message){
 }
 function enterUniverse(){
  if(!syncAccessToken){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
+ // Open the map first so a rendering hiccup cannot leave the lobby covering the entire screen.
+ lobby.hidden=true;
+ document.body.classList.remove("cosmic-login-open");
  // Re-enter the star-system overview explicitly; do not inherit a stale scene from a prior visit.
  mapScene="universe";activeGalaxy=null;activeTopic=null;
  pauseMotherSystem3D();pausePlanet3D();
- $("universeView").classList.remove("zoomed","galaxy-view","mother-3d-ready","mother-system-enter");
- $("universeView").classList.remove("cosmic-login-entered");
+ $("universeView").classList.remove("zoomed","galaxy-view","mother-3d-ready","mother-system-enter","cosmic-login-entered");
  $("galaxyBack").hidden=true;$("planetPanel").classList.remove("open");
  $("planetVisual").classList.remove("active");$("planetVisual").style.removeProperty("visibility");
  $("motherSystem3D").style.display="none";
  $("space").setAttribute("viewBox","0 0 1000 660");
  renderStars();renderMap();renderBranches();renderDetail();
- lobby.hidden=true;
- document.body.classList.remove("cosmic-login-open");
  $("universeView").classList.add("cosmic-login-entered");
  if(enteredFromMainLobby)window.history.replaceState(null,"",window.location.pathname);
  if(typeof scheduleUniverseResize==="function")scheduleUniverseResize();
@@ -1309,7 +1309,8 @@ login.addEventListener("click",async()=>{
   }else status.textContent=$("cloudSyncStatus")?.textContent||"CHƯA XÁC THỰC ĐƯỢC · HÃY THỬ LẠI";
  }finally{login.disabled=false}
 });
-enter.addEventListener("click",enterUniverse);
+enter.addEventListener("pointerup",event=>{event.preventDefault();enterUniverse()},{passive:false});
+enter.addEventListener("click",event=>{if(event.detail===0)enterUniverse()});
 logout.addEventListener("click",()=>{
  if(syncAccessToken){syncAccessToken="";sessionStorage.removeItem("sach_troi_session")}
  if($("cloudSyncCheck"))$("cloudSyncCheck").textContent="Đăng nhập Cloud";
