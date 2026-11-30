@@ -2,6 +2,10 @@ name: Private Dropbox exam OCR bridge
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/private-dropbox-exam-ocr.yml
 
 permissions:
   contents: read
@@ -21,8 +25,11 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: .github/workflows/private-dropbox-exam-ocr.yml
-      - name: Install pinned Docling
-        run: python -m pip install --disable-pip-version-check "docling==2.154.0"
+      - name: Install OCR engines
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-vie
+          python -m pip install --disable-pip-version-check "docling==2.154.0"
       - name: Download exam images from private Dropbox, OCR, and save privately
         env:
           DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
