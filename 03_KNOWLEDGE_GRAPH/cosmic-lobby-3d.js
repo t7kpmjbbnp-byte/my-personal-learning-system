@@ -138,8 +138,24 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         #include <colorspace_fragment>
       }`
   });
-  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.62, 8.4, 512, 24), diskMaterial);
+  const diskMesh = new THREE.Mesh(new THREE.RingGeometry(1.62, 8.4, 512, 32), diskMaterial);
   disk.add(diskMesh);
+  // A second, thinner plasma sheet adds a layered accretion silhouette instead of one flat orange ring.
+  const upperDiskMaterial = diskMaterial.clone();
+  upperDiskMaterial.uniforms = { uTime: uniforms.time };
+  upperDiskMaterial.side = THREE.DoubleSide;
+  upperDiskMaterial.opacity = 0.58;
+  const upperDisk = new THREE.Mesh(new THREE.RingGeometry(2.0, 7.7, 512, 20), upperDiskMaterial);
+  upperDisk.position.z = 0.085;
+  upperDisk.rotation.z = 0.035;
+  disk.add(upperDisk);
+  const outerCorona = new THREE.Mesh(
+    new THREE.TorusGeometry(5.2, 0.19, 18, 256),
+    new THREE.MeshBasicMaterial({ color: 0x5d8dff, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  outerCorona.scale.set(1, 0.34, 1);
+  outerCorona.rotation.copy(disk.rotation);
+  blackHole.add(outerCorona);
 
   // The far side of the disk is bent upward into a gravitational-lensing arc;
   // it is a plasma continuation, not an ornamental complete ring.
@@ -188,7 +204,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   secondaryPhotonRing.rotation.copy(disk.rotation);
   blackHole.add(secondaryPhotonRing);
 
-  const holeGlowLight = new THREE.PointLight(0xff8c42, 5.2, 18);
+  const innerPhotonRim = new THREE.Mesh(
+    new THREE.TorusGeometry(1.66, 0.055, 16, 512),
+    new THREE.MeshBasicMaterial({ color: 0xfff2dc, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  innerPhotonRim.scale.set(1, 0.48, 1);
+  innerPhotonRim.rotation.copy(disk.rotation);
+  blackHole.add(innerPhotonRim);
+  const holeGlowLight = new THREE.PointLight(0xff8c42, 8.5, 24);
   holeGlowLight.position.set(0, 0.25, -7.2);
   scene.add(holeGlowLight);
 
@@ -223,12 +246,13 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // This is a deep-space exploration craft, deliberately not an aircraft/fighter.
   const ship = new THREE.Group();
   ship.rotation.set(-Math.PI / 2, 0, 0);
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9aa6ac, metalness: 0.86, roughness: 0.31 });
-  const brightTitan = new THREE.MeshStandardMaterial({ color: 0xc6ced1, metalness: 0.9, roughness: 0.24 });
-  const shadowTitan = new THREE.MeshStandardMaterial({ color: 0x303a40, metalness: 0.82, roughness: 0.4 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xb9cbd5, metalness: 0.78, roughness: 0.23, emissive: 0x183d55, emissiveIntensity: 0.34 });
+  const brightTitan = new THREE.MeshStandardMaterial({ color: 0xe2edf2, metalness: 0.84, roughness: 0.19, emissive: 0x24465c, emissiveIntensity: 0.22 });
+  const shadowTitan = new THREE.MeshStandardMaterial({ color: 0x435766, metalness: 0.76, roughness: 0.3, emissive: 0x102c43, emissiveIntensity: 0.18 });
   const ceramic = new THREE.MeshStandardMaterial({ color: 0x18252d, metalness: 0.64, roughness: 0.34 });
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x244b60, metalness: 0.28, roughness: 0.08, transmission: 0.24, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.04, emissive: 0x0b2937, emissiveIntensity: 0.32 });
-  const cyanMat = new THREE.MeshBasicMaterial({ color: 0x49dfff });
+  const cyanMat = new THREE.MeshBasicMaterial({ color: 0x83edff });
+  const goldEnergyMat = new THREE.MeshBasicMaterial({ color: 0xffd58a });
   const blueCoreMat = new THREE.MeshStandardMaterial({ color: 0x1b8cb9, metalness: 0.42, roughness: 0.2, emissive: 0x087fcb, emissiveIntensity: 2.1 });
   const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 3.05, 48, 6), hullMat);
   shipHull.position.y = 0.02;
@@ -284,7 +308,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const reactorCage = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.045, 12, 72), cyanMat);
   reactorCage.position.copy(reactor.position);
   ship.add(reactorCage);
-  const reactorLight = new THREE.PointLight(0x28bfff, 2.8, 4);
+  const reactorLight = new THREE.PointLight(0x52dfff, 4.2, 5.5);
   reactorLight.position.copy(reactor.position);
   ship.add(reactorLight);
 
@@ -317,7 +341,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     flame.position.set(x, -1.78, -0.02);
     flame.rotation.x = Math.PI;
     ship.add(flame);
-    enginePods.push(flame);
+    const innerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.92, 24), new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending, depthWrite: false }));
+    innerFlame.position.set(x, -1.86, -0.015);
+    innerFlame.rotation.x = Math.PI;
+    ship.add(innerFlame);
+    const engineLight = new THREE.PointLight(0x50cfff, 2.2, 3.2);
+    engineLight.position.set(x, -1.75, 0);
+    ship.add(engineLight);
+    enginePods.push(flame, innerFlame);
   }
   const aftShield = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 40), ceramic);
   aftShield.position.y = -1.15;
@@ -476,11 +507,18 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const crackGeometry = new THREE.BufferGeometry();
   crackGeometry.setAttribute("position", new THREE.Float32BufferAttribute(crackPositions, 3));
   warpGate.add(new THREE.LineSegments(crackGeometry, new THREE.LineBasicMaterial({ color: 0x72cfff, transparent: true, opacity: 0.76, blending: THREE.AdditiveBlending })));
-  const gateLight = new THREE.PointLight(0x39bfff, 0, 12);
+  const gateLight = new THREE.PointLight(0x39bfff, 0, 18);
   warpGate.add(gateLight);
+  const gateRimPulse = new THREE.Mesh(
+    new THREE.TorusGeometry(1.05, 0.24, 18, 180),
+    new THREE.MeshBasicMaterial({ color: 0x65dfff, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  gateRimPulse.scale.set(0.78, 2.08, 1);
+  gateRimPulse.position.z = 0.12;
+  warpGate.add(gateRimPulse);
   scene.add(warpGate);
 
-  const shipLight = new THREE.PointLight(0x9ac7dd, 1.6, 4.5);
+  const shipLight = new THREE.PointLight(0x9feaff, 3.2, 7);
   ship.add(shipLight);
   shipLight.position.set(0, -0.95, 0.2);
   scene.add(new THREE.AmbientLight(0xa8c9ed, 1.85));
@@ -490,7 +528,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const rimLight = new THREE.DirectionalLight(0x9edbff, 2.0);
   rimLight.position.set(5, 1, -5);
   scene.add(rimLight);
-  const warmLight = new THREE.PointLight(0xffb77d, 3.3, 26);
+  const coolShipRim = new THREE.PointLight(0x48bfff, 3.8, 16);
+  coolShipRim.position.set(0, -0.2, 4.6);
+  scene.add(coolShipRim);
+  const warmLight = new THREE.PointLight(0xffb77d, 4.1, 26);
   warmLight.position.set(0, 1.0, 3);
   scene.add(warmLight);
 
@@ -545,10 +586,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     openWarpGate();
     // Keep titanium opaque and metallic; brighten only the contained plasma reactor.
     blueCoreMat.emissive.set(0x0b9fff);
-    blueCoreMat.emissiveIntensity = 2.7;
-    reactorLight.intensity = 4.8;
-    shipLight.intensity = 3.6;
-    enginePods.forEach(flame => { flame.material.opacity = 0.78; });
+    blueCoreMat.emissiveIntensity = 3.8;
+    reactorLight.intensity = 7.2;
+    shipLight.intensity = 6.4;
+    hullMat.emissiveIntensity = 0.72;
+    brightTitan.emissiveIntensity = 0.48;
+    enginePods.forEach((flame, i) => { flame.material.opacity = i % 2 ? 0.96 : 0.9; });
     login.classList.add("ship-awake");
     login.setAttribute("aria-pressed", "true");
   }
@@ -674,6 +717,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!reducedMotion) {
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
+      photonGlow.rotation.z = -0.22 + t * 0.055;
+      secondaryPhotonRing.rotation.z = -0.22 - t * 0.035;
+      innerPhotonRim.rotation.z = -0.22 + t * 0.07;
+      outerCorona.rotation.z = t * 0.018;
+      upperDisk.rotation.z = 0.035 - t * 0.032;
       lensingArc.rotation.z = Math.sin(t * 0.12) * 0.006;
       lensingArcLower.rotation.z = -Math.sin(t * 0.12) * 0.006;
       dust.rotation.z = t * 0.08;
@@ -691,7 +739,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       const eased = 1 - Math.pow(1 - p, 3);
       warpGate.scale.setScalar(0.08 + eased * 0.92);
       warpGate.rotation.z = t * 0.16;
-      gateLight.intensity = 8 + Math.sin(t * 5) * 1.2;
+      gateLight.intensity = 12 + Math.sin(t * 7) * 2.8;
+      gateRimPulse.material.opacity = 0.2 + (0.5 + 0.5 * Math.sin(t * 8)) * 0.3;
+      shipLight.intensity = 5.2 + Math.sin(t * 11) * 1.6;
+      reactorLight.intensity = 6.8 + Math.sin(t * 13) * 1.4;
       if (p >= 1) warpGate.scale.setScalar(1);
     }
     renderer.render(scene, camera);
