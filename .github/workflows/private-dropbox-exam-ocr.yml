@@ -34,3 +34,22 @@ jobs:
             exit 1
           fi
           python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_ocr_bridge.py
+      - name: Upsert OCR intake metadata in Notion (safe, no question text)
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR
+          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
+          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
+          NOTION_DATA_SOURCE_ID: 4255a63d-7bde-81bb-8353-000b29d63cf3
+          NOTION_SOURCE_CODE: SRC-EXAM-NOICOSO2-2018-2019-M210
+          NOTION_SOURCE_TITLE: Đề thi Nội cơ sở 2 – HKI 2018–2019 – Mã 210
+          NOTION_SUBJECT: Nội khoa
+          NOTION_SOURCE_TYPE: PDF
+          NOTION_INTAKE_STATUS: Đang kiểm chứng
+          GITHUB_RECORD: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/workflows/private-dropbox-exam-ocr.yml
+        run: |
+          if [ -z "$NOTION_API_TOKEN" ]; then
+            echo "::notice::NOTION_API_TOKEN is not configured; OCR files were saved to Dropbox, but Notion metadata sync was skipped."
+          else
+            python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_notion_sync.py
+          fi
