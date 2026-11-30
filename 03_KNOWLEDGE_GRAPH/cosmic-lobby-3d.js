@@ -18,9 +18,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02050d);
-  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 100);
-  camera.position.set(0, 0, 18);
-  camera.lookAt(0, 0, 0);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0, 0.25, 17.5);
+  camera.lookAt(0, -0.15, 0);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -124,12 +124,19 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   disk.add(diskMesh);
 
   const photonRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.18, 0.045, 16, 180),
+    new THREE.TorusGeometry(1.19, 0.065, 24, 220),
     new THREE.MeshBasicMaterial({ color: 0xffd39a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending })
   );
   photonRing.scale.set(1, 0.46, 1);
   photonRing.rotation.copy(disk.rotation);
   blackHole.add(photonRing);
+  const photonHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.29, 0.12, 20, 220),
+    new THREE.MeshBasicMaterial({ color: 0xff9b43, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
+  );
+  photonHalo.scale.set(1, 0.43, 1);
+  photonHalo.rotation.copy(disk.rotation);
+  blackHole.add(photonHalo);
 
   const outerRing = new THREE.Mesh(
     new THREE.TorusGeometry(2.42, 0.13, 12, 180),
@@ -167,18 +174,25 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   // Detailed silver-Titan ship assembled from real meshes; the clickable control is only a hit target.
   const ship = new THREE.Group();
-  const hullMat = new THREE.MeshStandardMaterial({ color: 0x9eb8c8, metalness: 0.88, roughness: 0.24 });
-  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xd9f1ff, metalness: 0.82, roughness: 0.18, emissive: 0x142e40 });
+  ship.rotation.set(0.28, -0.48, -0.12);
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0xa9bdca, metalness: 0.92, roughness: 0.2, emissive: 0x061521, emissiveIntensity: 0.18 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe4f5ff, metalness: 0.88, roughness: 0.16, emissive: 0x173e55, emissiveIntensity: 0.32 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x172b3c, metalness: 0.78, roughness: 0.3 });
   const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x54caff, metalness: 0.55, roughness: 0.08, transmission: 0.22, transparent: true, opacity: 0.92, emissive: 0x0c4b78, emissiveIntensity: 0.5 });
   const blueLight = new THREE.MeshBasicMaterial({ color: 0x70ddff });
-  const shipHull = new THREE.Mesh(new THREE.ConeGeometry(0.34, 1.72, 8, 1), hullMat);
+  const shipHull = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.38, 1.72, 12, 3, false), hullMat);
   shipHull.position.y = 0.12;
   ship.add(shipHull);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.48, 16), edgeMat);
+  nose.position.y = 1.02;
+  ship.add(nose);
+  const dorsal = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.82, 0.28), edgeMat);
+  dorsal.position.set(0, -0.25, 0.18);
+  ship.add(dorsal);
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.20, 0.95, 12), edgeMat);
   spine.position.y = -0.35;
   ship.add(spine);
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.225, 32, 24), glassMat);
+  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.255, 40, 28), glassMat);
   cockpit.scale.set(0.82, 1.2, 0.72);
   cockpit.position.set(0, 0.37, 0.24);
   ship.add(cockpit);
@@ -203,6 +217,19 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     ship.add(nav);
   }
   addWing(-1); addWing(1);
+  // Raised wing spars and segmented armor make the silhouette read as a volumetric craft.
+  for (const side of [-1, 1]) {
+    const spar = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.075, 0.19), edgeMat);
+    spar.position.set(side * 0.52, -0.12, 0.12);
+    spar.rotation.z = side * -0.28;
+    ship.add(spar);
+    for (let i = 0; i < 3; i++) {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.035, 0.14), darkMat);
+      panel.position.set(side * (0.38 + i * 0.19), -0.18 - i * 0.055, 0.205);
+      panel.rotation.z = side * -0.28;
+      ship.add(panel);
+    }
+  }
 
   const enginePods = [];
   for (const x of [-0.18, 0.18]) {
@@ -225,35 +252,65 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ship.scale.setScalar(0.86);
   scene.add(ship);
 
-  const shipLight = new THREE.PointLight(0x71d9ff, 2.2, 5);
+  const shipLight = new THREE.PointLight(0x71d9ff, 3.2, 6);
   ship.add(shipLight);
   shipLight.position.set(0, -0.95, 0.2);
   scene.add(new THREE.AmbientLight(0x8aa8ca, 1.3));
-  const keyLight = new THREE.DirectionalLight(0xe5f4ff, 2.4);
+  const keyLight = new THREE.DirectionalLight(0xe5f4ff, 3.1);
   keyLight.position.set(-4, 6, 8);
   scene.add(keyLight);
-  const warmLight = new THREE.PointLight(0xff8a36, 4.2, 10);
+  const rimLight = new THREE.DirectionalLight(0x5abfff, 2.4);
+  rimLight.position.set(5, 1, -5);
+  scene.add(rimLight);
+  const warmLight = new THREE.PointLight(0xff8a36, 5.0, 12);
   warmLight.position.set(0, 1.0, 3);
   scene.add(warmLight);
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
-    const viewHeight = 10.8;
-    camera.left = -viewHeight * aspect / 2;
-    camera.right = viewHeight * aspect / 2;
-    camera.top = viewHeight / 2;
-    camera.bottom = -viewHeight / 2;
+    camera.aspect = aspect;
+    camera.fov = aspect < 0.72 ? 48 : 42;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     const narrow = aspect < 0.72;
-    blackHole.scale.setScalar(narrow ? 0.78 : 1);
-    blackHole.position.y = narrow ? 0.8 : 0.9;
-    ship.scale.setScalar(narrow ? 0.72 : 0.86);
-    ship.userData.dockY = narrow ? -3.75 : -3.95;
+    blackHole.scale.setScalar(narrow ? 0.76 : 0.94);
+    blackHole.position.y = narrow ? 0.75 : 0.95;
+    ship.scale.setScalar(narrow ? 0.88 : 1.02);
+    ship.userData.dockY = narrow ? -4.25 : -4.35;
   }
   resize();
   window.addEventListener("resize", resize, { passive: true });
+
+  // The ship is a real 3D mesh group. The visible circular control sits over its dock position.
+  const shipMaterials = [];
+  ship.traverse(node => {
+    if (node.isMesh) {
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of mats) if (material && "emissiveIntensity" in material) shipMaterials.push(material);
+    }
+  });
+  let shipAwake = false;
+  function wakeShip() {
+    shipAwake = !shipAwake;
+    shipMaterials.forEach(material => {
+      material.emissive.set(shipAwake ? 0x38bfff : 0x173e55);
+      material.emissiveIntensity = shipAwake ? 1.35 : 0.32;
+    });
+    shipLight.intensity = shipAwake ? 8 : 3.2;
+    login.classList.toggle("ship-awake", shipAwake);
+    login.setAttribute("aria-pressed", String(shipAwake));
+  }
+  login.addEventListener("click", wakeShip);
+  login.addEventListener("pointerenter", () => {
+    if (!login.disabled) {
+      shipLight.intensity = Math.max(shipLight.intensity, 6);
+      ship.scale.multiplyScalar(1.025);
+    }
+  });
+  login.addEventListener("pointerleave", () => {
+    if (!shipAwake) shipLight.intensity = 3.2;
+  });
 
   const introStart = clock.getElapsedTime();
   let introFinished = false;
@@ -264,6 +321,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!reducedMotion) {
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
+      photonHalo.rotation.z = -0.22 - t * 0.035;
       outerRing.rotation.z = -0.22 - t * 0.025;
       dust.rotation.z = t * 0.08;
       starLayers[0].rotation.y = t * 0.0015;
@@ -301,7 +359,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       if (!reducedMotion) {
         ship.position.y = dockY + Math.sin(t * 1.25) * 0.075;
         ship.rotation.z = Math.sin(t * 0.7) * 0.025;
-        const pulse = 0.82 + Math.sin(t * 5.2) * 0.12;
+        const pulse = (shipAwake ? 1.2 : 0.82) + Math.sin(t * (shipAwake ? 8 : 5.2)) * (shipAwake ? 0.22 : 0.12);
         for (const flame of enginePods) flame.scale.set(1, pulse, 1);
       }
     }
