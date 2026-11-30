@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate a synthetic Vietnamese PDF and smoke-test Docling locally/inside CI."""
 from __future__ import annotations
-import json, tempfile
+import json, tempfile, shutil, subprocess, sys
 from pathlib import Path
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -64,6 +64,27 @@ def main() -> None:
         failed = [key for key, passed in checks.items() if not passed]
         if failed:
             raise SystemExit('Docling smoke test failed: ' + ', '.join(failed))
+
+        # Exercise the real collection intake twice: first extraction, then cache hit.
+        source_dir = Path(tmp) / 'collection'
+        source_dir.mkdir()
+        shutil.copy2(pdf, source_dir / 'synthetic_vietnamese.pdf')
+        intake_dir = Path(tmp) / 'intake-output'
+        runner = Path(__file__).with_name('ingest_collection.py')
+        command = [sys.executable, str(runner), str(source_dir), '--out', str(intake_dir)]
+        first = subprocess.run(command, check=True, capture_output=True, text=True)
+        first_summary = json.loads((intake_dir / 'summary.json').read_text(encoding='utf-8'))
+        second = subprocess.run(command, check=True, capture_output=True, text=True)
+        second_summary = json.loads((intake_dir / 'summary.json').read_text(encoding='utf-8'))
+        assert first_summary['counts']['processed'] == 1, first.stdout
+        assert second_summary['counts']['cached'] == 1, second.stdout
+        checkpoint = json.loads((intake_dir / 'checkpoint.json').read_text(encoding='utf-8'))
+        item = next(iter(checkpoint['items'].values()))
+        record = json.loads((intake_dir / item['record']).read_text(encoding='utf-8'))
+        assert record['review_status'] == 'pending-human-review'
+        assert record['indexed'] is False and record['published'] is False
+        print('COLLECTION_INTAKE_FIRST_RUN=PASS')
+        print('COLLECTION_INTAKE_IDEMPOTENT_CACHE=PASS')
         print('DOCLING_SYNTHETIC_PDF_SMOKE_TEST=PASS')
 
 if __name__ == '__main__':
