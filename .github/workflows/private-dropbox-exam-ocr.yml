@@ -6,17 +6,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: private-dropbox-exam-ocr
+  cancel-in-progress: false
+
 jobs:
   ocr-private-dropbox-exam:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/private-dropbox-exam-ocr.yml
       - name: Install pinned Docling
-        run: python -m pip install --upgrade pip && python -m pip install "docling==2.154.0"
+        run: python -m pip install --disable-pip-version-check "docling==2.154.0"
       - name: Download exam images from private Dropbox, OCR, and save privately
         env:
           DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
