@@ -139,16 +139,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   // The far side of the disk is bent upward into a gravitational-lensing arc;
   // it is a plasma continuation, not an ornamental complete ring.
   const lensingCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-6.1, 0.35, -0.22),
-    new THREE.Vector3(-4.8, 2.05, -0.3),
-    new THREE.Vector3(-2.7, 3.55, -0.36),
-    new THREE.Vector3(0.0, 4.15, -0.4),
-    new THREE.Vector3(2.8, 3.48, -0.36),
-    new THREE.Vector3(4.9, 1.85, -0.3),
-    new THREE.Vector3(6.0, 0.25, -0.22)
+    new THREE.Vector3(-3.9, 0.25, -0.22),
+    new THREE.Vector3(-3.0, 1.35, -0.3),
+    new THREE.Vector3(-1.7, 2.35, -0.36),
+    new THREE.Vector3(0.0, 2.75, -0.4),
+    new THREE.Vector3(1.8, 2.3, -0.36),
+    new THREE.Vector3(3.1, 1.25, -0.3),
+    new THREE.Vector3(3.9, 0.18, -0.22)
   ]);
   const lensingArc = new THREE.Mesh(
-    new THREE.TubeGeometry(lensingCurve, 180, 0.105, 12, false),
+    new THREE.TubeGeometry(lensingCurve, 180, 0.065, 12, false),
     new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   lensingArc.position.z = -0.42;
@@ -164,8 +164,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
   for (const sign of [-1, 1]) {
-    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.34, 8.8, 48, 1, true), jetMaterial.clone());
-    jet.position.set(0, sign * 5.0, -0.15);
+    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.2, 3.6, 48, 1, true), jetMaterial.clone());
+    jet.position.set(0, sign * 2.8, -0.15);
     if (sign < 0) jet.rotation.z = Math.PI;
     jet.scale.x = 0.52;
     blackHole.add(jet);
@@ -373,9 +373,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     camera.position.set(narrow ? -2.2 : -3.6, narrow ? 1.3 : 1.8, 16.5);
     camera.lookAt(0, 0, -8);
     camera.updateProjectionMatrix();
-    blackHole.scale.setScalar(narrow ? 1.58 : 2.15);
+    blackHole.scale.setScalar(narrow ? 1.12 : 1.28);
     blackHole.position.set(0, 0.15, -8);
-    ship.userData.dockScale = narrow ? 1.05 : 1.28;
+    ship.userData.dockScale = narrow ? 1.42 : 1.62;
     ship.position.copy(introActive ? introStartPosition : dockPosition);
     ship.scale.setScalar(ship.userData.dockScale * (introActive ? 0.84 : 1));
     ship.userData.dockY = -1.25;
