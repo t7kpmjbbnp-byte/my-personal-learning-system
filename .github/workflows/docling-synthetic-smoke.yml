@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "05_OPEN_SOURCE_LAB/scripts/docling_pdf_smoke_test.py"
+      - "05_OPEN_SOURCE_LAB/scripts/ingest_collection.py"
       - ".github/workflows/docling-synthetic-smoke.yml"
 
 permissions:
