@@ -50,6 +50,19 @@ Score each dimension 0–5; a low score is not compensated by a high score elsew
 
 See [registry.json](registry.json). Candidate status means "evaluate"; it does not mean audited, safe, or selected.
 
+## Local Docling batch intake
+
+The isolated branch now includes `scripts/ingest_collection.py` for authorized local folders. It writes per-source structured JSON and Markdown, a resumable checkpoint, a summary, and a separate failure list. It uses SHA-256 + Docling version + config for cache identity and atomically writes completed outputs. Re-running an unchanged collection skips cached files. All records remain pending human review; no graph indexing, learner history update, or production publication occurs.
+
+Example:
+
+```bash
+python -m pip install "docling==2.154.0"
+python 05_OPEN_SOURCE_LAB/scripts/ingest_collection.py /path/to/authorized-sources --out /path/to/private-output
+```
+
+Run only in a private local environment. Do not commit private source files or extracted outputs.
+
 ## SÁCH TRỜI integration boundaries
 
 - GitHub is the versioned source of truth for code and review history.
