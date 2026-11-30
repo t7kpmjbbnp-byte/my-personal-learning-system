@@ -24,7 +24,7 @@ jobs:
           DROPBOX_DEST_FOLDER: /SACH_TROI_OCR
         run: |
           if [ -z "$DROPBOX_ACCESS_TOKEN" ]; then
-            echo "::error::Missing repository secret DROPBOX_ACCESS_TOKEN. Add a Dropbox API token with files.content.read and files.content.write scopes."
+            echo "::error::Missing repository secret DROPBOX_ACCESS_TOKEN. Add a Dropbox API token with files.metadata.read, files.content.read, and files.content.write scopes."
             exit 1
           fi
           python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_ocr_bridge.py
