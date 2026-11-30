@@ -12,7 +12,13 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   } catch (error) {
     lobby.dataset.sceneFallback = "true";
     const status = document.getElementById("cosmicLoginStatus");
-    if (status) status.textContent = "Chế độ đồ họa 3D không khả dụng trên trình duyệt này · Vẫn có thể đăng nhập";
+    if (status) {
+      status.textContent = "Chế độ đồ họa 3D không khả dụng trên trình duyệt này · Vẫn có thể đăng nhập";
+      status.classList.add("visible");
+    }
+    // Keep authentication usable even when WebGL cannot initialize.
+    login.disabled = false;
+    login.classList.remove("ship-intro");
     return;
   }
 
@@ -354,7 +360,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
     }
-    const elapsed = t - introStart;
+    const elapsed = reducedMotion ? 4.25 : t - introStart;
     const dockY = ship.userData.dockY ?? -3.95;
     if (elapsed < 2.25) {
       const p = THREE.MathUtils.smoothstep(elapsed, 0, 2.25);
