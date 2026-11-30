@@ -264,10 +264,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const enginePods = [];
   for (const x of [-0.27, 0, 0.27]) {
     const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.48, 28), shadowTitan);
-    pod.rotation.x = Math.PI / 2;
     pod.position.set(x, -1.22, -0.02);
     ship.add(pod);
     const nozzle = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.035, 12, 32), brightTitan);
+    nozzle.rotation.x = Math.PI / 2;
     nozzle.position.set(x, -1.47, -0.02);
     ship.add(nozzle);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0x48cfff, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending }));
