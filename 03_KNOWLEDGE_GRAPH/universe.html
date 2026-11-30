@@ -1284,6 +1284,7 @@ async function toggleUniverseFullscreen(){
  if(isUniverseFullscreen()){
   if(document.fullscreenElement===universeView&&document.exitFullscreen){try{await document.exitFullscreen()}catch(e){console.warn("Native fullscreen exit failed",e)}}
   universeView.classList.remove("pseudo-fullscreen");
+  sessionStorage.removeItem("sach_troi_restore_fullscreen");sessionStorage.removeItem("sach_troi_launching");
   document.body.classList.remove("fullscreen-open");document.documentElement.classList.remove("fullscreen-open");
   window.scrollTo(0,fullscreenScrollY);updateFullscreenButton();scheduleUniverseResize();return;
  }
@@ -1358,6 +1359,6 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
  paint();
 })();
 
-if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
+if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");sessionStorage.removeItem("sach_troi_launching");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();
 </script></body></html>
