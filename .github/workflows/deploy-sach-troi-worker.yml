@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Confirm deployment of the current SÁCH TRỜI Worker branch"
+        description: "Confirm deployment of the SÁCH TRỜI Worker from main"
         required: true
         type: boolean
         default: false
@@ -17,7 +17,7 @@ jobs:
     if: ${{ inputs.confirm }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the approved Worker branch
+      - name: Check out main with the approved Worker code
         uses: actions/checkout@v4
         with:
           ref: main
