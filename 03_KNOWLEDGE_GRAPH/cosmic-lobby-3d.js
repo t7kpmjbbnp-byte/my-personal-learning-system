@@ -785,7 +785,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       streakGeometry.attributes.position.needsUpdate = true;
       const cameraKick = Math.sin(Math.min(1, elapsed / 0.5) * Math.PI) * 0.34;
       camera.position.z = cameraBaseZ + cameraKick - p * 1.25;
-      camera.position.y += Math.sin(elapsed * 19) * 0.012;
+      camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.sin(elapsed * 19) * 0.035;
       if (p >= 1) {
         ship.visible = false;
         departureFx.visible = false;
