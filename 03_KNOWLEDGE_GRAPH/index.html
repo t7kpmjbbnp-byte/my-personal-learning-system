@@ -77,6 +77,37 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 }
 @media(prefers-reduced-motion:reduce){}
 </style>
+
+<style id="cosmic-ship-journey">
+#cosmicJourney{position:fixed;inset:0;z-index:10000;overflow:hidden;pointer-events:none;color:#eff8ff;font-family:system-ui,sans-serif}
+#cosmicJourney .journey-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 20%,#01040bd9 100%);opacity:.78}
+#cosmicJourney .journey-stars{position:absolute;inset:-30%;background-image:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 70%),radial-gradient(2px 2px at 62% 33%,#c6eaff 50%,transparent 70%),radial-gradient(1px 1px at 78% 71%,#fff 50%,transparent 70%),radial-gradient(1px 1px at 32% 83%,#a8dfff 50%,transparent 70%);background-size:230px 190px;animation:journey-stars-drift 7s linear both;opacity:0}
+#cosmicJourney .journey-warp{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;transform:translate(-50%,-50%) scale(.05);border-radius:50%;background:repeating-conic-gradient(from 0deg,transparent 0deg 3deg,#a8dfff88 3.2deg 3.5deg,transparent 3.8deg 9deg);mask:radial-gradient(circle,transparent 0 13%,#000 15% 16%,transparent 17% 100%);opacity:0}
+#cosmicJourney .journey-portal{position:absolute;left:50%;top:50%;width:min(42vw,390px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(.1);background:radial-gradient(circle,#030815 0 34%,#8ce3ff 35%,#fff 36%,#69bfff 38%,#754edb55 43%,transparent 64%);filter:drop-shadow(0 0 40px #64caff);opacity:0}
+#cosmicJourney .journey-ship{position:absolute;left:8%;top:74%;width:clamp(100px,15vw,190px);border:0;padding:0;background:transparent;color:inherit;transform:translate(-50%,-50%) rotate(-25deg) scale(.72);filter:drop-shadow(0 0 16px #69caff);pointer-events:none;opacity:1;outline:none}
+#cosmicJourney .journey-ship svg{display:block;width:100%;height:auto;overflow:visible}
+#cosmicJourney .journey-ship .ship-glow{fill:#8bdcff;opacity:.28}
+#cosmicJourney .journey-ship .ship-body{fill:url(#shipMetal);stroke:#e6f8ff;stroke-width:2}
+#cosmicJourney .journey-ship .ship-window{fill:#53caff;stroke:#e9fbff;stroke-width:2}
+#cosmicJourney .journey-ship .ship-engine{fill:#65d9ff;filter:drop-shadow(0 0 9px #68dfff)}
+#cosmicJourney.is-travelling .journey-ship{animation:ship-blackhole-warp 7.2s cubic-bezier(.45,.02,.35,1) forwards}
+#cosmicJourney.is-travelling .journey-warp{animation:warp-flash 7.2s ease-in-out forwards}
+#cosmicJourney.is-travelling .journey-portal{animation:portal-open 7.2s ease-in-out forwards}
+#cosmicJourney.is-travelling .journey-stars{animation:journey-stars-drift 7.2s ease-out forwards}
+#cosmicJourney.is-arrived .journey-ship{left:76%;top:66%;width:clamp(115px,17vw,205px);transform:translate(-50%,-50%) rotate(-7deg) scale(1);opacity:1;pointer-events:auto;cursor:pointer;animation:ship-hover 4s ease-in-out infinite}
+#cosmicJourney.is-arrived .journey-ship:hover,#cosmicJourney.is-arrived .journey-ship:focus-visible{filter:drop-shadow(0 0 28px #9be7ff);transform:translate(-50%,-54%) rotate(-7deg) scale(1.07)}
+#cosmicJourney .journey-caption{position:absolute;left:50%;bottom:max(7vh,32px);width:min(90vw,560px);transform:translateX(-50%);text-align:center;letter-spacing:.16em;font-size:clamp(10px,1.5vw,13px);font-weight:800;color:#c7eaff;text-shadow:0 0 18px #64bfff;opacity:0;transition:opacity .7s}
+#cosmicJourney.is-arrived .journey-caption{opacity:1}
+#cosmicJourney .journey-caption small{display:block;margin-top:10px;color:#91b8d8;font-size:10px;letter-spacing:.12em;font-weight:500}
+#cosmicJourney.is-arrived .journey-ship:focus-visible{outline:2px solid #d7f4ff;outline-offset:12px;border-radius:50%}
+@keyframes ship-blackhole-warp{0%{left:8%;top:74%;transform:translate(-50%,-50%) rotate(-25deg) scale(.72);opacity:1}25%{left:34%;top:58%;transform:translate(-50%,-50%) rotate(-8deg) scale(.9);opacity:1}43%{left:50%;top:49%;transform:translate(-50%,-50%) rotate(12deg) scale(.06);opacity:0}53%{left:50%;top:49%;transform:translate(-50%,-50%) rotate(0) scale(.04);opacity:0}72%{left:67%;top:61%;transform:translate(-50%,-50%) rotate(-12deg) scale(.62);opacity:1}100%{left:76%;top:66%;transform:translate(-50%,-50%) rotate(-7deg) scale(1);opacity:1}}
+@keyframes warp-flash{0%,38%{opacity:0;transform:translate(-50%,-50%) scale(.05)}48%{opacity:1;transform:translate(-50%,-50%) scale(1.4)}72%{opacity:.5;transform:translate(-50%,-50%) scale(1.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
+@keyframes portal-open{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.1)}51%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}72%{opacity:.45;transform:translate(-50%,-50%) scale(1.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+@keyframes journey-stars-drift{0%{opacity:0;transform:translate3d(0,0,0) scale(.8)}40%{opacity:.5}70%{opacity:1;transform:translate3d(-8%,5%,0) scale(1.4)}100%{opacity:.2;transform:translate3d(-12%,8%,0) scale(1.6)}}
+@keyframes ship-hover{0%,100%{margin-top:0}50%{margin-top:-12px}}
+@media(prefers-reduced-motion:reduce){#cosmicJourney.is-travelling .journey-ship,#cosmicJourney.is-travelling .journey-warp,#cosmicJourney.is-travelling .journey-portal,#cosmicJourney.is-travelling .journey-stars{animation:none!important}#cosmicJourney.is-travelling .journey-ship{left:76%;top:66%;opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}}
+@media(max-width:640px){#cosmicJourney.is-arrived .journey-ship{left:67%;top:59%;width:clamp(125px,34vw,180px)}#cosmicJourney .journey-caption{bottom:max(6vh,24px);letter-spacing:.1em}}
+</style>
 </head>
 <body class="cosmic-login-open">
 
@@ -119,8 +150,46 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  }
  function ready(message){
   login.hidden=true;logout.classList.add("visible");
-  status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ";
-  window.location.replace("./universe.html?fromLobby=1");
+  status.textContent=message||"XÁC THỰC THÀNH CÔNG · BẮT ĐẦU HÀNH TRÌNH";
+  startCosmicJourney();
+ }
+ function startCosmicJourney(){
+  if(document.getElementById("cosmicJourney"))return;
+  const journey=document.createElement("section");
+  journey.id="cosmicJourney";journey.className="is-travelling";
+  journey.setAttribute("aria-label","Hành trình tàu vũ trụ qua hố đen");
+  journey.innerHTML=`
+   <div class="journey-vignette" aria-hidden="true"></div><div class="journey-stars" aria-hidden="true"></div>
+   <div class="journey-portal" aria-hidden="true"></div><div class="journey-warp" aria-hidden="true"></div>
+   <button class="journey-ship" type="button" aria-label="Lên tàu để mở bản đồ tinh hệ SÁCH TRỜI" disabled>
+    <svg viewBox="0 0 240 150" role="img" aria-label="Tàu vũ trụ SÁCH TRỜI">
+     <defs><linearGradient id="shipMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fdff"/><stop offset=".42" stop-color="#7da9d4"/><stop offset="1" stop-color="#243b68"/></linearGradient></defs>
+     <ellipse class="ship-glow" cx="120" cy="78" rx="105" ry="48"/>
+     <path class="ship-engine" d="M40 77 L8 90 L42 95Z M200 77 L232 90 L198 95Z"/>
+     <path class="ship-body" d="M16 77 Q58 65 91 27 Q120 5 149 27 Q182 65 224 77 Q180 104 149 119 Q120 137 91 119 Q58 104 16 77Z"/>
+     <path class="ship-body" d="M88 67 Q120 23 152 67 L166 89 Q120 111 74 89Z"/>
+     <path class="ship-window" d="M105 68 Q120 45 135 68 L145 83 Q120 94 95 83Z"/>
+     <path d="M54 78H186" stroke="#e7f7ff" stroke-opacity=".75" stroke-width="2" fill="none"/>
+     <path class="ship-engine" d="M100 116 Q120 145 140 116 Q120 126 100 116Z"/>
+    </svg>
+   </button>
+   <div class="journey-caption" role="status" aria-live="polite">TÀU ĐÃ ĐẾN ĐIỂM CHỜ<small>CHẠM VÀO TÀU ĐỂ KHÁM PHÁ BẢN ĐỒ TINH HỆ</small></div>`;
+  document.body.appendChild(journey);
+  const ship=journey.querySelector(".journey-ship");
+  const arrive=()=>{
+   journey.classList.remove("is-travelling");journey.classList.add("is-arrived");
+   ship.disabled=false;
+   ship.focus({preventScroll:true});
+  };
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){arrive();}
+  else window.setTimeout(arrive,7200);
+  ship.addEventListener("click",()=>{
+   if(!journey.classList.contains("is-arrived"))return;
+   ship.disabled=true;
+   journey.classList.add("is-entering");
+   status.textContent="ĐANG MỞ BẢN ĐỒ TINH HỆ...";
+   window.location.assign("./universe.html?fromLobby=1");
+  });
  }
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
