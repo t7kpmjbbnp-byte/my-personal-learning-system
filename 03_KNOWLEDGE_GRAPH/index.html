@@ -88,30 +88,63 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 }
 @media(prefers-reduced-motion:reduce){}
 </style>
+<style id="minimal-login-infall-scene">
+
+/* Minimal login lobby + centered black hole with visible infalling matter */
+.cosmic-login-lobby{background:radial-gradient(ellipse at 50% 48%,#17100a 0%,#090807 38%,#030303 76%,#000 100%)!important}
+.cosmic-login-lobby:after{background:radial-gradient(ellipse at 50% 50%,#ff9a3020 0,transparent 34%),radial-gradient(ellipse at 50% 50%,#ff5b1510 0,transparent 58%)!important;filter:blur(42px)!important}
+.cosmic-login-nebula{z-index:-1!important;background:radial-gradient(ellipse at 50% 50%,#000 0 15%,transparent 25%),radial-gradient(ellipse at 50% 50%,#d86a1920 0,transparent 53%),radial-gradient(ellipse at center,#0000 42%,#000b 100%)!important;filter:none!important}
+.cosmic-login-nebula:before{border-color:#ffb45a12!important;box-shadow:0 0 100px #ff8b2420,inset 0 0 120px #ff9d2410!important}
+.cosmic-blackhole{z-index:0!important;left:50%!important;top:50%!important;width:min(125vw,1180px)!important;aspect-ratio:1.18!important;filter:drop-shadow(0 0 70px #ff751c55)!important}
+.cosmic-blackhole:before{background:radial-gradient(circle,#000 0 58%,#000 68%,#080300 76%,transparent 82%)!important;box-shadow:0 0 0 15px #000,0 0 42px 28px #000,0 0 105px 60px #000,0 0 185px 95px #000!important}
+.cosmic-blackhole:after{background:conic-gradient(from 0deg,transparent 0 7%,#ff8b2b 10%,#ffe9b2 13%,#fff8df 15%,#ffb04c 18%,#b94318 23%,transparent 27% 41%,#ff7a22 45%,#fff0c5 49%,#ffb34c 53%,#7f2a12 58%,transparent 63% 78%,#ff8a2d 82%,#fff1c8 87%,#f45a1a 92%,transparent 97%)!important;filter:blur(2px) saturate(1.5) drop-shadow(0 0 15px #ff9a38)!important;box-shadow:0 0 38px #ff8b2b88!important}
+.cosmic-blackhole .blackhole-stream{background:repeating-conic-gradient(from 0deg,transparent 0 4deg,#ffbd5b24 5deg,#ffe4a644 6deg,#f45b1c35 7deg,transparent 9deg 13deg)!important;filter:blur(3px) saturate(1.6)!important}
+.cosmic-blackhole .blackhole-lens{border-color:#fff0c8!important;box-shadow:0 0 8px 3px #fff7df,0 0 24px 9px #ffb13c,0 0 52px 20px #f05a1a99,inset 0 0 22px #ff9d2c88!important}
+.cosmic-blackhole .blackhole-core{background:#000!important;box-shadow:0 0 0 14px #000,0 0 46px 32px #000,0 0 115px 64px #000!important}
+.blackhole-particle{position:absolute;left:50%;top:50%;z-index:4;width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 15%,#ffe5a4 36%,#ff9b37 68%,#d84b18 100%);box-shadow:0 0 7px 2px #ffbd66,0 0 16px #ff742b;transform-origin:center;animation:blackhole-infall var(--duration) cubic-bezier(.42,0,.78,.35) var(--delay) infinite;will-change:transform,opacity}
+.blackhole-particle:nth-of-type(2n){background:#d9efff;box-shadow:0 0 7px 2px #fff,0 0 14px #ffb45b}
+@keyframes blackhole-infall{0%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.45)}12%{opacity:1}72%{opacity:.95}100%{opacity:0;transform:rotate(calc(var(--angle) + 510deg)) translateX(5px) scale(.08)}}
+.cosmic-login-content{z-index:5!important;display:grid;place-items:center;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;transform:none!important;pointer-events:none}
+.cosmic-login-actions{pointer-events:auto}
+.cosmic-login-button{min-width:min(330px,84vw)!important;padding:18px 28px!important;border-color:#ffe1a5!important;background:linear-gradient(110deg,#6c310f,#a94c16 48%,#d17a24)!important;box-shadow:0 0 0 5px #ffb34a16,0 0 34px #ff8a32aa,inset 0 1px #fff7df!important;letter-spacing:.14em!important}
+.cosmic-login-button:hover,.cosmic-login-button:focus-visible{box-shadow:0 0 0 7px #ffb34a22,0 0 52px #ff9c43dd,inset 0 1px #fff!important}
+.cosmic-login-status{display:none!important;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(90vw,500px);padding:10px 14px;border-radius:12px;background:#090604dd;color:#ffe1b8;font-size:11px;text-align:center;z-index:8}
+.cosmic-login-status.visible{display:block!important}
+.cosmic-login-logout{display:none!important}
+@media(max-width:640px){.cosmic-blackhole{width:155vw!important;top:50%!important}.cosmic-login-button{font-size:11px!important}}
+@media(prefers-reduced-motion:reduce){.blackhole-particle{animation:none!important;opacity:.6}}
+
+</style>
 </head>
 <body class="cosmic-login-open">
 
 <main class="cosmic-login-lobby" aria-label="Sảnh vào SÁCH TRỜI">
  <div class="cosmic-login-nebula" aria-hidden="true"></div>
- <div class="cosmic-blackhole" aria-hidden="true"><div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div></div>
+ <div class="cosmic-blackhole" aria-hidden="true"><div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:8deg;--radius:43%;--duration:7.2s;--delay:0s;--size:5px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:31deg;--radius:36%;--duration:8.4s;--delay:-0.83s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:54deg;--radius:49%;--duration:6.8s;--delay:-1.66s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:77deg;--radius:39%;--duration:9.1s;--delay:-2.4899999999999998s;--size:3px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:101deg;--radius:46%;--duration:7.7s;--delay:-3.32s;--size:5px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:124deg;--radius:34%;--duration:8.8s;--delay:-4.1499999999999995s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:147deg;--radius:48%;--duration:6.5s;--delay:-4.9799999999999995s;--size:3px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:169deg;--radius:41%;--duration:9.4s;--delay:-5.81s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:192deg;--radius:45%;--duration:7.1s;--delay:-6.64s;--size:5px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:215deg;--radius:37%;--duration:8.1s;--delay:-7.47s;--size:3px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:238deg;--radius:50%;--duration:6.9s;--delay:-8.299999999999999s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:261deg;--radius:40%;--duration:9.2s;--delay:-9.129999999999999s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:284deg;--radius:47%;--duration:7.5s;--delay:-9.959999999999999s;--size:5px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:307deg;--radius:35%;--duration:8.6s;--delay:-10.79s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:330deg;--radius:44%;--duration:6.7s;--delay:-11.62s;--size:4px"></i>
+  <i class="blackhole-particle" aria-hidden="true" style="--angle:350deg;--radius:38%;--duration:9s;--delay:-12.45s;--size:3px"></i>
+ </div>
  
  
  <section class="cosmic-login-content">
-  <div class="cosmic-login-mark">Knowledge universe</div>
-  <h1 class="cosmic-login-title">SÁCH TRỜI<span>THE UNIVERSE OF KNOWLEDGE</span></h1>
-  <p class="cosmic-login-subtitle">Một vũ trụ tri thức đang chờ được khám phá. Đăng nhập chủ sở hữu để mở cánh cổng và tiếp tục hành trình của bạn.</p>
-  <section class="cosmic-learning-route" aria-label="Lộ trình học tập gợi ý">
-   <p class="cosmic-learning-kicker">LA BÀN KHỞI HÀNH · THỨ TỰ GỢI Ý</p>
-   <div class="cosmic-learning-cards">
-    <article class="cosmic-learning-card"><span class="step">01 · NỀN TẢNG</span><strong>Triệu chứng học tiêu hóa</strong><p>Học triệu chứng cơ năng, cách khám bụng, dấu hiệu và hội chứng trước khi đi sâu vào xét nghiệm.</p><span class="reason">Nên bắt đầu tại đây · xây tư duy lâm sàng</span></article>
-    <article class="cosmic-learning-card"><span class="step">02 · CÔNG CỤ</span><strong>CLS Tiêu hóa</strong><p>Tiếp nối bằng siêu âm, nội soi, X-quang, CT và xét nghiệm: mỗi phương pháp trả lời câu hỏi gì, có giới hạn nào.</p><span class="reason">Học sau khi đã biết cần tìm điều gì</span></article>
-    <article class="cosmic-learning-card"><span class="step">03 · VẬN DỤNG</span><strong>Nội khoa · ca học</strong><p>Kết nối kiến thức vào tình huống như xơ gan, dịch báng, SAAG và viêm phúc mạc tự phát.</p><span class="reason">Dùng để tích hợp và luyện suy luận</span></article>
-   </div>
-  </section>
   <div class="cosmic-login-actions">
-   <button class="cosmic-login-button" id="cosmicLoginButton" type="button">✦ ĐĂNG NHẬP VÀO VŨ TRỤ ✦</button>
+   <button class="cosmic-login-button" id="cosmicLoginButton" type="button">✦ TIẾN HÀNH ĐĂNG NHẬP ✦</button>
   </div>
-  <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite">CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU</div>
+  <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
  </section>
  
@@ -127,6 +160,7 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  function locked(message){
   login.hidden=false;logout.classList.remove("visible");
   status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
+  status.classList.add("visible");
  }
  function ready(message){
   login.hidden=true;logout.classList.add("visible");
@@ -153,7 +187,7 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  login.addEventListener("click",async()=>{
   const password=window.prompt("Nhập mật khẩu chủ sở hữu SÁCH TRỜI. Mật khẩu chỉ gửi trực tiếp tới Worker xác thực.");
   if(!password)return;
-  login.disabled=true;status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
+  login.disabled=true;status.classList.add("visible");status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
   try{
    const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
    const data=await response.json().catch(()=>({}));
