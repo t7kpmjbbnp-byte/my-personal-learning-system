@@ -206,9 +206,25 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   // Broad forward command module and panoramic observation canopy.
   const bow = new THREE.Mesh(new THREE.ConeGeometry(0.49, 1.02, 8, 2), brightTitan);
-  bow.scale.set(0.9, 0.82, 0.88);
-  bow.position.y = 1.18;
+  bow.scale.set(0.96, 1.04, 0.94);
+  bow.position.y = 1.22;
   ship.add(bow);
+  const prowSpine = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.08, 0.18), brightTitan);
+  prowSpine.position.set(0, 1.16, 0.34);
+  ship.add(prowSpine);
+  const prowSensor = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), cyanMat);
+  prowSensor.position.set(0, 1.82, 0.05);
+  ship.add(prowSensor);
+  for (const side of [-1, 1]) {
+    const forwardArmor = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.5), shadowTitan);
+    forwardArmor.position.set(side * 0.43, 0.82, 0.08);
+    forwardArmor.rotation.z = side * -0.28;
+    ship.add(forwardArmor);
+    const armorRidge = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.7, 0.52), brightTitan);
+    armorRidge.position.set(side * 0.55, 0.82, 0.19);
+    armorRidge.rotation.z = side * -0.28;
+    ship.add(armorRidge);
+  }
   const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 32), glassMat);
   canopy.scale.set(1.02, 0.72, 0.88);
   canopy.position.set(0, 1.45, 0.035);
