@@ -421,7 +421,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       ship.position.y = -1.25 + Math.sin(t * 0.8) * 0.035;
       const pulse = (shipAwake ? 1.18 : 0.82) + Math.sin(t * (shipAwake ? 8 : 4.8)) * (shipAwake ? 0.22 : 0.1);
       for (const flame of enginePods) flame.scale.set(1, pulse, 1);
-      reactorLight.intensity = shipAwake ? 7.5 + Math.sin(t * 4) * 0.5 : 2.8 + Math.sin(t * 2.5) * 0.35;
+      reactorLight.intensity = shipAwake ? 4.8 + Math.sin(t * 4) * 0.28 : 2.2 + Math.sin(t * 2.5) * 0.2;
     }
     if (warpStartedAt !== null) {
       const p = THREE.MathUtils.clamp((t - warpStartedAt) / 1.25, 0, 1);
