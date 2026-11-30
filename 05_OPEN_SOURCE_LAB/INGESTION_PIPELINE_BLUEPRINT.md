@@ -1,6 +1,6 @@
 # SÁCH TRỜI — scalable source ingestion pipeline
 
-Status: architecture proposal; isolated from production.
+Status: isolated implementation in PR #88; not enabled in production. Synthetic collection-intake validation is running in GitHub Actions.
 
 ## Priority
 Reduce the time from a large authorized source collection to a searchable, page-cited knowledge corpus. Optimize throughput without sacrificing source fidelity, provenance, privacy, or reviewability.
@@ -17,8 +17,21 @@ Reduce the time from a large authorized source collection to a searchable, page-
 9. Publish — atomically promote approved source versions. Keep prior version for rollback.
 10. Monitor — track throughput, failures, OCR warnings, review backlog, cost, and reprocessing.
 
+## Current local batch runner
+
+` scripts/ingest_collection.py ` (remove the surrounding spaces when invoking) accepts a directory of supported local files, creates a stable source ID from SHA-256, exports structured JSON and Markdown, and atomically checkpoints each completed document. It caches by source checksum + Docling version + extraction configuration, so unchanged files are skipped on subsequent runs. Failed files are recorded separately and do not stop the remaining collection. Every record remains `pending-human-review`; indexing and publication are explicitly false.
+
+Example in a private local environment:
+
+```bash
+python -m pip install "docling==2.154.0"
+python 05_OPEN_SOURCE_LAB/scripts/ingest_collection.py /path/to/authorized-sources --out /path/to/private-intake-output
+```
+
+Keep both input and output on approved local/private storage. Do not commit extracted output, manifests containing sensitive filenames, or source PDFs to this repository.
+
 ## Throughput strategy
-- Batch by document to preserve layout context.
+- Batch by document to preserve layout context. The first runner is sequential and resumable; bounded parallel workers are deferred until peak-memory benchmarking on an authorized sample.
 - Use a bounded worker pool; benchmark memory before increasing concurrency.
 - Cache by source SHA-256 + parser version + configuration hash; skip unchanged documents.
 - Persist a checkpoint after each document/page batch; retry only failed units.
