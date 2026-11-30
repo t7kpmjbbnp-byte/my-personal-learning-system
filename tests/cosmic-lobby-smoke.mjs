@@ -1,0 +1,116 @@
+import { chromium } from "playwright";
+import fs from "node:fs/promises";
+
+const baseUrl = "http://127.0.0.1:4173/index.html";
+const api = "https://sach-troi-sync.h4grph4ms.workers.dev";
+await fs.mkdir("artifacts", { recursive: true });
+
+async function runViewport(name, width, height) {
+  const browser = await chromium.launch({
+    headless: true,
+    args: [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--disable-dev-shm-usage",
+      "--ignore-certificate-errors"
+    ]
+  });
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: name === "mobile" ? 2 : 1
+  });
+  const page = await context.newPage();
+  const consoleErrors = [];
+  const failedRequests = [];
+  let loginCalls = 0;
+  let stateCalls = 0;
+  let eventCalls = 0;
+
+  page.on("console", msg => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", error => consoleErrors.push(error.message));
+  page.on("requestfailed", request => failedRequests.push(request.url()));
+
+  await page.addInitScript(() => {
+    window.prompt = () => "ci-test-password";
+  });
+  await page.route(api + "/**", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/auth/login")) {
+      loginCalls++;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: "ci-browser-test-token" }) });
+    } else if (url.pathname.endsWith("/v1/states")) {
+      stateCalls++;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ states: [{ topicId: "ci-test-topic" }] }) });
+    } else if (url.pathname.endsWith("/v1/events")) {
+      eventCalls++;
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ events: [] }) });
+    } else {
+      await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "not_found" }) });
+    }
+  });
+
+  try {
+    await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 45000 });
+    await page.waitForFunction(() => {
+      const button = document.querySelector("#cosmicLoginButton");
+      return button && !button.disabled && button.classList.contains("ship-ready");
+    }, { timeout: 12000 });
+
+    const scene = await page.evaluate(() => {
+      const canvas = document.querySelector("#cosmic3DScene");
+      const gl = canvas?.getContext("webgl2") || canvas?.getContext("webgl");
+      return {
+        canvasWidth: canvas?.width || 0,
+        canvasHeight: canvas?.height || 0,
+        webgl: Boolean(gl),
+        fallback: document.querySelector(".cosmic-login-lobby")?.dataset.sceneFallback === "true",
+        shipButtonReady: document.querySelector("#cosmicLoginButton")?.classList.contains("ship-ready")
+      };
+    });
+    if (!scene.webgl || scene.canvasWidth < 100 || scene.canvasHeight < 100) {
+      throw new Error(`${name}: WebGL scene did not initialize: ${JSON.stringify(scene)}`);
+    }
+
+    await page.screenshot({ path: `artifacts/cosmic-lobby-${name}.png`, fullPage: true });
+
+    // Probe the visible canvas, not the invisible DOM button. The 3D raycaster
+    // must hit the ship mesh and activate the normal owner-login flow.
+    await page.evaluate(() => {
+      const canvas = document.querySelector("#cosmic3DScene");
+      const rect = canvas.getBoundingClientRect();
+      for (let y = 30; y <= 85; y += 5) {
+        for (let x = 20; x <= 80; x += 5) {
+          canvas.dispatchEvent(new PointerEvent("pointerdown", {
+            bubbles: true,
+            clientX: rect.left + rect.width * x / 100,
+            clientY: rect.top + rect.height * y / 100,
+            pointerId: 1,
+            pointerType: "mouse",
+            isPrimary: true
+          }));
+        }
+      }
+    });
+
+    await page.waitForURL(/universe\.html\?fromLobby=1/, { timeout: 8000 });
+    if (loginCalls !== 1 || stateCalls !== 1 || eventCalls !== 1) {
+      throw new Error(`${name}: mocked owner-login flow counts unexpected: login=${loginCalls}, states=${stateCalls}, events=${eventCalls}`);
+    }
+    if (consoleErrors.length) throw new Error(`${name}: browser console errors: ${consoleErrors.join(" | ")}`);
+    console.log(`PASS ${name}: WebGL ${scene.canvasWidth}x${scene.canvasHeight}; 3D ship raycast -> mocked auth -> Topic State/Event Log -> map launch`);
+  } catch (error) {
+    console.error(`FAIL ${name}`, error);
+    if (failedRequests.length) console.error("Failed requests:", failedRequests.join("\n"));
+    if (consoleErrors.length) console.error("Console errors:", consoleErrors.join("\n"));
+    throw error;
+  } finally {
+    await browser.close();
+  }
+}
+
+await runViewport("desktop", 1440, 900);
+await runViewport("mobile", 390, 844);
