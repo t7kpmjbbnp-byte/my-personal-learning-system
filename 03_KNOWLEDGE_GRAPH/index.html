@@ -335,6 +335,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 .cosmic-fullscreen-toggle:hover,.cosmic-fullscreen-toggle:focus-visible{outline:3px solid #e7fbff!important;outline-offset:4px!important;background:linear-gradient(135deg,#1d5683,#0b2540)!important;box-shadow:0 0 0 4px #70d7ff33,0 8px 34px #000b,0 0 38px #45c7ffaa!important}
 @media(max-width:640px){.cosmic-fullscreen-toggle{right:max(12px,env(safe-area-inset-right) + 8px)!important;top:max(12px,env(safe-area-inset-top) + 8px)!important;min-height:42px;padding:0 13px!important;font-size:10px!important}}
 </style>
+<style id="cosmic-map-frame-styles">.cosmic-map-frame{position:absolute;inset:0;z-index:80;width:100%;height:100%;border:0;background:#020611;display:block}.cosmic-map-frame[hidden]{display:none!important}</style>
 </head>
 <body class="cosmic-login-open">
 
@@ -351,6 +352,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
  </section>
+ <iframe id="cosmicMapFrame" class="cosmic-map-frame" title="Bản đồ vũ trụ tri thức SÁCH TRỜI" allow="fullscreen" hidden></iframe>
 </main>
 <script>
 (function(){
@@ -382,14 +384,26 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.dataset.launching="true";
   login.disabled=true;
   sessionStorage.setItem("sach_troi_launching","1");
-  if(document.fullscreenElement)sessionStorage.setItem("sach_troi_restore_fullscreen","1");
-  else sessionStorage.removeItem("sach_troi_restore_fullscreen");
+  const lobby=document.querySelector(".cosmic-login-lobby");
+  const mapFrame=document.getElementById("cosmicMapFrame");
+  // Request fullscreen synchronously from the ship click. The top-level document
+  // remains the lobby; only the map iframe navigates, so fullscreen is not reset.
+  if(!document.fullscreenElement&&lobby?.requestFullscreen){
+   try{const request=lobby.requestFullscreen({navigationUI:"hide"});request?.catch(error=>console.warn("Fullscreen request was not granted:",error));}
+   catch(error){console.warn("Fullscreen request unavailable:",error);}
+  }
   status.textContent="WARP DRIVE ĐÃ KÍCH HOẠT · ĐANG ĐI VÀO VŨ TRỤ TRI THỨC";
   status.classList.add("visible");
   login.classList.add("ship-warp");
-  document.querySelector(".cosmic-login-lobby")?.classList.add("warp-out");
+  lobby?.classList.add("warp-out");
   window.dispatchEvent(new Event("cosmic:launch"));
-  window.setTimeout(()=>window.location.assign("./universe.html?fromLobby=1"),3050);
+  window.setTimeout(()=>{
+   if(!mapFrame)return;
+   const content=document.querySelector(".cosmic-login-content");
+   if(content)content.style.display="none";
+   mapFrame.hidden=false;
+   mapFrame.src="./universe.html?fromLobby=1";
+  },3050);
  }
  document.addEventListener("fullscreenchange",()=>{
   if(document.fullscreenElement)sessionStorage.setItem("sach_troi_restore_fullscreen","1");
@@ -433,7 +447,6 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    sessionStorage.setItem(KEY,token);
    const message=await verifySession(token);
    ready(message);
-   launchToMap();
   }catch(error){
    token="";sessionStorage.removeItem(KEY);
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
