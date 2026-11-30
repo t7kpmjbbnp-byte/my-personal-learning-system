@@ -25,9 +25,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
-  // Third-person chase composition: camera sits behind the ship and looks toward the black hole.
-  camera.position.set(0, 1.8, 16.5);
-  camera.lookAt(0, 0, -8);
+  // God View rotated 45 degrees to the left around A1 while keeping the full approach visible.
+  const cameraTarget = new THREE.Vector3(0, 0, -3.5);
+  const godViewRadius = Math.hypot(14, 35.5);
+  const godViewAngle = -Math.PI / 4;
+  const cameraBaseX = Math.sin(godViewAngle) * godViewRadius;
+  const cameraBaseZ = cameraTarget.z + Math.cos(godViewAngle) * godViewRadius;
+  camera.position.set(cameraBaseX, 14, cameraBaseZ);
+  camera.lookAt(cameraTarget);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -128,7 +133,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         col=mix(col,white,pow(innerHeat*doppler,3.0)*0.68);
         float filament=0.82+0.18*sin(a*41.0+r*22.0-uTime*1.7);
         float alpha=radial*turbulence*filament*(0.48+0.52*doppler);
-        gl_FragColor=vec4(col*turbulence*doppler,alpha);
+        gl_FragColor=vec4(col*turbulence*doppler*1.38,min(1.0,alpha*1.22));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -149,7 +154,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ]);
   const lensingArc = new THREE.Mesh(
     new THREE.TubeGeometry(lensingCurve, 180, 0.065, 12, false),
-    new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   lensingArc.position.z = -0.42;
   blackHole.add(lensingArc);
@@ -167,6 +172,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   photonRing.scale.set(1, 0.48, 1);
   photonRing.rotation.copy(disk.rotation);
   blackHole.add(photonRing);
+  const photonGlow = new THREE.Mesh(
+    new THREE.TorusGeometry(1.60, 0.085, 16, 384),
+    new THREE.MeshBasicMaterial({ color: 0xffa95c, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  photonGlow.scale.set(1, 0.48, 1);
+  photonGlow.rotation.copy(disk.rotation);
+  blackHole.add(photonGlow);
+  const holeGlowLight = new THREE.PointLight(0xff8c42, 5.2, 18);
+  holeGlowLight.position.set(0, 0.25, -7.2);
+  scene.add(holeGlowLight);
 
   const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
   for (const sign of [-1, 1]) {
@@ -420,16 +435,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
     camera.aspect = aspect;
-    camera.fov = aspect < 0.72 ? 54 : 48;
+    camera.fov = aspect < 0.72 ? 62 : 56;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     const narrow = aspect < 0.72;
-    camera.fov = narrow ? 58 : 52;
-    // Slight rear-left chase angle: reveal the vessel's flank and hull depth while keeping the black hole as the forward destination.
-    camera.position.set(narrow ? -2.2 : -3.6, narrow ? 1.3 : 1.8, 16.5);
-    camera.lookAt(0, 0, -8);
+    camera.fov = narrow ? 66 : 56;
+    // High, pulled-back third-person view: the whole black hole and the complete ship trajectory remain visible.
+    camera.position.set(cameraBaseX * (narrow ? 1.08 : 1), narrow ? 18 : 14, cameraTarget.z + (cameraBaseZ - cameraTarget.z) * (narrow ? 1.08 : 1));
+    camera.lookAt(cameraTarget);
     camera.updateProjectionMatrix();
-    blackHole.scale.setScalar(narrow ? 1.48 : 1.72);
+    blackHole.scale.setScalar(narrow ? 1.78 : 1.98);
     blackHole.position.set(0, 0.15, -8);
     ship.userData.dockScale = narrow ? 1.52 : 1.76;
     ship.position.copy(introActive ? introStartPosition : dockPosition);
@@ -500,25 +515,34 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
       if (introTime < struggleEnd) {
         const p = THREE.MathUtils.clamp(introTime / struggleEnd, 0, 1);
-        const eased = p * p * (3 - 2 * p);
-        const pull = new THREE.Vector3().lerpVectors(introStartPosition, introHolePosition, eased * 0.78);
-        const resistance = Math.sin(introTime * 11.5) * (0.12 + p * 0.12);
+        // Strong, accelerating gravitational capture: the path tightens into a fast spiral instead of gentle bobbing.
+        const eased = Math.pow(p, 1.72);
+        const pull = new THREE.Vector3().lerpVectors(introStartPosition, introHolePosition, eased * 0.88);
+        const spiralAngle = introTime * (5.5 + p * 8.5);
+        const spiralEnvelope = Math.sin(Math.PI * p);
+        const spiralX = Math.cos(spiralAngle) * 1.65 * spiralEnvelope;
+        const spiralY = Math.sin(spiralAngle) * 0.95 * spiralEnvelope;
+        const resistance = Math.sin(introTime * 17) * (0.08 + p * 0.08);
         ship.visible = true;
-        ship.position.set(pull.x + Math.sin(introTime * 5.2) * (0.2 + p * 0.18),
-          pull.y + resistance, pull.z);
-        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.92, 0.56, p));
-        // Tail-first capture: the bow points away from A1 while the aft engines are dragged toward the event horizon.
-        // Small pitch/roll oscillations show the ship fighting the pull without turning its nose into the hole.
-        ship.rotation.set(Math.PI / 2 + Math.sin(introTime * 8.5) * 0.055,
-          Math.sin(introTime * 3.8) * 0.12, Math.sin(introTime * 7.2) * 0.075);
-        enginePods.forEach(flame => { flame.material.opacity = 0.9; });
+        ship.position.set(pull.x + spiralX, pull.y + spiralY + resistance, pull.z);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.96, 0.52, eased));
+        // Tail-first orientation is maintained while the hull is violently torqued around the tightening infall spiral.
+        ship.rotation.set(Math.PI / 2 + Math.sin(spiralAngle * 1.4) * 0.13,
+          Math.cos(spiralAngle) * 0.28, Math.sin(spiralAngle * 1.15) * (0.12 + p * 0.2));
+        enginePods.forEach((flame, i) => { flame.material.opacity = 1; flame.scale.set(1, 1.65 + Math.sin(introTime * 24 + i) * 0.32, 1); });
+        // Subtle camera recoil communicates the tidal force without losing the wide God View.
+        camera.position.x = cameraBaseX + Math.sin(introTime * 19) * (0.025 + p * 0.055);
+        camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.cos(introTime * 16) * (0.018 + p * 0.04);
       } else if (introTime < swallowedEnd) {
         const p = THREE.MathUtils.clamp((introTime - struggleEnd) / (swallowedEnd - struggleEnd), 0, 1);
-        const eased = p * p * p;
+        const eased = Math.pow(p, 1.35);
         ship.visible = true;
-        ship.position.lerpVectors(introHolePosition.clone().add(new THREE.Vector3(0, 0, 1.25)), introHolePosition, eased);
-        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.56, 0.012, eased));
-        ship.rotation.set(Math.PI / 2 + p * 0.08, Math.sin(p * Math.PI) * 0.22, p * 0.12);
+        ship.position.lerpVectors(introHolePosition.clone().add(new THREE.Vector3(0.18, -0.12, 1.55)), introHolePosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.52, 0.006, eased));
+        ship.rotation.set(Math.PI / 2 + p * 0.18, Math.sin(p * Math.PI * 2) * 0.34, p * 0.42);
+        enginePods.forEach(flame => { flame.material.opacity = Math.max(0.2, 1 - p * 0.72); });
+        camera.position.x = cameraBaseX + Math.sin(introTime * 28) * 0.07;
+        camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.cos(introTime * 23) * 0.05;
         warpGate.visible = false;
       } else if (introTime < warpStart) {
         ship.visible = false;
@@ -550,6 +574,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         warpGate.scale.setScalar(0.28 * (1 - eased));
         gateLight.intensity = 4 * (1 - eased);
       } else {
+        camera.position.set(cameraBaseX * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1), window.innerWidth / window.innerHeight < 0.72 ? 18 : 14, cameraTarget.z + (cameraBaseZ - cameraTarget.z) * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1));
+        camera.lookAt(cameraTarget);
         introActive = false;
         ship.visible = true;
         ship.position.copy(dockPosition);

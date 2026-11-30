@@ -329,12 +329,20 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 .cosmic-login-lobby[data-scene-fallback="true"] .cosmic-login-actions,.cosmic-login-lobby[data-scene-fallback="true"] .cosmic-ship-key{pointer-events:auto!important}
 .cosmic-ship-key.ship-intro,.cosmic-ship-key.ship-ready{animation:none!important;transform:none!important}
 </style>
+
+<style id="cosmic-fullscreen-control">
+.cosmic-fullscreen-toggle{position:absolute;left:18px;top:max(16px,env(safe-area-inset-top));z-index:12;padding:9px 12px;border:1px solid #9bdcff55;border-radius:10px;background:#061426cc;color:#dff6ff;font:600 11px/1.2 system-ui,sans-serif;letter-spacing:.06em;backdrop-filter:blur(12px);cursor:pointer;pointer-events:auto;box-shadow:0 0 24px #3b9bd522}
+.cosmic-fullscreen-toggle:hover,.cosmic-fullscreen-toggle:focus-visible{outline:2px solid #e7fbff;outline-offset:3px;background:#0b2540}
+@media(max-width:640px){.cosmic-fullscreen-toggle{left:10px;top:max(10px,env(safe-area-inset-top));padding:8px 10px;font-size:10px}}
+</style>
 </head>
 <body class="cosmic-login-open">
 
 <main class="cosmic-login-lobby" aria-label="Sảnh vũ trụ 3D SÁCH TRỜI">
  <canvas id="cosmic3DScene" class="cosmic-3d-canvas" aria-hidden="true"></canvas>
  <section class="cosmic-login-content" aria-label="Cổng vào SÁCH TRỜI">
+  <button class="cosmic-fullscreen-toggle" id="cosmicFullscreenToggle" type="button" aria-label="Bật toàn màn hình">⛶ TOÀN MÀN HÌNH</button>
+
   <div class="cosmic-login-actions">
    <button class="cosmic-ship-key ship-intro" id="cosmicLoginButton" type="button" aria-label="Chạm vào phi thuyền 3D để đăng nhập và mở bản đồ SÁCH TRỜI" disabled>
     <span class="cosmic-ship-hit-label">Vào vũ trụ SÁCH TRỜI</span>
@@ -426,6 +434,21 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   token="";sessionStorage.removeItem(KEY);
   locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
  });
+
+ const fullscreenToggle=document.getElementById("cosmicFullscreenToggle");
+ if(fullscreenToggle){
+  const updateFullscreenLabel=()=>{fullscreenToggle.textContent=document.fullscreenElement?"↙ THOÁT TOÀN MÀN HÌNH":"⛶ TOÀN MÀN HÌNH";};
+  fullscreenToggle.addEventListener("click",async()=>{
+   try{
+    if(document.fullscreenElement){await document.exitFullscreen();}
+    else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:"hide"});}
+    else if(document.documentElement.webkitRequestFullscreen){document.documentElement.webkitRequestFullscreen();}
+    else{status.textContent="Trình duyệt này không hỗ trợ chế độ toàn màn hình; sảnh vẫn hiển thị tràn khung cửa sổ.";status.classList.add("visible");}
+   }catch(error){status.textContent="Không thể bật toàn màn hình trên trình duyệt này.";status.classList.add("visible");}
+   updateFullscreenLabel();
+  });
+  document.addEventListener("fullscreenchange",updateFullscreenLabel);
+ }
 })();
 </script>
 <script type="module" src="./cosmic-lobby-3d.js"></script>
