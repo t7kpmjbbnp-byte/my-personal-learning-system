@@ -350,6 +350,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   warmLight.position.set(0, 1.0, 3);
   scene.add(warmLight);
 
+  // A real 3D intro: the ship is pulled into the event horizon, reappears through Warp,
+  // then settles at its dock and waits for direct interaction with its visible hull.
+  let introActive = !reducedMotion;
+  const introStartedAt = clock.getElapsedTime();
+  const introStartPosition = new THREE.Vector3(-2.6, -1.55, 7.8);
+  const introHolePosition = new THREE.Vector3(0, 0.15, -5.4);
+  const gateExitPosition = new THREE.Vector3(0, -0.45, 2.45);
+  const dockPosition = new THREE.Vector3(0, -1.25, 6.0);
+  let launchStartedAt = null;
+
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
@@ -365,8 +375,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     camera.updateProjectionMatrix();
     blackHole.scale.setScalar(narrow ? 1.58 : 2.15);
     blackHole.position.set(0, 0.15, -8);
-    ship.scale.setScalar(narrow ? 1.05 : 1.28);
-    ship.position.set(0, -1.25, 6.0);
+    ship.userData.dockScale = narrow ? 1.05 : 1.28;
+    ship.position.copy(introActive ? introStartPosition : dockPosition);
+    ship.scale.setScalar(ship.userData.dockScale * (introActive ? 0.84 : 1));
     ship.userData.dockY = -1.25;
   }
   resize();
@@ -396,19 +407,82 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     login.classList.add("ship-awake");
     login.setAttribute("aria-pressed", "true");
   }
-  login.addEventListener("pointerdown", wakeShip);
   login.addEventListener("click", wakeShip);
-  login.addEventListener("pointerenter", () => {
-    if (!login.disabled && !shipAwake) shipLight.intensity = 2.1;
+  login.addEventListener("keydown", event => {
+    if ((event.key === "Enter" || event.key === " ") && !login.disabled) wakeShip();
   });
-  login.addEventListener("pointerleave", () => {
-    if (!shipAwake) shipLight.intensity = 1.6;
+
+  // Hit-test the rendered 3D meshes: no visible button or decorative circle is clickable.
+  const shipRaycaster = new THREE.Raycaster();
+  const shipPointer = new THREE.Vector2();
+  canvas.addEventListener("pointerdown", event => {
+    if (login.disabled || introActive) return;
+    const rect = canvas.getBoundingClientRect();
+    shipPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    shipPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    shipRaycaster.setFromCamera(shipPointer, camera);
+    if (shipRaycaster.intersectObject(ship, true).length) login.click();
+  });
+  window.addEventListener("cosmic:launch", () => {
+    if (launchStartedAt === null) launchStartedAt = clock.getElapsedTime();
   });
 
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
     uniforms.time.value = t;
+
+    if (introActive) {
+      const introTime = t - introStartedAt;
+      const pullDuration = 2.45;
+      const emergeAt = 3.35;
+      const introEnd = 6.8;
+      if (introTime < pullDuration) {
+        const p = THREE.MathUtils.clamp(introTime / pullDuration, 0, 1);
+        const eased = p * p * p;
+        ship.visible = true;
+        ship.position.lerpVectors(introStartPosition, introHolePosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.84, 0.025, eased));
+        ship.rotation.z = Math.sin(p * Math.PI) * 0.42;
+      } else if (introTime < emergeAt) {
+        ship.visible = false;
+        warpGate.visible = true;
+        const p = THREE.MathUtils.clamp((introTime - pullDuration) / (emergeAt - pullDuration), 0, 1);
+        warpGate.scale.setScalar(0.025 + (1 - Math.pow(1 - p, 3)) * 0.975);
+        warpGate.rotation.z = t * 0.2;
+        gateLight.intensity = 7 + p * 2;
+      } else if (introTime < introEnd) {
+        ship.visible = true;
+        const p = THREE.MathUtils.clamp((introTime - emergeAt) / (introEnd - emergeAt), 0, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        ship.position.lerpVectors(gateExitPosition, dockPosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.12, 1, eased));
+        ship.rotation.z = (1 - eased) * 0.16;
+        const gateFade = THREE.MathUtils.clamp((introTime - 5.75) / 0.95, 0, 1);
+        warpGate.scale.setScalar(1 - gateFade);
+        gateLight.intensity = 8 * (1 - gateFade);
+      } else {
+        introActive = false;
+        ship.visible = true;
+        ship.position.copy(dockPosition);
+        ship.scale.setScalar(ship.userData.dockScale);
+        ship.rotation.set(-Math.PI / 2, 0, 0);
+        warpGate.visible = false;
+        login.disabled = false;
+        login.classList.remove("ship-intro");
+        login.classList.add("ship-ready");
+      }
+    }
+
+    if (launchStartedAt !== null) {
+      const p = THREE.MathUtils.clamp((t - launchStartedAt) / 1.05, 0, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      ship.position.lerpVectors(dockPosition, gateExitPosition, eased);
+      ship.scale.setScalar(ship.userData.dockScale * (1 + eased * 2.2));
+      ship.rotation.z = eased * 0.35;
+      if (p >= 1) ship.visible = false;
+    }
+
     if (!reducedMotion) {
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
@@ -417,7 +491,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
     }
-    if (!reducedMotion) {
+    if (!reducedMotion && !introActive && launchStartedAt === null) {
       ship.position.y = -1.25 + Math.sin(t * 0.8) * 0.035;
       const pulse = (shipAwake ? 1.18 : 0.82) + Math.sin(t * (shipAwake ? 8 : 4.8)) * (shipAwake ? 0.22 : 0.1);
       for (const flame of enginePods) flame.scale.set(1, pulse, 1);
@@ -433,9 +507,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
     renderer.render(scene, camera);
   }
-  login.disabled = false;
-  login.classList.remove("ship-intro");
-  login.classList.add("ship-ready");
+  if (reducedMotion) {
+    ship.position.copy(dockPosition);
+    ship.scale.setScalar(ship.userData.dockScale);
+    login.disabled = false;
+    login.classList.remove("ship-intro");
+    login.classList.add("ship-ready");
+  } else {
+    login.disabled = true;
+    login.classList.add("ship-intro");
+  }
   animate();
 
   document.addEventListener("visibilitychange", () => {
