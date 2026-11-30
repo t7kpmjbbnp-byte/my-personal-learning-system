@@ -24,9 +24,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02050d);
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 160);
-  camera.position.set(0, 0.25, 17.5);
-  camera.lookAt(0, -0.15, 0);
+  const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
+  // Third-person chase composition: camera sits behind the ship and looks toward the black hole.
+  camera.position.set(0, 1.8, 16.5);
+  camera.lookAt(0, 0, -8);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -82,7 +83,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   // Black hole: true 3D event horizon, tilted volumetric accretion torus, photon ring and polar jets.
   const blackHole = new THREE.Group();
-  blackHole.position.set(0, 0.85, 0);
+  blackHole.position.set(0, 0.15, -8);
   scene.add(blackHole);
 
   const core = new THREE.Mesh(
@@ -185,7 +186,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   // Detailed silver-Titan ship assembled from real meshes; the clickable control is only a hit target.
   const ship = new THREE.Group();
-  ship.rotation.set(0.28, -0.48, -0.12);
+  // Nose points into the scene (-Z); the camera sees the ship from behind.
+  ship.rotation.set(-Math.PI / 2, 0, 0);
   const hullMat = new THREE.MeshStandardMaterial({ color: 0x87939a, metalness: 0.78, roughness: 0.42, emissive: 0x080d12, emissiveIntensity: 0.08 });
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0xb8c0c3, metalness: 0.82, roughness: 0.34, emissive: 0x11191e, emissiveIntensity: 0.12 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x20282d, metalness: 0.72, roughness: 0.48 });
@@ -280,6 +282,26 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ship.scale.setScalar(0.86);
   scene.add(ship);
 
+  // Warp aperture floats directly ahead of the ship, between the camera and the black hole.
+  const warpGate = new THREE.Group();
+  warpGate.position.set(0, -0.45, 2.15);
+  warpGate.visible = false;
+  const gateCore = new THREE.Mesh(new THREE.CircleGeometry(1.78, 96), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uTime: uniforms.time },
+    vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader: `varying vec2 vUv; uniform float uTime; void main(){vec2 p=vUv-0.5;float r=length(p);float a=atan(p.y,p.x);float edge=1.0-smoothstep(0.43,0.5,r);float swirl=0.5+0.5*sin(a*8.0+r*44.0-uTime*3.2);float rays=0.5+0.5*cos(a*19.0-uTime*2.1);vec3 c=mix(vec3(0.015,0.08,0.22),vec3(0.12,0.72,1.0),swirl*0.7+rays*0.2);float alpha=edge*(0.18+0.36*swirl);gl_FragColor=vec4(c,alpha);}`
+  }));
+  gateCore.position.z = -0.025;
+  warpGate.add(gateCore);
+  const gateRim = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.075, 20, 160), new THREE.MeshBasicMaterial({ color: 0x8beaff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }));
+  warpGate.add(gateRim);
+  const gateRimOuter = new THREE.Mesh(new THREE.TorusGeometry(2.12, 0.022, 12, 160), new THREE.MeshBasicMaterial({ color: 0x399dff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending }));
+  warpGate.add(gateRimOuter);
+  const gateLight = new THREE.PointLight(0x39bfff, 0, 10);
+  warpGate.add(gateLight);
+  scene.add(warpGate);
+
   const shipLight = new THREE.PointLight(0x9ac7dd, 2.2, 5);
   ship.add(shipLight);
   shipLight.position.set(0, -0.95, 0.2);
@@ -302,15 +324,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     const narrow = aspect < 0.72;
-    blackHole.scale.setScalar(narrow ? 0.88 : 1.12);
-    blackHole.position.y = narrow ? 0.95 : 1.25;
-    ship.scale.setScalar(narrow ? 0.88 : 1.02);
-    // Align the actual 3D ship with the transparent login hit-target on every viewport.
-    // The former fixed world-space dockY drifted away from the button on tall/wide screens.
-    const hit = login.getBoundingClientRect();
-    const hitCenterY = hit.top + hit.height / 2;
-    const viewHeightAtShip = 2 * (camera.position.z - 0.4) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    ship.userData.dockY = -0.15 + (0.5 - hitCenterY / h) * viewHeightAtShip;
+    camera.fov = narrow ? 58 : 52;
+    camera.position.set(0, narrow ? 1.3 : 1.8, 16.5);
+    camera.lookAt(0, 0, -8);
+    camera.updateProjectionMatrix();
+    blackHole.scale.setScalar(narrow ? 1.32 : 2.0);
+    blackHole.position.set(0, 0.15, -8);
+    ship.scale.setScalar(narrow ? 1.0 : 1.22);
+    ship.position.set(0, -1.25, 6.0);
+    ship.userData.dockY = -1.25;
   }
   resize();
   window.addEventListener("resize", resize, { passive: true });
@@ -324,8 +346,18 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
   });
   let shipAwake = false;
+  let warpStartedAt = null;
+  function openWarpGate() {
+    if (warpStartedAt !== null) return;
+    warpStartedAt = clock.getElapsedTime();
+    warpGate.visible = true;
+    warpGate.scale.setScalar(0.08);
+    gateLight.intensity = 8;
+    lobby.classList.add("warp-gate-open");
+  }
   function wakeShip() {
     shipAwake = true;
+    openWarpGate();
     shipMaterials.forEach(material => {
       material.emissive.set(shipAwake ? 0x38bfff : 0x173e55);
       material.emissiveIntensity = shipAwake ? 1.35 : 0.32;
@@ -345,8 +377,6 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!shipAwake) shipLight.intensity = 2.2;
   });
 
-  const introStart = clock.getElapsedTime();
-  let introFinished = false;
   function animate() {
     requestAnimationFrame(animate);
     const t = clock.getElapsedTime();
@@ -360,46 +390,24 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
     }
-    const elapsed = reducedMotion ? 4.25 : t - introStart;
-    const dockY = ship.userData.dockY ?? -3.95;
-    if (elapsed < 2.25) {
-      const p = THREE.MathUtils.smoothstep(elapsed, 0, 2.25);
-      ship.position.set(0, THREE.MathUtils.lerp(dockY, blackHole.position.y, p), 0.4 + p * 0.35);
-      ship.scale.setScalar((window.innerWidth / window.innerHeight < 0.72 ? 0.72 : 0.86) * (1 - p * 0.82));
-      ship.rotation.z = p * Math.PI * 1.5;
-      ship.visible = true;
-    } else if (elapsed < 3.05) {
-      const p = THREE.MathUtils.smoothstep(elapsed, 2.25, 3.05);
-      ship.scale.setScalar(0.025 * (1 - p * 0.95));
-      ship.position.set(0, blackHole.position.y, 0.4);
-      ship.visible = true;
-    } else if (elapsed < 4.25) {
-      const p = THREE.MathUtils.smoothstep(elapsed, 3.05, 4.25);
-      ship.visible = true;
-      ship.position.set(0, THREE.MathUtils.lerp(blackHole.position.y + 2.7, dockY, p), 0.4);
-      ship.scale.setScalar((window.innerWidth / window.innerHeight < 0.72 ? 0.72 : 0.86) * p);
-      ship.rotation.z = (1 - p) * Math.PI * 2;
-    } else {
-      if (!introFinished) {
-        introFinished = true;
-        ship.position.set(0, dockY, 0.4);
-        ship.scale.setScalar(window.innerWidth / window.innerHeight < 0.72 ? 0.72 : 0.86);
-        ship.rotation.z = 0;
-        login.classList.remove("ship-intro");
-        login.classList.add("ship-ready");
-        login.disabled = false;
-      }
-      if (!reducedMotion) {
-        ship.position.y = dockY + Math.sin(t * 1.25) * 0.075;
-        ship.rotation.z = Math.sin(t * 0.7) * 0.025;
-        const pulse = (shipAwake ? 1.2 : 0.82) + Math.sin(t * (shipAwake ? 8 : 5.2)) * (shipAwake ? 0.22 : 0.12);
-        for (const flame of enginePods) flame.scale.set(1, pulse, 1);
-      }
+    if (!reducedMotion) {
+      ship.position.y = -1.25 + Math.sin(t * 0.8) * 0.035;
+      const pulse = (shipAwake ? 1.18 : 0.82) + Math.sin(t * (shipAwake ? 8 : 4.8)) * (shipAwake ? 0.22 : 0.1);
+      for (const flame of enginePods) flame.scale.set(1, pulse, 1);
+    }
+    if (warpStartedAt !== null) {
+      const p = THREE.MathUtils.clamp((t - warpStartedAt) / 1.25, 0, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      warpGate.scale.setScalar(0.08 + eased * 0.92);
+      warpGate.rotation.z = t * 0.16;
+      gateLight.intensity = 8 + Math.sin(t * 5) * 1.2;
+      if (p >= 1) warpGate.scale.setScalar(1);
     }
     renderer.render(scene, camera);
   }
-  login.disabled = true;
-  login.classList.add("ship-intro");
+  login.disabled = false;
+  login.classList.remove("ship-intro");
+  login.classList.add("ship-ready");
   animate();
 
   document.addEventListener("visibilitychange", () => {
