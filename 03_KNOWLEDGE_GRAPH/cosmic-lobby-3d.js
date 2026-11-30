@@ -329,6 +329,44 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   // Three aft-facing propulsion bells and a large central exhaust aperture.
   const enginePods = [];
+  // Twin swept delta wings and armored outboard nacelles give the explorer a stronger, cinematic silhouette.
+  const wingMat = new THREE.MeshStandardMaterial({ color: 0x526b7b, metalness: 0.88, roughness: 0.24, emissive: 0x0b2d43, emissiveIntensity: 0.28, side: THREE.DoubleSide });
+  const wingEdgeMat = new THREE.MeshBasicMaterial({ color: 0x65dcff });
+  for (const side of [-1, 1]) {
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0.88);
+    wingShape.lineTo(1.72, 0.06);
+    wingShape.lineTo(1.42, -1.18);
+    wingShape.lineTo(0.52, -0.82);
+    wingShape.lineTo(0.34, 0.14);
+    wingShape.closePath();
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), wingMat);
+    wing.scale.x = side;
+    wing.position.set(side * 0.48, -0.02, -0.18);
+    ship.add(wing);
+    const wingRail = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.035, 0.035), wingEdgeMat);
+    wingRail.position.set(side * 1.14, -0.22, -0.12);
+    wingRail.rotation.z = side * -0.28;
+    ship.add(wingRail);
+    const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.27, 0.78, 36), shadowTitan);
+    nacelle.position.set(side * 1.34, -1.02, 0.02);
+    ship.add(nacelle);
+    const nacelleRim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.045, 12, 40), brightTitan);
+    nacelleRim.rotation.x = Math.PI / 2;
+    nacelleRim.position.set(side * 1.34, -1.42, 0.02);
+    ship.add(nacelleRim);
+    const nacelleFlame = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.98, 28), new THREE.MeshBasicMaterial({ color: 0x51cfff, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
+    nacelleFlame.position.set(side * 1.34, -1.94, 0.02);
+    nacelleFlame.rotation.x = Math.PI;
+    ship.add(nacelleFlame);
+    enginePods.push(nacelleFlame);
+  }
+  const dorsalBlade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.08, 4), brightTitan);
+  dorsalBlade.position.set(0, 0.72, -0.38);
+  dorsalBlade.rotation.x = Math.PI / 2;
+  ship.add(dorsalBlade);
+
+
   for (const x of [-0.27, 0, 0.27]) {
     const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.48, 28), shadowTitan);
     pod.position.set(x, -1.22, -0.02);
@@ -669,10 +707,10 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       // 0–3.8s: visible struggle against the pull. 3.8–4.7s: the ship finally
       // loses the fight and is swallowed. 4.9s onward: a nose-first Warp escape.
       const struggleEnd = 3.8;
-      const swallowedEnd = 4.7;
-      const warpStart = 4.9;
-      const emergeEnd = 6.35;
-      const introEnd = 7.8;
+      const swallowedEnd = 4.55;
+      const warpStart = 5.15;
+      const emergeEnd = 6.95;
+      const introEnd = 8.4;
 
       if (introTime < struggleEnd) {
         const p = THREE.MathUtils.clamp(introTime / struggleEnd, 0, 1);
@@ -704,26 +742,34 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         enginePods.forEach(flame => { flame.material.opacity = Math.max(0.2, 1 - p * 0.72); });
         camera.position.x = cameraBaseX + Math.sin(introTime * 28) * 0.07;
         camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.cos(introTime * 23) * 0.05;
-        warpGate.visible = false;
+        const capture = THREE.MathUtils.clamp(p, 0, 1);
+        const apertureEase = capture * capture * (3 - 2 * capture);
+        warpGate.visible = true;
+        warpGate.scale.setScalar(0.04 + apertureEase * 0.96);
+        warpGate.rotation.z = -t * 0.48;
+        gateLight.intensity = 2 + apertureEase * 7;
       } else if (introTime < warpStart) {
         ship.visible = false;
         warpGate.visible = true;
         const p = THREE.MathUtils.clamp((introTime - swallowedEnd) / (warpStart - swallowedEnd), 0, 1);
-        warpGate.scale.setScalar(0.04 + p * 0.96);
-        warpGate.rotation.z = -t * 0.7;
-        gateLight.intensity = 6 + p * 3;
+        const settle = p * p * (3 - 2 * p);
+        warpGate.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.035);
+        warpGate.rotation.z = -t * 0.48;
+        gateLight.intensity = 9 + Math.sin(p * Math.PI) * 1.2;
       } else if (introTime < emergeEnd) {
         ship.visible = true;
         warpGate.visible = true;
         const p = THREE.MathUtils.clamp((introTime - warpStart) / (emergeEnd - warpStart), 0, 1);
-        const eased = 1 - Math.pow(1 - p, 3);
-        ship.position.lerpVectors(gateExitPosition, new THREE.Vector3(0, -0.55, 4.65), eased);
-        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.34, 1.12, eased));
-        // Nose-first exit: the bow points toward the camera (+Z), clearly showing the front of the craft.
+        const eased = p * p * (3 - 2 * p);
+        const exitPosition = new THREE.Vector3(0, -0.55, 4.65);
+        ship.position.lerpVectors(gateExitPosition, exitPosition, eased);
+        ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.30, 1.12, eased));
+        // Hold a stable nose-forward attitude while the craft clears the aperture.
         ship.rotation.set(Math.PI / 2, 0, 0);
-        warpGate.scale.setScalar(1 - p * 0.72);
-        warpGate.rotation.z = -t * 0.85;
-        gateLight.intensity = 9 * (1 - p * 0.55);
+        const apertureClose = eased * eased * (3 - 2 * eased);
+        warpGate.scale.setScalar(1 - apertureClose * 0.82);
+        warpGate.rotation.z = -t * 0.48;
+        gateLight.intensity = 9 * (1 - apertureClose * 0.72);
       } else if (introTime < introEnd) {
         const p = THREE.MathUtils.clamp((introTime - emergeEnd) / (introEnd - emergeEnd), 0, 1);
         const eased = p * p * (3 - 2 * p);
@@ -732,8 +778,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(1.12, 1, eased));
         // After emerging nose-first toward the viewer, yaw the craft around to face A1 (-Z), then settle and wait.
         ship.rotation.set(THREE.MathUtils.lerp(Math.PI / 2, -Math.PI / 2, eased), 0, 0);
-        warpGate.scale.setScalar(0.28 * (1 - eased));
-        gateLight.intensity = 4 * (1 - eased);
+        warpGate.scale.setScalar(0.18 * (1 - eased) + 0.02);
+        gateLight.intensity = 2.5 * (1 - eased);
       } else {
         camera.position.set(cameraBaseX * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1), window.innerWidth / window.innerHeight < 0.72 ? 18 : 14, cameraTarget.z + (cameraBaseZ - cameraTarget.z) * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1));
         camera.lookAt(cameraTarget);
