@@ -218,20 +218,17 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   canopyRim.position.set(0, 1.35, 0.02);
   ship.add(canopyRim);
 
-  // Rotating habitation/engineering ring around the ship's central spine.
-  const habitatRing = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.105, 18, 112), brightTitan);
-  habitatRing.rotation.x = Math.PI / 2;
-  habitatRing.position.y = 0.12;
-  ship.add(habitatRing);
-  const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.026, 10, 112), cyanMat);
-  ringInner.rotation.x = Math.PI / 2;
-  ringInner.position.y = 0.12;
-  ship.add(ringInner);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.25), shadowTitan);
-    pod.position.set(Math.cos(a) * 0.74, 0.12, Math.sin(a) * 0.74);
-    ship.add(pod);
+  // Paired armored engineering modules broaden the spacecraft silhouette without aircraft wings.
+  for (const side of [-1, 1]) {
+    const module = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.48), shadowTitan);
+    module.position.set(side * 0.48, 0.06, 0);
+    ship.add(module);
+    const armorCap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.42), brightTitan);
+    armorCap.position.set(side * 0.48, 0.38, 0);
+    ship.add(armorCap);
+    const serviceLight = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.025), cyanMat);
+    serviceLight.position.set(side * 0.48, 0.06, 0.245);
+    ship.add(serviceLight);
   }
 
   // Exposed blue plasma reactor at the heart of the vessel.
