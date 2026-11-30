@@ -299,7 +299,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     blackHole.scale.setScalar(narrow ? 0.88 : 1.12);
     blackHole.position.y = narrow ? 0.95 : 1.25;
     ship.scale.setScalar(narrow ? 0.88 : 1.02);
-    ship.userData.dockY = narrow ? -4.25 : -4.35;
+    // Align the actual 3D ship with the transparent login hit-target on every viewport.
+    // The former fixed world-space dockY drifted away from the button on tall/wide screens.
+    const hit = login.getBoundingClientRect();
+    const hitCenterY = hit.top + hit.height / 2;
+    const viewHeightAtShip = 2 * (camera.position.z - 0.4) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    ship.userData.dockY = -0.15 + (0.5 - hitCenterY / h) * viewHeightAtShip;
   }
   resize();
   window.addEventListener("resize", resize, { passive: true });
