@@ -53,6 +53,17 @@ body.cosmic-login-open{overflow:hidden;background:#020611}body.cosmic-login-open
 @media(max-width:640px){.cosmic-blackhole{width:178vw;top:43%}.cosmic-login-content{width:96vw;padding:15px 9px calc(16px + env(safe-area-inset-bottom))}.cosmic-learning-route{margin:12px auto}.cosmic-learning-cards{grid-template-columns:1fr;gap:6px}.cosmic-learning-card{display:grid;grid-template-columns:42px 1fr;column-gap:8px;padding:8px 10px}.cosmic-learning-card .step{grid-row:span 3;margin:2px 0 0;font-size:9px}.cosmic-learning-card strong{font-size:11px}.cosmic-learning-card p{margin-top:3px;font-size:9px}.cosmic-learning-card .reason{margin-top:3px;font-size:9px}.cosmic-login-subtitle{margin:12px auto 13px}.cosmic-login-title{margin:12px 0 6px}}
 @media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens{animation:none!important}}
 
+
+/* True astrophysical black hole palette: incandescent gold-orange accretion disk */
+.cosmic-blackhole{filter:drop-shadow(0 0 85px #ff7a1a66)!important}
+.cosmic-blackhole:before{background:radial-gradient(ellipse at 50% 50%,#000 0 18%,#000 24%,#010101 31%,transparent 34%)!important;box-shadow:0 0 45px 22px #000,0 0 110px 55px #000,0 0 190px 90px #000!important}
+.cosmic-blackhole:after{inset:22% 2%!important;border:clamp(13px,2.8vw,31px) solid transparent!important;border-top-color:#fff0bd!important;border-bottom-color:#ff7a24!important;filter:blur(3px) drop-shadow(0 0 9px #fff1c4) drop-shadow(0 0 24px #ff9a32) drop-shadow(0 0 55px #f04b12)!important;box-shadow:0 -13px 48px #ffe7a8dd,0 17px 58px #ff5b1aee!important}
+.cosmic-blackhole .blackhole-core{width:31%!important;background:radial-gradient(circle,#000 0 58%,#000 69%,#020100 78%,transparent 81%)!important;box-shadow:0 0 0 12px #000,0 0 42px 30px #000,0 0 105px 58px #000!important}
+.cosmic-blackhole .blackhole-lens{border:3px solid #ffe9ad!important;box-shadow:0 0 7px 2px #fff4ce,0 0 20px 8px #ffb13c,0 0 42px 18px #f05a1a99,inset 0 0 22px #ff9d2c88!important;filter:blur(.35px) brightness(1.2)!important}
+.cosmic-blackhole .blackhole-stream{background:repeating-conic-gradient(from 0deg,transparent 0deg 5deg,#ffbd5b20 6deg,#ffe4a633 7deg,#f45b1c30 8deg,transparent 11deg 17deg)!important;filter:blur(2px) saturate(1.5)!important}
+.cosmic-blackhole .blackhole-jet{background:linear-gradient(0deg,transparent 0%,#ff8a2610 30%,#ffb94a45 45%,#fff0c5aa 49%,#ffd27a66 52%,#ff7a2418 70%,transparent 100%)!important;filter:blur(20px)!important}
+@media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens{animation:none!important}}
+
 </style>
 <style>
 html,body{width:100%;height:100%;min-height:100%;margin:0;background:#020611}
