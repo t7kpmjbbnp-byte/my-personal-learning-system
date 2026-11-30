@@ -35,9 +35,9 @@
         "latestRelease": "v2.155.0",
         "releaseDate": "2026-11-30",
         "packageLicense": "MIT",
-        "remainingReview": "Transitive dependency and model-weight licenses, security advisories/SBOM, Vietnamese OCR benchmark and local data-flow review remain incomplete.",
+        "remainingReview": "Docling 2.154.0 appears to include the 26 Nov 2026 release fixes listed below; 2.155.0 is now published but is not the private workflow pin. Transitive dependency/model licenses, exact docling-core advisory mapping, lock/SBOM, Vietnamese OCR benchmark and local data-flow review remain incomplete.",
         "currentExamOcrWorkflowPin": "docling==2.154.0",
-        "upgradeDecision": "Do not change the private OCR workflow pin to v2.155.0 until a regression benchmark passes on synthetic Vietnamese exam pages and output compatibility is checked."
+        "upgradeDecision": "Keep the existing private OCR workflow pin at 2.154.0 for now. Do not automatically move to 2.155.0; first verify release diff, resolved dependencies, output compatibility and synthetic regression benchmark."
       },
       "securityReview": {
         "reviewedAt": "2026-11-30",
@@ -72,16 +72,59 @@
             "package": "docling-core",
             "fixedIn": "2.74.1",
             "note": "Older unsafe remote filename resolution advisory; transitive resolved version not yet verified."
+          },
+          {
+            "id": "GHSA-73f3-fm24-hwwp",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "High: CLI no longer implicitly discovers .env in the working directory/parents; release notes show explicit --env-file/--dotenv only. Verify exact advisory metadata and CLI invocation policy."
+          },
+          {
+            "id": "GHSA-ph55-ff4r-394x",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "METS-GBS TAR extended-header data read is bounded in the v2.154.0 release notes."
+          },
+          {
+            "id": "GHSA-5vv3-8qw3-vx9m",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "PPTX table-cell XPath CPU-exhaustion issue is addressed in the v2.154.0 release notes."
+          },
+          {
+            "id": "GHSA-j6r9-346p-3jwx",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "EPUB/PPTX/XLSX repeated ZIP member references are counted against archive limits in v2.154.0."
+          },
+          {
+            "id": "GHSA-22fq-rcgj-7r62",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "iWork decompressed IWA streams count against max_total_bytes in v2.154.0."
+          },
+          {
+            "id": "GHSA-hf4h-9fqx-vxqc",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "Generic ZIP input expansion is limited by default in v2.154.0."
+          },
+          {
+            "id": "GHSA-93mg-6p66-56j5",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "User-defined LaTeX macro expansion is limited in v2.154.0."
           }
         ],
         "currentWorkflowPin": "docling==2.154.0",
-        "pinAssessment": "2.154.0 is above the listed docling package fixes at 2.151.1; this does not establish the resolved docling-core/transitive dependency set is clean.",
+        "pinAssessment": "The existing pin is above the Docling package fixes recorded at 2.151.1 and the 2.154.0 release notes list fixes corresponding to six Nov 26 resource-exhaustion advisories plus the High CLI .env discovery advisory. This is reassuring for those specific package-level issues only. It does not establish the resolved docling-core/transitive dependency set is clean; Docling v2.155.0 has since been published and is not adopted.",
         "gatesBeforeTesting": [
           "Generate SBOM and exact dependency lock for docling==2.154.0 in isolated environment",
-          "Verify resolved docling-core >= 2.74.1 and inspect all transitive advisories",
+          "Map all current docling-core advisories to exact affected/fixed versions and compare with resolved docling-core",
           "Pin model artifacts and record hashes/licenses",
           "Disable remote fetch and plugins; restrict filesystem/network; use synthetic fixtures only",
-          "Run regression benchmark before changing the existing private OCR workflow pin"
+          "Run regression benchmark before changing the existing private OCR workflow pin",
+          "Do not invoke the Docling CLI from untrusted working directories; require explicit environment-file configuration if needed"
         ],
         "sources": [
           "https://github.com/docling-project/docling/security",
@@ -89,7 +132,11 @@
           "https://limbo.watch/advisory/GHSA-39r3-7827-8r2r/",
           "https://limbo.watch/advisory/GHSA-4gw8-58r9-7492/",
           "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/",
-          "https://github.com/docling-project/docling/blob/v2.154.0/pyproject.toml"
+          "https://github.com/docling-project/docling/blob/v2.154.0/pyproject.toml",
+          "https://github.com/docling-project/docling/security",
+          "https://github.com/docling-project/docling-core/security",
+          "https://pypi.org/project/docling/",
+          "https://sourceforge.net/projects/docling.mirror/files/v2.154.0/"
         ],
         "dependencyConstraintAtTag": "docling-core>=2.108.0,<3.0.0 in Docling v2.154.0 pyproject.toml; this minimum is above the older docling-core GHSA-jmmv-h3mp-59v8 fixed version 2.74.1, but the exact installed resolution and all current core advisories still require SBOM/lock review.",
         "coreVersionEvidence": {
@@ -126,7 +173,47 @@
           "action": "No workflow changes made. Before production hardening, pin GitHub Actions to reviewed commit SHAs, lock Python dependencies with hashes, capture Tesseract/OS package versions and produce SBOM.",
           "risk": "Reproducibility and supply-chain drift; this is not evidence of an existing compromise."
         },
-        "decision": "Keep current OCR workflow unchanged; do not promote the tool to new untrusted intake until exact resolved dependency lock/SBOM and newer docling-core advisories are mapped."
+        "decision": "Keep current OCR workflow unchanged; do not promote the tool to new untrusted intake until exact resolved dependency lock/SBOM and newer docling-core advisories are mapped.",
+        "unmappedCoreAdvisories": [
+          {
+            "id": "GHSA-w7x5-jm2j-2r6j",
+            "published": "2026-10-09",
+            "class": "SSRF validation bypass in _is_safe_url",
+            "status": "fixed-version range not mapped to the declared docling-core>=2.108.0 floor"
+          },
+          {
+            "id": "GHSA-v733-v3hf-mhjr",
+            "published": "2026-10-20",
+            "class": "SSRF bypass via DNS rebinding in resolve_source_to_stream",
+            "status": "fixed-version range not mapped"
+          },
+          {
+            "id": "GHSA-h5cf-6wr9-74qr",
+            "published": "2026-10-21",
+            "class": "crafted-document validation/iteration DoS",
+            "status": "fixed-version range not mapped"
+          },
+          {
+            "id": "GHSA-m9jh-h32w-5f76",
+            "published": "2026-10-22",
+            "class": "HTML injection via unescaped hyperlink targets",
+            "status": "fixed-version range not mapped"
+          }
+        ],
+        "releaseReview": {
+          "reviewedAt": "2026-11-30",
+          "workflowPin": "2.154.0",
+          "latestPyPIRelease": "2.155.0",
+          "latestReleaseDate": "2026-11-30",
+          "pinnedReleaseDate": "2026-11-26",
+          "assessment": "Do not change the private workflow pin solely because 2.155.0 is newer. Verify the 2.155.0 release diff and lock the exact environment first.",
+          "releaseEvidence": [
+            "https://pypi.org/project/docling/",
+            "https://sourceforge.net/projects/docling.mirror/files/v2.154.0/",
+            "https://github.com/docling-project/docling/security",
+            "https://github.com/docling-project/docling-core/security"
+          ]
+        }
       }
     },
     {
