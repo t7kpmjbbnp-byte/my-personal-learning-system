@@ -452,8 +452,9 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.position.set(pull.x + Math.sin(introTime * 5.2) * (0.2 + p * 0.18),
           pull.y + resistance, pull.z);
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.92, 0.56, p));
-        // Pitch/roll-like rocking communicates thrust fighting the tidal pull.
-        ship.rotation.set(-Math.PI / 2 + Math.sin(introTime * 8.5) * 0.055,
+        // Tail-first capture: the bow points away from A1 while the aft engines are dragged toward the event horizon.
+        // Small pitch/roll oscillations show the ship fighting the pull without turning its nose into the hole.
+        ship.rotation.set(Math.PI / 2 + Math.sin(introTime * 8.5) * 0.055,
           Math.sin(introTime * 3.8) * 0.12, Math.sin(introTime * 7.2) * 0.075);
         enginePods.forEach(flame => { flame.material.opacity = 0.9; });
       } else if (introTime < swallowedEnd) {
@@ -462,7 +463,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.visible = true;
         ship.position.lerpVectors(introHolePosition.clone().add(new THREE.Vector3(0, 0, 1.25)), introHolePosition, eased);
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.56, 0.012, eased));
-        ship.rotation.set(-Math.PI / 2 + p * 0.18, Math.sin(p * Math.PI) * 0.22, p * 0.12);
+        ship.rotation.set(Math.PI / 2 + p * 0.08, Math.sin(p * Math.PI) * 0.22, p * 0.12);
         warpGate.visible = false;
       } else if (introTime < warpStart) {
         ship.visible = false;
@@ -478,8 +479,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         const eased = 1 - Math.pow(1 - p, 3);
         ship.position.lerpVectors(gateExitPosition, new THREE.Vector3(0, -0.55, 4.65), eased);
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.34, 1.12, eased));
-        // Nose points toward the viewer during the escape, so the bow/canopy is visible.
-        ship.rotation.set(-Math.PI / 2, Math.PI, 0);
+        // Nose-first exit: the bow points toward the camera (+Z), clearly showing the front of the craft.
+        ship.rotation.set(Math.PI / 2, 0, 0);
         warpGate.scale.setScalar(1 - p * 0.72);
         warpGate.rotation.z = -t * 0.85;
         gateLight.intensity = 9 * (1 - p * 0.55);
@@ -489,8 +490,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.visible = true;
         ship.position.lerpVectors(new THREE.Vector3(0, -0.55, 4.65), dockPosition, eased);
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(1.12, 1, eased));
-        // After the nose-first exit, turn around gradually to face A1 and wait.
-        ship.rotation.set(-Math.PI / 2, Math.PI * (1 - eased), 0);
+        // After emerging nose-first toward the viewer, yaw the craft around to face A1 (-Z), then settle and wait.
+        ship.rotation.set(THREE.MathUtils.lerp(Math.PI / 2, -Math.PI / 2, eased), 0, 0);
         warpGate.scale.setScalar(0.28 * (1 - eased));
         gateLight.intensity = 4 * (1 - eased);
       } else {
