@@ -411,7 +411,44 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   window.dispatchEvent(new Event("cosmic:launch"));
   window.setTimeout(()=>{
    if(!mapFrame)return;
-   if(content){content.classList.remove("warp-out");content.style.display="none";}
+   // Keep the lobby visible until the map document has actually loaded and
+   // rendered its root view. A merely visible iframe can still be a black page.
+   let settled=false;
+   const finish=(ok,detail)=>{
+    if(settled)return;
+    settled=true;
+    window.clearTimeout(loadTimeout);
+    mapFrame.removeEventListener("load",onMapLoad);
+    mapFrame.removeEventListener("error",onMapError);
+    if(ok){
+     if(content){content.classList.remove("warp-out");content.style.display="none";}
+     status.classList.remove("visible");
+     return;
+    }
+    mapFrame.hidden=true;
+    mapFrame.removeAttribute("src");
+    if(content){content.classList.remove("warp-out");content.style.display="";}
+    login.dataset.launching="false";
+    login.disabled=false;
+    sessionStorage.removeItem("sach_troi_launching");
+    status.textContent="CHƯA MỞ ĐƯỢC BẢN ĐỒ · "+detail+" · CHẠM TÀU ĐỂ THỬ LẠI";
+    status.classList.add("visible");
+   };
+   const onMapLoad=()=>{
+    try{
+     const doc=mapFrame.contentDocument;
+     const view=doc?.getElementById("universeView");
+     const path=mapFrame.contentWindow?.location?.pathname||"";
+     const rect=view?.getBoundingClientRect();
+     const ready=path.endsWith("/universe.html")&&view&&rect&&rect.width>0&&rect.height>0;
+     if(ready)finish(true);
+     else finish(false,"Trang bản đồ không khởi tạo đúng");
+    }catch(error){finish(false,"Không đọc được nội dung bản đồ");}
+   };
+   const onMapError=()=>finish(false,"Lỗi tải trang bản đồ");
+   const loadTimeout=window.setTimeout(()=>finish(false,"Quá thời gian tải"),20000);
+   mapFrame.addEventListener("load",onMapLoad,{once:true});
+   mapFrame.addEventListener("error",onMapError,{once:true});
    mapFrame.hidden=false;
    mapFrame.src="./universe.html?fromLobby=1";
   },3050);
