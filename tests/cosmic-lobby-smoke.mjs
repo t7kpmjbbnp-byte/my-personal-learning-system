@@ -157,7 +157,7 @@ async function runViewport(name, width, height) {
       const frame = document.querySelector("#cosmicMapFrame");
       const view = frame?.contentDocument?.querySelector("#universeView");
       return frame && !frame.hidden && view && view.getBoundingClientRect().width > 0 &&
-        getComputedStyle(document.querySelector(".cosmic-login-content")).display === "none";
+        document.querySelector(".cosmic-login-content")?.classList.contains("map-ready");
     }, { timeout: 15000 });
     const handoff = await page.evaluate(() => ({
       topDocumentPath: location.pathname,
