@@ -827,7 +827,7 @@ function renderMap(){
   gal+='</g>';
  });
  $("universeView").classList.toggle("galaxy-view",mapScene!=="universe");
- if(mapScene==="universe")renderCosmicLobby();
+ // Render the overview directly into the SVG; the legacy lobby overlay was removed.
  $("connections").innerHTML=con;$("galaxies").innerHTML=gal;
  $("galaxies").querySelectorAll("[data-galaxy]").forEach(el=>{
   let lastActivation=0;
