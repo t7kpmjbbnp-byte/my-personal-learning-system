@@ -207,12 +207,39 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 @media(prefers-reduced-motion:reduce){.cosmic-nebula-depth:before{animation:none}.cosmic-login-button,.cosmic-login-button:before{transition:none!important}}
 </style>
 
+
+<style id="blackhole-photon-restoration">
+.cosmic-blackhole{display:block!important;position:absolute!important;z-index:2!important;left:50%!important;top:43%!important;width:min(104vw,790px)!important;aspect-ratio:1.42!important;transform:translate(-50%,-50%)!important;pointer-events:none!important;filter:drop-shadow(0 0 44px #e77b2855)!important}
+.cosmic-blackhole:before{content:"";position:absolute;left:50%;top:50%;width:31%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 48% 44%,#000 0 61%,#010102 70%,#080607 79%,transparent 82%);box-shadow:0 0 0 12px #000,0 0 34px 22px #000,0 0 72px 38px #000,0 0 125px 58px #000b;z-index:3}
+.cosmic-blackhole:after{content:"";position:absolute;left:50%;top:50%;width:96%;height:61%;transform:translate(-50%,-50%) rotateX(72deg) rotateZ(-16deg);border-radius:50%;background:conic-gradient(from 4deg,transparent 0 7%,#9b3c1b 9%,#f0782e 12%,#ffd18a 15%,#fff4dc 17%,#ffad50 20%,#b94e22 24%,transparent 28% 39%,#9b421e 42%,#ff9a43 46%,#fff0d2 49%,#ffd08b 52%,#c75c27 56%,transparent 61% 76%,#9c3f20 80%,#ffad59 84%,#fff2d8 87%,#e27632 91%,transparent 96%);-webkit-mask:radial-gradient(ellipse,transparent 0 25%,#000 29% 49%,transparent 57%);mask:radial-gradient(ellipse,transparent 0 25%,#000 29% 49%,transparent 57%);filter:blur(1.2px) saturate(1.25);box-shadow:0 0 24px #ff9a45aa,0 0 58px #e65d2677;animation:photon-disk-spin 26s linear infinite;z-index:1}
+.cosmic-blackhole .blackhole-core{position:absolute;left:50%;top:50%;width:29%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:4;background:radial-gradient(circle,#000 0 68%,#010101 78%,#080707 86%,transparent 89%);box-shadow:0 0 0 10px #000,0 0 35px 24px #000,0 0 78px 44px #000}
+.cosmic-blackhole .blackhole-lens{position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-16deg);border:2px solid #fff0d2;border-radius:50%;z-index:5;box-shadow:0 0 5px 2px #fff,inset 0 0 12px #ffd18b,0 0 24px 8px #ff9c49,0 0 45px 16px #e66b3188;animation:photon-lens-pulse 8s ease-in-out infinite alternate}
+.cosmic-blackhole .blackhole-stream{position:absolute;left:50%;top:50%;width:112%;height:74%;transform:translate(-50%,-50%) rotateX(72deg) rotateZ(-16deg);border-radius:50%;background:repeating-conic-gradient(from 0deg,transparent 0 4deg,#ffb35a22 5deg,#fff0d12c 6deg,transparent 8deg 13deg);-webkit-mask:radial-gradient(ellipse,transparent 0 24%,#000 32% 52%,transparent 63%);mask:radial-gradient(ellipse,transparent 0 24%,#000 32% 52%,transparent 63%);filter:blur(3px);z-index:2;animation:photon-stream-spin 42s linear infinite}
+.cosmic-blackhole .blackhole-jet{position:absolute;left:50%;top:50%;width:8%;height:96%;transform:translate(-50%,-50%);background:linear-gradient(0deg,transparent,#ffb15a16 34%,#ffe3b366 49%,#fff3df66 50%,#ffb15a22 66%,transparent);filter:blur(13px);mix-blend-mode:screen;z-index:0}
+.cosmic-blackhole .blackhole-particle{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#ffe0a0;box-shadow:0 0 7px 2px #ff9b45,0 0 18px #ff6c2d;transform:rotate(var(--angle)) translateX(var(--radius));transform-origin:0 0;z-index:6;animation:photon-infall 7.5s ease-in infinite}
+.cosmic-blackhole .blackhole-particle:nth-of-type(2n){animation-delay:-2.2s}.cosmic-blackhole .blackhole-particle:nth-of-type(3n){animation-delay:-4.6s}
+@keyframes photon-disk-spin{from{rotate:0deg}to{rotate:360deg}}
+@keyframes photon-stream-spin{from{rotate:0deg}to{rotate:-360deg}}
+@keyframes photon-lens-pulse{from{filter:brightness(.82);scale:.97}to{filter:brightness(1.22);scale:1.04}}
+@keyframes photon-infall{0%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.65)}14%{opacity:.95}68%{opacity:1;transform:rotate(calc(var(--angle) + 245deg)) translateX(18%) scale(.55)}100%{opacity:0;transform:rotate(calc(var(--angle) + 390deg)) translateX(1%) scale(.08)}}
+.cosmic-login-content{z-index:7!important}
+@media(max-width:640px){.cosmic-blackhole{width:142vw!important;top:39%!important;max-width:none!important}.cosmic-blackhole:after{width:108%;height:62%}.cosmic-login-content{bottom:max(26px,calc(env(safe-area-inset-bottom) + 20px))!important}}
+@media(max-height:650px) and (min-width:641px){.cosmic-blackhole{width:min(80vw,620px)!important;top:42%!important}}
+@media(prefers-reduced-motion:reduce){.cosmic-blackhole:after,.cosmic-blackhole .blackhole-stream,.cosmic-blackhole .blackhole-lens,.cosmic-blackhole .blackhole-particle{animation:none!important}}
+</style>
+
 </head>
 <body class="cosmic-login-open">
 
 <main class="cosmic-login-lobby" aria-label="Sảnh vào SÁCH TRỜI">
  <div class="cosmic-login-nebula" aria-hidden="true"></div>
  <div class="cosmic-nebula-depth" aria-hidden="true"><span></span><span></span><span></span></div>
+ <div class="cosmic-blackhole" aria-hidden="true">
+  <div class="blackhole-jet"></div><div class="blackhole-stream"></div><div class="blackhole-lens"></div><div class="blackhole-core"></div>
+  <i class="blackhole-particle" style="--angle:8deg;--radius:48%"></i><i class="blackhole-particle" style="--angle:62deg;--radius:54%"></i>
+  <i class="blackhole-particle" style="--angle:119deg;--radius:50%"></i><i class="blackhole-particle" style="--angle:184deg;--radius:53%"></i>
+  <i class="blackhole-particle" style="--angle:247deg;--radius:49%"></i><i class="blackhole-particle" style="--angle:311deg;--radius:55%"></i>
+ </div>
  <section class="cosmic-login-content">
   <div class="cosmic-login-actions">
    <button class="cosmic-login-button" id="cosmicLoginButton" type="button"><span>TIẾN HÀNH ĐĂNG NHẬP</span><i aria-hidden="true">↗</i></button>
