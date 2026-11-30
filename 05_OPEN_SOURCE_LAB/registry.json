@@ -38,6 +38,58 @@
         "remainingReview": "Transitive dependency and model-weight licenses, security advisories/SBOM, Vietnamese OCR benchmark and local data-flow review remain incomplete.",
         "currentExamOcrWorkflowPin": "docling==2.154.0",
         "upgradeDecision": "Do not change the private OCR workflow pin to v2.155.0 until a regression benchmark passes on synthetic Vietnamese exam pages and output compatibility is checked."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "partial-desk-review",
+        "knownUpstreamAdvisories": [
+          {
+            "id": "GHSA-39r3-7827-8r2r",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-4gw8-58r9-7492",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-5246-gwx6-qh49",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-fjj3-mv58-3ggf",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-jmmv-h3mp-59v8",
+            "package": "docling-core",
+            "fixedIn": "2.74.1",
+            "note": "Older unsafe remote filename resolution advisory; transitive resolved version not yet verified."
+          }
+        ],
+        "currentWorkflowPin": "docling==2.154.0",
+        "pinAssessment": "2.154.0 is above the listed docling package fixes at 2.151.1; this does not establish the resolved docling-core/transitive dependency set is clean.",
+        "gatesBeforeTesting": [
+          "Generate SBOM and exact dependency lock for docling==2.154.0 in isolated environment",
+          "Verify resolved docling-core >= 2.74.1 and inspect all transitive advisories",
+          "Pin model artifacts and record hashes/licenses",
+          "Disable remote fetch and plugins; restrict filesystem/network; use synthetic fixtures only",
+          "Run regression benchmark before changing the existing private OCR workflow pin"
+        ],
+        "sources": [
+          "https://github.com/docling-project/docling/security",
+          "https://github.com/docling-project/docling-core/security",
+          "https://limbo.watch/advisory/GHSA-39r3-7827-8r2r/",
+          "https://limbo.watch/advisory/GHSA-4gw8-58r9-7492/",
+          "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/"
+        ]
       }
     },
     {
@@ -61,6 +113,28 @@
         "releaseDate": "2026-11-10",
         "source": "Cargo.toml and official GitHub release",
         "remainingReview": "Choose implementation and model version; review dependency advisories; benchmark scheduling separately from SÁCH TRỜI mastery; preserve prior review history."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "limited-public-signal-review",
+        "findings": [
+          "GitHub issue search for security-labelled fsrs-rs issues returned no matching open issues in this pass.",
+          "v7.0.0 release is signed and lists Dependabot dependency update commits."
+        ],
+        "limitations": [
+          "No complete dependency graph, cargo audit, SBOM or GitHub private Dependabot alert access was available in this review.",
+          "No matching issue/advisory search result is not proof of absence of vulnerabilities."
+        ],
+        "gatesBeforeTesting": [
+          "Pin exact fsrs-rs release and Cargo.lock",
+          "Run cargo audit and generate CycloneDX or SPDX SBOM in isolated environment",
+          "Benchmark scheduling only on synthetic review histories",
+          "Keep FSRS schedule state separate from SÁCH TRỜI mastery/5-light state"
+        ],
+        "sources": [
+          "https://github.com/open-spaced-repetition/fsrs-rs/releases/tag/v7.0.0",
+          "https://github.com/open-spaced-repetition/fsrs-rs/security"
+        ]
       }
     },
     {
@@ -83,6 +157,31 @@
         "releaseDate": "2026-11-06",
         "upstreamStatus": "1.0.0 General Availability",
         "remainingReview": "Review Docker images, SBOM, dependency/security advisories, model connectors, data flows, resource footprint and rollback in an isolated synthetic-data environment."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "elevated-risk-hold",
+        "knownUpstreamAdvisories": [
+          "GHSA-c6q8-23rp-32cv (High; private canvas authorization bypass)",
+          "GHSA-wpg4-h5g2-jxm6 (Critical; SSTI/RCE in Prompt Generator)",
+          "GHSA-vvwj-fvwh-4whx (Critical; SSTI/RCE in Text Processing component)",
+          "GHSA-v7cf-w7gj-pgf4 (Critical; Zip Slip RCE in MinerUParser)",
+          "GHSA-8xw3-v6c2-j84j (High; RCE)",
+          "GHSA-9j5g-g4xm-57w7 (Critical; predictable token/authentication bypass)",
+          "GHSA-3gqj-66qm-25jq (Critical; SQL injection)",
+          "GHSA-wc5v-g79p-7hch (High; IDOR)"
+        ],
+        "decision": "evaluate-only; do not install or run pending version-specific remediation review",
+        "gatesBeforeTesting": [
+          "Map each advisory to exact fixed versions and the proposed release/commit",
+          "Review container images, signatures, SBOM, default credentials, exposed services and auth configuration",
+          "Isolated disposable VM/network with synthetic data only",
+          "No external connectors, public registration, production credentials or learner data"
+        ],
+        "sources": [
+          "https://github.com/infiniflow/ragflow/security/advisories",
+          "https://github.com/infiniflow/ragflow/security"
+        ]
       }
     },
     {
@@ -107,6 +206,46 @@
         "packageDevelopmentStatus": "Alpha",
         "runtimeNotes": "Python SDK declares integrations for OpenAI, LiteLLM, MCP and optional Anthropic SDK; local mode does not itself prove offline/no-egress operation.",
         "remainingReview": "Pin dependencies; review security advisories and data egress; benchmark page-level provenance, Vietnamese document performance, token cost and local-only configuration."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "elevated-risk-hold",
+        "securityPolicy": "GitHub security overview reports no SECURITY.md policy detected.",
+        "openSecurityReports": [
+          {
+            "issue": 585,
+            "title": "exec() of tool parameter metadata in agent_tools.py",
+            "risk": "Potential arbitrary code execution if tool schema defaults are attacker-influenced; issue report/reproduction not independently verified."
+          },
+          {
+            "issue": 584,
+            "title": "CLI path traversal in tree_optimize.py output/log paths",
+            "risk": "Potential overwrite of user-writable files through CLI-supplied paths; issue report/reproduction not independently verified."
+          },
+          {
+            "issue": 586,
+            "title": "Use of non-cryptographic random.sample in validation sampling",
+            "risk": "Context-dependent; likely informational unless sampling controls a security/trust decision."
+          }
+        ],
+        "otherSignals": [
+          "Issue #174 previously reported unbounded TOC transformation retries causing DoS/API cost exhaustion; the issue is closed, but exact fixed commit/version still needs verification.",
+          "Current SDK metadata includes provider/LLM and MCP dependencies; local mode does not establish offline/no-egress."
+        ],
+        "decision": "evaluate-only; hold execution until relevant security reports are triaged and fixed status verified",
+        "gatesBeforeTesting": [
+          "Review code paths for issues #585 and #584 at the exact candidate commit",
+          "Confirm bounded retry/deadline behavior for TOC processing",
+          "Run only synthetic documents in disposable sandbox with filesystem/network restrictions",
+          "Use a controlled model endpoint and record all egress, token and cost metrics"
+        ],
+        "sources": [
+          "https://github.com/VectifyAI/PageIndex/security",
+          "https://github.com/VectifyAI/PageIndex/issues/585",
+          "https://github.com/VectifyAI/PageIndex/issues/584",
+          "https://github.com/VectifyAI/PageIndex/issues/586",
+          "https://github.com/VectifyAI/PageIndex/issues/174"
+        ]
       }
     }
   ],
