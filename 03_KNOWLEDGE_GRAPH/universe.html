@@ -197,7 +197,8 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 .priority-mission-marker .priority-dot{fill:#fff8d6;filter:drop-shadow(0 0 5px #fff1a8)}
 @keyframes priority-orbit-spin{to{transform:rotate(360deg)}}
 .mother-planet-priority .mother-planet-core{stroke:#ffe27a!important;stroke-width:4!important;filter:drop-shadow(0 0 10px #ffbf38) drop-shadow(0 0 20px #ff8b24)!important}
-</style></head><body><header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
+</style></head><body>
+<header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
 <div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><button class="btn" id="cloudConflictReview" type="button" hidden>Đối chiếu xung đột</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
 <section class="universe" id="universeView" aria-label="Bản đồ vũ trụ tương tác"><button class="btn scene-nav" id="galaxyBack" type="button" hidden>← Toàn cảnh vũ trụ</button><button class="btn fullscreen-toggle" id="fullscreenToggle" type="button" aria-label="Mở bản đồ toàn màn hình">⛶ Toàn màn hình</button><div class="map-zoom-controls" id="mapZoomControls" aria-label="Điều khiển thu phóng bản đồ"><button type="button" id="mapZoomIn" aria-label="Phóng to">+</button><button type="button" id="mapZoomOut" aria-label="Thu nhỏ">−</button></div><svg id="space" viewBox="0 0 1000 660" role="img" aria-label="Các thiên hà tri thức"><defs><radialGradient id="nebula"><stop stop-color="#285b85" stop-opacity=".55"/><stop offset="1" stop-color="#14243a" stop-opacity="0"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><ellipse cx="500" cy="330" rx="460" ry="310" fill="url(#nebula)"/><g id="stars" class="starfield"></g><g id="orbits" fill="none" stroke="#567da2" stroke-dasharray="3 10" opacity=".24"><ellipse cx="500" cy="330" rx="470" ry="310"/><ellipse cx="500" cy="330" rx="340" ry="230"/><ellipse cx="500" cy="330" rx="215" ry="145"/></g><g id="connections"></g><g id="galaxies"></g></svg><div id="motherSystem3D" class="mother-system-3d" aria-label="Hệ hành tinh mẹ 3D"><canvas id="motherSystemCanvas"></canvas><div class="mother-system-hint">Chạm để chọn · Kéo để xoay · Vuốt hai ngón / cuộn để phóng to thu nhỏ</div><aside class="mother-system-card" id="motherSystemCard"><div class="eyebrow">HỆ HÀNH TINH MẸ</div><h2 id="motherSystemTitle">Chọn một hành tinh</h2><p id="motherSystemGroup">Các chủ đề trong CLS Tiêu hóa</p><p id="motherSystemSummary">Chạm vào một hành tinh đang quay để xem nội dung cốt lõi và độ sáng.</p><div class="mother-system-level" id="motherSystemLevel"></div><button type="button" class="good" id="motherSystemExplore" disabled>Khám phá hành tinh →</button></aside></div><div class="planet-visual" id="planetVisual"><canvas id="planet3d" aria-label="Mô hình hành tinh 3D"></canvas><div class="planet-sphere" id="planetSphere"></div><div class="mission-orbit-control" id="missionOrbitControl" aria-label="Kéo để xoay, chụm hai ngón để thu phóng hệ vệ tinh"><div class="mission-orbits" id="missionOrbits" aria-label="Các điểm nhiệm vụ"></div></div><div class="planet-caption" id="planetCaption"></div><div class="orbit-slow-cue" id="orbitSlowCue" hidden aria-live="polite">CHẠM VỆ TINH · LÀM CHẬM</div></div><aside class="planet-panel" id="planetPanel" aria-live="polite"><button class="btn planet-back" id="planetBack">← Bản đồ CLS Tiêu hóa</button><div class="eyebrow">PLANET EXPLORATION</div><h2 id="planetName">Hành tinh tri thức</h2><p class="muted" id="planetMeta">Tiến độ khám phá</p><div class="mastery" id="planetMastery"></div><div class="muted" id="planetLevel">0/5 · Chưa khai mở</div><div class="progressbar"><i id="planetProgress"></i></div><div id="planetSources" class="source-notes" hidden></div><section id="planetHistory" class="planet-history" aria-live="polite"><h4>◷ LỊCH SỬ HỌC TẬP</h4><div class="planet-history-body">Chưa có hoạt động học tập được ghi nhận.</div></section><h3 style="font-size:13px;margin:14px 0 4px">Nhiệm vụ tại hành tinh</h3><div id="planetMissions"></div><section id="satelliteDetail" class="satellite-detail" hidden></section><div class="actions"><button class="good" id="planetOpenLesson">Mở bảng học tập & đánh giá</button></div></aside><div class="legend"><span><i class="swatch" style="background:#33445a"></i>Chưa khai mở</span><span><i class="swatch" style="background:#5b9dcc"></i>Cấp 1</span><span><i class="swatch" style="background:#319dff"></i>Cấp 2</span><span><i class="swatch" style="background:#a77bff"></i>Cấp 3</span><span><i class="swatch" style="background:#49d6b7"></i>Cấp 4</span><span><i class="swatch" style="background:#ffe18a"></i>Cấp 5</span></div></section>
@@ -396,7 +397,8 @@ async function autoSyncSatelliteAssessment(id,record,previousRecord){
   await syncTopicActivityEvents(id,record,meta);
   if(status)status.textContent="Đã tự đồng bộ kết quả đánh giá lên Notion · Revision "+(meta.revisions[id]||0);
   const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: vừa tự đồng bộ kết quả đánh giá · "+(allTopics().find(x=>x.id===id)?.name||id);
-  return {synced:true,revision:meta.revisions[id]||0}; }catch(error){
+  return {synced:true,revision:meta.revisions[id]||0};
+ }catch(error){
   if(status)status.textContent="Đã lưu kết quả trên thiết bị · chưa đồng bộ Cloud: "+String(error.message||error).slice(0,150);
   return {synced:false,reason:String(error.message||error)};
  }
@@ -595,7 +597,8 @@ function stableJson(value){
 
 // Single-owner login. The password is exchanged for a short-lived signed session; no shared API secret is placed in the public app.
 async function checkCloudState(){
- const status=$("cloudSyncStatus"),button=$("cloudSyncCheck"); if(!status||!button)return;
+ const status=$("cloudSyncStatus"),button=$("cloudSyncCheck");
+ if(!status||!button)return;
  if(syncAccessToken){
   syncAccessToken="";
   sessionStorage.removeItem("sach_troi_session");
@@ -794,7 +797,8 @@ function showMotherSystem3D(galaxyId){
    const groupIndex=groupOrder.indexOf(topic.gr.id),within=topics.filter(t=>t.gr.id===topic.gr.id).findIndex(t=>t.id===topic.id);
    const angle=i*2.3999632297,ring=3.0+i*.52;
    // Mỗi hành tinh mẹ có bán kính quỹ đạo riêng, không dùng chung vòng theo nhóm.
-   const orbit=new THREE.Mesh(new THREE.TorusGeometry(ring,.009,4,64),new THREE.MeshBasicMaterial({color:0x83bde8,transparent:true,opacity:.012,depthWrite:false}));orbit.rotation.x=Math.PI/2;system.add(orbit);   const group=new THREE.Group();group.rotation.y=angle;system.add(group);
+   const orbit=new THREE.Mesh(new THREE.TorusGeometry(ring,.009,4,64),new THREE.MeshBasicMaterial({color:0x83bde8,transparent:true,opacity:.012,depthWrite:false}));orbit.rotation.x=Math.PI/2;system.add(orbit);
+   const group=new THREE.Group();group.rotation.y=angle;system.add(group);
     const lessonData=ensureSourceSatellites(topic.id).lessons||[],col=new THREE.Color(planetPalette(groupIndex)).multiplyScalar(.68),size=.235+(i%3)*.022,material=new THREE.MeshStandardMaterial({color:col,roughness:.78,metalness:.025,emissive:col,emissiveIntensity:.012+Math.round(satelliteBrightness(lessonData)/20)*.012});
    const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,14,12),material);mesh.position.set(ring,0,0);mesh.userData.topic=topic;group.add(mesh);
    const labelCanvas=document.createElement("canvas");labelCanvas.width=1024;labelCanvas.height=256;const ctx=labelCanvas.getContext("2d");ctx.font="900 76px -apple-system, BlinkMacSystemFont, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineJoin="round";ctx.lineWidth=10;ctx.strokeStyle="#020914";ctx.shadowBlur=0;ctx.strokeText(topic.name,512,128,990);ctx.fillStyle="#ffffff";ctx.fillText(topic.name,512,128,990);
@@ -993,7 +997,8 @@ function zoomToPlanet(id){
  const view=$("universeView"),panel=$("planetPanel"),visual=$("planetVisual");
  view.classList.add("zoomed");panel.classList.add("open");
  const t=allTopics().find(x=>x.id===id),r=ensureSourceSatellites(id),lessons=Array.isArray(r.lessons)?r.lessons:[],brightness=satelliteBrightness(lessons),planetColor=levelColor(Math.round(brightness/20));
- visual.classList.remove("active");initPlanet3D(planetColor,lessons); $("planetSphere").style.setProperty("--planet-color",planetColor);$("planetSphere").style.setProperty("--planet-glow",planetColor+"99");
+ visual.classList.remove("active");initPlanet3D(planetColor,lessons);
+ $("planetSphere").style.setProperty("--planet-color",planetColor);$("planetSphere").style.setProperty("--planet-glow",planetColor+"99");
  $("planetCaption").textContent=t?.name||"Hành tinh tri thức";
  // Force the model into view on iOS after layout has committed.
  requestAnimationFrame(()=>{visual.classList.add("active");visual.style.removeProperty("visibility");resumePlanet3D()});
@@ -1192,7 +1197,8 @@ function scheduleUniverseResize(){
    planet3dState.renderer.setSize(w,h,false);planet3dState.camera.aspect=w/h;planet3dState.camera.updateProjectionMatrix();
   }
  });
-}async function toggleUniverseFullscreen(){
+}
+async function toggleUniverseFullscreen(){
  if(isUniverseFullscreen()){
   if(document.fullscreenElement===universeView&&document.exitFullscreen){try{await document.exitFullscreen()}catch(e){console.warn("Native fullscreen exit failed",e)}}
   universeView.classList.remove("pseudo-fullscreen");
