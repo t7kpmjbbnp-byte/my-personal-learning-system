@@ -152,7 +152,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   lensingArc.position.z = -0.42;
-  blackHole.add(lensingArc);\n  const lensingArcLower = lensingArc.clone();\n  lensingArcLower.scale.y = -1;\n  lensingArcLower.material = lensingArc.material.clone();\n  lensingArcLower.material.opacity = 0.22;\n  blackHole.add(lensingArcLower);
+  blackHole.add(lensingArc);
+  const lensingArcLower = lensingArc.clone();
+  lensingArcLower.scale.y = -1;
+  lensingArcLower.material = lensingArc.material.clone();
+  lensingArcLower.material.opacity = 0.22;
+  blackHole.add(lensingArcLower);
 
   const photonRing = new THREE.Mesh(
     new THREE.TorusGeometry(1.585, 0.018, 12, 384),
@@ -567,7 +572,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!reducedMotion) {
       disk.rotation.z = -0.22 + t * 0.055;
       photonRing.rotation.z = -0.22 + t * 0.055;
-      lensingArc.rotation.z = Math.sin(t * 0.12) * 0.006;\n      lensingArcLower.rotation.z = -Math.sin(t * 0.12) * 0.006;
+      lensingArc.rotation.z = Math.sin(t * 0.12) * 0.006;
+      lensingArcLower.rotation.z = -Math.sin(t * 0.12) * 0.006;
       dust.rotation.z = t * 0.08;
       starLayers[0].rotation.y = t * 0.0015;
       starLayers[1].rotation.y = -t * 0.003;
