@@ -114,9 +114,19 @@ jobs:
             exit 1
           fi
 
-          questions="$(curl --fail --silent --show-error \
+          # Keep the response body for safe diagnostics: the Worker returns only
+          # a sanitized error code/status, never credentials or Notion response text.
+          response_file="$(mktemp)"
+          http_status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
             --header "Authorization: Bearer $session" \
             "$WORKER_URL/v1/question-bank")"
+          questions="$(cat "$response_file")"
+          rm -f "$response_file"
+          if [[ "$http_status" != "200" ]]; then
+            error_code="$(printf '%s' "$questions" | jq -r '.code // .error // "unstructured_error"' 2>/dev/null || echo "unstructured_error")"
+            echo "::error::Authenticated question-bank read failed (HTTP $http_status; code: $error_code)."
+            exit 1
+          fi
           count="$(printf '%s' "$questions" | jq '.questions | length')"
           if [[ "$count" -lt 1 ]]; then
             echo "::error::Authenticated Notion read returned no OCR-approved questions."
