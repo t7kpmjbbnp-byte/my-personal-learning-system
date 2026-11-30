@@ -301,6 +301,12 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 @media(max-width:640px){.cosmic-login-actions{bottom:calc(env(safe-area-inset-bottom) + 55px)!important}.cosmic-ship-key{width:88px!important;height:88px!important}.cosmic-login-status{bottom:calc(env(safe-area-inset-bottom) + 17px)!important;font-size:9px!important}.cosmic-login-logout{right:12px!important;top:calc(env(safe-area-inset-top) + 10px)!important}}
 @media(prefers-reduced-motion:reduce){.cosmic-ship-key:before{animation:none!important}}
 </style>
+<style id="cosmic-ship-awake-state">
+/* Interactive highlight for the 3D ship itself, not only the circular hit target. */
+.cosmic-ship-key.ship-awake{border-color:#e7fbff!important;background:radial-gradient(circle,#e6fbff55 0 18%,#52c9ff38 42%,#123c67 78%,#07172d 100%)!important;box-shadow:0 0 0 9px #8deaff22,0 0 44px #72ddffdd,0 0 110px #43aaff99,inset 0 0 30px #d9f8ff66!important;filter:brightness(1.5)!important}
+.cosmic-ship-key.ship-awake:before,.cosmic-ship-key.ship-awake:after{border-color:#e3faffaa!important;box-shadow:0 0 28px #76dfffaa!important}
+.cosmic-ship-key.ship-awake .cosmic-ship-art{filter:drop-shadow(0 0 15px #c9f7ff) brightness(1.8)!important}
+</style>
 </head>
 <body class="cosmic-login-open">
 
