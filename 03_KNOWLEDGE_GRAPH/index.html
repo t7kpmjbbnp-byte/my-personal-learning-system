@@ -103,7 +103,7 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 .cosmic-blackhole .blackhole-core{background:#000!important;box-shadow:0 0 0 14px #000,0 0 46px 32px #000,0 0 115px 64px #000!important}
 .blackhole-particle{position:absolute;left:50%;top:50%;z-index:4;width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 15%,#ffe5a4 36%,#ff9b37 68%,#d84b18 100%);box-shadow:0 0 7px 2px #ffbd66,0 0 16px #ff742b;transform-origin:center;animation:blackhole-infall var(--duration) cubic-bezier(.42,0,.78,.35) var(--delay) infinite;will-change:transform,opacity}
 .blackhole-particle:nth-of-type(2n){background:#d9efff;box-shadow:0 0 7px 2px #fff,0 0 14px #ffb45b}
-@keyframes blackhole-infall{0%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.45)}12%{opacity:1}72%{opacity:.95}100%{opacity:0;transform:rotate(calc(var(--angle) + 510deg)) translateX(5px) scale(.08)}}
+@keyframes blackhole-infall{0%{opacity:0;transform:rotate(var(--angle)) translateX(var(--radius)) scale(.55)}10%{opacity:.95}58%{opacity:1;transform:rotate(calc(var(--angle) + 250deg)) translateX(calc(var(--radius)*.42)) scale(.72)}82%{opacity:.9;transform:rotate(calc(var(--angle) + 430deg)) translateX(9%) scale(.35)}100%{opacity:0;transform:rotate(calc(var(--angle) + 560deg)) translateX(2px) scale(.04)}}
 .cosmic-login-content{position:absolute!important;left:0!important;right:0!important;bottom:max(34px,calc(env(safe-area-inset-bottom) + 22px))!important;z-index:5!important;display:grid;place-items:center;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;transform:none!important;pointer-events:none}
 .cosmic-login-actions{pointer-events:auto}
 .cosmic-login-button{min-width:min(330px,84vw)!important;padding:18px 28px!important;border-color:#ffe1a5!important;background:linear-gradient(110deg,#6c310f,#a94c16 48%,#d17a24)!important;box-shadow:0 0 0 5px #ffb34a16,0 0 34px #ff8a32aa,inset 0 1px #fff7df!important;letter-spacing:.14em!important}
@@ -114,6 +114,11 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 @media(max-width:640px){.cosmic-blackhole{width:155vw!important;top:50%!important}.cosmic-login-button{font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){.blackhole-particle{animation:none!important;opacity:.6}}
 
+
+/* Owner request: the waiting lobby contains only the single login action. */
+.cosmic-login-content{bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px))!important;top:auto!important;left:0!important;right:0!important;transform:none!important}
+.cosmic-login-mark,.cosmic-login-title,.cosmic-login-subtitle,.cosmic-learning-route,.cosmic-login-status,.cosmic-login-logout{display:none!important}
+.cosmic-login-actions{display:flex!important;justify-content:center!important}
 </style>
 </head>
 <body class="cosmic-login-open">
