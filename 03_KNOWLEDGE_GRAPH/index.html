@@ -319,7 +319,8 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  let token=sessionStorage.getItem(KEY)||"";
  let authenticated=false;
  function locked(message){
-  login.hidden=false;logout.classList.remove("visible");
+  authenticated=false;
+  login.hidden=false;login.setAttribute("aria-label","Chạm vào phi thuyền để đăng nhập và mở SÁCH TRỜI");logout.classList.remove("visible");
   status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
   status.classList.add("visible");
  }
