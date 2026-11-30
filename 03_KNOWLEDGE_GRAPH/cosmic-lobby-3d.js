@@ -144,7 +144,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   blackHole.add(photonHalo);
 
   const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(6.65, 0.18, 16, 280),
+    new THREE.TorusGeometry(7.7, 0.13, 16, 320),
     new THREE.MeshBasicMaterial({ color: 0xff7626, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending })
   );
   outerRing.scale.set(1, 0.38, 1);
@@ -153,8 +153,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
   for (const sign of [-1, 1]) {
-    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.24, 3.3, 32, 1, true), jetMaterial.clone());
-    jet.position.set(0, sign * 2.35, -0.15);
+    const jet = new THREE.Mesh(new THREE.ConeGeometry(0.34, 8.8, 48, 1, true), jetMaterial.clone());
+    jet.position.set(0, sign * 5.0, -0.15);
     if (sign < 0) jet.rotation.z = Math.PI;
     jet.scale.x = 0.52;
     blackHole.add(jet);
@@ -166,15 +166,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const dustColors = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
     const a = Math.random() * Math.PI * 2;
-    const r = 1.35 + Math.random() * 1.55;
+    const r = 1.45 + Math.random() * 6.55;
     dustPositions[i * 3] = Math.cos(a) * r;
-    dustPositions[i * 3 + 1] = Math.sin(a) * r * 0.43;
+    dustPositions[i * 3 + 1] = Math.sin(a) * r * 0.34;
     dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 0.12;
     dustColors[i * 3] = 1; dustColors[i * 3 + 1] = 0.42 + Math.random() * 0.5; dustColors[i * 3 + 2] = 0.12;
   }
   dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
   dustGeometry.setAttribute("color", new THREE.BufferAttribute(dustColors, 3));
-  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ size: 0.035, vertexColors: true, transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({ size: 0.028, vertexColors: true, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false }));
   disk.add(dust);
 
   // Detailed silver-Titan ship assembled from real meshes; the clickable control is only a hit target.
