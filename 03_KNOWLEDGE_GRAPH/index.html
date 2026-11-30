@@ -57,7 +57,6 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
   <p class="cosmic-login-subtitle">Một vũ trụ tri thức đang chờ được khám phá. Đăng nhập chủ sở hữu để mở cánh cổng và tiếp tục hành trình của bạn.</p>
   <div class="cosmic-login-actions">
    <button class="cosmic-login-button" id="cosmicLoginButton" type="button">✦ ĐĂNG NHẬP VÀO VŨ TRỤ ✦</button>
-   <button class="cosmic-login-button" id="cosmicEnterButton" type="button" hidden>✦ VÀO VŨ TRỤ TRI THỨC ✦</button>
   </div>
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite">CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU</div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
@@ -96,17 +95,17 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
  const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
  const KEY="sach_troi_session";
  const login=document.getElementById("cosmicLoginButton");
- const enter=document.getElementById("cosmicEnterButton");
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
  let token=sessionStorage.getItem(KEY)||"";
  function locked(message){
-  login.hidden=false;enter.hidden=true;logout.classList.remove("visible");
+  login.hidden=false;logout.classList.remove("visible");
   status.textContent=message||"CỔNG VŨ TRỤ ĐANG CHỜ XÁC THỰC CHỦ SỞ HỮU";
  }
  function ready(message){
-  login.hidden=true;enter.hidden=false;logout.classList.add("visible");
+  login.hidden=true;logout.classList.add("visible");
   status.textContent=message||"XÁC THỰC THÀNH CÔNG · CỔNG VŨ TRỤ ĐÃ MỞ";
+  window.location.replace("./universe.html?fromLobby=1");
  }
  async function verifySession(candidate){
   const headers={Authorization:"Bearer "+candidate};
@@ -142,10 +141,6 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
    token="";sessionStorage.removeItem(KEY);
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
   }finally{login.disabled=false}
- });
- enter.addEventListener("click",()=>{
-  if(!token){locked("PHIÊN ĐĂNG NHẬP KHÔNG CÒN HỢP LỆ · VUI LÒNG ĐĂNG NHẬP LẠI");return}
-  window.location.href="./universe.html?fromLobby=1";
  });
  logout.addEventListener("click",()=>{
   token="";sessionStorage.removeItem(KEY);
