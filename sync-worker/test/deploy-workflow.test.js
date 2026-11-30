@@ -12,6 +12,7 @@ test("Worker deployment is manual-only and requires explicit confirmation", () =
   assert.ok(workflow.includes("type: boolean"));
   assert.ok(workflow.includes("default: false"));
   assert.ok(workflow.includes("if: ${{ inputs.confirm }}"));
+  assert.ok(workflow.includes("ref: main"));
   assert.ok(!/^  push:/m.test(workflow));
   assert.ok(!/^  pull_request:/m.test(workflow));
 });
@@ -24,6 +25,9 @@ test("Worker deployment uploads runtime secrets after deploy and checks health w
   assert.ok(workflow.includes("/health"));
   assert.ok(workflow.includes("/auth/login"));
   assert.ok(workflow.includes("/v1/states"));
+  assert.ok(workflow.includes("/v1/question-bank"));
+  assert.ok(workflow.includes("Authenticated question-bank read passed"));
+  assert.ok(workflow.includes(".answerKeysIncluded == false"));
   assert.ok(workflow.includes("${#SESSION_SIGNING_SECRET} -lt 29"));
   assert.ok(workflow.includes("must contain at least 29 characters"));
   assert.ok(!workflow.includes("${#SESSION_SIGNING_SECRET} -lt 32"));
