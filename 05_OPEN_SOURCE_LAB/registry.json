@@ -208,7 +208,7 @@
           "GHSA-3gqj-66qm-25jq (Critical; SQL injection)",
           "GHSA-wc5v-g79p-7hch (High; IDOR)"
         ],
-        "decision": "evaluate-only; do not install or run pending version-specific remediation review",
+        "decision": "Do not install in SÁCH TRỜI or connect any private data. Reconsider only after source review of v1.0.0 Go routes, parser/archive handling, template surfaces, defaults, container/SBOM and a disposable migration test.",
         "gatesBeforeTesting": [
           "Map each advisory to exact fixed versions and the proposed release/commit",
           "Review container images, signatures, SBOM, default credentials, exposed services and auth configuration",
@@ -217,8 +217,40 @@
         ],
         "sources": [
           "https://github.com/infiniflow/ragflow/security/advisories",
-          "https://github.com/infiniflow/ragflow/security"
-        ]
+          "https://github.com/infiniflow/ragflow/security",
+          "https://github.com/infiniflow/ragflow/security/advisories/GHSA-c6q8-23rp-32cv",
+          "https://github.com/infiniflow/ragflow/security/advisories/GHSA-vvwj-fvwh-4whx",
+          "https://github.com/infiniflow/ragflow/releases/tag/v1.0.0",
+          "https://github.com/infiniflow/ragflow/pull/19817"
+        ],
+        "candidateVersion": "v1.0.0 GA (2026-11-06; Go rewrite)",
+        "versionSpecificAssessment": [
+          {
+            "advisory": "GHSA-c6q8-23rp-32cv",
+            "affected": "0.25.2 through 0.27.2",
+            "patchedEvidence": "CVE-2026-119337 enrichment maps fix to v0.27.3; official advisory itself lists no patched version.",
+            "note": "v1.0.0 GA is later and is a Go rewrite, but route-level authorization behavior in the Go implementation has not been audited in this project."
+          },
+          {
+            "advisory": "GHSA-vvwj-fvwh-4whx",
+            "affected": "v0.24.0",
+            "patchedEvidence": "No patched version listed in official advisory.",
+            "note": "Historical Python SSTI advisory; do not assume a rewrite or newer release fixes every related template surface without code review."
+          },
+          {
+            "advisory": "GHSA-wpg4-h5g2-jxm6",
+            "affected": "0.24.0 and earlier per upstream advisory index",
+            "patchedEvidence": "No patched version listed in official advisory index.",
+            "note": "Need verify exact code path and v1.0.0 behavior."
+          },
+          {
+            "advisory": "GHSA-v7cf-w7gj-pgf4",
+            "affected": "v0.23.1",
+            "patchedEvidence": "No patched version listed in official advisory.",
+            "note": "Historical MinerUParser Zip Slip issue; confirm parser removal/fix in Go rewrite."
+          }
+        ],
+        "candidateReleaseEvidence": "Official release notes state v1.0.0 GA was released 2026-11-06 and describes a full Go rewrite; it also says v0.27.2 to v1.0.0 data migration is automatic and irreversible, so any trial must use disposable copied data and backups."
       }
     },
     {
