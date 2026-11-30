@@ -292,7 +292,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   });
   let shipAwake = false;
   function wakeShip() {
-    shipAwake = !shipAwake;
+    shipAwake = true;
     shipMaterials.forEach(material => {
       material.emissive.set(shipAwake ? 0x38bfff : 0x173e55);
       material.emissiveIntensity = shipAwake ? 1.35 : 0.32;
@@ -301,11 +301,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     login.classList.toggle("ship-awake", shipAwake);
     login.setAttribute("aria-pressed", String(shipAwake));
   }
+  login.addEventListener("pointerdown", wakeShip);
   login.addEventListener("click", wakeShip);
   login.addEventListener("pointerenter", () => {
     if (!login.disabled) {
       shipLight.intensity = Math.max(shipLight.intensity, 6);
-      ship.scale.multiplyScalar(1.025);
     }
   });
   login.addEventListener("pointerleave", () => {
