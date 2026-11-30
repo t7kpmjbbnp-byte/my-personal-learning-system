@@ -973,11 +973,19 @@ function startSatelliteTask(id,index,taskIndex){
  const lesson=(rec(id).lessons||[])[index];if(!lesson)return;
  const defaults=["Giảng kiến thức nền tảng và kiểm tra hiểu từng phần","Yêu cầu tôi tự giải thích cơ chế không nhìn tài liệu","Kiểm tra ghi nhớ bằng câu hỏi mới","Đưa tình huống vận dụng phù hợp với nội dung nguồn"],tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],task=tasks[taskIndex]?(typeof tasks[taskIndex]==="string"?tasks[taskIndex]:tasks[taskIndex].title||tasks[taskIndex].name||defaults[taskIndex]):defaults[taskIndex]||"Dạy và đánh giá bài học";
  const prompt=satellitePrompt(id,index,task),status=$("satellitePromptStatus");
- status.textContent="Đang mở ChatGPT với nhiệm vụ: "+task;
  const url="https://chatgpt.com/?q="+encodeURIComponent(prompt);
- const opened=window.open(url,"_blank");
- if(opened){opened.opener=null;status.textContent="Đã mở ChatGPT trong tab mới với prompt nhiệm vụ đã điền sẵn.";}
- else status.textContent="Trình duyệt đã chặn cửa sổ mới. Hãy cho phép mở cửa sổ bật lên để vào ChatGPT với prompt đã điền sẵn.";
+ status.textContent="Đang chuyển sang ChatGPT với nhiệm vụ: "+task;
+ // Try a new tab directly during the user's click gesture. If the browser blocks
+ // popups, fall back to same-tab navigation so the action never silently does nothing.
+ let opened=null;
+ try{opened=window.open(url,"_blank");}catch(error){console.warn("ChatGPT popup was blocked:",error);}
+ if(opened){
+  try{opened.opener=null;}catch(error){}
+  status.textContent="Đã mở ChatGPT trong tab mới.";
+ }else{
+  status.textContent="Trình duyệt chặn tab mới; đang chuyển ChatGPT ở tab hiện tại.";
+  window.location.assign(url);
+ }
 }
 async function recordSatelliteAssessment(id,index,passed){
  const r=rec(id),previousRecord=JSON.parse(JSON.stringify(r)),lesson=(r.lessons||[])[index];if(!lesson)return;
