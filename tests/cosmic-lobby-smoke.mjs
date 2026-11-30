@@ -2,7 +2,6 @@ import { chromium } from "playwright";
 import fs from "node:fs/promises";
 
 const baseUrl = "http://127.0.0.1:4173/index.html";
-const api = "https://sach-troi-sync.h4grph4ms.workers.dev";
 await fs.mkdir("artifacts", { recursive: true });
 
 async function runViewport(name, width, height) {
@@ -37,8 +36,12 @@ async function runViewport(name, width, height) {
   await page.addInitScript(() => {
     window.prompt = () => "ci-test-password";
   });
-  await page.route(api + "/**", async route => {
+  await page.route("**/*", async route => {
     const url = new URL(route.request().url());
+    if (url.hostname !== "sach-troi-sync.h4grph4ms.workers.dev") {
+      await route.continue();
+      return;
+    }
     if (url.pathname.endsWith("/auth/login")) {
       loginCalls++;
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ token: "ci-browser-test-token" }) });
