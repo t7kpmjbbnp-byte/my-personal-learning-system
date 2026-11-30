@@ -41,7 +41,7 @@
       },
       "securityReview": {
         "reviewedAt": "2026-11-30",
-        "status": "partial-desk-review",
+        "status": "partially-triaged",
         "knownUpstreamAdvisories": [
           {
             "id": "GHSA-39r3-7827-8r2r",
@@ -91,7 +91,42 @@
           "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/",
           "https://github.com/docling-project/docling/blob/v2.154.0/pyproject.toml"
         ],
-        "dependencyConstraintAtTag": "docling-core>=2.108.0,<3.0.0 in Docling v2.154.0 pyproject.toml; this minimum is above the older docling-core GHSA-jmmv-h3mp-59v8 fixed version 2.74.1, but the exact installed resolution and all current core advisories still require SBOM/lock review."
+        "dependencyConstraintAtTag": "docling-core>=2.108.0,<3.0.0 in Docling v2.154.0 pyproject.toml; this minimum is above the older docling-core GHSA-jmmv-h3mp-59v8 fixed version 2.74.1, but the exact installed resolution and all current core advisories still require SBOM/lock review.",
+        "coreVersionEvidence": {
+          "doclingTag": "v2.154.0",
+          "declaredConstraint": "docling-core>=2.108.0,<3.0.0",
+          "upstreamCoreMainVersion": "2.108.0",
+          "coreFixEvidence": [
+            {
+              "advisory": "GHSA-jx5c-6gmw-72m3",
+              "fixedIn": "2.103.0",
+              "note": "CVE-2026-112310; local image file read via ImageRef filesystem paths."
+            },
+            {
+              "advisory": "GHSA-vqxf-v2gg-x3hc",
+              "fixedIn": "2.48.4",
+              "note": "Unsafe PyYAML load; only affected under specified old PyYAML and API usage."
+            },
+            {
+              "advisory": "GHSA-jmmv-h3mp-59v8",
+              "fixedIn": "2.74.1",
+              "note": "Unsafe remote filename resolution."
+            }
+          ],
+          "assessment": "The declared lower bound 2.108.0 is newer than the above verified fix floors. This is reassuring for those specific advisories, but pip's actual resolved environment is not locked in the workflow; the latest Core advisories (SSRF/DNS rebinding/DoS/HTML injection) must be mapped to exact fixed versions before calling the full dependency tree cleared."
+        },
+        "directPackageSignal": {
+          "source": "Snyk package page checked 2026-11-30",
+          "version": "docling 2.154.0",
+          "result": "No direct package vulnerabilities listed for 2.154.0; dependency vulnerabilities are excluded by this direct-package view.",
+          "caveat": "Not a substitute for SBOM, lockfile, or transitive dependency scan."
+        },
+        "pipelineStaticReview": {
+          "observed": "Workflow installs docling==2.154.0 but does not pin docling-core or transitive dependencies with a lock/hash; actions use major tags @v4/@v5; apt packages are installed from moving Ubuntu repositories.",
+          "action": "No workflow changes made. Before production hardening, pin GitHub Actions to reviewed commit SHAs, lock Python dependencies with hashes, capture Tesseract/OS package versions and produce SBOM.",
+          "risk": "Reproducibility and supply-chain drift; this is not evidence of an existing compromise."
+        },
+        "decision": "Keep current OCR workflow unchanged; do not promote the tool to new untrusted intake until exact resolved dependency lock/SBOM and newer docling-core advisories are mapped."
       }
     },
     {
