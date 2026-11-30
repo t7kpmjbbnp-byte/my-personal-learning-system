@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Private Dropbox -> Docling image OCR bridge. Never logs extracted exam text."""
 from __future__ import annotations
-import json, os, sys, tempfile, urllib.request, urllib.error
+import json, os, sys, tempfile, time, urllib.request, urllib.error
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from docling.document_converter import DocumentConverter
@@ -14,13 +14,27 @@ DEST_FOLDER = os.environ.get("DROPBOX_DEST_FOLDER", "/SACH_TROI_OCR")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
 
 def request(url: str, *, data: bytes, headers: dict) -> bytes:
-    req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=120) as response:
-            return response.read()
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace")[:1000]
-        raise RuntimeError(f"Dropbox API HTTP {exc.code}: {detail}") from exc
+    # Retry transient network/API failures; never retry authorization or validation errors.
+    for attempt in range(5):
+        req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=180) as response:
+                return response.read()
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")[:1000]
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 4:
+                raise RuntimeError(f"Dropbox API HTTP {exc.code}: {detail}") from exc
+            retry_after = exc.headers.get("Retry-After")
+            delay = min(60, int(retry_after)) if retry_after and retry_after.isdigit() else min(30, 2 ** attempt)
+            print(f"Transient Dropbox HTTP {exc.code}; retry {attempt + 1}/4 after {delay}s")
+            time.sleep(delay)
+        except urllib.error.URLError as exc:
+            if attempt == 4:
+                raise RuntimeError(f"Dropbox network error after retries: {exc}") from exc
+            delay = min(30, 2 ** attempt)
+            print(f"Transient network error; retry {attempt + 1}/4 after {delay}s")
+            time.sleep(delay)
+    raise RuntimeError("Dropbox request exhausted retry attempts")
 
 def api(path: str, payload: dict) -> dict:
     raw = request(API + path, data=json.dumps(payload).encode(),
