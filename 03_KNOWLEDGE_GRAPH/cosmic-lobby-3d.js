@@ -546,6 +546,42 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const dockPosition = new THREE.Vector3(0, -1.25, 6.0);
   let launchStartedAt = null;
 
+  // Cinematic departure: a layered blue-white shockwave and forward warp streaks
+  // amplify the ship's acceleration without adding a post-processing dependency.
+  const departureFx = new THREE.Group();
+  departureFx.visible = false;
+  scene.add(departureFx);
+  const departureRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.15, 0.075, 18, 128),
+    new THREE.MeshBasicMaterial({ color: 0xb8f5ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  departureRing.scale.set(1, 0.72, 1);
+  departureFx.add(departureRing);
+  const departureHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.55, 0.19, 14, 128),
+    new THREE.MeshBasicMaterial({ color: 0x258cff, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  departureHalo.scale.set(1, 0.72, 1);
+  departureFx.add(departureHalo);
+  const departureLight = new THREE.PointLight(0x78eaff, 0, 28);
+  departureFx.add(departureLight);
+  const streakPositions = new Float32Array(96 * 6);
+  const streakGeometry = new THREE.BufferGeometry();
+  streakGeometry.setAttribute("position", new THREE.BufferAttribute(streakPositions, 3));
+  const streaks = new THREE.LineSegments(streakGeometry, new THREE.LineBasicMaterial({
+    color: 0xbceeff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  departureFx.add(streaks);
+  for (let i = 0; i < 96; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 1.1 + Math.random() * 4.2;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    const z = (Math.random() - 0.5) * 3;
+    streakPositions.set([x, y, z, x * 1.9, y * 1.9, z + 1.2 + Math.random() * 2.4], i * 6);
+  }
+  streakGeometry.attributes.position.needsUpdate = true;
+
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     const aspect = w / h;
@@ -612,7 +648,15 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (shipRaycaster.intersectObject(ship, true).length) login.click();
   });
   window.addEventListener("cosmic:launch", () => {
-    if (launchStartedAt === null) launchStartedAt = clock.getElapsedTime();
+    if (launchStartedAt === null) {
+      launchStartedAt = clock.getElapsedTime();
+      departureFx.visible = true;
+      departureFx.position.copy(dockPosition);
+      departureRing.scale.set(0.18, 0.18, 0.18);
+      departureHalo.scale.set(0.12, 0.12, 0.12);
+      departureLight.intensity = 18;
+      streaks.material.opacity = 0.95;
+    }
   });
 
   function animate() {
@@ -706,12 +750,46 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
 
     if (launchStartedAt !== null) {
-      const p = THREE.MathUtils.clamp((t - launchStartedAt) / 1.05, 0, 1);
+      const elapsed = t - launchStartedAt;
+      const p = THREE.MathUtils.clamp(elapsed / 2.3, 0, 1);
       const eased = 1 - Math.pow(1 - p, 3);
+      const ignition = THREE.MathUtils.clamp(elapsed / 0.42, 0, 1);
+      const burst = Math.sin(Math.min(1, elapsed / 0.7) * Math.PI);
+      ship.visible = p < 1;
       ship.position.lerpVectors(dockPosition, gateExitPosition, eased);
-      ship.scale.setScalar(ship.userData.dockScale * (1 + eased * 2.2));
-      ship.rotation.z = eased * 0.35;
-      if (p >= 1) ship.visible = false;
+      ship.scale.setScalar(ship.userData.dockScale * (1 + eased * 3.4));
+      ship.rotation.set(-Math.PI / 2 + Math.sin(p * Math.PI) * 0.12, Math.sin(p * Math.PI * 1.4) * 0.08, eased * 0.42);
+      enginePods.forEach((flame, i) => {
+        flame.material.opacity = Math.min(1, 0.72 + ignition * 0.28);
+        flame.scale.set(1 + ignition * 0.25, (1.3 + ignition * 3.8) * (1 + Math.sin(elapsed * 34 + i) * 0.12), 1);
+      });
+      reactorLight.intensity = 8 + ignition * 9 + Math.sin(elapsed * 28) * 2.2;
+      shipLight.intensity = 7 + ignition * 8 + Math.sin(elapsed * 25) * 2;
+      departureFx.visible = true;
+      departureFx.position.copy(ship.position);
+      departureFx.scale.setScalar(0.7 + p * 3.2);
+      departureRing.scale.setScalar(0.22 + p * 3.5);
+      departureHalo.scale.setScalar(0.16 + p * 4.8);
+      departureRing.material.opacity = Math.max(0, 0.95 * (1 - p));
+      departureHalo.material.opacity = Math.max(0, 0.6 * (1 - p));
+      departureLight.intensity = 18 * (1 - p) + burst * 14;
+      streaks.material.opacity = Math.max(0, 0.95 * (1 - p * 0.72));
+      const positions = streakGeometry.attributes.position.array;
+      for (let i = 0; i < 96; i++) {
+        const base = i * 6;
+        const stretch = 1 + p * 5.5;
+        positions[base + 3] = positions[base] * (1.9 + stretch);
+        positions[base + 4] = positions[base + 1] * (1.9 + stretch);
+        positions[base + 5] = positions[base + 2] + 1.2 + p * 10;
+      }
+      streakGeometry.attributes.position.needsUpdate = true;
+      const cameraKick = Math.sin(Math.min(1, elapsed / 0.5) * Math.PI) * 0.34;
+      camera.position.z = cameraBaseZ + cameraKick - p * 1.25;
+      camera.position.y += Math.sin(elapsed * 19) * 0.012;
+      if (p >= 1) {
+        ship.visible = false;
+        departureFx.visible = false;
+      }
     }
 
     if (!reducedMotion) {
