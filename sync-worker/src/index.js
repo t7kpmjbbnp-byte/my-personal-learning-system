@@ -153,6 +153,37 @@ function titleText(page, property) {
 function richTextValue(page, property) {
   return joinRichText(page?.properties?.[property]?.rich_text);
 }
+function selectValue(page, property) {
+  return page?.properties?.[property]?.select?.name || "";
+}
+function multiSelectValues(page, property) {
+  return (page?.properties?.[property]?.multi_select || []).map(item => item.name).filter(Boolean);
+}
+function questionPayload(page) {
+  const properties = page?.properties || {};
+  const rawOptions = richTextValue(page, "Lua chon OCR");
+  const matches = [...rawOptions.matchAll(/(?:^|[;\\n])\\s*([ABCD])[.)]\\s*([^;\\n]+?)(?=\\s*(?:[;\\n]|$))/g)];
+  const options = matches.map(match => ({ key: match[1], text: match[2].trim() }));
+  return {
+    id: titleText(page, "Ma cau"),
+    question: richTextValue(page, "Cau hoi OCR"),
+    options,
+    optionsText: rawOptions,
+    subject: selectValue(page, "Chuyen khoa"),
+    topic: richTextValue(page, "Chu de"),
+    page: properties["Trang de"]?.number ?? null,
+    ocrStatus: selectValue(page, "Trang thai OCR"),
+    skills: multiSelectValues(page, "Nang luc"),
+    reviewRequired: selectValue(page, "Trang thai OCR") !== "Tam trich xuat"
+  };
+}
+async function queryQuestionById(env, questionId) {
+  const result = await notion(env, `/data_sources/${env.QUESTION_BANK_SOURCE_ID}/query`, "POST", {
+    filter: { property: "Ma cau", title: { equals: questionId } },
+    page_size: 2
+  });
+  return result.results || [];
+}
 function numberValue(page, property) {
   return page?.properties?.[property]?.number ?? 0;
 }
@@ -316,6 +347,53 @@ async function handle(request, env) {
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!(await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET))) return json({ error: "unauthorized" }, 401);
 
+  if (url.pathname.startsWith("/v1/question-bank")) {
+    if (!env.QUESTION_BANK_SOURCE_ID) return json({ error: "question_bank_not_configured" }, 503);
+    if (request.method === "GET" && url.pathname === "/v1/question-bank") {
+      const includeReview = url.searchParams.get("includeReview") === "true";
+      const cursor = url.searchParams.get("cursor") || undefined;
+      const filter = includeReview ? undefined : {
+        property: "Trang thai OCR",
+        select: { equals: "Tam trich xuat" }
+      };
+      const body = { page_size: 100 };
+      if (filter) body.filter = filter;
+      if (cursor) body.start_cursor = cursor;
+      const result = await notion(env, `/data_sources/${env.QUESTION_BANK_SOURCE_ID}/query`, "POST", body);
+      return json({
+        questions: (result.results || []).map(questionPayload),
+        hasMore: Boolean(result.has_more),
+        nextCursor: result.next_cursor || null,
+        answerKeysIncluded: false
+      });
+    }
+    if (request.method === "POST" && url.pathname === "/v1/question-bank/answer") {
+      const declaredLength = Number(request.headers.get("content-length") || 0);
+      if (declaredLength > 2048) return json({ error: "request_too_large" }, 413);
+      let input;
+      try { input = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      if (!input || typeof input.questionId !== "string" || input.questionId.length > 200 ||
+          !["A", "B", "C", "D"].includes(input.selectedOption)) {
+        return json({ error: "invalid_answer_submission" }, 400);
+      }
+      const rows = await queryQuestionById(env, input.questionId);
+      if (rows.length !== 1) return json({ error: rows.length ? "question_id_ambiguous" : "question_not_found" }, rows.length ? 409 : 404);
+      const question = rows[0];
+      const status = selectValue(question, "Trang thai OCR");
+      const correctAnswer = selectValue(question, "Dap an ma 01 OCR");
+      if (status !== "Tam trich xuat" || !["A", "B", "C", "D"].includes(correctAnswer)) {
+        return json({ error: "answer_not_available_for_practice", ocrStatus: status || "unknown" }, 409);
+      }
+      return json({
+        questionId: input.questionId,
+        selectedOption: input.selectedOption,
+        correctOption: correctAnswer,
+        isCorrect: input.selectedOption === correctAnswer,
+        progressChanged: false
+      });
+    }
+    return json({ error: "method_not_allowed" }, 405, { allow: "GET, POST" });
+  }
   if (request.method === "GET" && url.pathname === "/v1/states") {
     const cursor = url.searchParams.get("cursor") || undefined;
     const result = await querySnapshots(env, cursor);
