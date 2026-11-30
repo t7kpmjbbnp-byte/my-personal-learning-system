@@ -5,6 +5,7 @@ on:
     paths:
       - "03_KNOWLEDGE_GRAPH/universe.html"
       - "03_KNOWLEDGE_GRAPH/index.html"
+      - "03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js"
       - ".github/workflows/universe-static-check.yml"
   workflow_dispatch:
 
@@ -47,3 +48,5 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+          echo "Checking 3D lobby ES module"
+          node --check --input-type=module < 03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js
