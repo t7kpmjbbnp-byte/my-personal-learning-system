@@ -157,6 +157,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   lensingArcLower.scale.y = -1;
   lensingArcLower.material = lensingArc.material.clone();
   lensingArcLower.material.opacity = 0.22;
+  lensingArcLower.material.side = THREE.DoubleSide;
   blackHole.add(lensingArcLower);
 
   const photonRing = new THREE.Mesh(
@@ -357,6 +358,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   riftShape.lineTo(-0.54, 0.96);
   riftShape.lineTo(-0.12, 1.92);
   const riftGeometry = new THREE.ShapeGeometry(riftShape, 48);
+  riftGeometry.scale(3.6, 1.5, 1);
   const riftCore = new THREE.Mesh(riftGeometry, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: uniforms.time },
@@ -365,7 +367,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   }));
   riftCore.position.z = -0.035;
   warpGate.add(riftCore);
-  const riftPoints = riftShape.getPoints(180).map(p => new THREE.Vector3(p.x, p.y, 0.055));
+  const riftPoints = riftShape.getPoints(180).map(p => new THREE.Vector3(p.x * 3.6, p.y * 1.5, 0.055));
   const riftCurve = new THREE.CatmullRomCurve3(riftPoints, true, "centripetal");
   const riftEdge = new THREE.Mesh(new THREE.TubeGeometry(riftCurve, 260, 0.052, 12, true),
     new THREE.MeshBasicMaterial({ color: 0x9beaff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -378,7 +380,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const side = i % 2 ? 1 : -1;
     const y = -1.45 + i * 0.34;
     const x = side * (0.38 + (i % 3) * 0.045);
-    crackPositions.push(x, y, 0.065, x + side * (0.28 + (i % 2) * 0.12), y + (i % 2 ? 0.22 : -0.2), 0.065);
+    crackPositions.push(x * 3.6, y * 1.5, 0.065, (x + side * (0.28 + (i % 2) * 0.12)) * 3.6, (y + (i % 2 ? 0.22 : -0.2)) * 1.5, 0.065);
     crackPositions.push(x + side * (0.28 + (i % 2) * 0.12), y + (i % 2 ? 0.22 : -0.2), 0.065,
       x + side * (0.46 + (i % 3) * 0.08), y + (i % 2 ? 0.4 : -0.38), 0.065);
   }
