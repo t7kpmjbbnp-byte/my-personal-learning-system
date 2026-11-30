@@ -141,7 +141,24 @@ async function runViewport(name, width, height) {
     );
     const topDocumentPath = await page.evaluate(() => location.pathname);
     await tapShipCanvas();
-    await page.frameLocator("#cosmicMapFrame").locator("#universeView").waitFor({ state: "attached", timeout: 15000 });
+    const mapFrame = page.locator("#cosmicMapFrame");
+    await mapFrame.waitFor({ state: "visible", timeout: 15000 });
+    await mapFrame.evaluate(frame => new Promise((resolve, reject) => {
+      if (frame.contentDocument?.readyState === "complete" && frame.contentDocument.querySelector("#universeView")) return resolve();
+      const timer = setTimeout(() => reject(new Error("Map iframe did not finish loading")), 15000);
+      frame.addEventListener("load", () => {
+        clearTimeout(timer);
+        const view = frame.contentDocument?.querySelector("#universeView");
+        if (view && view.getBoundingClientRect().width > 0) resolve();
+        else reject(new Error("Map iframe loaded without a visible universe view"));
+      }, { once: true });
+    }));
+    await page.waitForFunction(() => {
+      const frame = document.querySelector("#cosmicMapFrame");
+      const view = frame?.contentDocument?.querySelector("#universeView");
+      return frame && !frame.hidden && view && view.getBoundingClientRect().width > 0 &&
+        document.querySelector(".cosmic-login-content")?.classList.contains("map-ready");
+    }, { timeout: 15000 });
     const handoff = await page.evaluate(() => ({
       topDocumentPath: location.pathname,
       framePath: document.querySelector("#cosmicMapFrame")?.contentWindow?.location?.pathname || "",

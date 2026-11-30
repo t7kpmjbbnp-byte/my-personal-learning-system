@@ -285,7 +285,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 .cosmic-login-lobby{position:fixed!important;inset:0!important;display:block!important;overflow:hidden!important;isolation:isolate;background:#02050d!important}
 .cosmic-login-lobby:before,.cosmic-login-lobby:after,.cosmic-login-nebula,.cosmic-nebula-depth,.cosmic-blackhole{display:none!important}
 .cosmic-3d-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:0;outline:0}
-.cosmic-login-content{position:absolute!important;inset:0!important;z-index:8!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow:visible!important;transform:none!important;pointer-events:none!important;display:block!important}
+.cosmic-login-content{position:absolute!important;inset:0!important;z-index:8!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;overflow:visible!important;transform:none!important;pointer-events:none!important;display:block!important}.cosmic-login-content.map-ready{display:none!important}
 .cosmic-login-actions{position:absolute!important;left:50%!important;bottom:max(5.8vh,calc(env(safe-area-inset-bottom) + 28px))!important;transform:translateX(-50%)!important;display:block!important;pointer-events:auto!important}
 .cosmic-ship-key{position:relative!important;display:grid!important;place-items:center!important;width:clamp(88px,11vw,116px)!important;height:clamp(88px,11vw,116px)!important;padding:0!important;border:1px solid #aeeaff55!important;border-radius:50%!important;background:radial-gradient(circle,#a9eaff0a 0 48%,#68caff0b 62%,transparent 72%)!important;box-shadow:0 0 0 8px #73d8ff0a,0 0 28px #54caff22,inset 0 0 18px #8ee6ff0a!important;color:#dff8ff!important;cursor:pointer!important;pointer-events:auto!important;animation:none!important;opacity:1!important;transform:none!important}
 .cosmic-ship-key:before{content:"";position:absolute;inset:-9px;border:1px solid #a4e7ff44;border-radius:50%;animation:cosmic-hit-pulse 3s ease-in-out infinite}
@@ -411,7 +411,44 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   window.dispatchEvent(new Event("cosmic:launch"));
   window.setTimeout(()=>{
    if(!mapFrame)return;
-   if(content){content.classList.remove("warp-out");content.style.display="none";}
+   // Keep the lobby visible until the map document has actually loaded and
+   // rendered its root view. A merely visible iframe can still be a black page.
+   let settled=false;
+   const finish=(ok,detail)=>{
+    if(settled)return;
+    settled=true;
+    window.clearTimeout(loadTimeout);
+    mapFrame.removeEventListener("load",onMapLoad);
+    mapFrame.removeEventListener("error",onMapError);
+    if(ok){
+     if(content){content.classList.remove("warp-out");content.classList.add("map-ready");content.style.removeProperty("display");}
+     status.classList.remove("visible");
+     return;
+    }
+    mapFrame.hidden=true;
+    mapFrame.removeAttribute("src");
+    if(content){content.classList.remove("warp-out","map-ready");content.style.removeProperty("display");}
+    login.dataset.launching="false";
+    login.disabled=false;
+    sessionStorage.removeItem("sach_troi_launching");
+    status.textContent="CHƯA MỞ ĐƯỢC BẢN ĐỒ · "+detail+" · CHẠM TÀU ĐỂ THỬ LẠI";
+    status.classList.add("visible");
+   };
+   const onMapLoad=()=>{
+    try{
+     const doc=mapFrame.contentDocument;
+     const view=doc?.getElementById("universeView");
+     const path=mapFrame.contentWindow?.location?.pathname||"";
+     const rect=view?.getBoundingClientRect();
+     const ready=path.endsWith("/universe.html")&&view&&rect&&rect.width>0&&rect.height>0;
+     if(ready)finish(true);
+     else finish(false,"Trang bản đồ không khởi tạo đúng");
+    }catch(error){finish(false,"Không đọc được nội dung bản đồ");}
+   };
+   const onMapError=()=>finish(false,"Lỗi tải trang bản đồ");
+   const loadTimeout=window.setTimeout(()=>finish(false,"Quá thời gian tải"),20000);
+   mapFrame.addEventListener("load",onMapLoad,{once:true});
+   mapFrame.addEventListener("error",onMapError,{once:true});
    mapFrame.hidden=false;
    mapFrame.src="./universe.html?fromLobby=1";
   },3050);
