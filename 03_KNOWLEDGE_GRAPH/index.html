@@ -244,7 +244,7 @@ body.cosmic-login-open{position:relative;min-height:100svh;font-family:system-ui
 .cosmic-ship-key.ship-ready{animation:ship-hover 3.2s ease-in-out infinite}
 .cosmic-ship-key.ship-ready .cosmic-ship-art{animation:ship-engine-idle 1.8s ease-in-out infinite}
 .cosmic-ship-key.ship-warp{animation:ship-launch 2.3s cubic-bezier(.2,.8,.25,1) forwards!important;pointer-events:none}
-.cosmic-ship-key.ship-warp .cosmic-ship-art{animation:ship-launch-roll .82s ease-in forwards}
+.cosmic-ship-key.ship-warp .cosmic-ship-art{animation:ship-launch-roll 2.3s ease-in forwards}
 .ship-wake{position:absolute;z-index:0;left:50%;top:72%;width:14px;height:55px;transform:translateX(-50%);border-radius:50%;background:linear-gradient(#b8f4ff,#57bfff66,transparent);filter:blur(7px);opacity:.7}
 .cosmic-login-lobby.warp-out{animation:warp-scene 2.3s ease-in forwards}
 .cosmic-login-status{position:absolute!important;left:50%;bottom:calc(max(7vh,env(safe-area-inset-bottom) + 28px) - 32px);transform:translate(-50%,100%);width:min(90vw,420px);text-align:center;pointer-events:none}
@@ -379,6 +379,8 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
  }
  function launchToMap(){
   login.disabled=true;
+  if(document.fullscreenElement)sessionStorage.setItem("sach_troi_restore_fullscreen","1");
+  else sessionStorage.removeItem("sach_troi_restore_fullscreen");
   status.textContent="WARP DRIVE ĐÃ KÍCH HOẠT · ĐANG ĐI VÀO VŨ TRỤ TRI THỨC";
   status.classList.add("visible");
   login.classList.add("ship-warp");
