@@ -25,9 +25,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02050d);
   const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
-  // Elevated third-person God View: keep the complete warship, its curved approach path and A1 in frame.
-  camera.position.set(0, 14, 32);
-  camera.lookAt(0, 0, -3.5);
+  // God View rotated 45 degrees to the left around A1 while keeping the full approach visible.
+  const cameraTarget = new THREE.Vector3(0, 0, -3.5);
+  const godViewRadius = Math.hypot(14, 35.5);
+  const godViewAngle = -Math.PI / 4;
+  const cameraBaseX = Math.sin(godViewAngle) * godViewRadius;
+  const cameraBaseZ = cameraTarget.z + Math.cos(godViewAngle) * godViewRadius;
+  camera.position.set(cameraBaseX, 14, cameraBaseZ);
+  camera.lookAt(cameraTarget);
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -128,7 +133,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         col=mix(col,white,pow(innerHeat*doppler,3.0)*0.68);
         float filament=0.82+0.18*sin(a*41.0+r*22.0-uTime*1.7);
         float alpha=radial*turbulence*filament*(0.48+0.52*doppler);
-        gl_FragColor=vec4(col*turbulence*doppler,alpha);
+        gl_FragColor=vec4(col*turbulence*doppler*1.38,min(1.0,alpha*1.22));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -149,7 +154,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   ]);
   const lensingArc = new THREE.Mesh(
     new THREE.TubeGeometry(lensingCurve, 180, 0.065, 12, false),
-    new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xffc17c, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false })
   );
   lensingArc.position.z = -0.42;
   blackHole.add(lensingArc);
@@ -167,6 +172,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   photonRing.scale.set(1, 0.48, 1);
   photonRing.rotation.copy(disk.rotation);
   blackHole.add(photonRing);
+  const photonGlow = new THREE.Mesh(
+    new THREE.TorusGeometry(1.60, 0.085, 16, 384),
+    new THREE.MeshBasicMaterial({ color: 0xffa95c, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  photonGlow.scale.set(1, 0.48, 1);
+  photonGlow.rotation.copy(disk.rotation);
+  blackHole.add(photonGlow);
+  const holeGlowLight = new THREE.PointLight(0xff8c42, 5.2, 18);
+  holeGlowLight.position.set(0, 0.25, -7.2);
+  scene.add(holeGlowLight);
 
   const jetMaterial = new THREE.MeshBasicMaterial({ color: 0xffc17a, transparent: true, opacity: 0.10, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false });
   for (const sign of [-1, 1]) {
@@ -426,8 +441,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const narrow = aspect < 0.72;
     camera.fov = narrow ? 66 : 56;
     // High, pulled-back third-person view: the whole black hole and the complete ship trajectory remain visible.
-    camera.position.set(0, narrow ? 18 : 14, narrow ? 38 : 32);
-    camera.lookAt(0, 0, -3.5);
+    camera.position.set(cameraBaseX * (narrow ? 1.08 : 1), narrow ? 18 : 14, cameraTarget.z + (cameraBaseZ - cameraTarget.z) * (narrow ? 1.08 : 1));
+    camera.lookAt(cameraTarget);
     camera.updateProjectionMatrix();
     blackHole.scale.setScalar(narrow ? 1.78 : 1.98);
     blackHole.position.set(0, 0.15, -8);
@@ -516,7 +531,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
           Math.cos(spiralAngle) * 0.28, Math.sin(spiralAngle * 1.15) * (0.12 + p * 0.2));
         enginePods.forEach((flame, i) => { flame.material.opacity = 1; flame.scale.set(1, 1.65 + Math.sin(introTime * 24 + i) * 0.32, 1); });
         // Subtle camera recoil communicates the tidal force without losing the wide God View.
-        camera.position.x = Math.sin(introTime * 19) * (0.025 + p * 0.055);
+        camera.position.x = cameraBaseX + Math.sin(introTime * 19) * (0.025 + p * 0.055);
         camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.cos(introTime * 16) * (0.018 + p * 0.04);
       } else if (introTime < swallowedEnd) {
         const p = THREE.MathUtils.clamp((introTime - struggleEnd) / (swallowedEnd - struggleEnd), 0, 1);
@@ -526,7 +541,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         ship.scale.setScalar(ship.userData.dockScale * THREE.MathUtils.lerp(0.52, 0.006, eased));
         ship.rotation.set(Math.PI / 2 + p * 0.18, Math.sin(p * Math.PI * 2) * 0.34, p * 0.42);
         enginePods.forEach(flame => { flame.material.opacity = Math.max(0.2, 1 - p * 0.72); });
-        camera.position.x = Math.sin(introTime * 28) * 0.07;
+        camera.position.x = cameraBaseX + Math.sin(introTime * 28) * 0.07;
         camera.position.y = (window.innerWidth / window.innerHeight < 0.72 ? 18 : 14) + Math.cos(introTime * 23) * 0.05;
         warpGate.visible = false;
       } else if (introTime < warpStart) {
@@ -559,8 +574,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         warpGate.scale.setScalar(0.28 * (1 - eased));
         gateLight.intensity = 4 * (1 - eased);
       } else {
-        camera.position.set(0, window.innerWidth / window.innerHeight < 0.72 ? 18 : 14, window.innerWidth / window.innerHeight < 0.72 ? 38 : 32);
-        camera.lookAt(0, 0, -3.5);
+        camera.position.set(cameraBaseX * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1), window.innerWidth / window.innerHeight < 0.72 ? 18 : 14, cameraTarget.z + (cameraBaseZ - cameraTarget.z) * (window.innerWidth / window.innerHeight < 0.72 ? 1.08 : 1));
+        camera.lookAt(cameraTarget);
         introActive = false;
         ship.visible = true;
         ship.position.copy(dockPosition);
