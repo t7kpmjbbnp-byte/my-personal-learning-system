@@ -329,7 +329,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     renderer.setSize(w, h, false);
     const narrow = aspect < 0.72;
     camera.fov = narrow ? 58 : 52;
-    camera.position.set(0, narrow ? 1.3 : 1.8, 16.5);
+    // Slight rear-left chase angle: reveal the vessel's flank and hull depth while keeping the black hole as the forward destination.
+    camera.position.set(narrow ? -2.2 : -3.6, narrow ? 1.3 : 1.8, 16.5);
     camera.lookAt(0, 0, -8);
     camera.updateProjectionMatrix();
     blackHole.scale.setScalar(narrow ? 1.58 : 2.15);
