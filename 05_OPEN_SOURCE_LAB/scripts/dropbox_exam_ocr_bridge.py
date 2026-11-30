@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Private Dropbox -> Docling image OCR bridge. Never logs extracted exam text."""
 from __future__ import annotations
-import json, os, sys, tempfile, time, urllib.request, urllib.error
+import json, os, sys, tempfile, time, urllib.request, urllib.error, subprocess
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from docling.document_converter import DocumentConverter
@@ -77,6 +77,7 @@ def main() -> int:
     ensure_destination()
     converter = DocumentConverter()
     manifest = []
+    pdf_pages = []
     for entry in entries:
         source = download(entry)
         suffix = PurePosixPath(entry["name"]).suffix.lower()
@@ -84,6 +85,18 @@ def main() -> int:
             temporary.write(source)
             temporary.flush()
             result = converter.convert(temporary.name)
+            # Independent second OCR engine; output is private and never printed to Actions logs.
+            tess = subprocess.run(["tesseract", temporary.name, "stdout", "-l", "vie+eng", "--psm", "3"],
+                                  capture_output=True, text=True, check=False)
+            if tess.returncode != 0:
+                raise RuntimeError(f"Tesseract failed for {entry['name']}: {tess.stderr[-500:]}")
+            tsv = subprocess.run(["tesseract", temporary.name, "stdout", "-l", "vie+eng", "--psm", "3", "tsv"],
+                                 capture_output=True, text=True, check=False)
+            if tsv.returncode != 0:
+                raise RuntimeError(f"Tesseract TSV failed for {entry['name']}: {tsv.stderr[-500:]}")
+            from PIL import Image
+            page_image = Image.open(temporary.name).convert("RGB")
+            pdf_pages.append(page_image.copy())
         doc = result.document
         markdown = doc.export_to_markdown()
         structured = {
@@ -100,17 +113,26 @@ def main() -> int:
         }
         stem = PurePosixPath(entry["name"]).stem
         upload(f"{DEST_FOLDER}/{stem}.md", markdown.encode("utf-8"))
+        upload(f"{DEST_FOLDER}/{stem}.tesseract.txt", tess.stdout.encode("utf-8"))
+        upload(f"{DEST_FOLDER}/{stem}.tesseract.tsv", tsv.stdout.encode("utf-8"))
         upload(f"{DEST_FOLDER}/{stem}.json",
                json.dumps(structured, ensure_ascii=False, indent=2).encode("utf-8"))
         manifest.append({"source_name": entry["name"], "status": "ocr_uploaded",
                          "markdown": f"{DEST_FOLDER}/{stem}.md",
                          "json": f"{DEST_FOLDER}/{stem}.json",
+                         "tesseract_text": f"{DEST_FOLDER}/{stem}.tesseract.txt",
+                         "tesseract_tsv": f"{DEST_FOLDER}/{stem}.tesseract.tsv",
                          "page_count": structured["page_count"]})
         print(f"OCR_OK {entry['name']} pages={structured['page_count']} (text withheld)")
+    if pdf_pages:
+        with tempfile.NamedTemporaryFile(prefix="sach-troi-exam-", suffix=".pdf") as pdf_file:
+            pdf_pages[0].save(pdf_file.name, "PDF", save_all=True, append_images=pdf_pages[1:], resolution=180.0)
+            pdf_file.seek(0)
+            upload(f"{DEST_FOLDER}/De_thi_noi_co_so_2_ma_210_gop_5_trang.pdf", pdf_file.read())
     upload(f"{DEST_FOLDER}/manifest.json",
            json.dumps({"format":"SACH_TROI_OCR_MANIFEST_V1","sources":manifest},
                       ensure_ascii=False, indent=2).encode("utf-8"))
-    print(f"COMPLETE: {len(manifest)} images OCR-processed; outputs saved privately to {DEST_FOLDER}.")
+    print(f"COMPLETE: {len(manifest)} images processed by Docling + Tesseract; combined PDF and OCR text/TSV saved privately to {DEST_FOLDER}.")
     return 0
 
 if __name__ == "__main__":
