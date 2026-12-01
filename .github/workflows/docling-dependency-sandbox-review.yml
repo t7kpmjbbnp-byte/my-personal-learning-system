@@ -1,0 +1,192 @@
+name: Docling dependency and sandbox review (synthetic only)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docling-security-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dependency-and-sandbox-review:
+    name: Resolve, audit, and probe isolated runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12.16"
+
+      - name: Prepare output folders and record runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out/input out/runtime
+          printf 'Synthetic fixture only. No private exam or patient data.\n' > out/input/synthetic-only.txt
+          python --version | tee out/python-version.txt
+          docker version > out/docker-version.txt
+          docker info --format '{{json .SecurityOptions}}' > out/docker-security-options.json
+
+      - name: Install pinned review tools
+        run: |
+          python -m pip install --disable-pip-version-check "uv==0.13.10" "pip-audit==2.10.1"
+          uv --version | tee out/uv-version.txt
+          pip-audit --version | tee out/pip-audit-version.txt
+          python -m pip freeze > out/review-toolchain-freeze.txt
+
+      - name: Resolve exact Python 3.12 dependency graph with hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv pip compile 05_OPEN_SOURCE_LAB/requirements/docling.in \
+            --python-version 3.12 \
+            --generate-hashes \
+            --output-file out/requirements.lock
+          grep -q '^docling==' out/requirements.lock
+          grep -q '^docling-core==' out/requirements.lock
+          grep -q -- '--hash=sha256:' out/requirements.lock
+          sha256sum out/requirements.lock | tee out/requirements-lock.sha256
+          cp 05_OPEN_SOURCE_LAB/requirements/docling.in out/direct-requirements.in
+
+      - name: Audit full hash-locked graph and emit CycloneDX SBOM
+        id: audit
+        continue-on-error: true
+        run: |
+          pip-audit \
+            --requirement out/requirements.lock \
+            --require-hashes \
+            --disable-pip \
+            --vulnerability-service osv \
+            --format cyclonedx-json \
+            --output out/sbom.cdx.json
+
+      - name: Independently validate lock hashes with the PyPI vulnerability service
+        id: hash_audit
+        continue-on-error: true
+        run: |
+          pip-audit \
+            --requirement out/requirements.lock \
+            --require-hashes \
+            --disable-pip \
+            --vulnerability-service pypi \
+            --format json \
+            --output out/pypi-hash-audit.json
+
+      - name: Map four outstanding Docling Core advisories to the locked version
+        id: core_advisories
+        continue-on-error: true
+        run: |
+          python 05_OPEN_SOURCE_LAB/scripts/audit_docling_core_advisories.py \
+            --lock out/requirements.lock \
+            --output out/docling-core-advisory-map.json
+
+      - name: Build Docling image only if dependency and advisory gates pass
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        run: |
+          docker build --pull --no-cache \
+            --file 05_OPEN_SOURCE_LAB/sandbox/Dockerfile \
+            --tag sach-troi-docling-sandbox:review .
+
+      - name: Run isolated runtime policy probe (no document conversion)
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_id=$(docker create \
+            --network none \
+            --read-only \
+            --user 65532:65532 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --memory 2g \
+            --cpus 2 \
+            --pids-limit 128 \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m,mode=1777 \
+            --tmpfs /output:rw,noexec,nosuid,size=32m,uid=65532,gid=65532,mode=0700 \
+            --mount "type=bind,src=$PWD/out/input,dst=/input,readonly" \
+            --entrypoint /bin/sh \
+            sach-troi-docling-sandbox:review \
+            -c 'python /opt/sach-troi-probe.py')
+          docker start "$container_id" >/dev/null
+          # Wait for the actual container exit status instead of writing a
+          # marker into tmpfs and trying to docker-cp it from the container.
+          probe_exit_code=$(docker wait "$container_id")
+          docker logs "$container_id" > out/runtime/probe.json
+          docker rm "$container_id" >/dev/null
+          python -m json.tool out/runtime/probe.json >/dev/null
+          grep -q '"format": "SACH_TROI_SANDBOX_PROBE_V1"' out/runtime/probe.json
+          if [[ "$probe_exit_code" != "0" ]]; then
+            echo "Sandbox policy probe exited with code $probe_exit_code."
+            exit 1
+          fi
+
+      - name: Record gate outcomes
+        if: always()
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
+          CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          out = {
+              "format": "SACH_TROI_DOCLING_REVIEW_RUN_V1",
+              "dependencyAuditOSV": os.environ.get("AUDIT_OUTCOME", "not-run"),
+              "dependencyHashAuditPyPI": os.environ.get("HASH_AUDIT_OUTCOME", "not-run"),
+              "fourCoreAdvisories": os.environ.get("CORE_ADVISORY_OUTCOME", "not-run"),
+              "sandboxProbe": "probe.json present" if Path("out/runtime/probe.json").exists() else "not-run-or-failed",
+              "documentConversionExecuted": False,
+              "privateDataUsed": False,
+              "productionDataTouched": False,
+          }
+          Path("out/run-status.json").write_text(json.dumps(out, indent=2) + "\n")
+          print(json.dumps(out, indent=2))
+          PY
+
+      - name: Upload lock, SBOM, advisory map, and sandbox evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sach-troi-docling-security-review-${{ github.run_id }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail closed if any security or sandbox gate did not pass
+        if: always()
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
+          CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
+        run: |
+          set -euo pipefail
+          if [[ "$AUDIT_OUTCOME" != "success" ]]; then
+            echo "HOLD: dependency audit did not pass."
+            exit 1
+          fi
+          if [[ "$HASH_AUDIT_OUTCOME" != "success" ]]; then
+            echo "HOLD: PyPI-backed lock hash validation did not pass."
+            exit 1
+          fi
+          if [[ "$CORE_ADVISORY_OUTCOME" != "success" ]]; then
+            echo "HOLD: one or more named Docling Core advisories remain affected or unmapped."
+            exit 1
+          fi
+          if [[ ! -s out/runtime/probe.json ]]; then
+            echo "HOLD: sandbox runtime probe did not produce evidence."
+            exit 1
+          fi
+          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, and sandbox policy probe completed."
