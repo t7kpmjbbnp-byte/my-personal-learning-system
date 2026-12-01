@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Pillow-only connector proposal detector for synthetic diagrams.
+
+It searches image evidence between detected circle proposals. It does not read
+manifest edge annotations, infer arrow direction, or run OCR.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+from PIL import Image
+
+ANGLES = tuple(math.radians(deg) for deg in range(0, 360, 6))
+
+
+def _line_support(pixels, width: int, height: int, start: tuple[int, int],
+                  end: tuple[int, int], threshold: int) -> float:
+    x1, y1 = start
+    x2, y2 = end
+    distance = math.hypot(x2 - x1, y2 - y1)
+    steps = max(5, int(distance / 2))
+    hits = total = 0
+    for index in range(1, steps):
+        t = index / steps
+        x = round(x1 + (x2 - x1) * t)
+        y = round(y1 + (y2 - y1) * t)
+        if 0 <= x < width and 0 <= y < height:
+            total += 1
+            hits += pixels[x, y] < threshold
+    return hits / total if total else 0.0
+
+
+def detect_connectors(image: Image.Image, circles: list[dict], *,
+                      threshold: int = 150, min_support: float = 0.55,
+                      radial_factor: float = 1.04) -> list[dict]:
+    gray = image.convert("L")
+    width, height = gray.size
+    pixels = gray.load()
+    endpoints = []
+    for circle in circles:
+        cx, cy = circle["center"]
+        radius = circle["radius"] * radial_factor
+        endpoints.append([
+            (round(cx + math.cos(angle) * radius),
+             round(cy + math.sin(angle) * radius))
+            for angle in ANGLES
+        ])
+
+    found = []
+    for first in range(len(circles)):
+        for second in range(first + 1, len(circles)):
+            best_score = 0.0
+            best_start = best_end = None
+            for start in endpoints[first]:
+                for end in endpoints[second]:
+                    score = _line_support(pixels, width, height, start, end, threshold)
+                    if score > best_score:
+                        best_score, best_start, best_end = score, start, end
+            if best_score >= min_support:
+                found.append({
+                    "sourceCandidateIndex": first,
+                    "targetCandidateIndex": second,
+                    "polyline": [list(best_start), list(best_end)],
+                    "lineSupport": round(best_score, 4),
+                })
+    return found
+
+
+def run(predictions: dict, image_dir: Path) -> dict:
+    if predictions.get("syntheticOnly") is not True or predictions.get("detectorExecuted") is not True:
+        raise ValueError("Expected actual synthetic-only circle detector output")
+    cases = []
+    for case in predictions["cases"]:
+        with Image.open(image_dir / (case["id"] + ".png")) as image:
+            edges = detect_connectors(image, case["candidates"])
+        cases.append({
+            "id": case["id"],
+            "kind": case["kind"],
+            "candidateCount": len(edges),
+            "edges": edges,
+        })
+    return {
+        "schemaVersion": 1,
+        "syntheticOnly": True,
+        "detectorExecuted": True,
+        "edgeDetectionExecuted": True,
+        "arrowDirectionRecognized": False,
+        "ocrExecuted": False,
+        "cases": cases,
+        "summary": {
+            "positiveCases": sum(c["kind"] == "positive" for c in cases),
+            "negativeCases": sum(c["kind"] == "negative" for c in cases),
+            "candidateEdgeCountPositive": sum(c["candidateCount"] for c in cases if c["kind"] == "positive"),
+            "candidateEdgeCountNegative": sum(c["candidateCount"] for c in cases if c["kind"] == "negative"),
+        },
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--predictions", type=Path, required=True)
+    parser.add_argument("--images", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    predictions = json.loads(args.predictions.read_text(encoding="utf-8"))
+    result = run(predictions, args.images)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps(result["summary"], indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
