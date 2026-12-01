@@ -219,6 +219,7 @@ jobs:
           HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
           TESSERACT_MODEL_OUTCOME: ${{ steps.tesseract_model.outcome }}
+          PPOCRV6_VI_DICTIONARY_OUTCOME: ${{ steps.ppocrv6_vi_dictionary.outcome }}
         run: |
           set -euo pipefail
           if [[ "$AUDIT_OUTCOME" != "success" ]]; then
@@ -237,6 +238,10 @@ jobs:
             echo "HOLD: pinned Tesseract Vietnamese model artifact hash verification did not pass."
             exit 1
           fi
+          if [[ "$PPOCRV6_VI_DICTIONARY_OUTCOME" != "success" || ! -s out/ppocrv6-vietnamese-dictionary-audit.json ]]; then
+            echo "HOLD: pinned PP-OCRv6 Vietnamese dictionary compatibility audit did not pass."
+            exit 1
+          fi
           if [[ ! -s out/runtime/probe.json ]]; then
             echo "HOLD: sandbox runtime probe did not produce evidence."
             exit 1
@@ -245,4 +250,4 @@ jobs:
             echo "HOLD: OS/base-image CycloneDX SBOM is missing."
             exit 1
           fi
-          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, pinned Vietnamese model artifact hash, sandbox policy probe, and OS/base-image SBOM completed."
+          echo "PASS: dependency and sandbox gates plus pinned source-only Vietnamese OCR dictionary compatibility audit completed. PP-OCRv6 remains explicitly NOT approved for Vietnamese OCR."
