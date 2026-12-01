@@ -353,6 +353,12 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   </div>
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
+  <button id="cosmicDevicesButton" type="button" hidden style="margin:10px auto 0;border:1px solid #547b9e;border-radius:10px;padding:8px 12px;background:#071827;color:#dcefff;cursor:pointer">Quản lý thiết bị đăng nhập</button>
+  <section id="cosmicDevicesPanel" hidden role="region" aria-label="Thiết bị đã đăng nhập" style="max-width:520px;margin:12px auto;padding:14px;border:1px solid #34516c;border-radius:12px;background:#06111deF;color:#e8f4ff;text-align:left">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><strong>Thiết bị đang đăng nhập</strong><button id="cosmicDevicesClose" type="button" style="background:transparent;color:inherit;border:1px solid #49617a;border-radius:8px;padding:4px 8px">Đóng</button></div>
+   <p id="cosmicDevicesStatus" role="status" style="font-size:12px;color:#b7d3e9">Đang tải danh sách…</p>
+   <div id="cosmicDevicesList" style="display:grid;gap:8px"></div>
+  </section>
  </section>
 
  <div id="ownerLoginDialog" role="dialog" aria-modal="true" aria-labelledby="ownerLoginTitle" hidden>
@@ -369,6 +375,10 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 (function(){
  const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
  const KEY="sach_troi_session";
+ const AUTH_DEVICE_ID_KEY="sach_troi_device_id";
+ let authDeviceId=localStorage.getItem(AUTH_DEVICE_ID_KEY)||"";
+ if(!authDeviceId){authDeviceId=crypto.randomUUID();localStorage.setItem(AUTH_DEVICE_ID_KEY,authDeviceId);}
+ const authDeviceName=(navigator.userAgentData?.platform||navigator.platform||"Thiết bị").slice(0,60);
  const login=document.getElementById("cosmicLoginButton");
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
@@ -388,6 +398,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.classList.remove("ship-intro");
   login.classList.add("ship-ready");
   logout.classList.add("visible");
+  devicesButton.hidden=false;
   status.textContent=message||"XÁC THỰC THÀNH CÔNG · CHẠM TÀU ĐỂ VÀO BẢN ĐỒ";
   status.classList.add("visible");
  }
@@ -499,7 +510,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   if(!password)return;
   submitLogin.disabled=true;login.disabled=true;status.classList.add("visible");status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
   try{
-   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
+   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password,deviceId:authDeviceId,deviceName:authDeviceName}),cache:"no-store"});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
    token=data.token||"";
@@ -513,7 +524,52 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
   }finally{submitLogin.disabled=false;login.disabled=false}
  });
- logout.addEventListener("click",()=>{
+ const devicesButton=document.getElementById("cosmicDevicesButton");
+ const devicesPanel=document.getElementById("cosmicDevicesPanel");
+ const devicesStatus=document.getElementById("cosmicDevicesStatus");
+ const devicesList=document.getElementById("cosmicDevicesList");
+ document.getElementById("cosmicDevicesClose").addEventListener("click",()=>{devicesPanel.hidden=true;});
+ function deviceDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString();}
+ async function loadDevices(){
+  if(!token){devicesStatus.textContent="Hãy đăng nhập trước.";return;}
+  devicesStatus.textContent="Đang tải danh sách thiết bị…";devicesList.replaceChildren();
+  try{
+   const response=await fetch(API+"/auth/devices",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+   const devices=Array.isArray(data.devices)?data.devices:[];
+   devicesStatus.textContent=devices.length+" phiên đăng nhập đang hoạt động.";
+   if(!devices.length){devicesList.textContent="Chưa có phiên nào.";return;}
+   for(const device of devices){
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #253e55;border-radius:9px;background:#0b1c2b";
+    const info=document.createElement("div");
+    const name=document.createElement("strong");name.textContent=device.deviceName||"Thiết bị không tên";
+    const meta=document.createElement("div");meta.style.cssText="font-size:11px;color:#a9c3d9;margin-top:4px";
+    meta.textContent=(device.sid===data.currentSid?"Thiết bị hiện tại · ":"")+"Đăng nhập: "+deviceDate(device.createdAt)+" · Hoạt động: "+deviceDate(device.lastSeenAt);
+    info.append(name,meta);row.append(info);
+    if(device.sid!==data.currentSid){
+     const revoke=document.createElement("button");revoke.type="button";revoke.textContent="Thu hồi";
+     revoke.style.cssText="flex:none;border:1px solid #a45a63;border-radius:8px;padding:7px 9px;background:#35151b;color:#ffe5e8;cursor:pointer";
+     revoke.addEventListener("click",async()=>{
+      if(!confirm("Thu hồi phiên đăng nhập của thiết bị này? Thiết bị đó sẽ cần đăng nhập lại."))return;
+      revoke.disabled=true;
+      try{
+       const result=await fetch(API+"/auth/devices/revoke",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({sid:device.sid}),cache:"no-store"});
+       const body=await result.json().catch(()=>({}));
+       if(!result.ok)throw new Error(body.error||("HTTP "+result.status));
+       await loadDevices();
+      }catch(error){devicesStatus.textContent="Không thu hồi được: "+error.message;revoke.disabled=false;}
+     });
+     row.append(revoke);
+    }
+    devicesList.append(row);
+   }
+  }catch(error){devicesStatus.textContent="Không tải được danh sách: "+error.message;}
+ }
+ devicesButton.addEventListener("click",()=>{devicesPanel.hidden=!devicesPanel.hidden;if(!devicesPanel.hidden)loadDevices();});
+ logout.addEventListener("click",async()=>{
+  if(token){try{await fetch(API+"/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+token},cache:"no-store"});}catch(error){}}
   token="";localStorage.removeItem(KEY);
   locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
  });

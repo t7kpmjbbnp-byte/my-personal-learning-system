@@ -595,6 +595,10 @@ async function syncCloudProgress(){
 }
 
 let syncAccessToken=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
+ const AUTH_DEVICE_ID_KEY="sach_troi_device_id";
+ let authDeviceId=localStorage.getItem(AUTH_DEVICE_ID_KEY)||"";
+ if(!authDeviceId){authDeviceId=crypto.randomUUID();localStorage.setItem(AUTH_DEVICE_ID_KEY,authDeviceId);}
+ const authDeviceName=(navigator.userAgentData?.platform||navigator.platform||"Thiết bị").slice(0,60);
 if(syncAccessToken){try{localStorage.setItem("sach_troi_session",syncAccessToken);sessionStorage.removeItem("sach_troi_session")}catch(error){}}
 
 const $=id=>document.getElementById(id);
@@ -611,6 +615,7 @@ async function checkCloudState(){
  const status=$("cloudSyncStatus"),button=$("cloudSyncCheck");
  if(!status||!button)return;
  if(syncAccessToken){
+  try{await fetch(SYNC_API+"/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});}catch(error){}
   syncAccessToken="";
   localStorage.removeItem("sach_troi_session");
   status.textContent="Cloud: đã đăng xuất";
@@ -623,7 +628,7 @@ async function checkCloudState(){
  button.disabled=true;status.textContent="Cloud: đang xác thực…";
  try{
   const login=await fetch(SYNC_API+"/auth/login",{
-   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"
+   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password,deviceId:authDeviceId,deviceName:authDeviceName}),cache:"no-store"
   });
   const loginData=await login.json().catch(()=>({}));
   if(!login.ok)throw new Error(loginData.error==="unauthorized"?"Mật khẩu không đúng":loginData.error||("HTTP "+login.status));
