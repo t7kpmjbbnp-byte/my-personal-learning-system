@@ -66,9 +66,9 @@ Run only in a private local environment. Do not commit private source files or e
 
 ## Private Dropbox exam-photo OCR bridge (manual, opt-in)
 
-The branch also includes `scripts/dropbox_exam_ocr_bridge.py` and `.github/workflows/private-dropbox-exam-ocr.yml`. This bridge calls the Dropbox API directly to download raster images into the ephemeral GitHub runner, runs pinned Docling OCR, and writes Markdown/JSON extraction outputs back to a private Dropbox folder. It does not print extracted exam text into Actions logs or commit source images/extractions to Git. Outputs remain pending human review and are not indexed, published, or counted as learner activity.
+The branch contains a prototype `scripts/dropbox_exam_ocr_bridge.py`, but its GitHub Actions workflow `.github/workflows/private-dropbox-exam-ocr.yml` is now **hard-disabled by an unconditional false job guard**. Do not dispatch or enable it. The prototype has unresolved file-count/size/pixel limits, duplicate-name collisions and overwrite behavior, retry/idempotency/checkpoint handling, conversion resource limits, response-body log sanitization, effective Dropbox token scope, immutable action pins, and hosted-runner privacy acceptance. Its current code can overwrite same-stem destination files and can include raw Dropbox API error bodies in exceptions; it is not approved for private exam material.
 
-The workflow is manual-only and intentionally cannot run until the repository owner creates a Dropbox API app/token with only `files.metadata.read`, `files.content.read`, and `files.content.write` scopes and stores it as the GitHub Actions secret `DROPBOX_ACCESS_TOKEN`. Never paste the token into chat or commit it. Default source and output folders are `/File Ảnh Đề Nội` and `/SACH_TROI_OCR`. The workflow creates the output folder if absent and writes OCR-derived private files there. Review the requested Dropbox API scopes and destination before enabling it.
+No Dropbox token should be created or added to GitHub Actions for this prototype. Any future reactivation requires a new security review, explicit approval for the private-data transfer boundary, local/isolated synthetic tests, strict quotas, collision-safe outputs, sanitized errors, verified lock/SBOM and sandbox controls.
 
 ## SÁCH TRỜI integration boundaries
 
