@@ -677,8 +677,13 @@ export class SyncWriteCoordinator {
           if (response.ok) {
             await this.storage.delete(pendingKey);
           } else if (createdPending && response.status < 500) {
-            // Validation/conflict responses occur before an event is committed.
-            await this.storage.delete(pendingKey);
+            // Clear only explicit application-level rejections. Upstream Notion
+            // failures can use 4xx statuses too, but may occur after the event
+            // append; those must retain the recovery marker.
+            const result = await response.clone().json().catch(() => ({}));
+            if (result.error && result.error !== "internal_error") {
+              await this.storage.delete(pendingKey);
+            }
           }
           // On 5xx or thrown upstream errors, retain the marker. The same event
           // ID must be retried/reconciled before another write can pass this topic.
