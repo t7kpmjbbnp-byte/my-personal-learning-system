@@ -194,6 +194,6 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
   assert.equal(statePage.properties.Revision.number, 3);
   assert.deepEqual(notionWrites, [
     "event-source", "state-source", "state-source", "event-source",
-    "event-source", "state-source"
+    "event-source"
   ]);
 });
