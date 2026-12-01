@@ -353,7 +353,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("sach-troi-output"))
     parser.add_argument("--lang", default="vie+eng", help="Mã ngôn ngữ Tesseract, mặc định vie+eng")
     parser.add_argument("--dpi", type=int, default=220)
-    parser.add_argument("--max-file-mb", type=int, default=100)
+    parser.add_argument("--max-file-mb", type=int, default=DEFAULT_MAX_FILE_BYTES // (1024 * 1024))
     parser.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
     parser.add_argument("--max-pixels", type=int, default=DEFAULT_MAX_PIXELS)
     parser.add_argument("--max-images-per-page", type=int, default=DEFAULT_MAX_IMAGES_PER_PAGE)
