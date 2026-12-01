@@ -42,6 +42,7 @@ jobs:
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/evaluate_circle_candidate_metrics.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_circle_candidate_metrics.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/detect_connector_candidates_pillow.py
+          python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_detect_connector_candidates_pillow.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/evaluate_connector_metrics.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_connector_metrics.py
           python -c "from PIL import Image; import reportlab; print('Pillow and ReportLab import PASS')"
@@ -51,6 +52,8 @@ jobs:
         run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_circle_candidate_metrics.py
       - name: Test connector candidate metrics
         run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_connector_metrics.py
+      - name: Test connector intermediate-node suppression
+        run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_detect_connector_candidates_pillow.py
       - name: Validate source fixtures
         run: python 05_OPEN_SOURCE_LAB/benchmarks/fixtures/validate_synthetic_fixtures.py
       - name: Generate deterministic diagram robustness fixtures twice
