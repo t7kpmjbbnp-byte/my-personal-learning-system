@@ -13,9 +13,12 @@ def main() -> int:
         ast.parse((ROOT / 'scripts' / script).read_text(encoding='utf-8'))
     ast.parse((ROOT / 'sandbox' / 'probe.py').read_text(encoding='utf-8'))
     ast.parse((ROOT / 'tests' / 'test_intake_quotas.py').read_text(encoding='utf-8'))
+    ast.parse((ROOT / 'tests' / 'test_intake_entrypoint.py').read_text(encoding='utf-8'))
     intake_tests = (ROOT / 'tests' / 'test_intake_quotas.py').read_text(encoding='utf-8')
-    for token in ('test_rejects_unsupported_file_instead_of_silently_skipping', 'test_output_symlink_is_rejected', 'test_budgeted_replacement_accounts_for_old_size', 'test_atomic_write_cleans_temp_file_after_replace_failure'):
+    entrypoint_tests = (ROOT / 'tests' / 'test_intake_entrypoint.py').read_text(encoding='utf-8')
+    for token in ('test_rejects_unsupported_file_instead_of_silently_skipping', 'test_output_symlink_is_rejected', 'test_budgeted_replacement_accounts_for_old_size', 'test_atomic_write_cleans_temp_file_after_replace_failure', 'test_malformed_pdfinfo_output_corpus_fails_closed', 'test_malformed_raster_decoder_corpus_fails_closed'):
         assert token in intake_tests, f'Missing intake regression test: {token}'
+    assert 'test_interrupted_checkpoint_commit_recovers_without_duplicate_records' in entrypoint_tests, 'Missing interrupted-checkpoint recovery regression test'
     review_workflow = (ROOT.parent / '.github' / 'workflows' / 'docling-dependency-sandbox-review.yml').read_text(encoding='utf-8')
     for token in ('workflow_dispatch:', 'workflow_call:', 'contents: read', '--generate-hashes', '--require-hashes',
                   '--vulnerability-service osv', '--vulnerability-service pypi',
