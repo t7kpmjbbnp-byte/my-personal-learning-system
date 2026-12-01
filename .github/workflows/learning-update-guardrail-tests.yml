@@ -1,0 +1,26 @@
+name: Learning Update Guardrail Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/validate-learning-update.mjs"
+      - "tests/learning-update-validator.test.mjs"
+      - ".github/workflows/learning-update.yml"
+      - ".github/ISSUE_TEMPLATE/learning-update.md"
+      - "03_KNOWLEDGE_GRAPH/*_source_map.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run learning update validator tests
+        run: node --test tests/learning-update-validator.test.mjs
+      - name: Check validator syntax
+        run: node --check scripts/validate-learning-update.mjs

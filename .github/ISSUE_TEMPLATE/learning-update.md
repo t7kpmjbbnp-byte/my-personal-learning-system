@@ -4,31 +4,36 @@ about: Ghi nhận tiến độ, lỗi sai, ôn tập hoặc ca lâm sàng
 title: "[LEARNING UPDATE] "
 ---
 
-Hãy thay toàn bộ phần trong dấu ngoặc vuông bằng thông tin thực tế. Không để trống metadata hoặc bất kỳ mục nội dung nào.
+Thay nội dung trong ngoặc vuông bằng dữ liệu thật. Không đoán Topic ID; tra trong source map. Nếu chưa đủ bằng chứng thành thạo, chọn UNKNOWN.
 
 SUBJECT: [Tên môn học]
-TOPIC: [Chủ đề cụ thể]
+TOPIC: [Tên chủ đề]
+TOPIC_ID: [Topic ID chính xác trong source map]
+SOURCE_ID: [Mã nguồn chính xác, ví dụ SRC-CLS-TIEUHOA-20261128]
+SOURCE_NOTE_ID: [Mã ghi chú gắn với Topic ID ở trên]
 UPDATE_TYPE: [PROGRESS hoặc MISTAKE hoặc REVIEW hoặc CLINICAL_CASE]
 COMPETENCY: [Một hoặc nhiều năng lực C1-C6, ví dụ C2, C3]
 MASTERY_LEVEL: [UNKNOWN hoặc số từ 0 đến 5]
+ASSESSMENT_EVIDENCE: [Bằng chứng quan sát được: câu hỏi/tình huống, câu trả lời, lập luận, kết quả]
+INDEPENDENT_SUCCESSFUL_ATTEMPTS: [Số lần làm đúng độc lập, không tính câu đã được gợi ý]
+ASSESSMENT_HINTS_USED: [Số gợi ý đã dùng trong lần đánh giá cuối]
+UNPROMPTED_RECALL: [YES hoặc NO]
 
 ## CURRENT_STATE
-[Mình đã học được gì? Mức độ hiểu hiện tại? Bằng chứng hoặc kết quả đánh giá nào? Nếu không có cập nhật tiến độ, ghi rõ lý do.]
+[Đã học gì? Kết quả thể hiện năng lực ra sao?]
 
 ## MISTAKES
-[Mình đã trả lời sai hoặc hiểu nhầm điều gì? Nguyên nhân? Cách hiểu đúng? Nếu không có lỗi sai mới, ghi: Không có lỗi sai mới trong lần cập nhật này.]
+[Lỗi sai, nguyên nhân, cách sửa. Nếu không có, ghi rõ không có lỗi sai mới.]
 
 ## REVIEW_HISTORY
-[Đã ôn nội dung gì? Kết quả nhớ lại hoặc làm câu hỏi ra sao? Lần ôn tiếp theo dự kiến khi nào? Nếu chưa ôn, ghi rõ.]
+[Nội dung ôn tập và kết quả nhớ lại. Nếu chưa ôn, ghi rõ.]
 
 ## CLINICAL_CASES
-[Mô tả ca lâm sàng, dữ kiện, lập luận và bài học rút ra. Nếu không có ca lâm sàng trong lần cập nhật này, ghi: Không có ca lâm sàng mới trong lần cập nhật này.]
+[Dữ kiện, lập luận và bài học từ ca lâm sàng. Nếu không có, ghi rõ không có ca mới.]
 
 ---
-Lưu ý:
-- Tiêu đề Issue phải bắt đầu bằng [LEARNING UPDATE].
-- UPDATE_TYPE chỉ nhận một trong bốn giá trị: PROGRESS, MISTAKE, REVIEW, CLINICAL_CASE.
-- COMPETENCY dùng mã C1 đến C6, ngăn cách bằng dấu phẩy.
-- MASTERY_LEVEL chỉ nhận UNKNOWN hoặc 0, 1, 2, 3, 4, 5.
-- Bốn tiêu đề CURRENT_STATE, MISTAKES, REVIEW_HISTORY, CLINICAL_CASES phải được giữ nguyên chính xác.
-- Chỉ ghi nhận năng lực đã có bằng chứng đánh giá; nếu chưa đủ bằng chứng, chọn UNKNOWN.
+Quy tắc:
+- Topic ID, Source ID và Source Note ID phải khớp chính xác với source map trong repo.
+- Mức 4–5 cần ít nhất 2 lần đánh giá độc lập thành công, nhớ lại không gợi ý và lần đánh giá cuối không dùng gợi ý.
+- Chỉ ghi nhận những gì người học thực sự thể hiện; không tự suy diễn kết quả.
+- Issue phải có đủ bốn mục nội dung, kể cả khi một mục không phát sinh trong buổi học.
