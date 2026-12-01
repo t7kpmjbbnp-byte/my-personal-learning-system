@@ -13,11 +13,20 @@ def main() -> int:
         ast.parse((ROOT / 'scripts' / script).read_text(encoding='utf-8'))
     ast.parse((ROOT / 'sandbox' / 'probe.py').read_text(encoding='utf-8'))
     review_workflow = (ROOT.parent / '.github' / 'workflows' / 'docling-dependency-sandbox-review.yml').read_text(encoding='utf-8')
-    for token in ('workflow_dispatch:', 'contents: read', '--generate-hashes', '--require-hashes',
+    for token in ('workflow_dispatch:', 'workflow_call:', 'contents: read', '--generate-hashes', '--require-hashes',
+                  '--vulnerability-service osv', '--vulnerability-service pypi',
                   '--network none', '--read-only', '--user 65532:65532', '--cap-drop ALL',
-                  '--memory 2g', '--pids-limit 128', 'actions/upload-artifact@'):
+                  '--memory 2g', '--pids-limit 128', '--tmpfs /output',
+                  'steps.hash_audit.outcome', 'docker cp "$container_id:/output/probe.json"',
+                  'actions/upload-artifact@'):
         assert token in review_workflow, f'Missing manual security-review safeguard: {token}'
     assert 'pull_request:' not in review_workflow, 'Security review workflow must remain manual-only'
+    advisory_script = (ROOT / 'scripts' / 'audit_docling_core_advisories.py').read_text(encoding='utf-8')
+    for token in ('api.osv.dev/v1/vulns/{ghsa}', 'api.github.com/advisories/{ghsa}',
+                  'GHSA-w7x5-jm2j-2r6j', 'GHSA-v733-v3hf-mhjr',
+                  'GHSA-m9jh-h32w-5f76', 'GHSA-h5cf-6wr9-74qr',
+                  'range-unmapped', 'lookup-failed'):
+        assert token in advisory_script, f'Missing advisory lookup safeguard: {token}'
     disabled_docling = (ROOT.parent / '.github' / 'workflows' / 'docling-synthetic-smoke.yml').read_text(encoding='utf-8')
     assert 'if: ${{ false }}' in disabled_docling, 'Legacy Docling smoke workflow must remain hard-disabled'
     fixture = (ROOT / 'fixtures' / 'SYN_CLS_TIEU_HOA.md').read_text(encoding='utf-8')
