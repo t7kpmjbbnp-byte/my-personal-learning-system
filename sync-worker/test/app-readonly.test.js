@@ -284,7 +284,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       state: { topics: { topic: localRecord } },
       activeTopic: "topic",
       rec: () => localRecord,
-      stableJson: value => JSON.stringify(value, Object.keys(value || {}).sort()),
+      stableJson: function stable(value) { if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]"; if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stable(value[key])).join(",") + "}"; return JSON.stringify(value); },
       readSyncJson: key => key === "activity" ? (pending ? { topic: { eventId: "pending" } } : {}) : {},
       getCloudActivityEvents: async () => cloudEvents,
       fetch: async () => ({ status: 200, ok: true, json: async () => ({ state: { payloadValid: true, revision: 9, payload: { appRecord: remoteRecord } } }) }),
