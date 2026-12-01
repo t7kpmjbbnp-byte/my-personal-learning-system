@@ -1,7 +1,8 @@
 name: Docling synthetic PDF smoke test
 
-# Manual-only while dependency lock, SBOM, advisory mapping and sandbox review remain open.
-# This workflow is not part of routine PR validation and must not be dispatched before those gates pass.
+# Safety lock: do not run Docling on a hosted runner until dependency, SBOM,
+# advisory and sandbox gates have passed and a separate approval is recorded.
+# Keep the false job guard; workflow_dispatch alone is not a security boundary.
 on:
   workflow_dispatch:
 
@@ -9,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  docling-smoke-test:
+  blocked-until-security-approval:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
