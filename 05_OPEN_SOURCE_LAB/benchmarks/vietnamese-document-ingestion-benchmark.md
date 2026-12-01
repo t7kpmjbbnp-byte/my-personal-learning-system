@@ -1,7 +1,7 @@
 # Bộ benchmark tổng hợp tiếng Việt cho tiếp nhận tài liệu
 
 Ngày lập: 30/11/2026  
-Trạng thái: đã có baseline Tesseract tổng hợp 3 trang (round 3); chưa chạy Docling hoặc benchmark đủ toàn bộ ma trận 6 fixture.
+Trạng thái: đã có baseline Tesseract tổng hợp 3 trang (round 3); renderer PDF/PNG cho 5 fixture được bổ sung trong PR #105 nhưng chưa xác minh CI/artifact của thay đổi mới; chưa chạy Docling hoặc benchmark đủ toàn bộ ma trận 6 fixture.
 
 ## Mục đích
 
@@ -57,8 +57,17 @@ Dừng ngay nếu phát hiện truy cập mạng ngoài allow-list, ghi file ngo
 - [x] Thiết kế fixture và ground truth.
 - [x] Xác định chỉ số và ngưỡng mục tiêu ban đầu.
 - [x] Tạo PDF tổng hợp 3 trang deterministic và chạy Tesseract Vietnamese baseline 2 lần giống nhau (round 3; chi tiết trong `results/2026-12-01-tesseract-vietnamese-round3.md`).
-- [ ] Mở rộng PDF/PNG synthetic fixtures cho scan nhiễu, multi-page 8 trang, merged-cell tables và symbol-heavy pages.
+- [ ] Xác minh CI và artifact PDF/PNG của renderer 5 fixture mới trong PR #105.
+- [ ] Mở rộng fixture PDF/PNG cho scan nhiễu 2 trang, tài liệu 8 trang, merged-cell tables và kiểm thử symbol-heavy riêng.
 - [x] Đo baseline OCR cho round 3: prose CER/WER 0%, table exact cells 20/20, page provenance 3/3, runtime 3.584–3.877 s; diagram labels 0/3 (known failure). Đây là kết quả nhỏ, không phải acceptance toàn bộ.
-- [ ] Hoàn tất SBOM/dependency/license/security review.
+- [ ] Hoàn tất SBOM/dependency/license/security review cho engine OCR. Upstream Tesseract 5.5.5 (commit `4292f6890aa86ef64eba32090358f40f69dd6d28`) là ứng viên build mới, chưa được duyệt; không dùng Debian Bookworm 5.3.0-2.
 - [ ] Chạy Docling trong sandbox đã duyệt.
 - [ ] Xem xét PageIndex sau khi xử lý các cổng bảo mật.
+
+
+## PDF/PNG renderer và Tesseract candidate — 2026-12-01
+
+- PR #105 bổ sung `benchmarks/scripts/render_synthetic_fixtures.py`: chỉ đọc fixture đã kiểm tra trong repo; tạo PDF cho VN-DOC-01/02/03/05/06; raster hóa từng trang thành PNG bằng Poppler; đối chiếu page count với ground truth; tạo manifest SHA-256 và thông tin renderer/font.
+- Workflow `test-synthetic-renderer.yml` chạy riêng, không gọi OCR, không dùng Dropbox/Notion/private data. CI mới và artifact render vẫn cần được xác minh bằng run ID trước khi đánh dấu hoàn tất.
+- Tesseract 5.5.5 được phát hành ngày 26/11/2026 và upstream release notes ghi nhận sửa 9 security advisories. Đây là ứng viên để nghiên cứu build; không phải phê duyệt sử dụng. Cần khóa source commit, native dependencies, SBOM/CVE, license, sandbox và benchmark synthetic.
+- Private Dropbox OCR tiếp tục hard-disabled; không tạo/đưa secret Dropbox vào workflow và không xử lý tài liệu thật.
