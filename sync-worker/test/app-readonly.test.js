@@ -257,3 +257,77 @@ test("conflict diff reports nested changed fields and preserves array values as 
   assert.equal(diffs.find(item => item.path === "level").local, 2);
   assert.equal(diffs.find(item => item.path === "level").cloud, 3);
 });
+
+
+test("Cloud hydration applies verified downward corrections but protects unsynced local progress", async () => {
+  const start = html.indexOf("async function hydrateCloudTopic(topicId){");
+  const end = html.indexOf("async function getCloudActivityEvents(topicId){", start);
+  assert.ok(start >= 0 && end > start, "cloud hydration function exists");
+  const source = html.slice(start, end) + "\\nthis.runHydrate = hydrateCloudTopic;";
+
+  async function runCase({ localEventId, cloudEvents, pending }) {
+    const remoteRecord = {
+      level: 0, studied: false, forgets: 0, history: ["remote correction"],
+      lessons: [{ id: "sat-1", progress: { level: 3, completed: false, history: [{ eventId: "remote-assessment", to: 3 }] } }]
+    };
+    const localRecord = {
+      level: 1, studied: true, forgets: 0, history: ["local old history"],
+      events: localEventId ? [{ eventId: localEventId }] : [],
+      lessons: [{ id: "sat-1", progress: { level: 5, completed: true, history: [{ eventId: "local-assessment", to: 5 }] } }]
+    };
+    let saves = 0, mapRenders = 0;
+    const sandbox = {
+      syncAccessToken: "session",
+      SYNC_API: "https://sync.test",
+      ACTIVITY_QUEUE_KEY: "activity",
+      SYNC_QUEUE_KEY: "snapshot",
+      state: { topics: { topic: localRecord } },
+      activeTopic: "topic",
+      rec: () => localRecord,
+      stableJson: value => JSON.stringify(value, Object.keys(value || {}).sort()),
+      readSyncJson: key => key === "activity" ? (pending ? { topic: { eventId: "pending" } } : {}) : {},
+      getCloudActivityEvents: async () => cloudEvents,
+      fetch: async () => ({ status: 200, ok: true, json: async () => ({ state: { payloadValid: true, revision: 9, payload: { appRecord: remoteRecord } } }) }),
+      save: () => { saves++; },
+      renderMap: () => { mapRenders++; },
+      renderPlanetPanel: () => {},
+      renderDetail: () => {},
+      initPlanet3D: () => {},
+      levelColor: () => "#fff",
+      satelliteBrightness: () => 60,
+      $: () => ({ classList: { contains: () => false } })
+    };
+    runInNewContext(source, sandbox);
+    await sandbox.runHydrate("topic");
+    return { localRecord, saves, mapRenders };
+  }
+
+  const corrected = await runCase({
+    localEventId: "already-synced",
+    cloudEvents: [{ eventId: "already-synced" }],
+    pending: false
+  });
+  assert.equal(corrected.localRecord.level, 0, "Cloud correction can lower the parent level");
+  assert.equal(corrected.localRecord.studied, false);
+  assert.equal(corrected.localRecord.lessons[0].progress.level, 3, "Cloud correction can lower satellite mastery");
+  assert.equal(corrected.localRecord.lessons[0].progress.completed, false);
+  assert.equal(corrected.localRecord.history.includes("local old history"), true);
+  assert.equal(corrected.localRecord.history.includes("remote correction"), true);
+  assert.ok(corrected.saves > 0 && corrected.mapRenders > 0, "the map redraws after hydration");
+
+  const protectedLocal = await runCase({
+    localEventId: "not-yet-synced",
+    cloudEvents: [],
+    pending: false
+  });
+  assert.equal(protectedLocal.localRecord.level, 1, "unsynced local parent progress is not overwritten");
+  assert.equal(protectedLocal.localRecord.lessons[0].progress.level, 5);
+
+  const queuedLocal = await runCase({
+    localEventId: "already-synced",
+    cloudEvents: [{ eventId: "already-synced" }],
+    pending: true
+  });
+  assert.equal(queuedLocal.localRecord.level, 1, "a queued write blocks authoritative hydration");
+  assert.equal(queuedLocal.localRecord.lessons[0].progress.level, 5);
+});
