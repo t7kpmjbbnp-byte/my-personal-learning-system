@@ -1,0 +1,28 @@
+name: Test Dropbox metadata intake
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py"
+      - "05_OPEN_SOURCE_LAB/tests/test_dropbox_source_watcher.py"
+      - ".github/workflows/dropbox-metadata-intake.yml"
+      - ".github/workflows/test-dropbox-metadata-intake.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile watcher
+        run: python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
+      - name: Run metadata and idempotency tests
+        env:
+          PYTHONPATH: 05_OPEN_SOURCE_LAB/scripts
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_dropbox_source_watcher.py" -v

@@ -1,0 +1,44 @@
+name: Dropbox metadata auto-intake
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview only; do not write Notion records"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dropbox-metadata-auto-intake
+  cancel-in-progress: false
+
+jobs:
+  register-new-source-revisions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate required secrets
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
+        run: |
+          test -n "$DROPBOX_ACCESS_TOKEN" || { echo "::error::Missing DROPBOX_ACCESS_TOKEN"; exit 1; }
+          test -n "$NOTION_API_TOKEN" || { echo "::error::Missing NOTION_API_TOKEN"; exit 1; }
+      - name: Discover Dropbox files and register metadata only
+        env:
+          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
+          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
+          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
+          NOTION_DATA_SOURCE_ID: 4255a63d-7bde-81bb-8353-000b29d63cf3
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        run: python 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
