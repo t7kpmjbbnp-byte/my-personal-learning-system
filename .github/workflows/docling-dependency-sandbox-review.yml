@@ -116,41 +116,15 @@ jobs:
             --mount "type=bind,src=$PWD/out/input,dst=/input,readonly" \
             --entrypoint /bin/sh \
             sach-troi-docling-sandbox:review \
-            -c 'python /opt/sach-troi-probe.py; status=$?; printf "%s" "$status" > /tmp/probe-exit-code; sleep 30; exit "$status"')
+            -c 'python /opt/sach-troi-probe.py')
           docker start "$container_id" >/dev/null
-          ready=false
-          for attempt in $(seq 1 60); do
-            if docker exec "$container_id" test -f /tmp/probe-exit-code 2>/dev/null; then
-              ready=true
-              break
-            fi
-            sleep 1
-          done
-          if [[ "$ready" != true ]]; then
-            docker logs "$container_id" || true
-            docker stop "$container_id" >/dev/null || true
-            docker rm "$container_id" >/dev/null || true
-            echo "Sandbox probe did not finish within 60 seconds."
-            exit 1
-          fi
-          if ! docker cp "$container_id:/output/probe.json" out/runtime/probe.json; then
-            # Some Docker runners can stream the probe output but fail to resolve
-            # a file on a tmpfs mount through docker cp. Preserve and validate
-            # the exact JSON emitted by the probe instead of discarding evidence.
-            docker logs "$container_id" > out/runtime/probe.json
-            python -m json.tool out/runtime/probe.json >/dev/null
-            grep -q '"format": "SACH_TROI_SANDBOX_PROBE_V1"' out/runtime/probe.json
-          fi
-          if ! docker cp "$container_id:/tmp/probe-exit-code" out/runtime/probe-exit-code; then
-            docker logs "$container_id" || true
-            docker stop "$container_id" >/dev/null || true
-            docker rm "$container_id" >/dev/null || true
-            echo "Sandbox probe did not produce its exit-code marker."
-            exit 1
-          fi
-          probe_exit_code=$(cat out/runtime/probe-exit-code)
-          docker stop "$container_id" >/dev/null || true
+          # Wait for the actual container exit status instead of writing a
+          # marker into tmpfs and trying to docker-cp it from the container.
+          probe_exit_code=$(docker wait "$container_id")
+          docker logs "$container_id" > out/runtime/probe.json
           docker rm "$container_id" >/dev/null
+          python -m json.tool out/runtime/probe.json >/dev/null
+          grep -q '"format": "SACH_TROI_SANDBOX_PROBE_V1"' out/runtime/probe.json
           if [[ "$probe_exit_code" != "0" ]]; then
             echo "Sandbox policy probe exited with code $probe_exit_code."
             exit 1
