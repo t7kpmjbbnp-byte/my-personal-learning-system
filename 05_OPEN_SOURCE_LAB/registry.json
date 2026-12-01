@@ -1,0 +1,429 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-30",
+  "status": "research-candidates-not-approved",
+  "entries": [
+    {
+      "id": "OSL-001",
+      "name": "Docling",
+      "repository": "https://github.com/docling-project/docling",
+      "category": "document-ingestion",
+      "potentialUse": "Convert supported document formats into structured content for source indexing.",
+      "evaluationStatus": "partially-triaged",
+      "risksToCheck": [
+        "license and transitive dependencies",
+        "OCR quality for Vietnamese medical PDFs",
+        "local processing and data retention",
+        "tables and figure extraction accuracy",
+        "test Vietnamese OCR via Tesseract vie model in the exact Docling version and local environment",
+        "record model/dependency licenses and model download provenance",
+        "measure table and page provenance fidelity on synthetic fixtures before any authorized real sample"
+      ],
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "MIT (upstream README; individual model/package licenses remain separate)",
+        "pdfAndStructuredExport": "official documentation lists PDF input and JSON/Markdown outputs",
+        "localProcessing": "upstream documentation describes local and air-gapped execution capability",
+        "vietnameseOcr": "not yet confirmed as a Docling-native OCR language; Tesseract upstream provides vie.traineddata and can be evaluated as an OCR backend",
+        "verificationDate": "2026-11-30",
+        "evidenceUrls": [
+          "https://github.com/docling-project/docling",
+          "https://docling-project.github.io/docling/usage/supported_formats/",
+          "https://docling-project.github.io/docling/concepts/ocr/",
+          "https://github.com/tesseract-ocr/tessdata"
+        ],
+        "latestRelease": "v2.155.0",
+        "releaseDate": "2026-11-30",
+        "packageLicense": "MIT",
+        "remainingReview": "Docling 2.154.0 appears to include the 26 Nov 2026 release fixes listed below; 2.155.0 is now published but is not the private workflow pin. Transitive dependency/model licenses, exact docling-core advisory mapping, lock/SBOM, Vietnamese OCR benchmark and local data-flow review remain incomplete.",
+        "currentExamOcrWorkflowPin": "docling==2.154.0",
+        "upgradeDecision": "Keep the existing private OCR workflow pin at 2.154.0 for now. Do not automatically move to 2.155.0; first verify release diff, resolved dependencies, output compatibility and synthetic regression benchmark."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "partially-triaged",
+        "knownUpstreamAdvisories": [
+          {
+            "id": "GHSA-39r3-7827-8r2r",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-4gw8-58r9-7492",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-5246-gwx6-qh49",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-fjj3-mv58-3ggf",
+            "package": "docling",
+            "fixedIn": "2.151.1",
+            "note": "Maintainer-published; current advisory database indexing status may lag."
+          },
+          {
+            "id": "GHSA-jmmv-h3mp-59v8",
+            "package": "docling-core",
+            "fixedIn": "2.74.1",
+            "note": "Older unsafe remote filename resolution advisory; transitive resolved version not yet verified."
+          },
+          {
+            "id": "GHSA-73f3-fm24-hwwp",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "High: CLI no longer implicitly discovers .env in the working directory/parents; release notes show explicit --env-file/--dotenv only. Verify exact advisory metadata and CLI invocation policy."
+          },
+          {
+            "id": "GHSA-ph55-ff4r-394x",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "METS-GBS TAR extended-header data read is bounded in the v2.154.0 release notes."
+          },
+          {
+            "id": "GHSA-5vv3-8qw3-vx9m",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "PPTX table-cell XPath CPU-exhaustion issue is addressed in the v2.154.0 release notes."
+          },
+          {
+            "id": "GHSA-j6r9-346p-3jwx",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "EPUB/PPTX/XLSX repeated ZIP member references are counted against archive limits in v2.154.0."
+          },
+          {
+            "id": "GHSA-22fq-rcgj-7r62",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "iWork decompressed IWA streams count against max_total_bytes in v2.154.0."
+          },
+          {
+            "id": "GHSA-hf4h-9fqx-vxqc",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "Generic ZIP input expansion is limited by default in v2.154.0."
+          },
+          {
+            "id": "GHSA-93mg-6p66-56j5",
+            "package": "docling",
+            "fixedIn": "2.154.0",
+            "note": "User-defined LaTeX macro expansion is limited in v2.154.0."
+          }
+        ],
+        "currentWorkflowPin": "docling==2.154.0",
+        "pinAssessment": "The existing pin is above the Docling package fixes recorded at 2.151.1 and the 2.154.0 release notes list fixes corresponding to six Nov 26 resource-exhaustion advisories plus the High CLI .env discovery advisory. This is reassuring for those specific package-level issues only. It does not establish the resolved docling-core/transitive dependency set is clean; Docling v2.155.0 has since been published and is not adopted.",
+        "gatesBeforeTesting": [
+          "Generate SBOM and exact dependency lock for docling==2.154.0 in isolated environment",
+          "Map all current docling-core advisories to exact affected/fixed versions and compare with resolved docling-core",
+          "Pin model artifacts and record hashes/licenses",
+          "Disable remote fetch and plugins; restrict filesystem/network; use synthetic fixtures only",
+          "Run regression benchmark before changing the existing private OCR workflow pin",
+          "Do not invoke the Docling CLI from untrusted working directories; require explicit environment-file configuration if needed"
+        ],
+        "sources": [
+          "https://github.com/docling-project/docling/security",
+          "https://github.com/docling-project/docling-core/security",
+          "https://limbo.watch/advisory/GHSA-39r3-7827-8r2r/",
+          "https://limbo.watch/advisory/GHSA-4gw8-58r9-7492/",
+          "https://limbo.watch/advisory/GHSA-5246-gwx6-qh49/",
+          "https://github.com/docling-project/docling/blob/v2.154.0/pyproject.toml",
+          "https://github.com/docling-project/docling/security",
+          "https://github.com/docling-project/docling-core/security",
+          "https://pypi.org/project/docling/",
+          "https://sourceforge.net/projects/docling.mirror/files/v2.154.0/"
+        ],
+        "dependencyConstraintAtTag": "docling-core>=2.108.0,<3.0.0 in Docling v2.154.0 pyproject.toml; this minimum is above the older docling-core GHSA-jmmv-h3mp-59v8 fixed version 2.74.1, but the exact installed resolution and all current core advisories still require SBOM/lock review.",
+        "coreVersionEvidence": {
+          "doclingTag": "v2.154.0",
+          "declaredConstraint": "docling-core>=2.108.0,<3.0.0",
+          "upstreamCoreMainVersion": "2.108.0",
+          "coreFixEvidence": [
+            {
+              "advisory": "GHSA-jx5c-6gmw-72m3",
+              "fixedIn": "2.103.0",
+              "note": "CVE-2026-112310; local image file read via ImageRef filesystem paths."
+            },
+            {
+              "advisory": "GHSA-vqxf-v2gg-x3hc",
+              "fixedIn": "2.48.4",
+              "note": "Unsafe PyYAML load; only affected under specified old PyYAML and API usage."
+            },
+            {
+              "advisory": "GHSA-jmmv-h3mp-59v8",
+              "fixedIn": "2.74.1",
+              "note": "Unsafe remote filename resolution."
+            }
+          ],
+          "assessment": "The declared lower bound 2.108.0 is newer than the above verified fix floors. This is reassuring for those specific advisories, but pip's actual resolved environment is not locked in the workflow; the latest Core advisories (SSRF/DNS rebinding/DoS/HTML injection) must be mapped to exact fixed versions before calling the full dependency tree cleared."
+        },
+        "directPackageSignal": {
+          "source": "Snyk package page checked 2026-11-30",
+          "version": "docling 2.154.0",
+          "result": "No direct package vulnerabilities listed for 2.154.0; dependency vulnerabilities are excluded by this direct-package view.",
+          "caveat": "Not a substitute for SBOM, lockfile, or transitive dependency scan."
+        },
+        "pipelineStaticReview": {
+          "observed": "Workflow installs docling==2.154.0 but does not pin docling-core or transitive dependencies with a lock/hash; actions use major tags @v4/@v5; apt packages are installed from moving Ubuntu repositories.",
+          "action": "No workflow changes made. Before production hardening, pin GitHub Actions to reviewed commit SHAs, lock Python dependencies with hashes, capture Tesseract/OS package versions and produce SBOM.",
+          "risk": "Reproducibility and supply-chain drift; this is not evidence of an existing compromise."
+        },
+        "decision": "Keep current OCR workflow unchanged; do not promote the tool to new untrusted intake until exact resolved dependency lock/SBOM and newer docling-core advisories are mapped.",
+        "unmappedCoreAdvisories": [
+          {
+            "id": "GHSA-w7x5-jm2j-2r6j",
+            "published": "2026-10-09",
+            "class": "SSRF validation bypass in _is_safe_url",
+            "status": "fixed-version range not mapped to the declared docling-core>=2.108.0 floor"
+          },
+          {
+            "id": "GHSA-v733-v3hf-mhjr",
+            "published": "2026-10-20",
+            "class": "SSRF bypass via DNS rebinding in resolve_source_to_stream",
+            "status": "fixed-version range not mapped"
+          },
+          {
+            "id": "GHSA-h5cf-6wr9-74qr",
+            "published": "2026-10-21",
+            "class": "crafted-document validation/iteration DoS",
+            "status": "fixed-version range not mapped"
+          },
+          {
+            "id": "GHSA-m9jh-h32w-5f76",
+            "published": "2026-10-22",
+            "class": "HTML injection via unescaped hyperlink targets",
+            "status": "fixed-version range not mapped"
+          }
+        ],
+        "releaseReview": {
+          "reviewedAt": "2026-11-30",
+          "workflowPin": "2.154.0",
+          "latestPyPIRelease": "2.155.0",
+          "latestReleaseDate": "2026-11-30",
+          "pinnedReleaseDate": "2026-11-26",
+          "assessment": "Do not change the private workflow pin solely because 2.155.0 is newer. Verify the 2.155.0 release diff and lock the exact environment first.",
+          "releaseEvidence": [
+            "https://pypi.org/project/docling/",
+            "https://sourceforge.net/projects/docling.mirror/files/v2.154.0/",
+            "https://github.com/docling-project/docling/security",
+            "https://github.com/docling-project/docling-core/security"
+          ]
+        }
+      }
+    },
+    {
+      "id": "OSL-002",
+      "name": "FSRS",
+      "repository": "https://github.com/open-spaced-repetition",
+      "category": "spaced-repetition",
+      "potentialUse": "Research scheduling algorithms for review planning.",
+      "evaluationStatus": "partially-triaged",
+      "risksToCheck": [
+        "select the correct maintained implementation",
+        "validate scheduling against learner-controlled review data",
+        "preserve existing review history",
+        "avoid equating scheduled review with mastery"
+      ],
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "BSD-3-Clause",
+        "packageVersion": "7.0.0",
+        "latestRelease": "v7.0.0",
+        "releaseDate": "2026-11-10",
+        "source": "Cargo.toml and official GitHub release",
+        "remainingReview": "Choose implementation and model version; review dependency advisories; benchmark scheduling separately from SÁCH TRỜI mastery; preserve prior review history."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "limited-public-signal-review",
+        "findings": [
+          "GitHub issue search for security-labelled fsrs-rs issues returned no matching open issues in this pass.",
+          "v7.0.0 release is signed and lists Dependabot dependency update commits."
+        ],
+        "limitations": [
+          "No complete dependency graph, cargo audit, SBOM or GitHub private Dependabot alert access was available in this review.",
+          "No matching issue/advisory search result is not proof of absence of vulnerabilities."
+        ],
+        "gatesBeforeTesting": [
+          "Pin exact fsrs-rs release and Cargo.lock",
+          "Run cargo audit and generate CycloneDX or SPDX SBOM in isolated environment",
+          "Benchmark scheduling only on synthetic review histories",
+          "Keep FSRS schedule state separate from SÁCH TRỜI mastery/5-light state"
+        ],
+        "sources": [
+          "https://github.com/open-spaced-repetition/fsrs-rs/releases/tag/v7.0.0",
+          "https://github.com/open-spaced-repetition/fsrs-rs/security"
+        ]
+      }
+    },
+    {
+      "id": "OSL-003",
+      "name": "RAGFlow",
+      "repository": "https://github.com/infiniflow/ragflow",
+      "category": "retrieval-and-grounded-qa",
+      "potentialUse": "Prototype retrieval over approved source materials with traceable citations.",
+      "evaluationStatus": "partially-triaged",
+      "risksToCheck": [
+        "deployment complexity and resource cost",
+        "data privacy and external service boundaries",
+        "citation faithfulness",
+        "dependency and container security"
+      ],
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "Apache-2.0",
+        "latestRelease": "v1.0.0",
+        "releaseDate": "2026-11-06",
+        "upstreamStatus": "1.0.0 General Availability",
+        "remainingReview": "Review Docker images, SBOM, dependency/security advisories, model connectors, data flows, resource footprint and rollback in an isolated synthetic-data environment."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "elevated-risk-hold",
+        "knownUpstreamAdvisories": [
+          "GHSA-c6q8-23rp-32cv (High; private canvas authorization bypass)",
+          "GHSA-wpg4-h5g2-jxm6 (Critical; SSTI/RCE in Prompt Generator)",
+          "GHSA-vvwj-fvwh-4whx (Critical; SSTI/RCE in Text Processing component)",
+          "GHSA-v7cf-w7gj-pgf4 (Critical; Zip Slip RCE in MinerUParser)",
+          "GHSA-8xw3-v6c2-j84j (High; RCE)",
+          "GHSA-9j5g-g4xm-57w7 (Critical; predictable token/authentication bypass)",
+          "GHSA-3gqj-66qm-25jq (Critical; SQL injection)",
+          "GHSA-wc5v-g79p-7hch (High; IDOR)"
+        ],
+        "decision": "Do not install in SÁCH TRỜI or connect any private data. Reconsider only after source review of v1.0.0 Go routes, parser/archive handling, template surfaces, defaults, container/SBOM and a disposable migration test.",
+        "gatesBeforeTesting": [
+          "Map each advisory to exact fixed versions and the proposed release/commit",
+          "Review container images, signatures, SBOM, default credentials, exposed services and auth configuration",
+          "Isolated disposable VM/network with synthetic data only",
+          "No external connectors, public registration, production credentials or learner data"
+        ],
+        "sources": [
+          "https://github.com/infiniflow/ragflow/security/advisories",
+          "https://github.com/infiniflow/ragflow/security",
+          "https://github.com/infiniflow/ragflow/security/advisories/GHSA-c6q8-23rp-32cv",
+          "https://github.com/infiniflow/ragflow/security/advisories/GHSA-vvwj-fvwh-4whx",
+          "https://github.com/infiniflow/ragflow/releases/tag/v1.0.0",
+          "https://github.com/infiniflow/ragflow/pull/19817"
+        ],
+        "candidateVersion": "v1.0.0 GA (2026-11-06; Go rewrite)",
+        "versionSpecificAssessment": [
+          {
+            "advisory": "GHSA-c6q8-23rp-32cv",
+            "affected": "0.25.2 through 0.27.2",
+            "patchedEvidence": "CVE-2026-119337 enrichment maps fix to v0.27.3; official advisory itself lists no patched version.",
+            "note": "v1.0.0 GA is later and is a Go rewrite, but route-level authorization behavior in the Go implementation has not been audited in this project."
+          },
+          {
+            "advisory": "GHSA-vvwj-fvwh-4whx",
+            "affected": "v0.24.0",
+            "patchedEvidence": "No patched version listed in official advisory.",
+            "note": "Historical Python SSTI advisory; do not assume a rewrite or newer release fixes every related template surface without code review."
+          },
+          {
+            "advisory": "GHSA-wpg4-h5g2-jxm6",
+            "affected": "0.24.0 and earlier per upstream advisory index",
+            "patchedEvidence": "No patched version listed in official advisory index.",
+            "note": "Need verify exact code path and v1.0.0 behavior."
+          },
+          {
+            "advisory": "GHSA-v7cf-w7gj-pgf4",
+            "affected": "v0.23.1",
+            "patchedEvidence": "No patched version listed in official advisory.",
+            "note": "Historical MinerUParser Zip Slip issue; confirm parser removal/fix in Go rewrite."
+          }
+        ],
+        "candidateReleaseEvidence": "Official release notes state v1.0.0 GA was released 2026-11-06 and describes a full Go rewrite; it also says v0.27.2 to v1.0.0 data migration is automatic and irreversible, so any trial must use disposable copied data and backups."
+      }
+    },
+    {
+      "id": "OSL-004",
+      "name": "PageIndex",
+      "repository": "https://github.com/VectifyAI/PageIndex",
+      "category": "document-indexing",
+      "potentialUse": "Evaluate hierarchical document navigation and retrieval for textbook structures.",
+      "evaluationStatus": "partially-triaged",
+      "risksToCheck": [
+        "license and project maintenance",
+        "Vietnamese document performance",
+        "page-level provenance accuracy",
+        "runtime and API cost"
+      ],
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeLicense": "MIT",
+        "packageVersion": "0.8.3",
+        "latestRelease": "v0.8.3",
+        "releaseDate": null,
+        "packageDevelopmentStatus": "Alpha",
+        "runtimeNotes": "Python SDK declares integrations for OpenAI, LiteLLM, MCP and optional Anthropic SDK; local mode does not itself prove offline/no-egress operation.",
+        "remainingReview": "Pin dependencies; review security advisories and data egress; benchmark page-level provenance, Vietnamese document performance, token cost and local-only configuration.",
+        "latestTag": "v0.8.3 (pyproject.toml at tag)"
+      },
+      "securityReview": {
+        "reviewedAt": "2026-11-30",
+        "status": "elevated-risk-hold",
+        "securityPolicy": "GitHub security overview reports no SECURITY.md policy detected.",
+        "openSecurityReports": [
+          {
+            "issue": 585,
+            "title": "exec() of tool parameter metadata in agent_tools.py",
+            "risk": "Potential arbitrary code execution if tool schema defaults are attacker-influenced; issue report/reproduction not independently verified.",
+            "status": "confirmed-open-on-2026-11-30"
+          },
+          {
+            "issue": 584,
+            "title": "CLI path traversal in tree_optimize.py output/log paths",
+            "risk": "Potential overwrite of user-writable files through CLI-supplied paths; issue report/reproduction not independently verified.",
+            "status": "confirmed-open-on-2026-11-30"
+          },
+          {
+            "issue": 586,
+            "title": "Use of non-cryptographic random.sample in validation sampling",
+            "risk": "Context-dependent; likely informational unless sampling controls a security/trust decision.",
+            "status": "confirmed-open-on-2026-11-30"
+          }
+        ],
+        "otherSignals": [
+          "Issue #174 reported unbounded TOC transformation retries/DoS and is closed (2026-07-03); the exact fix commit/version still needs verification.",
+          "Current SDK metadata includes provider/LLM and MCP dependencies; local mode does not establish offline/no-egress."
+        ],
+        "decision": "evaluate-only; hold execution until relevant security reports are triaged and fixed status verified",
+        "gatesBeforeTesting": [
+          "Review code paths for issues #585 and #584 at the exact candidate commit",
+          "Confirm bounded retry/deadline behavior for TOC processing",
+          "Run only synthetic documents in disposable sandbox with filesystem/network restrictions",
+          "Use a controlled model endpoint and record all egress, token and cost metrics"
+        ],
+        "sources": [
+          "https://github.com/VectifyAI/PageIndex/security",
+          "https://github.com/VectifyAI/PageIndex/issues/585",
+          "https://github.com/VectifyAI/PageIndex/issues/584",
+          "https://github.com/VectifyAI/PageIndex/issues/586",
+          "https://github.com/VectifyAI/PageIndex/issues/174",
+          "https://github.com/VectifyAI/PageIndex/blob/v0.8.3/pyproject.toml"
+        ]
+      }
+    }
+  ],
+  "reviewPolicy": {
+    "statusVocabulary": [
+      "candidate",
+      "triage",
+      "sandbox-testing",
+      "review-required",
+      "approved",
+      "rejected",
+      "deprecated"
+    ],
+    "requireHumanReview": true,
+    "productionAutoImport": false,
+    "productionDataAccess": false,
+    "requireLicenseReview": true,
+    "requireSecurityReview": true
+  }
+}
