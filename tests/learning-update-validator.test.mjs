@@ -66,3 +66,30 @@ test("repository source maps are readable and expose topic or satellite mappings
   ])).filter(Boolean);
   assert.ok(mapped.length > 0);
 });
+
+test("resolves the live X-ray abdomen parent and its mapped Liềm hơi satellite", () => {
+  const realMaps = loadSourceMaps();
+  const values = {
+    SUBJECT: "Cận lâm sàng tiêu hóa",
+    TOPIC: "X-quang bụng không chuẩn bị",
+    TOPIC_ID: "cls.morphology.x-quang-bung-khong-chuan-bi",
+    SOURCE_ID: "SRC-CLS-TIEUHOA-20261128",
+    SOURCE_NOTE_ID: "SRC-CLS-TIEUHOA-20261128-N02",
+    UPDATE_TYPE: "PROGRESS",
+    COMPETENCY: "C2, C3",
+    MASTERY_LEVEL: "UNKNOWN",
+    ASSESSMENT_EVIDENCE: "Đã hoàn thành một phần nội dung và có câu trả lời được ghi nhận.",
+    INDEPENDENT_SUCCESSFUL_ATTEMPTS: "0",
+    ASSESSMENT_HINTS_USED: "0",
+    UNPROMPTED_RECALL: "NO"
+  };
+  const parentBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const parentResult = validateLearningUpdate(parentBody, realMaps);
+  assert.equal(parentResult.valid, true, parentResult.errors.join("; "));
+
+  values.TOPIC = "Liềm hơi dưới cơ hoành";
+  values.TOPIC_ID = "SRC-001-cls.morphology.x-quang-bung-khong-chuan-bi-1";
+  const satelliteBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const satelliteResult = validateLearningUpdate(satelliteBody, realMaps);
+  assert.equal(satelliteResult.valid, true, satelliteResult.errors.join("; "));
+});
