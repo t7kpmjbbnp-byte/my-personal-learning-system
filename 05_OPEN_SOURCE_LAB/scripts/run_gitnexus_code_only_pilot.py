@@ -100,7 +100,7 @@ def main() -> int:
     commands = {
         "status": ["status"],
         "context": ["context", "SyncWriteCoordinator"],
-        "impact": ["impact", "SyncWriteCoordinator", "--max-tokens", "2604"],
+        "impact": ["impact", "SyncWriteCoordinator"],
         "trace": ["trace", "handle", "verifySessionToken"],
     }
     results: dict[str, str] = {}
@@ -121,7 +121,7 @@ def main() -> int:
         f"- GitNexus: {VERSION}",
         f"- Analyze duration: {elapsed:.2f} seconds",
         f"- Input files copied: {len(copied)}",
-        "- Mode: --index-only --skip-embeddings; no LLM, no remote embeddings, no MCP/editor setup",
+        "- Mode: --index-only; no LLM, no remote embeddings, no MCP/editor setup",
         "- Data boundary: only allowlisted .js, .py, and sync-worker/package.json files copied to temporary isolated Git repo",
         "",
         "## Included files",
