@@ -2,6 +2,10 @@
 
 Status: research blueprint only; not approved for execution or production. The local intake prototype implements fail-closed preflight quotas (file count, per-file/aggregate bytes, PDF page count, image pixels, aggregate pages), process CPU/address-space/file-size limits, a wall-clock alarm, and bounded output writes with atomic replacement. CI now runs quota/preflight tests plus the actual CLI lifecycle harness using a deterministic synthetic Docling stub inside the constrained container; the harness covers checkpoint resume, changed-source invalidation, converter failure/timeout, and interrupted checkpoint-commit recovery. A small malformed PDF page-metadata and raster-decoder rejection corpus is included. These are synthetic rejection-path tests, not real parser fuzzing or real document conversion. The pipeline therefore remains HOLD under the Docker resource/network/filesystem policy; no private or production documents are permitted.
 
+## Windows operator compatibility — HOLD
+
+The current `scripts/ingest_collection.py` is a Linux-container prototype, not a Windows-native PowerShell/Python runner: it imports the POSIX `resource` module and uses `signal.SIGALRM`/POSIX resource limits. Do not run it directly from Windows, even if Python and Docling are installed. The reviewed target is a Linux Docker container with the pinned image, read-only root/input mounts, no network, non-root identity, and explicit CPU/memory/PID/output quotas. Windows can only be considered as an operator host after Docker Desktop/WSL2 availability and the exact container command are tested; this has not been verified on the user's laptop. A native Windows implementation would need equivalent Job Object/process, wall-clock, file, and output limits and a separate review. No conversion is authorized by this note.
+
 ## Priority
 Reduce the time from a large authorized source collection to a searchable, page-cited knowledge corpus. Optimize throughput without sacrificing source fidelity, provenance, privacy, or reviewability.
 
