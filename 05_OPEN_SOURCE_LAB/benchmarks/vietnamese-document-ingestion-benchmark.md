@@ -1,7 +1,7 @@
 # Bộ benchmark tổng hợp tiếng Việt cho tiếp nhận tài liệu
 
 Ngày lập: 30/11/2026  
-Trạng thái: thiết kế, chưa chạy benchmark và chưa chạy mã của công cụ bên thứ ba.
+Trạng thái: đã có baseline Tesseract tổng hợp 3 trang (round 3); chưa chạy Docling hoặc benchmark đủ toàn bộ ma trận 6 fixture.
 
 ## Mục đích
 
@@ -56,8 +56,9 @@ Dừng ngay nếu phát hiện truy cập mạng ngoài allow-list, ghi file ngo
 
 - [x] Thiết kế fixture và ground truth.
 - [x] Xác định chỉ số và ngưỡng mục tiêu ban đầu.
-- [ ] Tạo các fixture PDF/PNG tổng hợp.
-- [ ] Đo baseline OCR.
+- [x] Tạo PDF tổng hợp 3 trang deterministic và chạy Tesseract Vietnamese baseline 2 lần giống nhau (round 3; chi tiết trong `results/2026-12-01-tesseract-vietnamese-round3.md`).
+- [ ] Mở rộng PDF/PNG synthetic fixtures cho scan nhiễu, multi-page 8 trang, merged-cell tables và symbol-heavy pages.
+- [x] Đo baseline OCR cho round 3: prose CER/WER 0%, table exact cells 20/20, page provenance 3/3, runtime 3.584–3.877 s; diagram labels 0/3 (known failure). Đây là kết quả nhỏ, không phải acceptance toàn bộ.
 - [ ] Hoàn tất SBOM/dependency/license/security review.
 - [ ] Chạy Docling trong sandbox đã duyệt.
 - [ ] Xem xét PageIndex sau khi xử lý các cổng bảo mật.
