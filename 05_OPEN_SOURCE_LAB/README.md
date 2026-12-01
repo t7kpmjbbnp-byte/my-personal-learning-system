@@ -87,3 +87,17 @@ No Dropbox token should be created or added to GitHub Actions for this prototype
 ## Change log
 
 - 2026-11-30: Initial isolated Open Source Intelligence Lab proposal created.
+
+
+## Manual Docling dependency + sandbox review (synthetic-only)
+
+A new manual workflow, `.github/workflows/docling-dependency-sandbox-review.yml`, is prepared for the next review run. It is separate from the hard-disabled legacy smoke workflow and has no Dropbox credentials or private-data access.
+
+It will:
+1. Resolve the exact Python 3.12 dependency graph for the existing candidate pins (`docling==2.154.0`, `reportlab==4.4.9`) and emit a SHA-256-hashed requirements lock as a temporary artifact.
+2. Run `pip-audit` against OSV and emit a CycloneDX JSON SBOM for the resolved Python package graph.
+3. Query the GitHub Advisory Database for the four previously unmapped Docling Core GHSAs and compare the published version ranges with the exact locked `docling-core` version. Unknown ranges fail closed.
+4. Only if both dependency and named-advisory gates pass, build a Docker image from the hash-locked requirements and run a non-root, no-egress, read-only-rootfs policy probe with bounded CPU/RAM/PID and synthetic input only.
+5. Upload the lock, SBOM, advisory map, toolchain versions, and sandbox probe evidence as a 14-day artifact. The workflow fails closed if any gate or probe does not pass.
+
+The sandbox probe imports Docling but deliberately does **not** convert a document or download model artifacts. This is not yet OCR acceptance and does not clear model licensing/hashes, base-image OS package SBOM, or real parser behavior. The private Dropbox workflow remains hard-disabled.
