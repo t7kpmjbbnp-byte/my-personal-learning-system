@@ -98,7 +98,7 @@ jobs:
             --tag sach-troi-docling-sandbox:review .
 
       - name: Run isolated runtime policy probe (no document conversion)
-        if: steps.audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
