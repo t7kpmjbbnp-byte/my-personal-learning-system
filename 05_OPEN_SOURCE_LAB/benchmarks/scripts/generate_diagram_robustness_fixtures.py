@@ -64,14 +64,34 @@ def base_diagram(kind: str = "positive"):
         draw.line((100, 560, 860, 90), fill="black", width=4)
         draw.text((40, 40), "LINES WITHOUT NODES", fill="black", font=font)
         return image, nodes, edges
+    if kind == "crossing-without-junction":
+        draw.line((110, 100, 850, 540), fill="black", width=5)
+        draw.line((110, 540, 850, 100), fill="black", width=5)
+        draw.text((40, 40), "CROSSING WITHOUT JUNCTION", fill="black", font=font)
+        return image, nodes, edges
     if kind == "decorative-loops":
         draw.arc((120, 100, 390, 370), 10, 330, fill="black", width=5)
         draw.arc((560, 250, 850, 560), 20, 340, fill="black", width=5)
         draw.text((40, 40), "DECORATIVE LOOPS", fill="black", font=font)
         return image, nodes, edges
 
-    centers = {node["label"]: node["center"] for node in NODES}
-    for source, target in EDGE_PAIRS:
+    diagram_nodes = NODES
+    edge_pairs = EDGE_PAIRS
+    if kind == "six-node-crossing-topology":
+        diagram_nodes = (
+            {"label": "NODE A", "center": [150, 140]},
+            {"label": "NODE B", "center": [480, 140]},
+            {"label": "NODE C", "center": [810, 140]},
+            {"label": "NODE D", "center": [150, 500]},
+            {"label": "NODE E", "center": [480, 500]},
+            {"label": "NODE F", "center": [810, 500]},
+        )
+        edge_pairs = (("NODE A", "NODE B"), ("NODE B", "NODE C"),
+                      ("NODE D", "NODE E"), ("NODE E", "NODE F"),
+                      ("NODE A", "NODE D"), ("NODE B", "NODE E"),
+                      ("NODE C", "NODE F"), ("NODE A", "NODE F"))
+    centers = {node["label"]: node["center"] for node in diagram_nodes}
+    for source, target in edge_pairs:
         start, end = _boundary(centers[source], centers[target])
         if kind == "curved-edge" and (source, target) == ("NODE B", "NODE D"):
             # A deterministic quadratic curve with its control point displaced
@@ -183,7 +203,7 @@ def main() -> None:
 
     positives = ("clean-four-node", "thick-lines", "warm-background",
                  "gaussian-noise", "low-contrast", "blur", "jpeg-artifacts",
-                 "tilt-3deg", "curved-edge")
+                 "tilt-3deg", "curved-edge", "six-node-crossing-topology")
     for variant in positives:
         source_kind = "positive"
         image, nodes, edges = base_diagram(variant)
@@ -197,7 +217,8 @@ def main() -> None:
             "nodes": nodes, "edges": edges, "sha256": sha(path),
         })
 
-    for variant in ("blank", "distractor-circles", "stray-lines", "decorative-loops"):
+    for variant in ("blank", "distractor-circles", "stray-lines", "decorative-loops",
+                    "crossing-without-junction"):
         image, nodes, edges = base_diagram(variant)
         filename = "negative-" + variant + ".png"
         path = args.out / filename
@@ -221,7 +242,7 @@ def main() -> None:
                              encoding="utf-8")
 
     assert len([case for case in cases if case["kind"] == "positive"]) == len(positives)
-    assert len([case for case in cases if case["kind"] == "negative"]) == 4
+    assert len([case for case in cases if case["kind"] == "negative"]) == 5
     assert all(len(case["nodes"]) == case["expectedNodeCount"]
                and len(case["edges"]) == case["expectedEdgeCount"] for case in cases)
     assert all(edge["source"] in {node["label"] for node in case["nodes"]}
