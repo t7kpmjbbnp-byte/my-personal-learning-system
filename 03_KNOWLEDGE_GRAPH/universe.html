@@ -446,6 +446,7 @@ async function retryPendingActivityQueue(trigger="startup"){
  if(!syncAccessToken)return {attempted:0,sent:0,remaining:0,skipped:true};
  if(pendingActivityRetryPromise)return pendingActivityRetryPromise;
  pendingActivityRetryPromise=(async()=>{
+  await Promise.resolve();
   const initialQueue=readSyncJson(ACTIVITY_QUEUE_KEY,{});
   const topicIds=Object.keys(initialQueue);
   const validIds=topicIds.filter(id=>{
@@ -453,10 +454,11 @@ async function retryPendingActivityQueue(trigger="startup"){
    return item&&typeof item==="object"&&typeof item.eventId==="string"&&
     item.body&&item.body.eventId===item.eventId&&item.body.topicId===id;
   });
-  if(!validIds.length)return {attempted:0,sent:0,remaining:topicIds.length};
+  if(!validIds.length){pendingActivityRetryPromise=null;return {attempted:0,sent:0,remaining:topicIds.length};}
   const status=$("cloudSyncStatus");
   if(status)status.textContent="Cloud: đang tự phục hồi "+validIds.length+" sự kiện đang chờ…";
   const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
+  if(!meta.revisions||typeof meta.revisions!=="object")meta.revisions={};
   let sent=0;
   try{
    for(const id of validIds)sent+=await syncTopicActivityEvents(id,rec(id),meta);
