@@ -13,7 +13,7 @@ async function openUniverse(page, viewport) {
 test("universe scene renders on desktop without horizontal overflow", async ({ page }) => {
   await openUniverse(page, { width: 1280, height: 800 });
   await expect(page.locator("#fullscreenToggle")).toBeVisible();
-  await expect(page.locator("#space")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bản đồ vũ trụ tương tác" })).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
