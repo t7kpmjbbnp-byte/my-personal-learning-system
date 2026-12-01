@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-01",
   "status": "research-candidates-not-approved",
   "entries": [
     {
@@ -407,6 +407,61 @@
           "https://github.com/VectifyAI/PageIndex/issues/174",
           "https://github.com/VectifyAI/PageIndex/blob/v0.8.3/pyproject.toml"
         ]
+      }
+    },
+    {
+      "id": "OSL-005",
+      "name": "SenOCR-Vi",
+      "repository": "https://huggingface.co/VietAlphaLabs/SenOCR-Vi",
+      "category": "vietnamese-document-ocr",
+      "potentialUse": "Evaluate Vietnamese-first OCR recognition on synthetic medical-document layouts as a possible comparison candidate to Tesseract; not a production replacement or approved ingestion dependency.",
+      "evaluationStatus": "partially-triaged",
+      "risksToCheck": [
+        "review custom model implementation and trust_remote_code execution boundary at an immutable revision",
+        "verify exact model and tokenizer artifact hashes and upstream Apache-2.0 license files",
+        "audit Transformers/PyTorch/PaddleOCR-VL dependencies and model code SBOM",
+        "measure peak RAM/VRAM, CPU-only viability, latency, cold-start and download/storage cost on the actual Windows laptop",
+        "compare FP32 and INT8 variants on identical synthetic Vietnamese ground-truth fixtures",
+        "measure CER/WER, numbers/units, table structure, diagram labels, page provenance, skew and low-resolution sensitivity",
+        "independently reproduce or qualify published benchmark claims; do not use private archival training/evaluation material"
+      ],
+      "decision": "evaluate-only",
+      "verifiedFindings": {
+        "codeAndModelLicense": "Apache-2.0 per Hugging Face model card; verify exact LICENSE file at pinned revision before any adoption",
+        "baseModel": "PaddlePaddle/PaddleOCR-VL-1.6",
+        "parameterCount": 958588736,
+        "fp32RepositorySize": "approximately 3.85 GB; model weights approximately 3.83 GB",
+        "int8Variant": "VietAlphaLabs/SenOCR-Vi-INT8; repository approximately 1.57 GB; no separate accuracy benchmark published",
+        "authorReportedVietnameseEvaluation": "82.83 Vietnamese document composite on corrected 160-page evaluation population; 86.7% text recognition under 1 - Edit_dist",
+        "reportedLimitations": "table 70.7 TEDS; formula 72.5 CDM; complex tables, dense multi-column layouts and severe degradation remain difficult",
+        "inferenceEvidence": "No hosted inference provider listed; author example uses Transformers and trust_remote_code=True",
+        "trainingHardware": "1 NVIDIA A10G for fine-tuning; this is not an inference hardware minimum",
+        "datasetCaveat": "42,254 OCR records include 2,808 restricted private archival records not redistributed; public dataset licenses vary",
+        "verificationDate": "2026-12-01",
+        "evidenceUrls": [
+          "https://huggingface.co/VietAlphaLabs/SenOCR-Vi",
+          "https://huggingface.co/VietAlphaLabs/SenOCR-Vi-INT8",
+          "https://huggingface.co/VietAlphaLabs/SenOCR-Vi/tree/main"
+        ],
+        "remainingReview": "No independent inference run, artifact hash verification, custom-code audit, dependency/SBOM review, or Windows hardware benchmark has been completed."
+      },
+      "securityReview": {
+        "reviewedAt": "2026-12-01",
+        "status": "limited-public-metadata-review",
+        "findings": [
+          "Model card and base model declare Apache-2.0.",
+          "Model card inference example requires trust_remote_code=True; review custom Python model/processor code before execution.",
+          "FP32 checkpoint is about 3.83 GB; INT8 repository is about 1.57 GB.",
+          "INT8 model card states published FP32 evaluation scores do not apply to INT8; separate accuracy metrics are not yet available.",
+          "No hosted inference provider is listed."
+        ],
+        "limitations": [
+          "No model files were downloaded or executed.",
+          "No independent vulnerability scan or SBOM was generated.",
+          "No minimum inference VRAM/RAM or latency has been independently measured.",
+          "Published benchmark values are author-reported and not reproduced in SÁCH TRỜI."
+        ],
+        "decision": "Do not install or run on the user's Windows laptop until hardware capacity, exact artifacts, custom code, dependencies, and a synthetic-only isolated benchmark are reviewed."
       }
     }
   ],
