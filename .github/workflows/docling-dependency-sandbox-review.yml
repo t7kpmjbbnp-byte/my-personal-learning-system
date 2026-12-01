@@ -70,6 +70,18 @@ jobs:
             --format cyclonedx-json \
             --output out/sbom.cdx.json
 
+      - name: Independently validate lock hashes with the PyPI vulnerability service
+        id: hash_audit
+        continue-on-error: true
+        run: |
+          pip-audit \
+            --requirement out/requirements.lock \
+            --require-hashes \
+            --disable-pip \
+            --vulnerability-service pypi \
+            --format json \
+            --output out/pypi-hash-audit.json
+
       - name: Map four outstanding Docling Core advisories to the locked version
         id: core_advisories
         continue-on-error: true
@@ -79,7 +91,7 @@ jobs:
             --output out/docling-core-advisory-map.json
 
       - name: Build Docling image only if dependency and advisory gates pass
-        if: steps.audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
         run: |
           docker build --pull --no-cache \
             --file 05_OPEN_SOURCE_LAB/sandbox/Dockerfile \
@@ -102,16 +114,41 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,size=128m,mode=1777 \
             --tmpfs /output:rw,noexec,nosuid,size=32m,uid=65532,gid=65532,mode=0700 \
             --mount "type=bind,src=$PWD/out/input,dst=/input,readonly" \
-            sach-troi-docling-sandbox:review)
-          docker start --attach "$container_id"
+            --entrypoint /bin/sh \
+            sach-troi-docling-sandbox:review \
+            -c 'python /opt/sach-troi-probe.py; status=$?; printf "%s" "$status" > /tmp/probe-exit-code; sleep 30; exit "$status"')
+          docker start "$container_id" >/dev/null
+          ready=false
+          for attempt in $(seq 1 60); do
+            if docker exec "$container_id" test -f /tmp/probe-exit-code 2>/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != true ]]; then
+            docker logs "$container_id" || true
+            docker stop "$container_id" >/dev/null || true
+            docker rm "$container_id" >/dev/null || true
+            echo "Sandbox probe did not finish within 60 seconds."
+            exit 1
+          fi
           docker cp "$container_id:/output/probe.json" out/runtime/probe.json
-          docker rm "$container_id"
+          docker cp "$container_id:/tmp/probe-exit-code" out/runtime/probe-exit-code
+          probe_exit_code=$(cat out/runtime/probe-exit-code)
+          docker stop "$container_id" >/dev/null || true
+          docker rm "$container_id" >/dev/null
+          if [[ "$probe_exit_code" != "0" ]]; then
+            echo "Sandbox policy probe exited with code $probe_exit_code."
+            exit 1
+          fi
 
       - name: Record gate outcomes
         if: always()
         shell: bash
         env:
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
         run: |
           python - <<'PY'
@@ -119,7 +156,8 @@ jobs:
           from pathlib import Path
           out = {
               "format": "SACH_TROI_DOCLING_REVIEW_RUN_V1",
-              "dependencyAudit": os.environ.get("AUDIT_OUTCOME", "not-run"),
+              "dependencyAuditOSV": os.environ.get("AUDIT_OUTCOME", "not-run"),
+              "dependencyHashAuditPyPI": os.environ.get("HASH_AUDIT_OUTCOME", "not-run"),
               "fourCoreAdvisories": os.environ.get("CORE_ADVISORY_OUTCOME", "not-run"),
               "sandboxProbe": "probe.json present" if Path("out/runtime/probe.json").exists() else "not-run-or-failed",
               "documentConversionExecuted": False,
@@ -144,11 +182,16 @@ jobs:
         shell: bash
         env:
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
         run: |
           set -euo pipefail
           if [[ "$AUDIT_OUTCOME" != "success" ]]; then
             echo "HOLD: dependency audit did not pass."
+            exit 1
+          fi
+          if [[ "$HASH_AUDIT_OUTCOME" != "success" ]]; then
+            echo "HOLD: PyPI-backed lock hash validation did not pass."
             exit 1
           fi
           if [[ "$CORE_ADVISORY_OUTCOME" != "success" ]]; then
@@ -159,4 +202,4 @@ jobs:
             echo "HOLD: sandbox runtime probe did not produce evidence."
             exit 1
           fi
-          echo "PASS: dependency audit, four named advisory checks, and sandbox policy probe completed."
+          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, and sandbox policy probe completed."
