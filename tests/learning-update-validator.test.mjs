@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateLearningUpdate } from "../scripts/validate-learning-update.mjs";
+import { validateLearningUpdate, loadSourceMaps } from "../scripts/validate-learning-update.mjs";
 const maps = [{ data: { source_id: "SRC-TEST", notes: [{ note_id: "NOTE-1", universe_topic_id: "topic.alpha" }] } }];
 function issue(overrides = {}) {
   const values = {
@@ -41,4 +41,28 @@ test("accepts mastery 4 only with two independent attempts, recall, and no hints
 test("rejects missing evidence and malformed competency", () => {
   const result = validateLearningUpdate(issue({ ASSESSMENT_EVIDENCE: "[bằng chứng]", COMPETENCY: "C2, C9" }), maps);
   assert.equal(result.valid, false);
+});
+
+test("resolves a satellite ID from its source-map parent note", () => {
+  const satelliteMaps = [{ data: { source_id: "SRC-SAT", notes: [{
+    note_id: "NOTE-SAT", universe_topic_id: "topic.parent", universe_satellite_ids: ["topic.parent.satellite"]
+  }] } }];
+  const values = {
+    SUBJECT: "Nội cơ sở", TOPIC: "Vệ tinh thử nghiệm", TOPIC_ID: "topic.parent.satellite",
+    SOURCE_ID: "SRC-SAT", SOURCE_NOTE_ID: "NOTE-SAT", UPDATE_TYPE: "PROGRESS",
+    COMPETENCY: "C2", MASTERY_LEVEL: "1", ASSESSMENT_EVIDENCE: "Tự thực hiện và giải thích được kết quả.",
+    INDEPENDENT_SUCCESSFUL_ATTEMPTS: "1", ASSESSMENT_HINTS_USED: "0", UNPROMPTED_RECALL: "NO"
+  };
+  const body = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const result = validateLearningUpdate(body, satelliteMaps);
+  assert.equal(result.valid, true, result.errors.join("; "));
+});
+test("repository source maps are readable and expose topic or satellite mappings", () => {
+  const sourceMaps = loadSourceMaps();
+  assert.ok(sourceMaps.length >= 1);
+  const mapped = sourceMaps.flatMap(entry => (entry.data.notes ?? []).flatMap(note => [
+    note.universe_topic_id,
+    ...(note.universe_satellite_ids ?? [])
+  ])).filter(Boolean);
+  assert.ok(mapped.length > 0);
 });
