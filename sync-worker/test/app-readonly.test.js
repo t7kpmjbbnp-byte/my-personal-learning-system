@@ -225,7 +225,7 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot/);
   assert.match(html, /localEvents\.every\(event=>event\?\.eventId&&cloudEventIds\.has\(event\.eventId\)\)/);
   assert.match(html, /cloudIsAuthoritative\?Math\.max\(0,Math\.min\(5,Number\(rp\.level\)\|\|0\)\)/);
-  assert.match(html, /renderMap\(\);if\(activeTopic===topicId\)/);
+  assert.match(html, /renderMap\(\);if\(typeof mapScene!==\"undefined\"&&mapScene===\"galaxy\"&&activeGalaxy===topicId\.split\(\"\.\"\)\[0\]\)/);
   assert.match(html, /eventId:row\.eventId/);
 });
 
@@ -275,7 +275,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       events: localEventId ? [{ eventId: localEventId }] : [],
       lessons: [{ id: "sat-1", progress: { level: 5, completed: true, history: [{ eventId: "local-assessment", to: 5 }] } }]
     };
-    let saves = 0, mapRenders = 0;
+    let saves = 0, mapRenders = 0, motherSystemRefreshes = 0;
     const sandbox = {
       syncAccessToken: "session",
       SYNC_API: "https://sync.test",
@@ -283,6 +283,10 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       SYNC_QUEUE_KEY: "snapshot",
       state: { topics: { topic: localRecord } },
       activeTopic: "topic",
+      mapScene: "galaxy",
+      activeGalaxy: "topic",
+      disposeMotherSystem3D: () => { motherSystemRefreshes++; },
+      showMotherSystem3D: () => { motherSystemRefreshes++; },
       rec: () => localRecord,
       stableJson: function stable(value) { if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]"; if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stable(value[key])).join(",") + "}"; return JSON.stringify(value); },
       readSyncJson: key => key === "activity" ? (pending ? { topic: { eventId: "pending" } } : {}) : {},
@@ -299,7 +303,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
     };
     runInNewContext(source, sandbox);
     await sandbox.runHydrate("topic");
-    return { localRecord, saves, mapRenders };
+    return { localRecord, saves, mapRenders, motherSystemRefreshes };
   }
 
   const corrected = await runCase({
@@ -314,6 +318,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
   assert.equal(corrected.localRecord.history.includes("local old history"), true);
   assert.equal(corrected.localRecord.history.includes("remote correction"), true);
   assert.ok(corrected.saves > 0 && corrected.mapRenders > 0, "the map redraws after hydration");
+  assert.equal(corrected.motherSystemRefreshes, 2, "the active 3D mother-planet system is rebuilt after hydration");
 
   const protectedLocal = await runCase({
     localEventId: "not-yet-synced",
