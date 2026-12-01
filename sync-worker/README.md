@@ -16,7 +16,7 @@ Configure these encrypted Worker secrets (never commit or paste them into the pu
 
 The Notion integration must be explicitly granted access to BOTH data sources.
 
-The old `APP_ACCESS_TOKEN` shared frontend bearer secret is retired. The browser sends the owner password only to `POST /auth/login` over HTTPS. The Worker returns an HMAC-SHA256 signed session with an 8-hour expiry. The app keeps that session in per-tab `sessionStorage`; it is not embedded in public HTML or stored in the learning-data localStorage. Each device signs in separately. Signing out removes that browser session. Rotating `SESSION_SIGNING_SECRET` invalidates all active sessions.
+The old `APP_ACCESS_TOKEN` shared frontend bearer secret is retired. The browser sends the owner password only to `POST /auth/login` over HTTPS. The Worker returns an HMAC-SHA256 signed session with a 365-day maximum expiry. The app keeps that session in a dedicated `localStorage` key on that browser profile, separate from learning progress, so it survives closing and reopening the browser. Each device/browser profile signs in separately. Signing out removes that device's stored session. This release does not yet provide a central device inventory or remote per-device revocation. Rotating `SESSION_SIGNING_SECRET` invalidates all active sessions.
 
 ## Authentication and security
 
@@ -41,7 +41,7 @@ Long JSON payloads are split into ordered rich-text fragments (1,800 Unicode cod
 ## API
 
 - `GET /health` — public liveness check.
-- `POST /auth/login` — owner password exchange for an 8-hour session.
+- `POST /auth/login` — owner password exchange for a persistent signed session (365-day maximum).
 - `GET /v1/states` and `GET /v1/states?cursor=...` — enumerate topic snapshots with pagination.
 - `GET /v1/state?topicId=...` — one topic snapshot.
 - `POST /v1/state` — revision-checked, idempotent snapshot-only write; does not append an Event Log row.
@@ -54,7 +54,7 @@ POST requires `eventId`, `topicId`, `type`, `occurredAt`, `state`, and a non-neg
 ## Current integration status
 
 The public app now provides:
-- Single-owner login with an 8-hour signed session.
+- Single-owner login with a persistent 365-day signed session stored per browser profile; explicit sign-out removes the local session.
 - Paginated `GET /v1/states` to enumerate cloud topic snapshots.
 - An explicit **Đồng bộ tiến trình** action; it does not write in the background.
 - Local JSON backup before a sync operation that will push or pull records.
