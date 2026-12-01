@@ -125,3 +125,30 @@ The following records are pinned to immutable source revisions and include upstr
 - Scope: this establishes a plausible upstream provenance and Apache-2.0 terms for the PaddleOCR source copy. It does **not** prove that the ModelScope-hosted bytes are identical to that source file, nor prove the exact redistribution chain. The ModelScope dictionary remains on HOLD pending byte-for-byte comparison, byte size and SHA-256.
 - Verified the Heron pinned snapshot page at `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` lists `preprocessor_config.json` (444 Bytes), alongside `config.json` and `model.safetensors`. Per-file hashes still need local byte verification.
 - No model weights or dictionary were downloaded; no document conversion/OCR was executed.
+
+
+## 5.4 Critical Vietnamese OCR dictionary incompatibility — 01/12/2026
+
+**Decision: the proposed PP-OCRv6 small + `ppocrv6_dict.txt` Vietnamese profile is NOT APPROVED. Keep Vietnamese OCR on HOLD.**
+
+A direct inspection of the exact PaddleOCR source file at immutable commit `dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf` confirms that `ppocr/utils/dict/ppocrv6_dict.txt` contains 38,320 characters but omits 88 precomposed Vietnamese tone-marked letters in Unicode range U+1EA0–U+1EF9. The missing set includes common forms such as `ớ`, `ở`, `ậ`, `ố`, and `ả`. Base letters `đ/Đ`, `ơ/Ơ`, and `ư/Ư` are present, but this is insufficient for faithful Vietnamese text.
+
+The upstream PaddleOCR issue [#18254](https://github.com/PaddlePaddle/PaddleOCR/issues/18254) independently documents this dictionary limitation and explains that the recognizer output classes are indexed by dictionary entries; characters absent from the dictionary cannot be emitted by that recognition head. The pinned RapidOCR v3.10.0 registry routes `vi` to PP-OCRv6 small, so setting `lang=["vi"]` alone does not solve this incompatibility.
+
+Evidence from the pinned source file:
+- Repository: `PaddlePaddle/PaddleOCR`
+- Commit: `dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf`
+- Path: `ppocr/utils/dict/ppocrv6_dict.txt`
+- Git blob ID: `270082aa29aec1ff3ac74d0d575c90399216f74d` (Git blob ID, not SHA-256)
+- Text length returned by GitHub source: 38,320 characters
+- Missing precomposed Vietnamese characters in U+1EA0–U+1EF9: 88
+- This source inspection is not a byte-for-byte comparison against ModelScope's dictionary copy and is not a downloaded-byte SHA-256 verification.
+
+**Required remediation before Vietnamese OCR can be considered:**
+1. Do not silently replace the dictionary under the existing PP-OCRv6 weights. The dictionary index-to-output-class mapping must match the model training/export contract; a patched dictionary can corrupt all class mappings.
+2. Evaluate a Vietnamese-capable recognition model whose output vocabulary and dictionary are demonstrably aligned and include the complete required Vietnamese character set; obtain its exact model, dictionary, license, immutable revision and hashes.
+3. Build a deterministic fixture set covering all 196 Vietnamese uppercase/lowercase letter forms, tone marks, punctuation, medical abbreviations, numerals and units. Test exact character coverage and recognition accuracy before acceptance.
+4. Preserve raw OCR output and surface uncertain tokens; no automatic clinical term correction.
+5. Keep PP-OCRv6 small as a candidate only for languages/uses where its actual vocabulary is adequate, not as the approved Vietnamese OCR engine.
+
+This finding supersedes the earlier statement that RapidOCR's `lang=["vi"]` route is a suitable Vietnamese profile. It is not. No model was downloaded or run, and no OCR/conversion was executed.
