@@ -32,6 +32,43 @@ def _line_support(pixels, width: int, height: int, start: tuple[int, int],
     return hits / total if total else 0.0
 
 
+def _curve_support(pixels, width: int, height: int, start: tuple[int, int],
+                   end: tuple[int, int], control_offset: float,
+                   threshold: int) -> tuple[float, list[list[int]]]:
+    """Score a quadratic connector curve and return a compact sampled polyline."""
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length = math.hypot(dx, dy)
+    if length == 0:
+        return 0.0, []
+    # A signed normal offset lets the control point bend to either side.
+    nx, ny = -dy / length, dx / length
+    midpoint = ((start[0] + end[0]) / 2, (start[1] + end[1]) / 2)
+    control = (midpoint[0] + nx * control_offset,
+               midpoint[1] + ny * control_offset)
+    steps = max(12, int((length + abs(control_offset) * 2) / 2))
+    hits = total = 0
+    for index in range(1, steps):
+        t = index / steps
+        one_minus = 1 - t
+        x = round(one_minus * one_minus * start[0]
+                  + 2 * one_minus * t * control[0] + t * t * end[0])
+        y = round(one_minus * one_minus * start[1]
+                  + 2 * one_minus * t * control[1] + t * t * end[1])
+        if 0 <= x < width and 0 <= y < height:
+            total += 1
+            hits += pixels[x, y] < threshold
+    polyline = []
+    for index in range(11):
+        t = index / 10
+        one_minus = 1 - t
+        x = round(one_minus * one_minus * start[0]
+                  + 2 * one_minus * t * control[0] + t * t * end[0])
+        y = round(one_minus * one_minus * start[1]
+                  + 2 * one_minus * t * control[1] + t * t * end[1])
+        polyline.append([x, y])
+    return (hits / total if total else 0.0), polyline
+
+
 def detect_connectors(image: Image.Image, circles: list[dict], *,
                       threshold: int = 150, min_support: float = 0.55,
                       radial_factor: float = 1.04) -> list[dict]:
@@ -44,7 +81,7 @@ def detect_connectors(image: Image.Image, circles: list[dict], *,
         radius = circle["radius"] * radial_factor
         endpoints.append([
             (round(cx + math.cos(angle) * radius),
-             round(cy + math.sin(angle) * radius))
+             round(cy + math.sin(angle) * radius), angle)
             for angle in ANGLES
         ])
 
@@ -72,18 +109,45 @@ def detect_connectors(image: Image.Image, circles: list[dict], *,
                         break
             if blocked:
                 continue
+            # Restrict endpoint proposals to the facing arcs. This reduces
+            # search cost while retaining plausible curved and straight joins.
+            first_angle = math.atan2(dy, dx)
+            second_angle = math.atan2(-dy, -dx)
+            facing_first = [
+                (point, angle) for point, angle in
+                [((x, y), angle) for x, y, angle in endpoints[first]]
+                if math.cos(angle - first_angle) >= 0.5
+            ]
+            facing_second = [
+                (point, angle) for point, angle in
+                [((x, y), angle) for x, y, angle in endpoints[second]]
+                if math.cos(angle - second_angle) >= 0.5
+            ]
             best_score = 0.0
-            best_start = best_end = None
-            for start in endpoints[first]:
-                for end in endpoints[second]:
+            best_polyline = None
+            for start, _ in facing_first:
+                for end, _ in facing_second:
                     score = _line_support(pixels, width, height, start, end, threshold)
                     if score > best_score:
-                        best_score, best_start, best_end = score, start, end
-            if best_score >= min_support:
+                        best_score = score
+                        best_polyline = [list(start), list(end)]
+            if best_score < min_support:
+                # Curvature search is only invoked when a straight connector
+                # has insufficient image support. The bounded normal offsets
+                # cover modest hand-drawn bends without reading ground truth.
+                for start, _ in facing_first:
+                    for end, _ in facing_second:
+                        for offset in (-120, -80, -40, 40, 80, 120):
+                            score, polyline = _curve_support(
+                                pixels, width, height, start, end, offset, threshold)
+                            if score > best_score:
+                                best_score = score
+                                best_polyline = polyline
+            if best_score >= min_support and best_polyline is not None:
                 found.append({
                     "sourceCandidateIndex": first,
                     "targetCandidateIndex": second,
-                    "polyline": [list(best_start), list(best_end)],
+                    "polyline": best_polyline,
                     "lineSupport": round(best_score, 4),
                 })
     return found
