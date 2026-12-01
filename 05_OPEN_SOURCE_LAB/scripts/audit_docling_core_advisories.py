@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -23,6 +24,7 @@ SOURCES = (
     ("OSV", "https://api.osv.dev/v1/vulns/{ghsa}"),
     ("GitHub Global Advisory", "https://api.github.com/advisories/{ghsa}"),
     ("GitHub Docling Core repository advisory", "https://api.github.com/repos/docling-project/docling-core/security/advisories/{ghsa}"),
+    ("GitHub advisory HTML", "https://github.com/docling-project/docling-core/security/advisories/{ghsa}"),
 )
 
 
@@ -48,13 +50,71 @@ def fetch_json(url: str, source: str) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+class AdvisoryTextParser(HTMLParser):
+    """Extract visible advisory text without depending on third-party HTML packages."""
+    BLOCK_TAGS = {"br", "p", "div", "li", "h1", "h2", "h3", "h4", "section"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() in self.BLOCK_TAGS:
+            self.parts.append("\\n")
+
+    def handle_data(self, data: str) -> None:
+        value = data.strip()
+        if value:
+            self.parts.append(value)
+
+
+def fetch_advisory_html(url: str) -> dict:
+    request = Request(
+        url,
+        headers={
+            "Accept": "text/html",
+            "User-Agent": "sach-troi-open-source-lab-security-review",
+        },
+    )
+    with urlopen(request, timeout=25) as response:
+        html = response.read().decode("utf-8", errors="replace")
+    parser = AdvisoryTextParser()
+    parser.feed(html)
+    lines = [re.sub(r"\\s+", " ", line).strip() for line in "".join(parser.parts).splitlines()]
+    lines = [line for line in lines if line]
+    def value_after(label: str) -> str:
+        for index, line in enumerate(lines):
+            if line.casefold() == label.casefold():
+                for candidate in lines[index + 1:]:
+                    if candidate.casefold() not in {"package", "description", "impact", "patches"}:
+                        return candidate
+        raise ValueError(f"Could not extract {label!r} from official advisory HTML")
+    affected_range = value_after("Affected versions")
+    patched_version = value_after("Patched versions")
+    # The official page publishes PEP 440-compatible bounds, e.g. ">= 2.74.1, <= 2.101.0".
+    SpecifierSet(affected_range)
+    Version(patched_version)
+    return {
+        "vulnerabilities": [{
+            "package": {"ecosystem": "pip", "name": "docling-core"},
+            "vulnerable_version_range": affected_range,
+            "first_patched_version": {"identifier": patched_version},
+        }]
+    }
+
+
 def get_advisory(ghsa: str) -> tuple[dict | None, list[dict]]:
     attempts = []
     for source, template in SOURCES:
         url = template.format(ghsa=ghsa)
         try:
-            return fetch_json(url, source), [{"source": source, "url": url, "status": "found"}]
-        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+            advisory = fetch_advisory_html(url) if source == "GitHub advisory HTML" else fetch_json(url, source)
+            return advisory, [{"source": source, "url": url, "status": "found"}]
+        except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
             code = getattr(exc, "code", None)
             attempts.append({
                 "source": source,
