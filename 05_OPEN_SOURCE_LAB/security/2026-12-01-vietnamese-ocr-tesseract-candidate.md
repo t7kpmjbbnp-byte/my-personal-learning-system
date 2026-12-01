@@ -11,7 +11,7 @@ Use Docling's explicit Tesseract CLI engine with the official Vietnamese LSTM tr
 - Docling source tag: `v2.154.0`
 - Exact Docling option class: `TesseractCliOcrOptions` in `docling/datamodel/pipeline_options.py`
 - Proposed configuration: `TesseractCliOcrOptions(lang=["vie"], tesseract_cmd="tesseract")`
-- Tesseract engine: Debian Bookworm package `tesseract-ocr=5.3.0-2` (candidate package pin)
+- Tesseract engine: **no approved package/build yet**. Debian Bookworm `tesseract-ocr=5.3.0-2` is security-blocked (details below).
 - Model repository: https://github.com/tesseract-ocr/tessdata_fast
 - Immutable repository commit: `87416418657359cb625c412a48b6e1d6d41c29bd` (2024-08-01; GitHub commit signature status reported unverified)
 - Exact model path: `vie.traineddata`
@@ -25,17 +25,23 @@ Use Docling's explicit Tesseract CLI engine with the official Vietnamese LSTM tr
 
 The traineddata file was fetched from the GitHub Contents API at the immutable commit using base64 encoding. The base64 payload was decoded to 531,275 bytes and SHA-256 was computed over those bytes. This is an independent digest calculation over the API-returned file content, not an upstream-published checksum. It has **not** yet been re-computed from a separately downloaded file inside the Docker build or runtime image.
 
-## Proposed isolated integration (not yet implemented)
+## Engine security blocker and proposed remediation
 
-1. Install the exact Debian Bookworm Tesseract CLI package version `5.3.0-2`; do not install a floating package version.
-2. Fetch only `vie.traineddata` from the immutable URL above during a disposable build stage and fail closed unless its byte length and SHA-256 match this record.
-3. Place it in the Tesseract tessdata directory discovered from the installed binary; do not rely on an implicit user-home cache.
-4. Set Docling's OCR engine explicitly to `TesseractCliOcrOptions(lang=["vie"])`; do not use `OcrAutoOptions` and do not permit silent engine fallback.
-5. Mount the model directory read-only, disable runtime network egress, and verify a missing/corrupt model causes a hard failure without downloading a replacement.
-6. Keep the model outside Git and public CI artifacts. The image SBOM should inventory the Tesseract package and traineddata file.
-7. Run only synthetic fixtures until all gates pass.
+**Do not integrate Tesseract 5.3.0-2 from Debian Bookworm.** The Debian Security Tracker reports Bookworm's Tesseract 5.3.0-2 as vulnerable to multiple 2026 issues, including CVE-2026-119338 through CVE-2026-119341 and CVE-2026-88047 through CVE-2026-88054. The latter groups include malformed traineddata parsing and memory-safety issues. Debian currently lists Tesseract 5.5.4-1 as fixed in forky/sid, while Bookworm remains on 5.3.0-2. Do not mix packages from Debian forky/sid into the Bookworm base image.
 
-Debian Bookworm package evidence:
+Evidence: https://security-tracker.debian.org/tracker/source-package/tesseract and https://osv.dev/vulnerability/DEBIAN-CVE-2026-119341.
+
+A safe integration would require a separately reviewed, reproducible build of upstream Tesseract 5.5.4 (or later fixed release) against the pinned Bookworm toolchain, including source revision, build flags, dependencies, SBOM, vulnerability review and runtime tests. This has not been done. The language-data file hash check can still be useful independently, but does not approve or secure the OCR engine.
+
+If/when a fixed engine is available:
+1. Fetch only `vie.traineddata` from the immutable URL above during a disposable build stage and fail closed unless its byte length and SHA-256 match this record.
+2. Place it in the Tesseract tessdata directory discovered from the installed binary; do not rely on an implicit user-home cache.
+3. Set Docling's OCR engine explicitly to `TesseractCliOcrOptions(lang=["vie"])`; do not use `OcrAutoOptions` and do not permit silent engine fallback.
+4. Mount the model directory read-only, disable runtime network egress, and verify a missing/corrupt model causes a hard failure without downloading a replacement.
+5. Keep the model outside Git and public CI artifacts. The image SBOM should inventory the Tesseract package and traineddata file.
+6. Run only synthetic fixtures until all gates pass.
+
+Debian Bookworm package evidence (not approved for runtime integration):
 - `tesseract-ocr` version `5.3.0-2`: https://packages.debian.org/bookworm/tesseract-ocr
 - `tesseract-ocr-vie` package version `1:4.1.0-2`: https://packages.debian.org/bookworm/tesseract-ocr-vie
 
