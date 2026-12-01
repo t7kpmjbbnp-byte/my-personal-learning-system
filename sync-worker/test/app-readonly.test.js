@@ -13,7 +13,7 @@ test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /Authorization:"Bearer "\+syncAccessToken/);
 });
 
-test("session token is not persisted with learning progress", () => {
+test("session token is persisted separately from learning progress and removed on sign-out", () => {
   assert.match(html, /sessionStorage\.getItem\("sach_troi_session"\)/);
   assert.match(html, /sessionStorage\.removeItem\("sach_troi_session"\)/);
   assert.doesNotMatch(html, /localStorage\.(?:setItem|getItem)\([^\n]*syncAccessToken/);
