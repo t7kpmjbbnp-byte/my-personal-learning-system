@@ -107,3 +107,21 @@ The upstream security overview confirms the advisory identities and issue classe
 Reference: https://github.com/docling-project/docling-core/security
 
 This is a static advisory-description update only. No package was installed, no advisory scan of a resolved environment was run, and no workflow was dispatched.
+
+
+## Verified immutable GitHub Action references — 01/12/2026
+
+The two workflows in this branch that execute third-party actions have been updated and read back from GitHub:
+
+- `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` — upstream tag `v4.4.0`; verified tag ref resolves directly to this commit. Checkout now sets `persist-credentials: false`.
+- `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` — upstream tag `v5.6.0`; verified tag ref resolves directly to this commit.
+
+Verification endpoints:
+- https://api.github.com/repos/actions/checkout/git/ref/tags/v4.4.0
+- https://api.github.com/repos/actions/setup-python/git/ref/tags/v5.6.0
+
+Updated branch files:
+- `.github/workflows/docling-synthetic-smoke.yml` (still hard-disabled by `if: ${{ false }}`)
+- `.github/workflows/open-source-lab-validation.yml`
+
+The Dropbox OCR workflow currently contains no third-party action steps and remains hard-disabled. This closes the mutable-action-tag finding for the two inspected workflows only; it does not constitute a full repository-wide action inventory or a dependency/SBOM clearance. The Docling job remains non-runnable.
