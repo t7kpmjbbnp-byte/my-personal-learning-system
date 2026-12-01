@@ -83,13 +83,13 @@ test("resolves the live X-ray abdomen parent and its mapped Liềm hơi satellit
     ASSESSMENT_HINTS_USED: "0",
     UNPROMPTED_RECALL: "NO"
   };
-  const parentBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const parentBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\n");
   const parentResult = validateLearningUpdate(parentBody, realMaps);
   assert.equal(parentResult.valid, true, parentResult.errors.join("; "));
 
   values.TOPIC = "Liềm hơi dưới cơ hoành";
   values.TOPIC_ID = "SRC-001-cls.morphology.x-quang-bung-khong-chuan-bi-1";
-  const satelliteBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const satelliteBody = Object.entries(values).map(([key, value]) => key + ": " + value).join("\n");
   const satelliteResult = validateLearningUpdate(satelliteBody, realMaps);
   assert.equal(satelliteResult.valid, true, satelliteResult.errors.join("; "));
 });
