@@ -50,3 +50,31 @@ The benchmark script now records two independent diagram measures:
 - `roi_detected_labels`: exact recognition from ground-truth-guided node-label crops.
 
 The crop diagnostic is useful to distinguish a segmentation/localization failure from character recognition failure. It must not be presented as automatic diagram extraction or as a production metric until repeated end-to-end runs and perturbed fixtures are completed.
+
+
+## Synthetic diagram robustness probe — 2026-12-01
+
+A separate local probe was run twice against six synthetic variants (three nodes per variant; 18 node instances). It uses Tesseract 5.5.0 and OpenCV 4.13.0. Labels in this geometry-focused probe are ASCII English (<code>DIEM A/B/C</code>) and OCR uses <code>eng</code>; it is not a Vietnamese-language accuracy benchmark.
+
+| Variant | Ground-truth ROI exact labels | Hough circle candidates |
+|---|---:|---:|
+| Clean | 3/3 | 3 |
+| 3° tilt | 1/3 | 3 |
+| Gaussian noise (σ=12) | 3/3 | 3 |
+| Low contrast (0.45×) | 3/3 | 3 |
+| 65% scale | 0/3 | 3 |
+| 140% scale | 3/3 | 3 |
+| **Total** | **13/18** | **18/18** |
+
+- OCR text from both complete passes was identical for all six variants.
+- Hough circle localization returned three candidates in every variant. Candidate centers were offset from synthetic ground truth by 17.7–43.0 image pixels (mean 25.5 px across 18 detections). This is a detection-count result, not a validated node precision/recall score: no negative/background-only diagrams or false-positive challenge set was included.
+- OCR on crops centered on automatically detected circles was not exact because the Hough centers were offset and the crops retained circle-border artifacts. Thus automatic circle detection did not yet produce reliable label extraction.
+- Ground-truth ROI OCR fell from 3/3 on clean input to 1/3 at 3° tilt and 0/3 at 65% scale. This demonstrates sensitivity to rotation and small text, despite clean/noise/contrast performance on this tiny fixture set.
+- The local probe was executed twice and OCR strings matched exactly. The probe script itself is a local diagnostic and has not been added to the repository; OpenCV is not yet added to the pinned benchmark dependencies.
+
+### Interpretation and next engineering step
+
+- The current evidence supports a narrow claim: a simple Hough-circle baseline can find the three synthetic circles in these six generated images, while label OCR remains fragile when tilted or reduced in size.
+- It does **not** establish general diagram understanding, connector extraction, graph reconstruction, or Vietnamese text robustness under perturbation.
+- Before integrating this approach, add a committed, deterministic synthetic fixture suite with positive and negative cases, pin/audit any OpenCV dependency, and measure node localization precision/recall plus connector precision/recall separately. Keep OCR text scoring separate from geometry scoring.
+- No real documents, private source PDFs, learner data, or patient data were used. No model weights were downloaded. No production code or Worker was changed.
