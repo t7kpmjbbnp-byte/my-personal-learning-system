@@ -258,6 +258,43 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 #universeView.scene3-active>#planetVisual.active{display:block!important}
 #universeView.scene3-active>#planetVisual:not(.active){display:none!important}
 </style>
+
+<style id="scene3-opaque-isolation-v2">
+/* Hard scene boundary: Scene 3 must not reveal the galaxy map through any transparent layer. */
+#universeView.scene3-active{
+  isolation:isolate!important;
+  position:relative!important;
+  background:#050b16!important;
+  background-image:none!important;
+  background-color:#050b16!important;
+}
+#universeView.scene3-active::before,
+#universeView.scene3-active::after{
+  content:none!important;
+  display:none!important;
+  background:none!important;
+}
+#universeView.scene3-active>*:not(#planetVisual):not(#planetPanel):not(#fullscreenToggle):not(#galaxyBack){
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+#universeView.scene3-active>#planetVisual.active{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:3!important;
+}
+#universeView.scene3-active>#planetPanel.open{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  z-index:4!important;
+}
+#universeView.scene3-active>#fullscreenToggle{display:block!important;visibility:visible!important;opacity:1!important;z-index:20!important}
+#universeView.scene3-active>#galaxyBack[hidden]{display:none!important}
+</style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
