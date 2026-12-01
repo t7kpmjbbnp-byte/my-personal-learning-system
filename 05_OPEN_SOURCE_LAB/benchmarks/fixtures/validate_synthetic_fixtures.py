@@ -135,6 +135,57 @@ def check_html_fixture(root: Path, fixture: dict) -> None:
                 f"{fixture['id']}: table column count mismatch")
 
 
+def check_round2_ground_truth(path: Path) -> None:
+    """Validate the page/element manifest for the second synthetic PDF."""
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    require(manifest.get("schemaVersion") == 1, "round2 ground truth: unsupported schemaVersion")
+    require(manifest.get("syntheticOnly") is True, "round2 ground truth must be syntheticOnly")
+    pages = manifest.get("pages")
+    require(isinstance(pages, list) and len(pages) == 3,
+            "round2 ground truth: expected exactly 3 pages")
+    require([page.get("pageIndex") for page in pages] == [1, 2, 3],
+            "round2 ground truth: page indices must be ordered and 1-based")
+    all_ids: set[str] = set()
+    for page in pages:
+        elements = page.get("elements")
+        require(isinstance(elements, list) and elements,
+                f"round2 page {page.get('pageIndex')}: missing elements")
+        for element in elements:
+            element_id = element.get("id")
+            require(isinstance(element_id, str) and element_id not in all_ids,
+                    f"round2 ground truth: missing or duplicate element id {element_id!r}")
+            all_ids.add(element_id)
+            require(isinstance(element.get("type"), str),
+                    f"round2 element {element_id}: missing type")
+    table_elements = [
+        element
+        for page in pages
+        for element in page["elements"]
+        if element.get("type") == "table"
+    ]
+    require(len(table_elements) == 1, "round2 ground truth: expected exactly one table")
+    cells = table_elements[0].get("cells")
+    require(isinstance(cells, list) and len(cells) == 5,
+            "round2 ground truth: table must have 5 rows including header")
+    require(all(isinstance(row, list) and len(row) == 4 for row in cells),
+            "round2 ground truth: table must have exactly 4 columns per row")
+    diagram_elements = [
+        element
+        for page in pages
+        for element in page["elements"]
+        if element.get("type") == "diagram"
+    ]
+    require(len(diagram_elements) == 1, "round2 ground truth: expected exactly one diagram")
+    labels = diagram_elements[0].get("labels")
+    edges = diagram_elements[0].get("directedEdges")
+    require(isinstance(labels, list) and len(labels) == 3 and len(set(labels)) == 3,
+            "round2 ground truth: diagram must have 3 unique labels")
+    require(isinstance(edges, list) and len(edges) == 2
+            and all(isinstance(edge, list) and len(edge) == 2
+                    and edge[0] in labels and edge[1] in labels for edge in edges),
+            "round2 ground truth: diagram edges must reference known labels")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ground-truth", type=Path, default=None)
@@ -163,6 +214,8 @@ def main() -> int:
             print(f"PASS {fixture_id}: {fixture['file']}")
         require(seen == set(checks), f"fixture coverage mismatch: {sorted(seen)}")
         print(f"PASS manifest: {len(seen)} synthetic fixtures checked")
+        check_round2_ground_truth(fixture_root / "ground-truth-round2.json")
+        print("PASS VN-DOC-ROUND2: 3 pages, 5x4 table, 3 diagram labels and 2 directed edges")
         return 0
     except (OSError, KeyError, TypeError, ValueError, ET.ParseError, FixtureError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
