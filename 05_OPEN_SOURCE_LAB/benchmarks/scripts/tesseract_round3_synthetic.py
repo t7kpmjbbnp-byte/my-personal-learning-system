@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, csv, hashlib, json, re, resource, shutil, struct, subprocess, time, unicodedata
 from pathlib import Path
+from PIL import Image
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
@@ -99,15 +100,35 @@ def run(pdf, out, gt):
                 row = int((cy-ytop)//rh) if cy >= ytop else -1
                 if col is not None and 0 <= row < 5: table_cells[row][col] = (table_cells[row][col]+" "+txt).strip()
         if page_no == 3:
-            for label,(nx,ny) in gt[5].items():
-                cx,cy,r = nx*scale,(H-ny)*scale,43*scale
-                local = " ".join(t[0] for t in tokens if ((t[1]+t[3]/2-cx)**2+(t[2]+t[4]/2-cy)**2)**0.5 <= r)
-                node_checks.append({"label":label,"ocr_text_inside_node":local,"exact":norm(label) in norm(local)})
+            # Target the label band inside each known synthetic node. Whole-page PSM 11
+            # misses these short labels; crop excludes the circle edge and caption.
+            roi_dir = out / "node-roi"
+            roi_dir.mkdir(exist_ok=True)
+            with Image.open(path) as page_image:
+                for index, (label, (nx, ny)) in enumerate(gt[5].items(), start=1):
+                    cx, cy = nx*scale, (H-ny)*scale
+                    half_w, half_h = 45*scale, 10*scale
+                    crop = page_image.crop((int(cx-half_w), int(cy-half_h),
+                                            int(cx+half_w), int(cy+half_h)))
+                    crop = crop.resize((crop.width*2, crop.height*2))
+                    crop_path = roi_dir / f"node-{index}.png"
+                    crop.save(crop_path)
+                    roi_text = subprocess.check_output(
+                        ["tesseract", str(crop_path), "stdout", "-l", "vie", "--psm", "11"],
+                        text=True, stderr=subprocess.DEVNULL
+                    ).strip()
+                    local = " ".join(t[0] for t in tokens if
+                        ((t[1]+t[3]/2-cx)**2+(t[2]+t[4]/2-cy)**2)**0.5 <= 43*scale)
+                    node_checks.append({
+                        "label": label, "ocr_text_inside_node": local,
+                        "whole_page_exact": norm(label) == norm(local),
+                        "roi_ocr_text": roi_text, "roi_exact": norm(label) == norm(roi_text),
+                    })
     exact = sum(norm(table_cells[r][c]) == norm(gt[1][r][c]) for r in range(5) for c in range(4))
     return {"seconds":round(time.perf_counter()-t0,3),"pages":outputs,
             "prose":score("PHIẾU THỬ NGHIỆM TỔNG HỢP VN-DOC-ROUND3\n"+"\n".join(gt[0]),outputs[0]["text"]),
             "table":{"exact_cells":exact,"total_cells":20,"ocr_cells":table_cells},
-            "diagram":{"node_checks":node_checks,"detected_inside_node_regions":sum(x["exact"] for x in node_checks),"total":3,
+            "diagram":{"node_checks":node_checks,"whole_page_detected_inside_node_regions":sum(x["whole_page_exact"] for x in node_checks),"roi_detected_labels":sum(x["roi_exact"] for x in node_checks),"total":3,
                        "edge_detection":"not implemented"},
             "page_provenance":{"expected":[1,2,3],"observed":[x["pageIndex"] for x in outputs],"all_present":len(outputs)==3}}
 
@@ -129,6 +150,7 @@ def main():
     print(json.dumps({"benchmark":result["benchmark"],"repeatable":result["repeatableOCRText"],
         "peakChildProcessRssKb":result["peakChildProcessRssKb"],
         "runs":[{"seconds":r["seconds"],"CER":r["prose"]["CER_percent"],"WER":r["prose"]["WER_percent"],
-                 "tableExactCells":r["table"]["exact_cells"],"diagramLabels":r["diagram"]["detected_inside_node_regions"],
+                 "tableExactCells":r["table"]["exact_cells"],"diagramWholePageLabels":r["diagram"]["whole_page_detected_inside_node_regions"],
+                 "diagramRoiLabels":r["diagram"]["roi_detected_labels"],
                  "pageProvenance":r["page_provenance"]["all_present"]} for r in runs]},ensure_ascii=False,indent=2))
 if __name__ == "__main__": main()
