@@ -98,8 +98,8 @@ jobs:
             --memory 2g \
             --cpus 2 \
             --pids-limit 128 \
-            --tmpfs /tmp:rw,noexec,nosuid,size=128m \
-            --tmpfs /output:rw,noexec,nosuid,size=32m \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m,mode=1777 \
+            --tmpfs /output:rw,noexec,nosuid,size=32m,uid=65532,gid=65532,mode=0700 \
             --mount "type=bind,src=$PWD/out/input,dst=/input,readonly" \
             sach-troi-docling-sandbox:review)
           docker start --attach "$container_id"
