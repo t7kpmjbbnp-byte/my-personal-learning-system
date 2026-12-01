@@ -9,13 +9,13 @@ test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /id="cloudSyncCheck"/);
   assert.ok(html.includes('const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev"'));
   assert.ok(html.includes('fetch(SYNC_API+"/auth/login"'));
-  assert.match(html, /sessionStorage\.setItem\("sach_troi_session"/);
+  assert.match(html, /localStorage\.setItem\("sach_troi_session"/);
   assert.match(html, /Authorization:"Bearer "\+syncAccessToken/);
 });
 
 test("session token is persisted separately from learning progress and removed on sign-out", () => {
-  assert.match(html, /sessionStorage\.getItem\("sach_troi_session"\)/);
-  assert.match(html, /sessionStorage\.removeItem\("sach_troi_session"\)/);
+  assert.match(html, /localStorage\.getItem\("sach_troi_session"\)/);
+  assert.match(html, /localStorage\.removeItem\("sach_troi_session"\)/);
   assert.doesNotMatch(html, /localStorage\.(?:setItem|getItem)\([^\n]*syncAccessToken/);
   assert.doesNotMatch(html, /APP_ACCESS_TOKEN/);
 });
