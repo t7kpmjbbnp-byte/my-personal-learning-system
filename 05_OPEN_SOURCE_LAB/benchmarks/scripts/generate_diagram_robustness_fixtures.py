@@ -90,6 +90,23 @@ def base_diagram(kind: str = "positive"):
                       ("NODE D", "NODE E"), ("NODE E", "NODE F"),
                       ("NODE A", "NODE D"), ("NODE B", "NODE E"),
                       ("NODE C", "NODE F"), ("NODE A", "NODE F"))
+    elif kind == "eight-node-dense-topology":
+        diagram_nodes = (
+            {"label": "NODE A", "center": [120, 150]},
+            {"label": "NODE B", "center": [360, 150]},
+            {"label": "NODE C", "center": [600, 150]},
+            {"label": "NODE D", "center": [840, 150]},
+            {"label": "NODE E", "center": [120, 490]},
+            {"label": "NODE F", "center": [360, 490]},
+            {"label": "NODE G", "center": [600, 490]},
+            {"label": "NODE H", "center": [840, 490]},
+        )
+        edge_pairs = (("NODE A", "NODE B"), ("NODE B", "NODE C"),
+                      ("NODE C", "NODE D"), ("NODE E", "NODE F"),
+                      ("NODE F", "NODE G"), ("NODE G", "NODE H"),
+                      ("NODE A", "NODE E"), ("NODE B", "NODE F"),
+                      ("NODE C", "NODE G"), ("NODE D", "NODE H"),
+                      ("NODE A", "NODE H"), ("NODE D", "NODE E"))
     centers = {node["label"]: node["center"] for node in diagram_nodes}
     for source, target in edge_pairs:
         start, end = _boundary(centers[source], centers[target])
@@ -203,7 +220,8 @@ def main() -> None:
 
     positives = ("clean-four-node", "thick-lines", "warm-background",
                  "gaussian-noise", "low-contrast", "blur", "jpeg-artifacts",
-                 "tilt-3deg", "curved-edge", "six-node-crossing-topology")
+                 "tilt-3deg", "curved-edge", "six-node-crossing-topology",
+                 "eight-node-dense-topology")
     for variant in positives:
         source_kind = "positive"
         image, nodes, edges = base_diagram(variant)
