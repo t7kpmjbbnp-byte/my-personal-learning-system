@@ -263,7 +263,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
   const start = html.indexOf("async function hydrateCloudTopic(topicId){");
   const end = html.indexOf("async function getCloudActivityEvents(topicId){", start);
   assert.ok(start >= 0 && end > start, "cloud hydration function exists");
-  const source = html.slice(start, end) + "\\nthis.runHydrate = hydrateCloudTopic;";
+  const source = html.slice(start, end) + "\nthis.runHydrate = hydrateCloudTopic;";
 
   async function runCase({ localEventId, cloudEvents, pending }) {
     const remoteRecord = {
