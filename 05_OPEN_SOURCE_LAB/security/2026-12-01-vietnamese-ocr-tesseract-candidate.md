@@ -109,3 +109,26 @@ Primary upstream evidence:
 - Immutable release commit: https://github.com/tesseract-ocr/tesseract/commit/4292f6890aa86ef64eba32090358f40f69dd6d28
 - Security policy at the same commit: https://github.com/tesseract-ocr/tesseract/blob/4292f6890aa86ef64eba32090358f40f69dd6d28/SECURITY.md
 - Upstream security advisories: https://github.com/tesseract-ocr/tesseract/security/advisories
+
+## Official Vietnamese model comparison — provenance inventory only
+
+Repository tree metadata was checked at immutable commits; model bytes for the best candidate have **not** yet been downloaded and independently hashed.
+
+| Candidate | Immutable repository commit | Git blob SHA (not SHA-256) | File size | Upstream description |
+|---|---|---|---:|---|
+| tessdata_fast/vie.traineddata | 87416418657359cb625c412a48b6e1d6d41c29bd | e54a5912fb634c581c4a45ae9f37cbc021ec7140 | 531,275 bytes | Smaller integer LSTM model; speed/accuracy compromise |
+| tessdata_best/vie.traineddata | e12c65a915945e4c28e237a9b52bc4a8f39a0cec | 28bc301dc848861eb6ba734b866152b2a04732fc | 12,435,550 bytes | Larger float LSTM model; slower, intended for best accuracy and fine-tuning base |
+
+Both upstream model repositories declare Apache-2.0 licensing. The official documentation describes tessdata_best as slower but intended for the best recognition results, while tessdata_fast uses a smaller integer network for faster inference. These are upstream design descriptions, **not a Vietnamese-specific accuracy guarantee**.
+
+Consequences for the next evaluation:
+- Keep both variants as candidates; do not select solely by file size or upstream general claims.
+- Download each exact immutable file in an isolated evaluation stage, independently compute SHA-256, record license/source and compare OCR CER/WER on the same synthetic Vietnamese corpus and identical page crops.
+- Include page-layout and medical-term cases; preserve the previous ROI-guided result as a separate experiment and do not describe it as automatic page text localization.
+- tessdata_best is over 23 times larger than the current tessdata_fast file, so memory/runtime budgets must be measured rather than assumed.
+
+Source inventory:
+- Fast model tree: https://api.github.com/repos/tesseract-ocr/tessdata_fast/git/trees/87416418657359cb625c412a48b6e1d6d41c29bd?recursive=1
+- Best model tree: https://api.github.com/repos/tesseract-ocr/tessdata_best/git/trees/e12c65a915945e4c28e237a9b52bc4a8f39a0cec?recursive=1
+- Fast model description: https://github.com/tesseract-ocr/tessdata_fast
+- Best model description and license: https://github.com/tesseract-ocr/tessdata_best
