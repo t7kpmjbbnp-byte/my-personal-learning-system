@@ -150,6 +150,8 @@ def preflight(root: Path) -> tuple[list[Path], dict[str, Any]]:
             if len(candidates) > LIMITS["max_files"]:
                 raise IntakeRejected("file-count quota exceeded")
     candidates.sort()
+    if not candidates:
+        raise IntakeRejected("no supported input files found")
     total_bytes = 0
     total_pages = 0
     entries = []
