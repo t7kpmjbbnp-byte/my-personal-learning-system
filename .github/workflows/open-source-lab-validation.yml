@@ -7,6 +7,9 @@ on:
     paths:
       - "05_OPEN_SOURCE_LAB/**"
       - ".github/workflows/open-source-lab-validation.yml"
+      - "03_KNOWLEDGE_GRAPH/**"
+      - "tests/playwright/**"
+      - "playwright.config.cjs"
   workflow_dispatch:
 
 permissions:
@@ -39,3 +42,36 @@ jobs:
           else
             echo "::notice::Synthetic benchmark fixture validator is not yet present on this branch; skipped."
           fi
+
+  playwright-universe-smoke:
+    if: startsWith(github.head_ref, 'test/playwright-universe-smoke-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated Playwright test dependency
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run universe UI smoke tests
+        run: npx playwright test --config=playwright.config.cjs
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-universe-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
