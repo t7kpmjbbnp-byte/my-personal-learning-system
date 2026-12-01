@@ -223,6 +223,7 @@ def main() -> int:
         "format": "SACH_TROI_INGESTION_CHECKPOINT_V2", "items": {}}
     checkpoint.setdefault("items", {})
     failures = []
+    failure_path = output / "failures.json"
     counts = {"discovered": len(files), "processed": 0, "cached": 0, "failed": 0}
     started = time.monotonic()
     converter = DocumentConverter()
@@ -269,7 +270,12 @@ def main() -> int:
             counts["failed"] += 1
             failures.append({"source": str(source.relative_to(source_root)),
                              "error_type": type(exc).__name__, "message": str(exc)[:300]})
-            output_bytes = write_json_budgeted(output / "failures.json", failures, output_bytes)
+            output_bytes = write_json_budgeted(failure_path, failures, output_bytes)
+    # A successful retry must not leave a stale failure report from an older run.
+    if not failures and failure_path.exists():
+        stale_failure_bytes = failure_path.stat().st_size
+        failure_path.unlink()
+        output_bytes -= stale_failure_bytes
     summary = {
         "format": "SACH_TROI_INGESTION_SUMMARY_V2",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
