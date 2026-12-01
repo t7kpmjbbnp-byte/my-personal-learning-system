@@ -1,93 +1,234 @@
 #!/usr/bin/env python3
-"""Generate deterministic synthetic diagram fixtures; never reads external data."""
+"""Generate deterministic, synthetic-only robustness fixtures for diagram geometry."""
 from __future__ import annotations
-import argparse, hashlib, json, math, random
+
+import argparse
+import hashlib
+import io
+import json
+import math
+import random
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H, SEED = 960, 640, 20261201
-CENTERS = ((210, 220), (480, 420), (750, 220))
-LABELS = ("DIEM A", "DIEM B", "DIEM C")
-RADIUS = 72
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-BASE_EDGES = (
-    {"source": "DIEM A", "target": "DIEM B", "polyline": [[282, 240], [408, 400]]},
-    {"source": "DIEM B", "target": "DIEM C", "polyline": [[552, 400], [678, 240]]},
+RADIUS = 42
+NODES = (
+    {"label": "NODE A", "center": [180, 175]},
+    {"label": "NODE B", "center": [480, 175]},
+    {"label": "NODE C", "center": [780, 175]},
+    {"label": "NODE D", "center": [180, 465]},
 )
+# The graph intentionally has more than the old 3-node/2-edge chain.
+EDGE_PAIRS = (("NODE A", "NODE B"), ("NODE B", "NODE C"),
+              ("NODE A", "NODE D"), ("NODE B", "NODE D"),
+              ("NODE C", "NODE D"))
+
 
 def sha(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1024 * 1024), b""): h.update(block)
-    return h.hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
-def base_diagram(kind="positive"):
-    im = Image.new("RGB", (W, H), "white")
-    d = ImageDraw.Draw(im)
-    nodes, edges = [], []
+
+def _boundary(a: list[int], b: list[int]) -> tuple[list[int], list[int]]:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    ux, uy = dx / length, dy / length
+    return ([round(a[0] + ux * (RADIUS + 3)), round(a[1] + uy * (RADIUS + 3))],
+            [round(b[0] - ux * (RADIUS + 3)), round(b[1] - uy * (RADIUS + 3))])
+
+
+def base_diagram(kind: str = "positive"):
+    background = (255, 255, 255)
+    image = Image.new("RGB", (W, H), background)
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype(FONT, 22)
+    nodes: list[dict] = []
+    edges: list[dict] = []
+
     if kind == "blank":
-        d.text((40, 40), "NO TARGET NODES", fill="black", font=ImageFont.truetype(FONT, 28))
-        return im, nodes, edges
+        draw.text((40, 40), "NO DIAGRAM", fill="black", font=font)
+        return image, nodes, edges
     if kind == "distractor-circles":
-        for x, y in CENTERS: d.ellipse((x-RADIUS,y-RADIUS,x+RADIUS,y+RADIUS), outline="black", width=5)
-        d.text((40, 40), "UNLABELLED CIRCLES", fill="black", font=ImageFont.truetype(FONT, 28))
-        return im, nodes, edges
-    d.line((282,240,408,400), fill="black", width=5)
-    d.line((552,400,678,240), fill="black", width=5)
-    f = ImageFont.truetype(FONT, 25)
-    for label, (x,y) in zip(LABELS, CENTERS):
-        d.ellipse((x-RADIUS,y-RADIUS,x+RADIUS,y+RADIUS), outline="black", width=5)
-        b=d.textbbox((0,0),label,font=f)
-        d.text((x-(b[2]-b[0])/2,y-(b[3]-b[1])/2),label,fill="black",font=f)
-        nodes.append({"label":label,"center":[x,y],"radius":RADIUS})
-    edges = [{"source":e["source"],"target":e["target"],"polyline":[p[:] for p in e["polyline"]]} for e in BASE_EDGES]
-    return im,nodes,edges
+        for x, y in ((180, 175), (480, 175), (780, 175), (180, 465)):
+            draw.ellipse((x-RADIUS, y-RADIUS, x+RADIUS, y+RADIUS), outline="black", width=5)
+        draw.text((40, 40), "UNLABELLED CIRCLES", fill="black", font=font)
+        return image, nodes, edges
+    if kind == "stray-lines":
+        draw.line((90, 80, 850, 560), fill="black", width=4)
+        draw.line((100, 560, 860, 90), fill="black", width=4)
+        draw.text((40, 40), "LINES WITHOUT NODES", fill="black", font=font)
+        return image, nodes, edges
+    if kind == "decorative-loops":
+        draw.arc((120, 100, 390, 370), 10, 330, fill="black", width=5)
+        draw.arc((560, 250, 850, 560), 20, 340, fill="black", width=5)
+        draw.text((40, 40), "DECORATIVE LOOPS", fill="black", font=font)
+        return image, nodes, edges
 
-def transform(im,nodes,edges,variant):
-    ns=[dict(n) for n in nodes]
-    es=[{"source":e["source"],"target":e["target"],"polyline":[p[:] for p in e["polyline"]]} for e in edges]
-    if variant=="tilt-3deg":
-        im=im.rotate(3,resample=Image.Resampling.BICUBIC,expand=False,fillcolor="white")
-        a=math.radians(3)
-        def rotate(point):
-            x,y=point; dx,dy=x-W/2,y-H/2
-            return [round(W/2+dx*math.cos(a)+dy*math.sin(a)),round(H/2-dx*math.sin(a)+dy*math.cos(a))]
-        for n in ns: n["center"]=rotate(n["center"])
-        for e in es: e["polyline"]=[rotate(p) for p in e["polyline"]]
-    elif variant=="gaussian-noise":
-        rng=random.Random(SEED); px=im.load()
+    centers = {node["label"]: node["center"] for node in NODES}
+    for source, target in EDGE_PAIRS:
+        start, end = _boundary(centers[source], centers[target])
+        if kind == "curved-edge" and (source, target) == ("NODE B", "NODE D"):
+            # Ground truth records the curve; the current straight-line detector
+            # is expected to struggle, which is useful evidence rather than a test failure.
+            mid = [round((start[0]+end[0])/2 + 48), round((start[1]+end[1])/2)]
+            draw.line((start, mid, end), fill="black", width=5, joint="curve")
+            polyline = [start, mid, end]
+        else:
+            draw.line((*start, *end), fill="black", width=5)
+            polyline = [start, end]
+        edges.append({"source": source, "target": target, "polyline": polyline})
+
+    for node in NODES:
+        x, y = node["center"]
+        draw.ellipse((x-RADIUS, y-RADIUS, x+RADIUS, y+RADIUS), outline="black", width=5)
+        label = node["label"]
+        bounds = draw.textbbox((0, 0), label, font=font)
+        draw.text((x-(bounds[2]-bounds[0])/2, y-(bounds[3]-bounds[1])/2),
+                  label, fill="black", font=font)
+        nodes.append({"label": label, "center": node["center"][:], "radius": RADIUS})
+    return image, nodes, edges
+
+
+def transform(image, nodes, edges, variant: str):
+    ns = [{"label": n["label"], "center": n["center"][:], "radius": n["radius"]} for n in nodes]
+    es = [{"source": e["source"], "target": e["target"],
+           "polyline": [p[:] for p in e["polyline"]]} for e in edges]
+
+    if variant == "thick-lines":
+        # Re-render thicker strokes around existing ground-truth geometry.
+        image = Image.new("RGB", (W, H), "white")
+        draw = ImageDraw.Draw(image)
+        for edge in es:
+            draw.line(edge["polyline"], fill="black", width=11, joint="curve")
+        font = ImageFont.truetype(FONT, 22)
+        for node in ns:
+            x, y = node["center"]
+            r = node["radius"]
+            draw.ellipse((x-r, y-r, x+r, y+r), outline="black", width=7)
+            box = draw.textbbox((0, 0), node["label"], font=font)
+            draw.text((x-(box[2]-box[0])/2, y-(box[3]-box[1])/2),
+                      node["label"], fill="black", font=font)
+    elif variant == "warm-background":
+        image = Image.new("RGB", (W, H), (238, 232, 216))
+        draw = ImageDraw.Draw(image)
+        font = ImageFont.truetype(FONT, 22)
+        for edge in es:
+            draw.line(edge["polyline"], fill=(45, 43, 40), width=5)
+        for node in ns:
+            x, y = node["center"]
+            r = node["radius"]
+            draw.ellipse((x-r, y-r, x+r, y+r), outline=(45, 43, 40), width=5)
+            box = draw.textbbox((0, 0), node["label"], font=font)
+            draw.text((x-(box[2]-box[0])/2, y-(box[3]-box[1])/2),
+                      node["label"], fill=(45, 43, 40), font=font)
+    elif variant == "gaussian-noise":
+        rng = random.Random(SEED)
+        pixels = image.load()
         for y in range(H):
             for x in range(W):
-                z=round(rng.gauss(0,12)); px[x,y]=tuple(max(0,min(255,c+z)) for c in px[x,y])
-    elif variant=="low-contrast": im=ImageEnhance.Contrast(im).enhance(.45)
-    elif variant in ("scale-65pct","scale-140pct"):
-        s=.65 if variant=="scale-65pct" else 1.4
-        small=im.resize((round(W*s),round(H*s)),Image.Resampling.LANCZOS)
-        out=Image.new("RGB",(W,H),"white"); left=(W-small.width)//2; top=(H-small.height)//2
-        out.paste(small,(left,top)); im=out
-        def scale(point): return [round(left+point[0]*s),round(top+point[1]*s)]
-        for n in ns:
-            n["center"]=scale(n["center"]); n["radius"]=round(n["radius"]*s)
-        for e in es: e["polyline"]=[scale(p) for p in e["polyline"]]
-    return im,ns,es
+                noise = round(rng.gauss(0, 10))
+                pixels[x, y] = tuple(max(0, min(255, channel + noise))
+                                     for channel in pixels[x, y])
+    elif variant == "low-contrast":
+        image = ImageEnhance.Contrast(image).enhance(0.48)
+    elif variant == "blur":
+        image = image.filter(ImageFilter.GaussianBlur(radius=1.25))
+    elif variant == "jpeg-artifacts":
+        buffer = io.BytesIO()
+        image.save(buffer, format="JPEG", quality=38, optimize=False)
+        buffer.seek(0)
+        image = Image.open(buffer).convert("RGB")
+    elif variant == "tilt-3deg":
+        image = image.rotate(3, resample=Image.Resampling.BICUBIC,
+                             expand=False, fillcolor="white")
+        angle = math.radians(3)
+        def rotate(point):
+            x, y = point
+            dx, dy = x-W/2, y-H/2
+            return [round(W/2 + dx*math.cos(angle) + dy*math.sin(angle)),
+                    round(H/2 - dx*math.sin(angle) + dy*math.cos(angle))]
+        for node in ns:
+            node["center"] = rotate(node["center"])
+        for edge in es:
+            edge["polyline"] = [rotate(point) for point in edge["polyline"]]
+    elif variant == "curved-edge":
+        pass
+    return image, ns, es
 
-def main():
-    ap=argparse.ArgumentParser(description=__doc__); ap.add_argument("--out",type=Path,required=True); args=ap.parse_args()
-    args.out.mkdir(parents=True,exist_ok=True); cases=[]
-    for v in ("clean","tilt-3deg","gaussian-noise","low-contrast","scale-65pct","scale-140pct"):
-        im,nodes,edges=transform(*base_diagram(),v); name=v+".png"; p=args.out/name; im.save(p,format="PNG",optimize=False)
-        cases.append({"id":v,"file":name,"kind":"positive","expectedNodeCount":3,"expectedEdgeCount":2,"nodes":nodes,"edges":edges,"sha256":sha(p)})
-    for v in ("blank","distractor-circles"):
-        im,nodes,edges=base_diagram(v); name="negative-"+v+".png"; p=args.out/name; im.save(p,format="PNG",optimize=False)
-        cases.append({"id":"negative-"+v,"file":name,"kind":"negative","expectedNodeCount":0,"expectedEdgeCount":0,"nodes":nodes,"edges":edges,"sha256":sha(p)})
-    manifest={"schemaVersion":2,"syntheticOnly":True,"seed":SEED,"imageSize":[W,H],"labelLanguage":"ASCII English; geometry fixture only","edgeGeometry":"polyline pixel coordinates; endpoints identify source and target labels","cases":cases}
-    mp=args.out/"manifest.json"; mp.write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
-    assert len([c for c in cases if c["kind"]=="positive"])==6
-    assert len([c for c in cases if c["kind"]=="negative"])==2
-    assert all(len(c["nodes"])==c["expectedNodeCount"] and len(c["edges"])==c["expectedEdgeCount"] for c in cases)
-    assert all(e["source"] in {n["label"] for n in c["nodes"]} and e["target"] in {n["label"] for n in c["nodes"]} for c in cases for e in c["edges"])
-    assert all(len(e["polyline"])>=2 and all(len(p)==2 for p in e["polyline"]) for c in cases for e in c["edges"])
-    assert all(0<=v<W and 0<=u<H for c in cases for e in c["edges"] for v,u in e["polyline"])
-    assert all(sha(args.out/c["file"])==c["sha256"] for c in cases)
-    print(json.dumps({"status":"PASS","syntheticOnly":True,"schemaVersion":2,"cases":8,"positive":6,"negative":2,"expectedNodes":18,"expectedEdges":12,"edgeAnnotationsValidated":True,"manifestSha256":sha(mp),"fixtureHashesVerified":True},indent=2))
-if __name__=="__main__": main()
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    cases = []
+
+    positives = ("clean-four-node", "thick-lines", "warm-background",
+                 "gaussian-noise", "low-contrast", "blur", "jpeg-artifacts",
+                 "tilt-3deg", "curved-edge")
+    for variant in positives:
+        source_kind = "positive"
+        image, nodes, edges = base_diagram(source_kind)
+        image, nodes, edges = transform(image, nodes, edges, variant)
+        filename = variant + ".png"
+        path = args.out / filename
+        image.save(path, format="PNG", optimize=False)
+        cases.append({
+            "id": variant, "file": filename, "kind": "positive",
+            "expectedNodeCount": len(nodes), "expectedEdgeCount": len(edges),
+            "nodes": nodes, "edges": edges, "sha256": sha(path),
+        })
+
+    for variant in ("blank", "distractor-circles", "stray-lines", "decorative-loops"):
+        image, nodes, edges = base_diagram(variant)
+        filename = "negative-" + variant + ".png"
+        path = args.out / filename
+        image.save(path, format="PNG", optimize=False)
+        cases.append({
+            "id": "negative-" + variant, "file": filename, "kind": "negative",
+            "expectedNodeCount": 0, "expectedEdgeCount": 0,
+            "nodes": nodes, "edges": edges, "sha256": sha(path),
+        })
+
+    manifest = {
+        "schemaVersion": 3, "syntheticOnly": True, "seed": SEED,
+        "imageSize": [W, H],
+        "labelLanguage": "ASCII English; geometry fixture only",
+        "edgeGeometry": "pixel-coordinate polylines; undirected endpoint labels",
+        "scopeNote": "Includes curved-edge and adversarial negatives; scores are not real-document accuracy.",
+        "cases": cases,
+    }
+    manifest_path = args.out / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n",
+                             encoding="utf-8")
+
+    assert len([case for case in cases if case["kind"] == "positive"]) == len(positives)
+    assert len([case for case in cases if case["kind"] == "negative"]) == 4
+    assert all(len(case["nodes"]) == case["expectedNodeCount"]
+               and len(case["edges"]) == case["expectedEdgeCount"] for case in cases)
+    assert all(edge["source"] in {node["label"] for node in case["nodes"]}
+               and edge["target"] in {node["label"] for node in case["nodes"]}
+               for case in cases for edge in case["edges"])
+    assert all(len(edge["polyline"]) >= 2 and all(len(point) == 2 for point in edge["polyline"])
+               for case in cases for edge in case["edges"])
+    assert all(0 <= x < W and 0 <= y < H
+               for case in cases for edge in case["edges"]
+               for x, y in edge["polyline"])
+    assert all(sha(args.out / case["file"]) == case["sha256"] for case in cases)
+    print(json.dumps({
+        "status": "PASS", "syntheticOnly": True, "schemaVersion": 3,
+        "cases": len(cases), "positive": len(positives), "negative": 4,
+        "expectedNodes": sum(case["expectedNodeCount"] for case in cases),
+        "expectedEdges": sum(case["expectedEdgeCount"] for case in cases),
+        "fixtureHashesVerified": True, "manifestSha256": sha(manifest_path),
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
