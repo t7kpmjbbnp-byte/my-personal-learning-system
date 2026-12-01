@@ -77,6 +77,20 @@ class IntakeStateTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "single --file"):
                 run(results, root / "state.json", "", "unused", True)
 
+    def test_region_fragments_are_not_final_intake_reports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            results = root / "results"
+            results.mkdir()
+            (results / "region_abcd_0.txt").write_text(
+                "Một đoạn OCR vùng. " * 30, encoding="utf-8"
+            )
+            with self.assertRaisesRegex(RuntimeError, "intermediate OCR fragments"):
+                run(
+                    results, root / "state.json", "", "unused",
+                    True, "region_abcd_0.txt"
+                )
+
     def test_selection_cannot_escape_results_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
