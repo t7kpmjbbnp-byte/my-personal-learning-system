@@ -97,6 +97,24 @@ jobs:
             --file 05_OPEN_SOURCE_LAB/sandbox/Dockerfile \
             --tag sach-troi-docling-sandbox:review .
 
+      - name: Run intake quota unit tests inside the constrained container (no conversion)
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        run: |
+          docker run --rm \
+            --network none \
+            --read-only \
+            --user 65532:65532 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges \
+            --memory 2g \
+            --cpus 2 \
+            --pids-limit 128 \
+            --tmpfs /tmp:rw,noexec,nosuid,size=128m,mode=1777 \
+            --tmpfs /output:rw,noexec,nosuid,size=32m,uid=65532,gid=65532,mode=0700 \
+            --entrypoint python \
+            sach-troi-docling-sandbox:review \
+            -m unittest discover -s /opt/05_OPEN_SOURCE_LAB/tests -v
+
       - name: Run isolated runtime policy probe (no document conversion)
         if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
         shell: bash
