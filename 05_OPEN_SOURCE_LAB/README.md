@@ -50,6 +50,10 @@ Score each dimension 0–5; a low score is not compensated by a high score elsew
 
 See [registry.json](registry.json). Candidate status means "evaluate"; it does not mean audited, safe, or selected.
 
+## SenOCR-Vi Vietnamese OCR candidate
+
+A static public-metadata assessment is recorded in [benchmarks/SENOCR_VI_CANDIDATE_ASSESSMENT.md](benchmarks/SENOCR_VI_CANDIDATE_ASSESSMENT.md). SenOCR-Vi remains evaluate-only: Apache-2.0 is declared upstream, but the FP32 weights are about 3.83 GB, the INT8 variant has no separate accuracy score, inference resources are unreported, and the documented Transformers path uses `trust_remote_code=True`. No model was downloaded or run; do not install it until the Windows hardware/resource and code/dependency security gates are satisfied.
+
 ## Local Docling batch intake
 
 The isolated branch now includes `scripts/ingest_collection.py` for authorized local folders. It writes per-source structured JSON and Markdown, a resumable checkpoint, a summary, and a separate failure list. It uses SHA-256 + Docling version + config for cache identity and atomically writes completed outputs. Re-running an unchanged collection skips cached files. All records remain pending human review; no graph indexing, learner history update, or production publication occurs.
