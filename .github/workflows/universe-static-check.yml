@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/mobile-dashboard.html"
       - "03_KNOWLEDGE_GRAPH/index.html"
       - "03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js"
       - ".github/workflows/universe-static-check.yml"
@@ -30,6 +31,7 @@ jobs:
           files = [
               Path("03_KNOWLEDGE_GRAPH/index.html"),
               Path("03_KNOWLEDGE_GRAPH/universe.html"),
+              Path("03_KNOWLEDGE_GRAPH/mobile-dashboard.html"),
           ]
           for source in files:
               html = source.read_text(encoding="utf-8")
