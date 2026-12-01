@@ -72,6 +72,12 @@ RapidOCR package source tag object commit: `bd941dae09da793e76c6ba15c7aaf40f8424
 - [ ] Keep the model files outside Git and public CI artifacts unless redistribution permission, size and security review explicitly allow it.
 - [ ] Generate a model-artifact SBOM/inventory distinct from the Python package SBOM.
 - [ ] Mount the verified artifact directory read-only; test explicit Vietnamese OCR config in no-network mode and prove missing files do not trigger downloads.
-- [ ] Generate and retain an OS/base-image SBOM for `python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`; the existing CycloneDX artifact covers Python dependencies only.
+- [ ] Confirm the new workflow's OS/base-image SBOM step on the latest PR head; the existing completed run only contains the Python dependency CycloneDX SBOM.
+- [ ] Review the image SBOM for the digest-pinned `python:3.12-slim-bookworm` base and all installed OS/application packages; record its artifact SHA-256 and verify it is distinct from the Python lock SBOM.
 
 No model weights have been downloaded or hashed locally. No Docling conversion/OCR has been run. Private Dropbox OCR remains hard-disabled. This inventory does not authorize private/production documents, merge, or deployment.
+
+
+## OS/base-image SBOM gate added to CI — pending verification
+
+The PR workflow now includes `anchore/sbom-action` pinned to immutable commit `dfcb83b97731532d72be422cbc51ee64adb6fd56` (release `v0.24.4`) and pins Syft `v1.57.2`. It scans the locally built Docling sandbox image and writes CycloneDX JSON to `out/docling-image-sbom.cdx.json`; the workflow validates the JSON and fails closed if the file is missing. Upload is handled by the existing review artifact, not by a separate action upload. This is a proposed CI gate until a run on the latest head succeeds; it does not itself establish model artifact licensing, offline conversion, or real parser safety.

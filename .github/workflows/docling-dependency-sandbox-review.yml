@@ -97,6 +97,22 @@ jobs:
             --file 05_OPEN_SOURCE_LAB/sandbox/Dockerfile \
             --tag sach-troi-docling-sandbox:review .
 
+      - name: Generate OS and base-image SBOM for the exact Docling image
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: sach-troi-docling-sandbox:review
+          format: cyclonedx-json
+          output-file: out/docling-image-sbom.cdx.json
+          syft-version: v1.57.2
+          dependency-snapshot: false
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Validate OS and base-image SBOM
+        if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
+        run: python -m json.tool out/docling-image-sbom.cdx.json >/dev/null
+
       - name: Run intake quota unit tests inside the constrained container (no conversion)
         if: steps.audit.outcome == 'success' && steps.hash_audit.outcome == 'success' && steps.core_advisories.outcome == 'success'
         run: |
@@ -165,6 +181,7 @@ jobs:
               "dependencyHashAuditPyPI": os.environ.get("HASH_AUDIT_OUTCOME", "not-run"),
               "fourCoreAdvisories": os.environ.get("CORE_ADVISORY_OUTCOME", "not-run"),
               "sandboxProbe": "probe.json present" if Path("out/runtime/probe.json").exists() else "not-run-or-failed",
+              "osBaseImageSbom": "present" if Path("out/docling-image-sbom.cdx.json").is_file() else "not-run-or-failed",
               "documentConversionExecuted": False,
               "privateDataUsed": False,
               "productionDataTouched": False,
@@ -207,4 +224,8 @@ jobs:
             echo "HOLD: sandbox runtime probe did not produce evidence."
             exit 1
           fi
-          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, and sandbox policy probe completed."
+          if [[ ! -s out/docling-image-sbom.cdx.json ]]; then
+            echo "HOLD: OS/base-image CycloneDX SBOM is missing."
+            exit 1
+          fi
+          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, sandbox policy probe, and OS/base-image SBOM completed."
