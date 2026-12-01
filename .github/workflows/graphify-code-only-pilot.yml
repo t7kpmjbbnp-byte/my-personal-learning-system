@@ -26,17 +26,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: graphify-code-only-pilot-@@${{ github.ref }}@@
+  group: graphify-code-only-pilot-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   graphify:
-    name: Graphify on @@${{ matrix.os }}@@
+    name: Graphify on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    runs-on: @@MATRIX_${{ matrix.os }}@@
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - name: Checkout
