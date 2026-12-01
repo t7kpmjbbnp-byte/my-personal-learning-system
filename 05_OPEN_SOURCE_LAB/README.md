@@ -136,3 +136,16 @@ Upstream Tesseract 5.5.5 (release commit `4292f6890aa86ef64eba32090358f40f69dd6d
 ## Windows operator compatibility — HOLD
 
 The current `scripts/ingest_collection.py` is a Linux-container prototype, not a Windows-native PowerShell/Python runner: it imports the POSIX `resource` module and uses `signal.SIGALRM` and POSIX resource limits. Do not run it directly from Windows. The intended execution boundary is the reviewed Linux Docker container with pinned dependencies, non-root execution, no network, read-only root/input, and explicit resource quotas. Windows may host that container only after Docker Desktop/WSL2 and the exact command are tested on the user's laptop; that has not been verified. A native Windows implementation would require equivalent process, wall-clock, file, and output quotas and a separate review. This does not authorize any document conversion.
+
+
+### Synthetic diagram detector run #46694201560 — 2026-12-01
+
+The completed [synthetic-only workflow](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46694201560) passed all 16 job steps and uploaded artifact `sach-troi-synthetic-fixtures-46694201560` (1,169,442 bytes; SHA-256 `258692a3e969e6461cb669cc71effc5409df697a4f394d9541cfb64522fa7de7`).
+
+Inspection of the uploaded machine-readable metrics confirms:
+- Circle candidates: 50 true positives, 0 false positives, 0 false negatives across 11 positive and 5 negative synthetic cases (precision/recall/F1 = 1.0).
+- Undirected connector candidates: 65 true positives, 0 false positives, 0 false negatives across 11 positive and 5 negative synthetic cases (precision/recall/F1 = 1.0).
+- Both metric files mark the run synthetic-only and `ocrExecuted: false`.
+- Connector direction is **not** recognized (`arrowDirectionRecognized: false`). These results measure geometric candidate detection and undirected edge matching against generated fixtures only; they do not establish recognition on scanned textbook diagrams, clinical diagrams, or real photographs.
+
+The result is a successful synthetic geometry gate, not an OCR accuracy result and not approval to integrate the detector. Next evaluation must use a separately authorized, held-out set of representative diagrams with human-verified node/edge/direction ground truth; keep all private source pages out of GitHub artifacts.
