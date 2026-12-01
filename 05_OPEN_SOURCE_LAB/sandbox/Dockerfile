@@ -17,3 +17,4 @@ ENTRYPOINT ["python", "/opt/sach-troi-probe.py"]
 
 COPY 05_OPEN_SOURCE_LAB/scripts/ingest_collection.py /opt/05_OPEN_SOURCE_LAB/scripts/ingest_collection.py
 COPY 05_OPEN_SOURCE_LAB/tests/test_intake_quotas.py /opt/05_OPEN_SOURCE_LAB/tests/test_intake_quotas.py
+COPY 05_OPEN_SOURCE_LAB/tests/test_intake_entrypoint.py /opt/05_OPEN_SOURCE_LAB/tests/test_intake_entrypoint.py
