@@ -77,7 +77,7 @@ Do this later on the laptop, after reviewing this PR:
 
 1. Install OpenSpec v2.2.0 using its official Windows standalone installer. Confirm the installer source and release checksum before execution.
 2. From the repository root, run `openspec init --scope project`, select the coding-agent integration actually used, and preserve the committed `openspec/config.yaml` and custom schema. Review all generated files before committing.
-3. Validate the project schema with `openspec schema validate sach-troi-hybrid`, then run `openspec validate --strict`.
+3. Validate the project schema with `openspec schema validate sach-troi-hybrid`, then run `openspec validate --all --strict`.
 4. Install Spec Kit v1.4.5 using the official `uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.4.5` instructions only if its native agent integration is needed. The constitution is already prepared at `.specify/memory/constitution.md`.
 5. Do not initialize a parallel Spec Kit feature/task tree for the same change. Use its native commands only for independent idea assessment or when a deliberate migration to a separate workflow is approved.
 6. Open a small trial change, verify all generated artifacts, and only then adopt the workflow for larger SÁCH TRỜI work.
