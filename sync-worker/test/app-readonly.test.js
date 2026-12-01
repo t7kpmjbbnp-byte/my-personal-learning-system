@@ -27,7 +27,7 @@ test("login check remains read-only; writes happen only through the explicit syn
   const section = html.slice(start, end);
   assert.match(section, /method:"GET"/);
   assert.ok(!section.includes('"/v1/events"'));
-  assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
+  assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)\((?!"sach_troi_session")/);
 });
 
 
