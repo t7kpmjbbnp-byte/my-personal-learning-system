@@ -174,7 +174,7 @@ def main() -> None:
                  "tilt-3deg", "curved-edge")
     for variant in positives:
         source_kind = "positive"
-        image, nodes, edges = base_diagram(source_kind)
+        image, nodes, edges = base_diagram(variant)
         image, nodes, edges = transform(image, nodes, edges, variant)
         filename = variant + ".png"
         path = args.out / filename
