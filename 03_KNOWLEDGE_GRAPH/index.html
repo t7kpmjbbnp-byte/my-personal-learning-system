@@ -372,7 +372,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
  const login=document.getElementById("cosmicLoginButton");
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
- let token=sessionStorage.getItem(KEY)||"";
+ let token=localStorage.getItem(KEY)||"";
  let authenticated=false;
  function locked(message){
   authenticated=false;
@@ -475,7 +475,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   login.disabled=false;
   if(token){
    verifySession(token).then(message=>ready(message)).catch(error=>{
-    token="";sessionStorage.removeItem(KEY);
+    token="";localStorage.removeItem(KEY);
     locked("PHIÊN ĐĂNG NHẬP HẾT HẠN · VUI LÒNG ĐĂNG NHẬP LẠI");
    });
   }
@@ -503,17 +503,17 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
    token=data.token||"";
    if(!token)throw new Error("Worker không trả về phiên đăng nhập");
-   sessionStorage.setItem(KEY,token);
+   localStorage.setItem(KEY,token);
    const message=await verifySession(token);
    closeLoginDialog();ready(message);
   }catch(error){
-   token="";sessionStorage.removeItem(KEY);
+   token="";localStorage.removeItem(KEY);
    loginDialog.hidden=false;
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
   }finally{submitLogin.disabled=false;login.disabled=false}
  });
  logout.addEventListener("click",()=>{
-  token="";sessionStorage.removeItem(KEY);
+  token="";localStorage.removeItem(KEY);
   locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
  });
 
