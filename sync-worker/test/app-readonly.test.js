@@ -222,7 +222,10 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /remoteLessons\.map/);
   assert.match(html, /localLessons\.filter\(item=>!remoteIds\.has/);
   assert.match(html, /completed:rp\.completed===true\|\|lp\.completed===true/);
-  assert.match(html, /Math\.max\(Number\(rp\.level\)\|\|0,Number\(lp\.level\)\|\|0\)/);
+  assert.match(html, /cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot/);
+  assert.match(html, /localEvents\.every\(event=>event\?\.eventId&&cloudEventIds\.has\(event\.eventId\)\)/);
+  assert.match(html, /cloudIsAuthoritative\?Math\.max\(0,Math\.min\(5,Number\(rp\.level\)\|\|0\)\)/);
+  assert.match(html, /renderMap\(\);if\(activeTopic===topicId\)/);
   assert.match(html, /eventId:row\.eventId/);
 });
 
