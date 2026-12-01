@@ -54,7 +54,7 @@ See [registry.json](registry.json). Candidate status means "evaluate"; it does n
 
 The isolated branch now includes `scripts/ingest_collection.py` for authorized local folders. It writes per-source structured JSON and Markdown, a resumable checkpoint, a summary, and a separate failure list. It uses SHA-256 + Docling version + config for cache identity and atomically writes completed outputs. Re-running an unchanged collection skips cached files. All records remain pending human review; no graph indexing, learner history update, or production publication occurs.
 
-**Execution status: HOLD.** The manual dependency/advisory/SBOM and import-only sandbox review passed on PR #105 head, but this does not approve document conversion. The intake prototype now includes fail-closed file/page/pixel/CPU/RAM/wall-clock/output quotas; dedicated quota tests and execution of this exact entrypoint inside the constrained container remain outstanding. The legacy Docling conversion workflow is hard-disabled. The example below is intentionally withheld until the security gate is approved.
+**Execution status: HOLD for document intake/conversion.** On the latest PR #105 head, CI passed dependency resolution/audits, Python and image/OS SBOM generation/validation, the four named Docling Core advisory checks, containerized intake quota unit tests, and an import-only runtime policy probe. This does not approve document conversion. The exact `scripts/ingest_collection.py` entrypoint has not been run end-to-end, and no source document has been converted. The legacy Docling conversion workflow is hard-disabled.
 
 After all security gates pass, an operator may run the reviewed, hash-locked command in the approved isolated environment. Do not use an ordinary workstation shell or a hosted runner with access to credentials/private files. Never commit private source files or extracted outputs.
 
@@ -95,31 +95,32 @@ The manual review workflow is separate from the hard-disabled legacy conversion 
 
 ### Latest confirmed run — 2026-12-01
 
-Run [#32](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46561733418) completed successfully on commit `8e95276fbe0b0a26bed2d252a6ff2a1c37b8dc58`.
+Run [#88](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46588203884) completed successfully on latest PR head `c6ee27b8efd0901c342c6747b8b6983faf8fd3bb`.
 
 - Static registry/script/fixture validation: PASS.
-- Python 3.12 dependency resolution with hashes, OSV audit, independent PyPI hash audit, and CycloneDX SBOM: PASS.
-- Four named Docling Core advisory range checks: PASS for the locked `docling-core==2.108.0` against those four advisories only; this is not a blanket security clearance.
-- Docker image build and policy probe: PASS. The probe confirmed non-root execution, read-only root/input, writable output, blocked outbound network, and bounded CPU/RAM/PIDs.
-- Artifact: `sach-troi-docling-security-review-46561733418`.
-- No document conversion, private data, or production data was used.
+- Python 3.12 hash-locked dependency resolution, OSV audit, independent PyPI hash audit, and CycloneDX Python SBOM: PASS (126 components).
+- Four named Docling Core advisory range checks: PASS for locked `docling-core==2.108.0` against those four advisories only; not a blanket security clearance.
+- Docker image build and CycloneDX image/OS SBOM generation/validation: PASS (3,867 components; Debian 12.15 identified; no vulnerability entries in the generated SBOM).
+- Intake quota unit tests inside the constrained container and runtime policy probe: PASS. Probe recorded non-root, read-only root/input, writable output, blocked outbound network, 2 GiB memory, 128 PIDs and 2 CPU limit; Docling 2.154.0 import PASS.
+- Artifact: `sach-troi-docling-security-review-46588203884` (SHA-256 `095f8a563e67f0c2d57bf01f7a4153b8ca47251efce6181f35940f6f3391c800`).
+- No document conversion, OCR, private data, or production data was used.
 
-The probe imports Docling but does **not** convert a document or download model artifacts. It does not validate OCR quality, model licensing/hashes, base-image OS package vulnerabilities, or real parser behavior.
+The SBOM's zero vulnerability entries are not a substitute for an independent CVE disposition of every OS package. The probe imports Docling but does **not** convert a document or download model artifacts. OCR accuracy, model licensing/hashes, full offline model execution, and real parser behavior remain unvalidated.
 
 ### Current HOLD boundaries
 
 - `.github/workflows/docling-synthetic-smoke.yml` remains hard-disabled with an unconditional false job guard.
 - `.github/workflows/private-dropbox-exam-ocr.yml` remains hard-disabled. Do not create a Dropbox token/secret or enable this workflow.
-- `scripts/ingest_collection.py` remains a prototype and is not approved to run. It now enforces fail-closed preflight quotas, rejects unsupported files rather than silently skipping them, and applies process/output limits. Twelve unit tests passed on Run #55; further unit tests now cover unsupported files, output symlinks, atomic-write interruption and replacement accounting, but these new tests await CI. The exact intake entrypoint and full quota suite still need execution inside the reviewed container. Do not install Docling or run intake from an ordinary workstation.
-- The successful Run #32 sandbox probe is a security-policy/import check only, not approval to process private or production documents.
+- `scripts/ingest_collection.py` remains a prototype and is not approved for real documents. It enforces fail-closed preflight quotas, rejects unsupported files, and applies process/output limits. Latest CI passed the quota unit tests inside the constrained container. The exact intake entrypoint has not been executed end-to-end; no conversion was run. Do not install Docling or run intake from an ordinary workstation.
+- The successful Run #88 sandbox probe is a security-policy/import check only, not approval to process private or production documents.
 - FSRS, RAGFlow, and PageIndex remain evaluate-only; no candidate is approved for integration.
 
 ### Reconciled PR validation — 2026-12-01
 
-The current reconciled branch was statically validated in [Run #55](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46569577260) on commit `e3769788a770e9b0fe0b641dd783498f91b507e0`.
+The current reconciled branch's static validation passed in [Run #88](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46588203884) on commit `c6ee27b8efd0901c342c6747b8b6983faf8fd3bb`.
 
-- Registry/script/syntax and static safety assertions: PASS, including assertions that private Dropbox OCR remains hard-disabled and local intake remains on HOLD.
-- Synthetic fixture structure/content validation: PASS.
-- The manual Docling dependency/sandbox job was SKIPPED as intended for pull-request events. It must be manually dispatched on the latest head to verify the Docker build and containerized quota tests; Run #37 belongs to an earlier head and is not a substitute.
+- Registry/script/syntax, synthetic fixture structure/content, and static safety assertions: PASS.
+- Manual Docling dependency/sandbox job: PASS on this latest head, including Docker build, image/OS SBOM, containerized quota unit tests, and runtime policy probe.
+- This remains synthetic-only/import-only evidence; it does not authorize end-to-end intake or OCR.
 
 PR #105 is the active reconciled Draft PR; PR #88 is closed and unmerged. No Worker, production deployment, Dropbox secret, private source data, Topic State, Event Log, or learner history was changed.
