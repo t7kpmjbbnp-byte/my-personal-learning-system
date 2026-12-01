@@ -1,9 +1,6 @@
 # Capability: workflow-validation
 
-## Purpose
-Ensure a complete SÁCH TRỜI change record can be validated before implementation begins.
-
-## Requirements
+## ADDED Requirements
 
 ### Requirement: Complete change artifact validation
 The repository SHALL accept a change record containing proposal, clarification, specifications, design, checklist, analysis, and tasks when each artifact follows the configured schema.
@@ -20,6 +17,3 @@ The smoke test SHALL NOT modify application behavior, learning history, Notion r
 - GIVEN the smoke test is performed on a temporary branch
 - WHEN the PR validation workflow runs
 - THEN only OpenSpec documentation files SHALL be changed.
-
-## Compatibility and preservation
-No application behavior, stable IDs, learning records, source links, or external service configuration is changed.
