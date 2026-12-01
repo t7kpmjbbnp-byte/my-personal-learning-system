@@ -470,7 +470,7 @@ init();
   enterButton.style.color="#8299b4";
   loginButton.textContent="Đăng nhập Cloud";
  }
- let token=localStorage.getItem(KEY)||"";
+ let token=localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";\n if(token){try{localStorage.setItem(KEY,token);sessionStorage.removeItem(KEY)}catch(error){}}
  if(token)setReady("Cloud: thiết bị này đã được ghi nhớ · có thể vào web");
  loginButton.addEventListener("click",async function(){
   if(token){
