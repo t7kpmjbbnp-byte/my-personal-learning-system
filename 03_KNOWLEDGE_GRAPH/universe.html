@@ -274,7 +274,7 @@ async function hydrateCloudTopic(topicId){
      const key=item?.eventId||stableJson(item);
      if(!history.some(existing=>(existing?.eventId||stableJson(existing))===key))history.push(item);
     }
-    return {...remoteLesson,...(localLesson||{}),progress:{...rp,...lp,level,completed:level===5,history}};
+    return {...remoteLesson,...(localLesson||{}),progress:{...rp,...lp,level,completed:rp.completed===true||lp.completed===true,history}};
    });
    current.lessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
    changed=true;
@@ -764,12 +764,21 @@ function lessonCompletedForPriority(lesson){
 }
 function prioritySatelliteIndex(id){
  const r=rec(id),lessons=Array.isArray(r.lessons)?r.lessons:[];
- if(lessons.length)return lessons.findIndex(lesson=>!lessonCompletedForPriority(lesson));
+ if(lessons.length){
+  const chosen=lessons.findIndex(lesson=>lesson?.progress?.priority===true&&!lessonCompletedForPriority(lesson));
+  return chosen>=0?chosen:lessons.findIndex(lesson=>!lessonCompletedForPriority(lesson));
+ }
  const topic=allTopics().find(x=>x.id===id),source=topic?CLS_SOURCE_SATELLITES[topic.name]:null;
  return Array.isArray(source)&&source.length?0:-1;
 }
 function priorityTopicForGalaxy(g){
  if(!g)return null;
+ // A galaxy has one main mission, selectable across all its mother planets.
+ for(const group of g.groups)for(const name of group.topics){
+  const id=topicId(g,group,name),r=rec(id),lessons=Array.isArray(r.lessons)?r.lessons:[];
+  const chosen=lessons.findIndex(lesson=>lesson?.progress?.priority===true&&!lessonCompletedForPriority(lesson));
+  if(chosen>=0)return{id,name,group,satelliteIndex:chosen};
+ }
  for(const group of g.groups)for(const name of group.topics){
   const id=topicId(g,group,name),r=rec(id),lessons=Array.isArray(r.lessons)?r.lessons:[];
   const topic=allTopics().find(x=>x.id===id),source=topic?CLS_SOURCE_SATELLITES[topic.name]:null;
@@ -784,6 +793,27 @@ function priorityTopicForGalaxy(g){
 function priorityGalaxy(){
  for(const g of curriculum){const topic=priorityTopicForGalaxy(g);if(topic)return{galaxy:g,topic}}
  return null;
+}
+function setPrioritySatellite(id,index){
+ const topic=allTopics().find(x=>x.id===id),lesson=rec(id).lessons?.[index];
+ if(!topic||!lesson)return false;
+ // Clear the previous manual choice across this galaxy, then set exactly one.
+ for(const group of topic.g.groups)for(const name of group.topics){
+  const otherId=topicId(topic.g,group,name),record=rec(otherId);
+  if(!Array.isArray(record.lessons))continue;
+  let changed=false;
+  record.lessons=record.lessons.map(item=>{
+   const p=item?.progress||{};
+   if(p.priority===true){changed=true;return{...item,progress:{...p,priority:false}}}
+   return item;
+  });
+  if(changed)state.topics[otherId]=record;
+ }
+ const current=rec(id),items=current.lessons.slice();
+ items[index]={...items[index],progress:{...(items[index].progress||{}),priority:true}};
+ current.lessons=items;state.topics[id]=current;save();renderMap();
+ if(activeTopic===id){renderPlanetPanel(id);initPlanet3D(levelColor(Math.round(satelliteBrightness(items)/20)),items,index)}
+ return true;
 }
 function priorityMarkerSvg(x,y,size=1){
  return '<g class="priority-mission-marker" transform="translate('+x+' '+y+') scale('+size+')"><circle class="priority-orbit" r="17"/><path class="priority-triangle" d="M0 -12 L11 9 L-11 9 Z"/><circle class="priority-dot" cy="2" r="2.7"/></g>';
@@ -1080,13 +1110,14 @@ async function recordSatelliteAssessment(id,index,passed){
  if(entered.trim()===""){alert("Hãy nhập mức từ 0 đến 5; không để trống.");return;}
  const next=Number(entered);if(!Number.isInteger(next)||next<0||next>5){alert("Mức đánh giá phải là số nguyên từ 0 đến 5.");return;}
  const entry={date:new Date().toISOString(),result:next===5?"passed":next>level?"progress":"review",from:level,to:next,evidence,task,partial:next<5};
- lesson.progress={...p,level:next,completed:true,evidence,history:[...history,entry]};r.lessons[index]=lesson;
+ lesson.progress={...p,level:next,completed:true,priority:false,evidence,history:[...history,entry]};r.lessons[index]=lesson;
  appendTopicEvent(id,r,"satellite_assessment",Number(r.level)||0,{lessonId:lesson.id||null,lessonTitle:lesson.title||"",task,result:entry.result,evidence,lessonBeforeLevel:level,lessonAfterLevel:next,partial:next<5});
  setRec(id,r);openSatellite(id,index);
  if($("satellitePromptStatus"))$("satellitePromptStatus").textContent=syncAccessToken?"Đã lưu trên thiết bị · đang tự đồng bộ kết quả lên Cloud…":"Đã lưu trên thiết bị · đăng nhập Cloud để tự đồng bộ kết quả lên Notion.";
  await autoSyncSatelliteAssessment(id,r,previousRecord);
 }
-function openSatellite(id,index){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;initPlanet3D(levelColor(Math.round(satelliteBrightness(r.lessons||[])/20)),r.lessons||[],index);$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("selected",Number(x.dataset.lesson)===index));$("planetName").textContent=lesson.title||("Bài học "+(index+1));$("planetMeta").textContent="Vệ tinh đang được khám phá · "+(allTopics().find(x=>x.id===id)?.name||"Hành tinh mẹ");const p=lesson.progress||{},level=Math.max(0,Math.min(5,Number(p.level)||0)),detail=$("satelliteDetail"),tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],history=Array.isArray(p.history)?p.history:[];detail.hidden=false;const taskNames=tasks.length?tasks.map(x=>typeof x==="string"?x:x.title||x.name||"Nhiệm vụ"):["Học kiến thức nền tảng","Tự giải thích cơ chế","Kiểm tra ghi nhớ","Vận dụng tình huống"];detail.innerHTML=`<button type="button" class="btn" id="satelliteBackToOrbit" style="width:100%;margin-bottom:8px">← Trở lại toàn bộ vệ tinh</button><h3>${escapeHTML(lesson.title||("Bài học "+(index+1)))}</h3><p>Vệ tinh bài học · Mức sáng ${level}/5 · ${p.completed?(level>=5?"Tinh thông":"Đã học · còn củng cố"):"Đang học"}</p><p>${escapeHTML(lesson.description||"Chưa có mô tả được trích xuất từ tài liệu nguồn.")}</p>${lesson.sourceRef?`<p><b>Nguồn:</b> ${escapeHTML(lesson.sourceRef)}</p>`:""}${coverageMarkup(id,index)}${sourceLinksMarkup(id,index)}<div class="progressbar"><i style="width:${level*20}%;background:${levelColor(level)}"></i></div><p><b>Chọn nhiệm vụ để bắt đầu học</b></p><div class="satellite-task-list">${taskNames.map((name,i)=>`<button type="button" class="btn satellite-task" data-task="${i}">${i+1}. ${escapeHTML(name)}</button>`).join("")}</div><p id="satelliteTaskTitle" class="muted">Chưa chọn nhiệm vụ</p><p id="satellitePromptStatus" class="muted">Chọn một nhiệm vụ, sau đó nhấn Bắt đầu học để mở ChatGPT với prompt đã điền sẵn.</p><button type="button" class="btn good" id="satelliteStartLearning" style="width:100%;margin:8px 0 12px" hidden>Bắt đầu học ↗</button><label for="satelliteEvidence"><b>Bằng chứng sau khi học và kiểm tra</b></label><textarea id="satelliteEvidence" rows="3" placeholder="Dán tóm tắt nhận xét/kết quả và câu trả lời thể hiện bạn đã hiểu..." style="width:100%;margin:6px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px">${escapeHTML(p.evidence||"")}</textarea><p class="muted">Ứng dụng không tự đọc được kết quả trong cuộc trò chuyện ChatGPT. Bạn ghi lại bằng chứng sau khi được kiểm tra; chỉ ghi nhận đúng với kết quả thực tế.</p><div class="satellite-assess"><button type="button" class="good" id="satellitePass">Ghi nhận mức sau đánh giá</button><button type="button" class="btn" id="satelliteFail">Ghi nhận mức sau ôn tập</button></div><p><b>Lịch sử đánh giá:</b> ${history.length?history.slice(-4).map(x=>escapeHTML(typeof x==="string"?x:(x.date||"")+" · "+(x.result||"") +" · "+(x.from??"")+"→"+(x.to??""))).join(" · "):"Chưa có lịch sử riêng."}</p>`;$("satelliteBackToOrbit").addEventListener("click",()=>{detail.hidden=true;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.remove("selected"));const topic=allTopics().find(x=>x.id===id),all=rec(id).lessons||[];initPlanet3D(levelColor(Math.round(satelliteBrightness(all)/20)),all,-1);$("planetName").textContent=topic?.name||"Hành tinh tri thức";$("planetMeta").textContent=(topic?.g?.name||"")+" · "+(topic?.gr?.name||"")+" · Toàn bộ vệ tinh";});let selectedTaskIndex=null;detail.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{selectedTaskIndex=Number(b.dataset.task);const name=taskNames[selectedTaskIndex];$("satelliteTaskTitle").textContent=name;$("satelliteStartLearning").hidden=false;$("satellitePromptStatus").textContent="Đã chọn nhiệm vụ. Nhấn Bắt đầu học để mở ChatGPT.";detail.querySelectorAll("[data-task]").forEach(x=>x.classList.toggle("active",x===b));}));$("satelliteStartLearning").addEventListener("click",()=>{if(selectedTaskIndex!==null)startSatelliteTask(id,index,selectedTaskIndex)});$("satellitePass").addEventListener("click",()=>recordSatelliteAssessment(id,index,true));$("satelliteFail").addEventListener("click",()=>recordSatelliteAssessment(id,index,false));}
+function openSatellite(id,index){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;initPlanet3D(levelColor(Math.round(satelliteBrightness(r.lessons||[])/20)),r.lessons||[],index);$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("selected",Number(x.dataset.lesson)===index));$("planetName").textContent=lesson.title||("Bài học "+(index+1));$("planetMeta").textContent="Vệ tinh đang được khám phá · "+(allTopics().find(x=>x.id===id)?.name||"Hành tinh mẹ");const p=lesson.progress||{},level=Math.max(0,Math.min(5,Number(p.level)||0)),detail=$("satelliteDetail"),tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],history=Array.isArray(p.history)?p.history:[];detail.hidden=false;const taskNames=tasks.length?tasks.map(x=>typeof x==="string"?x:x.title||x.name||"Nhiệm vụ"):["Học kiến thức nền tảng","Tự giải thích cơ chế","Kiểm tra ghi nhớ","Vận dụng tình huống"];detail.innerHTML=`<button type="button" class="btn" id="satelliteBackToOrbit" style="width:100%;margin-bottom:8px">← Trở lại toàn bộ vệ tinh</button><button type="button" class="btn" id="satelliteSetPriority" style="width:100%;margin:0 0 10px;border-color:#f4c95d;color:#ffe18a">${p.priority?"★ Đang là nhiệm vụ tuyến chính":"☆ Đặt làm nhiệm vụ tuyến chính"}</button><h3>${escapeHTML(lesson.title||("Bài học "+(index+1)))}</h3><p>Vệ tinh bài học · Mức sáng ${level}/5 · ${p.completed?(level>=5?"Tinh thông":"Đã học · còn củng cố"):"Đang học"}</p><p>${escapeHTML(lesson.description||"Chưa có mô tả được trích xuất từ tài liệu nguồn.")}</p>${lesson.sourceRef?`<p><b>Nguồn:</b> ${escapeHTML(lesson.sourceRef)}</p>`:""}${coverageMarkup(id,index)}${sourceLinksMarkup(id,index)}<div class="progressbar"><i style="width:${level*20}%;background:${levelColor(level)}"></i></div><p><b>Chọn nhiệm vụ để bắt đầu học</b></p><div class="satellite-task-list">${taskNames.map((name,i)=>`<button type="button" class="btn satellite-task" data-task="${i}">${i+1}. ${escapeHTML(name)}</button>`).join("")}</div><p id="satelliteTaskTitle" class="muted">Chưa chọn nhiệm vụ</p><p id="satellitePromptStatus" class="muted">Chọn một nhiệm vụ, sau đó nhấn Bắt đầu học để mở ChatGPT với prompt đã điền sẵn.</p><button type="button" class="btn good" id="satelliteStartLearning" style="width:100%;margin:8px 0 12px" hidden>Bắt đầu học ↗</button><label for="satelliteEvidence"><b>Bằng chứng sau khi học và kiểm tra</b></label><textarea id="satelliteEvidence" rows="3" placeholder="Dán tóm tắt nhận xét/kết quả và câu trả lời thể hiện bạn đã hiểu..." style="width:100%;margin:6px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px">${escapeHTML(p.evidence||"")}</textarea><p class="muted">Ứng dụng không tự đọc được kết quả trong cuộc trò chuyện ChatGPT. Bạn ghi lại bằng chứng sau khi được kiểm tra; chỉ ghi nhận đúng với kết quả thực tế.</p><div class="satellite-assess"><button type="button" class="good" id="satellitePass">Ghi nhận mức sau đánh giá</button><button type="button" class="btn" id="satelliteFail">Ghi nhận mức sau ôn tập</button></div><p><b>Lịch sử đánh giá:</b> ${history.length?history.slice(-4).map(x=>escapeHTML(typeof x==="string"?x:(x.date||"")+" · "+(x.result||"") +" · "+(x.from??"")+"→"+(x.to??""))).join(" · "):"Chưa có lịch sử riêng."}</p>`;$("satelliteBackToOrbit").addEventListener("click",()=>{detail.hidden=true;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.remove("selected"));const topic=allTopics().find(x=>x.id===id),all=rec(id).lessons||[];initPlanet3D(levelColor(Math.round(satelliteBrightness(all)/20)),all,-1);$("planetName").textContent=topic?.name||"Hành tinh tri thức";$("planetMeta").textContent=(topic?.g?.name||"")+" · "+(topic?.gr?.name||"")+" · Toàn bộ vệ tinh";});$("satelliteSetPriority").addEventListener("click",()=>{if(setPrioritySatellite(id,index)){ $("satelliteSetPriority").textContent="★ Đang là nhiệm vụ tuyến chính"; $("satellitePromptStatus").textContent="Đã đặt bài này làm nhiệm vụ tuyến chính của tinh hệ. Khi hoàn thành, tuyến sẽ chuyển sang nhiệm vụ kế tiếp."; }});
+ let selectedTaskIndex=null;detail.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{selectedTaskIndex=Number(b.dataset.task);const name=taskNames[selectedTaskIndex];$("satelliteTaskTitle").textContent=name;$("satelliteStartLearning").hidden=false;$("satellitePromptStatus").textContent="Đã chọn nhiệm vụ. Nhấn Bắt đầu học để mở ChatGPT.";detail.querySelectorAll("[data-task]").forEach(x=>x.classList.toggle("active",x===b));}));$("satelliteStartLearning").addEventListener("click",()=>{if(selectedTaskIndex!==null)startSatelliteTask(id,index,selectedTaskIndex)});$("satellitePass").addEventListener("click",()=>recordSatelliteAssessment(id,index,true));$("satelliteFail").addEventListener("click",()=>recordSatelliteAssessment(id,index,false));}
 function zoomToPlanet(id){
  const pos=planetPosition(id);if(!pos){console.error("Không tìm thấy tọa độ hành tinh:",id);return}
  // Focus the camera on the real rendered coordinates, not an estimated offset.
