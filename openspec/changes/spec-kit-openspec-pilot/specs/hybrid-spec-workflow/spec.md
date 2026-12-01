@@ -3,7 +3,7 @@
 ## Purpose
 Provide one traceable, reviewable engineering change workflow that combines OpenSpec change tracking with selected Spec Kit requirement-quality practices.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: A single canonical change record
 The repository SHALL keep proposal, clarification, delta requirements, design, checklist, analysis, and implementation tasks for one change in a single OpenSpec change folder.
@@ -40,6 +40,3 @@ The workflow SHALL distinguish artifact validation, code tests, CI, deployment, 
 - WHEN the pinned OpenSpec schema and strict validators run
 - THEN CI reports artifact/schema validation results
 - AND the result is not represented as proof of application behavior, deployment, or device acceptance
-
-## Compatibility and preservation
-This pilot changes no app behavior or learning records. Existing Topic State, Event Log, mastery/forgetting rules, source provenance, Notion records, and Cloudflare sync remain outside the pilot's write scope.
