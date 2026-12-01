@@ -178,4 +178,4 @@ A separate manual-only workflow is now committed at `.github/workflows/docling-d
 - This does not authorize Dropbox access, private exam images, production documents, or a live ingestion workflow.
 - The legacy Docling and private Dropbox OCR workflows remain hard-disabled.
 
-Next operator action: in GitHub Actions select branch `feat/open-source-intelligence-lab`, choose **Docling dependency and sandbox review (synthetic only)**, then click **Run workflow**. Review the run result and download its artifact; do not enable the legacy workflows.
+The new security workflow is also exposed as a reusable workflow called by the existing default-branch **Open Source Lab validation** dispatcher, and its job runs only for a manual `workflow_dispatch`. Operator action: open [Open Source Lab validation](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/workflows/open-source-lab-validation.yml), select branch `feat/open-source-intelligence-lab`, then click **Run workflow**. This runs the static validator and the reusable synthetic-only dependency/sandbox review. Review the run and download its artifact; do not enable the legacy workflows.
