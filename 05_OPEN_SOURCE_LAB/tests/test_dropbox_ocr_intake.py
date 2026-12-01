@@ -18,13 +18,28 @@ class QualityGateTests(unittest.TestCase):
         self.assertEqual(quality_gate("x" * 300)["status"], "manual_review_required")
 
 class IntakeStateTests(unittest.TestCase):
-    def test_dry_run_never_writes_checkpoint(self):
+    def test_dry_run_needs_no_token_and_never_writes_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); results = root / "results"; results.mkdir()
             (results / "scan.txt").write_text("Nội dung OCR đủ dài. " * 10, encoding="utf-8")
+            (results / "other.txt").write_text("Báo cáo khác đủ dài. " * 10, encoding="utf-8")
             state = root / "state.json"
-            self.assertEqual(run(results, state, "unused", "unused", True), (1, 0))
+            self.assertEqual(run(results, state, "", "unused", True, "scan.txt"), (1, 0))
             self.assertFalse(state.exists())
+
+    def test_single_file_is_mandatory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); results = root / "results"; results.mkdir()
+            (results / "scan.txt").write_text("Nội dung OCR đủ dài. " * 10, encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "single --file"):
+                run(results, root / "state.json", "", "unused", True)
+
+    def test_selection_cannot_escape_results_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); results = root / "results"; results.mkdir()
+            outside = root / "outside.txt"; outside.write_text("x" * 100, encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                run(results, root / "state.json", "", "unused", True, "../outside.txt")
 
     def test_corrupt_checkpoint_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
