@@ -2,6 +2,7 @@
 """Unit tests for intake preflight/quota gates; no Docling or source documents."""
 from __future__ import annotations
 import importlib.util
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -182,6 +183,64 @@ class IntakeQuotaTests(unittest.TestCase):
         with self.assertRaises(MODULE.IntakeRejected):
             MODULE.atomic_json(destination, {"payload": "x" * 100}, max_bytes=10)
         self.assertFalse(destination.exists())
+
+    def test_rejects_empty_collection(self):
+        with self.assertRaisesRegex(MODULE.IntakeRejected, "no supported input files"):
+            MODULE.preflight(self.root)
+
+    def test_pdfinfo_missing_fails_closed(self):
+        pdf = self.root / "sample.pdf"
+        pdf.write_bytes(b"%PDF-synthetic")
+        with patch("shutil.which", return_value=None):
+            with self.assertRaisesRegex(MODULE.IntakeRejected, "pdfinfo unavailable"):
+                MODULE.pdf_pages(pdf)
+
+    def test_pdfinfo_timeout_fails_closed(self):
+        pdf = self.root / "sample.pdf"
+        pdf.write_bytes(b"%PDF-synthetic")
+        with patch("shutil.which", return_value="/usr/bin/pdfinfo"), patch(
+            "subprocess.run", side_effect=subprocess.TimeoutExpired("pdfinfo", 10)
+        ):
+            with self.assertRaisesRegex(MODULE.IntakeRejected, "PDF preflight failed"):
+                MODULE.pdf_pages(pdf)
+
+    def test_corrupt_raster_image_fails_closed(self):
+        (self.root / "broken.png").write_bytes(b"not an image")
+        with patch.object(MODULE, "image_metadata", side_effect=MODULE.IntakeRejected("invalid image")):
+            with self.assertRaisesRegex(MODULE.IntakeRejected, "invalid image"):
+                MODULE.preflight(self.root)
+
+    def test_rejects_symlinked_input_directory(self):
+        external = Path(self.tmp.name) / "external"
+        external.mkdir()
+        (external / "hidden.pdf").write_bytes(b"%PDF-synthetic")
+        (self.root / "linked-dir").symlink_to(external, target_is_directory=True)
+        with self.assertRaisesRegex(MODULE.IntakeRejected, "symlink rejected"):
+            MODULE.preflight(self.root)
+
+    def test_atomic_replacement_preserves_old_file_after_failure(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        target = out / "record.json"
+        target.write_text('{"old": true}', encoding="utf-8")
+        with patch.object(MODULE.os, "replace", side_effect=OSError("simulated interruption")):
+            with self.assertRaises(OSError):
+                MODULE.atomic_json(target, {"new": True})
+        self.assertEqual(target.read_text(encoding="utf-8"), '{"old": true}')
+        self.assertEqual([p.name for p in out.iterdir()], ["record.json"])
+
+    def test_budgeted_write_failure_preserves_existing_output(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        target = out / "record.md"
+        target.write_text("old-data", encoding="utf-8")
+        used = MODULE.measure_output_bytes(out)
+        with patch.object(MODULE.os, "replace", side_effect=OSError("simulated interruption")):
+            with self.assertRaises(OSError):
+                MODULE.write_text_budgeted(target, "new-content", used)
+        self.assertEqual(target.read_text(encoding="utf-8"), "old-data")
+        self.assertEqual(MODULE.measure_output_bytes(out), used)
+        self.assertEqual([p.name for p in out.iterdir()], ["record.md"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
