@@ -106,7 +106,7 @@ The following records are pinned to immutable source revisions and include upstr
 - The prior inventory treated the orientation classifier as part of the minimal profile. It is optional; Docling's `RapidOcrOptions.use_cls` defaults to `None`, so the profile must explicitly disable it to avoid an implicit extra model.
 - The PP-OCRv6 dictionary is required by the recognition route but is not a model artifact and is excluded from RapidOCR's model license notice. It cannot be treated as Apache-2.0 merely because the model weights are Apache-2.0.
 - RapidOCR's v3.10.0 source-tag notice is narrower than the later mutable `main` notice. This review relies only on the exact v3.10.0 file, not later broad wording.
-- The pinned Heron commit page confirms `config.json` and `model.safetensors`; the `preprocessor_config.json` page previously inspected was on mutable `main`, so its existence at the pinned commit must be verified before manifest closure.
+- The pinned Heron snapshot `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` lists `config.json`, `model.safetensors`, and `preprocessor_config.json`; the latter's presence is confirmed at the immutable snapshot. Exact raw-byte hashes for both configuration files remain pending.
 
 ## 5.2 Exact RapidOCR source behavior established
 
