@@ -4,8 +4,12 @@
 <script>
 (function(){
  try{
-  if(!localStorage.getItem("sach_troi_session")){
+  const remembered=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
+  if(!remembered){
    location.replace("./index.html?login=required");
+  }else{
+   localStorage.setItem("sach_troi_session",remembered);
+   sessionStorage.removeItem("sach_troi_session");
   }
  }catch(error){
   location.replace("./index.html?login=required");
