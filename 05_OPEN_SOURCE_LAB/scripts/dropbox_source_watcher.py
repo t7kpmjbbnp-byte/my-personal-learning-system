@@ -99,7 +99,7 @@ def source_type_for(filename: str) -> str:
         return "PDF"
     if suffix in {".ppt", ".pptx"}:
         return "Bài giảng"
-    if suffix in {".epub", ".doc", ".docx"}:
+    if suffix == ".epub":
         return "Sách"
     return "Khác"
 
