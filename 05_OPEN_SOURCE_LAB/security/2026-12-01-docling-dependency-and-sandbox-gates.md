@@ -206,4 +206,4 @@ The workflow has been amended on the PR branch (not yet rerun):
 3. Sandbox probe output is copied from the bounded `/output` tmpfs while the container is still running; this avoids losing tmpfs evidence after container exit.
 4. Static validation now asserts these safeguards exist in the workflow and advisory lookup script.
 
-Current PR head after these corrective commits: `fc0fdc892ae6d3b66bffa37c6b680b1a72b8cdc0`. The corrective workflow has **not** been run yet. PR #88 remains Draft/open and unmerged. Overall decision remains **HOLD**; do not process private or production documents.
+The corrective workflow also now guarantees cleanup if the tmpfs evidence file or exit marker is missing. Current PR head after these corrective commits: `ea940d1b4177d176267f3bcba78cfbd6fa95023b`. The corrective workflow has **not** been run yet. PR #88 remains Draft/open and unmerged. Overall decision remains **HOLD**; do not process private or production documents.
