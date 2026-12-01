@@ -54,14 +54,9 @@ See [registry.json](registry.json). Candidate status means "evaluate"; it does n
 
 The isolated branch now includes `scripts/ingest_collection.py` for authorized local folders. It writes per-source structured JSON and Markdown, a resumable checkpoint, a summary, and a separate failure list. It uses SHA-256 + Docling version + config for cache identity and atomically writes completed outputs. Re-running an unchanged collection skips cached files. All records remain pending human review; no graph indexing, learner history update, or production publication occurs.
 
-Example:
+**Execution status: HOLD.** Do not install Docling or run this intake path yet. The candidate direct pin is not a complete hash-locked dependency graph; the SBOM/advisory scan and tested isolation boundary are not complete. The Docling GitHub Actions job is hard-disabled. The example below is intentionally withheld until the security gate is approved.
 
-```bash
-python -m pip install "docling==2.154.0"
-python 05_OPEN_SOURCE_LAB/scripts/ingest_collection.py /path/to/authorized-sources --out /path/to/private-output
-```
-
-Run only in a private local environment. Do not commit private source files or extracted outputs.
+After all security gates pass, an operator may run the reviewed, hash-locked command in the approved isolated environment. Do not use an ordinary workstation shell or a hosted runner with access to credentials/private files. Never commit private source files or extracted outputs.
 
 
 ## Private Dropbox exam-photo OCR bridge (manual, opt-in)
