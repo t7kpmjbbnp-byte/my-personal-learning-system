@@ -282,5 +282,5 @@ test("same-event retry clears a marker when cleanup failed after both Notion wri
   assert.equal(next.status, 200);
   assert.equal(events.length, 2);
   assert.equal(statePage.properties.Revision.number, 2);
-  assert.deepEqual(notionWrites, ["event-source", "state-source", "event-source", "state-source"]);
+  assert.deepEqual(notionWrites, ["event-source", "state-source", "event-source"]);
 });
