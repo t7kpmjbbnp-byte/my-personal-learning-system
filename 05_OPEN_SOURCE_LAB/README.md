@@ -101,3 +101,9 @@ It will:
 5. Upload the lock, SBOM, advisory map, toolchain versions, and sandbox probe evidence as a 14-day artifact. The workflow fails closed if any gate or probe does not pass.
 
 The sandbox probe imports Docling but deliberately does **not** convert a document or download model artifacts. This is not yet OCR acceptance and does not clear model licensing/hashes, base-image OS package SBOM, or real parser behavior. The private Dropbox workflow remains hard-disabled.
+
+## First manual security-review run — 2026-12-01
+
+The first manual run [46553109535](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46553109535) completed static validation, Python 3.12 dependency resolution, OSV scan, and CycloneDX SBOM generation. It resolved 126 packages including `docling-core==2.108.0`; OSV reported no known vulnerabilities. The four named October Docling Core advisory lookups returned HTTP 404 from the initial GitHub API route, so the security gate correctly held and skipped Docker build/sandbox execution. The upstream [Docling Core Security page](https://github.com/docling-project/docling-core/security) does list those advisory IDs; the 404 is treated as a source lookup failure, not as a clean advisory result.
+
+A follow-up patch is now on the PR branch: OSV-first advisory lookup with GitHub API fallbacks, an independent PyPI-service hash-validation pass, and corrected capture of sandbox evidence from bounded tmpfs while the container remains alive. These changes await a second manual run. The candidate remains on HOLD and is not approved for private or production documents.
