@@ -143,7 +143,9 @@ def preflight(root: Path) -> tuple[list[Path], dict[str, Any]]:
     for path in root.rglob("*"):
         if path.is_symlink():
             raise IntakeRejected(f"symlink rejected: {path.relative_to(root)}")
-        if path.is_file() and path.suffix.lower() in SUPPORTED:
+        if path.is_file():
+            if path.suffix.lower() not in SUPPORTED:
+                raise IntakeRejected(f"unsupported input type (refusing silent skip): {path.relative_to(root)}")
             candidates.append(path)
             if len(candidates) > LIMITS["max_files"]:
                 raise IntakeRejected("file-count quota exceeded")
