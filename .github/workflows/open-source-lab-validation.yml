@@ -34,3 +34,5 @@ jobs:
         run: python 05_OPEN_SOURCE_LAB/scripts/validate_lab.py
       - name: Validate synthetic fixture structure and content
         run: python 05_OPEN_SOURCE_LAB/benchmarks/fixtures/validate_synthetic_fixtures.py
+      - name: Test intake quota preflight and output guards
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -v
