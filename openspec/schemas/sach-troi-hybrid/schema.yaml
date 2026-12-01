@@ -1,0 +1,52 @@
+name: sach-troi-hybrid
+version: 1
+description: SÁCH TRỜI workflow combining Spec Kit quality gates with OpenSpec change tracking.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: User problem, intended outcome, scope, acceptance criteria, and impact.
+    template: proposal.md
+    requires: []
+  - id: clarification
+    generates: clarification.md
+    description: Blocking questions, decisions, and explicit assumptions.
+    template: clarification.md
+    requires:
+      - proposal
+  - id: specs
+    generates: specs/**/*.md
+    description: Observable delta requirements for each affected capability.
+    template: spec.md
+    requires:
+      - proposal
+      - clarification
+  - id: design
+    generates: design.md
+    description: Technical design, risks, data flow, and rollback strategy.
+    template: design.md
+    requires:
+      - proposal
+      - specs
+  - id: checklist
+    generates: checklist.md
+    description: Requirement-quality checklist inspired by Spec Kit.
+    template: checklist.md
+    requires:
+      - specs
+      - design
+  - id: analysis
+    generates: analysis.md
+    description: Read-only consistency and safety analysis inspired by Spec Kit.
+    template: analysis.md
+    requires:
+      - checklist
+  - id: tasks
+    generates: tasks.md
+    description: Dependency-ordered implementation and verification tasks.
+    template: tasks.md
+    requires:
+      - analysis
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md

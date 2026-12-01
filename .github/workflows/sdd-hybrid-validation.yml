@@ -1,0 +1,35 @@
+name: Validate SÁCH TRỜI hybrid SDD
+
+on:
+  pull_request:
+    paths:
+      - "openspec/**"
+      - ".specify/**"
+      - "docs/engineering/SDD_HYBRID_WORKFLOW.md"
+      - ".github/workflows/sdd-hybrid-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-openspec-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@2.2.0
+      - name: Validate SÁCH TRỜI schema and project config
+        run: |
+          openspec schema validate sach-troi-hybrid
+          openspec validate --all --strict
+      - name: Check Spec Kit constitution and hybrid workflow guide
+        run: |
+          test -s .specify/memory/constitution.md
+          test -s docs/engineering/SDD_HYBRID_WORKFLOW.md

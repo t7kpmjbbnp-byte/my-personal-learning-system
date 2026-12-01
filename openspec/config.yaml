@@ -1,0 +1,46 @@
+schema: sach-troi-hybrid
+
+context: |
+  Project: SÁCH TRỜI, a personal learning universe for medical study.
+  Read AGENTS.md, 00_SYSTEM/AI_ASSISTANT_CONTRACT.md, SYSTEM_RECOVERY.md,
+  and the relevant domain/source/data contracts before planning or implementing.
+  Existing architecture includes GitHub Pages, static HTML/JavaScript knowledge maps,
+  GitHub Actions, a Cloudflare Worker sync service, Notion learning/source records,
+  and Dropbox source intake. Verify current code before assuming runtime behavior.
+  The learner uses iPhone and Windows laptop. Prefer free, low-maintenance solutions.
+  Preserve learning records, source provenance, and current user-facing behavior.
+  Do not deploy the Worker, alter secrets/authentication, or mutate production learning
+  data without explicit approval.
+
+rules:
+  proposal:
+    - State the user problem, desired outcome, measurable acceptance criteria, and out-of-scope items.
+    - Identify affected subsystems and protected data/services.
+    - Include rollback or safe-disable strategy for operational changes.
+  clarification:
+    - Ask only blocking questions; record assumptions explicitly when no question blocks progress.
+  specs:
+    - Use observable behavior and Given/When/Then scenarios.
+    - Preserve stable IDs, provenance, and existing behavior unless a change is explicitly required.
+    - Separate requirements from implementation choices.
+  design:
+    - Prefer the smallest reversible change and existing dependencies.
+    - Include data-flow, failure modes, privacy/security, accessibility, mobile behavior, and migration impact where relevant.
+  checklist:
+    - Treat unchecked requirement-quality criteria as blockers before task breakdown.
+    - Checklist completion is not proof that implementation is complete.
+  analysis:
+    - Perform a read-only consistency review across proposal, specs, design, checklist, and existing repository contracts.
+    - List contradictions, missing acceptance criteria, unsafe data changes, and untested assumptions.
+  tasks:
+    - Order tasks by dependency and include a verification step for each meaningful behavior.
+    - Keep implementation tasks small enough for reviewable commits.
+  operations:
+    apply:
+      guidance:
+        - Follow tasks in dependency order and stop at authorization boundaries.
+        - Never claim a task passed without running its check and observing the result.
+    archive:
+      guidance:
+        - Archive only after implementation verification and relevant tests pass.
+        - Preserve the proposal, design, tasks, verification evidence, and links to the merged PR.
