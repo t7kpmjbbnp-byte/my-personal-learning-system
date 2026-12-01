@@ -25,6 +25,34 @@ def test_chain_does_not_create_shortcut_edge():
     assert (0, 2) not in pairs, found
 
 
+def test_curved_connector_is_proposed():
+    image = Image.new("RGB", (560, 520), "white")
+    draw = ImageDraw.Draw(image)
+    first = (480, 175)
+    second = (180, 465)
+    radius = 42
+    start = (448, 206)
+    bend = (378, 320)
+    end = (212, 434)
+    for x, y in (first, second):
+        draw.ellipse((x-radius, y-radius, x+radius, y+radius),
+                     outline="black", width=5)
+    draw.line((start, bend, end), fill="black", width=5, joint="curve")
+    circles = [
+        {"center": [first[0], first[1]], "radius": radius},
+        {"center": [second[0], second[1]], "radius": radius},
+    ]
+
+    found = detect_connectors(image, circles, min_support=0.55)
+    assert len(found) == 1, found
+    assert found[0]["sourceCandidateIndex"] == 0
+    assert found[0]["targetCandidateIndex"] == 1
+    # The returned geometry must follow the bend, not the direct chord.
+    polyline = found[0]["polyline"]
+    assert max(point[0] for point in polyline) > 350, polyline
+
+
 if __name__ == "__main__":
     test_chain_does_not_create_shortcut_edge()
-    print("PASS: intermediate node blocks a false shortcut connector")
+    test_curved_connector_is_proposed()
+    print("PASS: intermediate-node suppression and curved connector proposal")
