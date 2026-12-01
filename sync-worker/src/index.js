@@ -1,7 +1,9 @@
 const NOTION_VERSION = "2025-09-03";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const EVENT_TYPES = ["Học", "Đánh giá đạt", "Ôn nhớ tốt", "Quên", "Học lại", "Điều chỉnh cấp"];
-const SESSION_TTL_SECONDS = 8 * 60 * 60;
+// Persistent device sessions survive browser restarts; sign-out removes the stored token.
+// One year is a maximum safety ceiling for the current signed-token implementation.
+const SESSION_TTL_SECONDS = 365 * 24 * 60 * 60;
 const RICH_TEXT_CHUNK_SIZE = 1800;
 const MAX_RICH_TEXT_ITEMS = 90;
 const MAX_RICH_TEXT_CHARS = RICH_TEXT_CHUNK_SIZE * MAX_RICH_TEXT_ITEMS;
