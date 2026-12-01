@@ -152,3 +152,10 @@ Evidence from the pinned source file:
 5. Keep PP-OCRv6 small as a candidate only for languages/uses where its actual vocabulary is adequate, not as the approved Vietnamese OCR engine.
 
 This finding supersedes the earlier statement that RapidOCR's `lang=["vi"]` route is a suitable Vietnamese profile. It is not. No model was downloaded or run, and no OCR/conversion was executed.
+
+
+## Latest CI evidence update — 2026-12-01 (PR #105 head `c6ee27b`)
+
+The manual CI run [#88](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46588203884) generated and validated the exact sandbox image/OS CycloneDX SBOM (`docling-image-sbom.cdx.json`, 3,867 components; Debian 12.15 identified) and the separate Python dependency SBOM (126 components). The artifact was inspected; image SBOM SHA-256 is included in the run artifact archive, whose SHA-256 is `095f8a563e67f0c2d57bf01f7a4153b8ca47251efce6181f35940f6f3391c800`. The OS/base-image SBOM generation/validation checklist item is therefore complete for this CI image. The SBOM contains zero vulnerability entries; this is not a complete independent OS-package CVE clearance.
+
+The Vietnamese `vie.traineddata` file hash was fetched and verified from its immutable upstream raw URL in CI. It was not persisted into the image/runtime and OCR was not executed. All Heron/TableFormer/RapidOCR model artifacts, dictionary bytes, per-file hashes/license manifest, separate model-artifact SBOM, read-only model mount, and offline model execution remain HOLD. No Docling document conversion or private data use occurred.
