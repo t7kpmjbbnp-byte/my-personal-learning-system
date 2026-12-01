@@ -594,7 +594,8 @@ async function syncCloudProgress(){
  finally{button.disabled=false}
 }
 
-let syncAccessToken=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";\nif(syncAccessToken){try{localStorage.setItem("sach_troi_session",syncAccessToken);sessionStorage.removeItem("sach_troi_session")}catch(error){}}
+let syncAccessToken=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
+if(syncAccessToken){try{localStorage.setItem("sach_troi_session",syncAccessToken);sessionStorage.removeItem("sach_troi_session")}catch(error){}}
 
 const $=id=>document.getElementById(id);
 function setStorageStatus(message,isError=false){const el=$("storageStatus");if(el){el.textContent=message;el.style.color=isError?"#ffb3a7":"#a9d7f2"}}
