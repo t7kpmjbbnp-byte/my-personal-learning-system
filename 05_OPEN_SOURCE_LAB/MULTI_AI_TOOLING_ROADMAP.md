@@ -67,9 +67,29 @@ Add a separate engineering-time AI layer, not a replacement data plane:
 
 ### Phase 3 — Multi-AI coordinator prototype
 - Build a tiny synthetic-only workflow: intake request → inspect repo/source → specialist analysis → independent critique → test/evidence report → human approval.
-- Compare LangGraph with a minimal OpenAI Agents SDK or Pydantic AI implementation; do not adopt CrewAI and Microsoft Agent Framework simultaneously.
+- Treat **LangGraph as the orchestration candidate** (explicit state, branching, checkpoints and approval pauses) and **Pydantic AI as an optional typed specialist/tool layer** (validated inputs/outputs). They are complementary roles, not two competing orchestrators.
+- Run the same deterministic synthetic task in two configurations: (A) LangGraph with plain typed Python functions; (B) LangGraph calling one Pydantic AI specialist. Use Pydantic AI's test model or deterministic fake dependencies; no paid model/API is required for this baseline.
+- Measure setup/lockfile size, cold-start/runtime, peak RAM, state/checkpoint recovery, schema-validation failures, retry/timeout behavior, Windows compatibility, and lines of project-specific glue code. Record package versions, license files, dependency/SBOM results and test logs.
+- Keep the simpler configuration unless Pydantic AI materially improves validation/reliability enough to justify its extra dependency and maintenance cost. Do not add CrewAI or Microsoft Agent Framework to this same pilot.
 - Require deterministic schemas, bounded tool permissions, timeouts, retry limits, audit trail and human approval for every write.
 - Test failure recovery and provider portability before selecting a framework.
+
+### Current execution ledger — 2026-12-02
+This ledger prevents duplicate pilots. All items below remain **draft / unmerged** unless explicitly stated otherwise.
+
+| PR | Work already represented | Evidence / current boundary | Next action |
+|---|---|---|---|
+| [#105](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/105) | Open Source Lab, synthetic Vietnamese OCR fixtures, Tesseract baseline, Docling security/sandbox gates | Lab branch contains useful work, but document conversion remains HOLD; private Dropbox OCR workflow is hard-disabled | Reconcile and validate this Lab foundation before starting another OCR pipeline |
+| [#158](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158) | This roadmap and Spec Kit + OpenSpec hybrid pilot | Documentation and schema validation passed; no runtime AI integration | Keep as the single planning source; extend rather than create a duplicate roadmap |
+| [#159](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/159) | Graphify code-only pilot | Windows/Linux produced matching 143-node / 322-edge graph on 20 allowlisted files | Review limitations; do not rerun unless corpus/version changes |
+| [#160](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/160) | GitNexus code-only pilot | Windows/Linux smoke passed; PolyForm Noncommercial 1.0.0 is a hard license constraint; PR is stacked on #159 | Keep evaluate-only; no commercial-use adoption without legal review |
+| [#161](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/161) | Playwright Chromium smoke tests | Desktop, narrow-phone and fullscreen smoke tests passed; not iOS Safari certification | Expand only when testing a new critical interaction such as planet/orbit tapping |
+
+**Immediate order after this ledger**
+1. Review/reconcile #105 and its latest CI before any OCR engine install or document conversion.
+2. Run the bounded LangGraph vs LangGraph+Pydantic AI synthetic comparison described above; keep both out of app runtime until measured.
+3. Only then proceed to PaddleOCR on the already-defined synthetic OCR fixtures, reusing the existing Lab and never copying private medical PDFs into CI.
+4. Review existing Graphify/GitNexus/Playwright evidence once; avoid repeating successful smoke tests without a changed hypothesis.
 
 ### Phase 4 — Learning effectiveness experiments
 - Evaluate FSRS only as a review scheduler using synthetic or explicitly authorized data.
