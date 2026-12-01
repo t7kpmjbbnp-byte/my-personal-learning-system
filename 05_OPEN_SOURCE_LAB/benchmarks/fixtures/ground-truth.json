@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "syntheticOnly": true,
+  "createdAt": "2026-11-30",
+  "fixtures": [
+    {
+      "id": "VN-DOC-01",
+      "file": "vn-doc-01-clean-text.md",
+      "expectedPages": 1,
+      "requiredStrings": [
+        "SYN-CT-001",
+        "37,8 °C",
+        "118/76 mmHg",
+        "138 mmol/L",
+        "4,1 mmol/L",
+        "132 g/L"
+      ],
+      "expectedHeadingOrder": [
+        "Phiếu thử nghiệm tổng hợp VN-DOC-01",
+        "Thông tin mẫu",
+        "Nội dung",
+        "Ghi chú cấu trúc"
+      ]
+    },
+    {
+      "id": "VN-DOC-02",
+      "file": "vn-doc-02-table.csv",
+      "expectedRows": 6,
+      "expectedColumns": 5,
+      "requiredHeaders": [
+        "Mã mẫu",
+        "Thông số",
+        "Giá trị",
+        "Đơn vị",
+        "Ghi chú"
+      ],
+      "expectedRecordCount": 5
+    },
+    {
+      "id": "VN-DOC-06",
+      "file": "vn-doc-06-symbols.md",
+      "expectedPages": 1,
+      "requiredStrings": [
+        "37,8 °C",
+        "12,5 %",
+        "≥ 5",
+        "≤ 10",
+        "4,0 ± 0,2",
+        "g/dL",
+        "mm³",
+        "CO₂",
+        "x²",
+        "A → B",
+        "B ↔ C"
+      ]
+    },
+    {
+      "id": "VN-DOC-03",
+      "file": "vn-doc-03-labelled-diagram.svg",
+      "expectedCanvas": {
+        "width": 1200,
+        "height": 760
+      },
+      "requiredLabels": [
+        "Hạ sườn phải",
+        "Thượng vị",
+        "Hạ sườn trái",
+        "Mạng sườn phải",
+        "Quanh rốn",
+        "Mạng sườn trái",
+        "Hố chậu phải",
+        "Hạ vị",
+        "Hố chậu trái"
+      ]
+    },
+    {
+      "id": "VN-DOC-05",
+      "file": "vn-doc-05-multipage.html",
+      "expectedPages": 3,
+      "requiredStrings": [
+        "SYN-MULTI-005",
+        "Bảng số liệu",
+        "HÌNH A",
+        "Điểm A → Điểm B → Điểm C"
+      ],
+      "expectedTable": {
+        "rows": 4,
+        "columns": 4
+      },
+      "expectedSectionPages": {
+        "Giới thiệu": 1,
+        "Bảng số liệu": 2,
+        "Hình và chú thích": 3
+      }
+    }
+  ],
+  "note": "Ground truth applies only to the synthetic text sources. PDF/PNG rendering and page-level expected coordinates have not yet been created."
+}
