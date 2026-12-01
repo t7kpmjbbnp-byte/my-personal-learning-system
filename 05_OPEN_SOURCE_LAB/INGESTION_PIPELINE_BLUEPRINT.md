@@ -1,6 +1,6 @@
 # SÁCH TRỜI — scalable source ingestion pipeline
 
-Status: research blueprint only; not approved for execution or production. The local intake script is a prototype and does not yet enforce file/page/pixel/time/resource quotas or provide a verified isolated runtime.
+Status: research blueprint only; not approved for execution or production. The local intake prototype now implements fail-closed preflight quotas (file count, per-file/aggregate bytes, PDF page count, image pixels, aggregate pages), process CPU/address-space/file-size limits, a wall-clock alarm, and bounded output writes. These controls have not yet been exercised in a dedicated integration test, and the script has not been run inside the approved container boundary. The pipeline therefore remains HOLD.
 
 ## Priority
 Reduce the time from a large authorized source collection to a searchable, page-cited knowledge corpus. Optimize throughput without sacrificing source fidelity, provenance, privacy, or reviewability.
@@ -19,9 +19,9 @@ Reduce the time from a large authorized source collection to a searchable, page-
 
 ## Local batch runner — HOLD
 
-A prototype exists at `scripts/ingest_collection.py`. It can enumerate local documents and raster images, calculate source checksums, export Docling JSON/Markdown, and checkpoint completed files. It is **not approved to run**: the current prototype does not enforce per-file or aggregate byte limits, page/pixel limits, CPU/RAM/wall-clock budgets, safe output quotas, or a tested sandbox boundary. It also has not been accepted against authorized source material.
+A prototype exists at `scripts/ingest_collection.py`. It can enumerate local documents and raster images, calculate source checksums, export Docling JSON/Markdown, and checkpoint completed files. It is **not approved to run**. The prototype now contains local preflight and process/output quota controls, but those controls still require adversarial tests (including malformed PDFs/images, quota-edge cases, timeout and partial-write recovery). The script has not yet been executed as the container's constrained workload, so end-to-end isolation and quota enforcement are not accepted. It also has not been accepted against authorized source material.
 
-Do not install Docling or invoke this script from an ordinary workstation or a runner with access to private files or credentials. Do not use a direct `pip install docling` command. Execution requires a separate reviewed, hash-locked environment, SBOM/advisory review, enforceable resource quotas, and an approved isolated runtime. The successful dependency/sandbox policy probe in Run #32 tested the container boundary and Docling import only; it did not execute document conversion or approve this intake prototype.
+Do not install Docling or invoke this script from an ordinary workstation or a runner with access to private files or credentials. Do not use a direct `pip install docling` command. Execution requires a separate reviewed, hash-locked environment, SBOM/advisory review, quota tests, and an approved isolated runtime that invokes this exact intake entrypoint under the reviewed Docker policy. The successful dependency/sandbox policy probe in Run #32 tested the container boundary and Docling import only; it did not execute document conversion or approve this intake prototype.
 
 All extracted records must remain pending human review. Indexing, publication, and learner-history updates are out of scope.
 
