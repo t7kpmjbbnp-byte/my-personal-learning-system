@@ -3,7 +3,9 @@
 from __future__ import annotations
 import importlib.util
 import subprocess
+import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -203,6 +205,47 @@ class IntakeQuotaTests(unittest.TestCase):
         ):
             with self.assertRaisesRegex(MODULE.IntakeRejected, "PDF preflight failed"):
                 MODULE.pdf_pages(pdf)
+
+    def test_malformed_pdfinfo_output_corpus_fails_closed(self):
+        pdf = self.root / "malformed.pdf"
+        pdf.write_bytes(b"%PDF-synthetic")
+        malformed_outputs = [
+            "",
+            "Pages: 0\\n",
+            "Pages: -1\\n",
+            "Pages: not-a-number\\n",
+            "Page count: 3\\n",
+        ]
+        for stdout in malformed_outputs:
+            with self.subTest(stdout=stdout), patch(
+                "shutil.which", return_value="/synthetic/pdfinfo"
+            ), patch(
+                "subprocess.run",
+                return_value=subprocess.CompletedProcess(
+                    args=["pdfinfo", str(pdf)], returncode=0, stdout=stdout, stderr=""
+                ),
+            ):
+                with self.assertRaisesRegex(MODULE.IntakeRejected, "page count missing or invalid"):
+                    MODULE.pdf_pages(pdf)
+
+    def test_malformed_raster_decoder_corpus_fails_closed(self):
+        class BrokenImage:
+            def __enter__(self):
+                return self
+            def __exit__(self, *_args):
+                return False
+            def verify(self):
+                raise OSError("synthetic malformed raster")
+        fake_image = types.SimpleNamespace(open=lambda _path: BrokenImage())
+        fake_pil = types.ModuleType("PIL")
+        fake_pil.Image = fake_image
+        raster = self.root / "malformed.png"
+        with patch.dict(sys.modules, {"PIL": fake_pil}):
+            for payload in (b"", b"not-an-image", b"\\x89PNG\\r\\n", b"TIFF\\x00broken"):
+                with self.subTest(payload=payload):
+                    raster.write_bytes(payload)
+                    with self.assertRaisesRegex(MODULE.IntakeRejected, "invalid or unsupported raster image"):
+                        MODULE.image_metadata(raster)
 
     def test_corrupt_raster_image_fails_closed(self):
         (self.root / "broken.png").write_bytes(b"not an image")
