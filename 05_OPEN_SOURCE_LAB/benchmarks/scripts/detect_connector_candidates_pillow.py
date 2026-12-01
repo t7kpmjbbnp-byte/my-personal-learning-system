@@ -137,7 +137,7 @@ def detect_connectors(image: Image.Image, circles: list[dict], *,
                 # cover modest hand-drawn bends without reading ground truth.
                 for start, _ in facing_first:
                     for end, _ in facing_second:
-                        for offset in (-120, -80, -40, 40, 80, 120):
+                        for offset in (-120, -100, -80, -40, 40, 80, 100, 120):
                             score, polyline = _curve_support(
                                 pixels, width, height, start, end, offset, threshold)
                             if score > best_score:
