@@ -2,6 +2,7 @@ name: Docling dependency and sandbox review (synthetic only)
 
 on:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
