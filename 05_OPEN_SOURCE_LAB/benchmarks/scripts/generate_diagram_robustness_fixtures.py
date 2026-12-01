@@ -116,7 +116,7 @@ def base_diagram(kind: str = "positive"):
             polyline = [start, end]
         edges.append({"source": source, "target": target, "polyline": polyline})
 
-    for node in NODES:
+    for node in diagram_nodes:
         x, y = node["center"]
         draw.ellipse((x-RADIUS, y-RADIUS, x+RADIUS, y+RADIUS), outline="black", width=5)
         label = node["label"]
