@@ -40,3 +40,13 @@ python 05_OPEN_SOURCE_LAB/benchmarks/scripts/tesseract_round3_synthetic.py --out
 ```
 
 The script generates its own synthetic PDF and stores output locally. Do not commit generated PDFs, rendered pages, or OCR extracts.
+
+## Follow-up diagnostic: targeted diagram-label crop
+
+A separate local diagnostic used the same synthetic three-node vector layout and Tesseract 5.5.0 with Vietnamese `vie` data. The whole-page OCR path continued to miss the short node labels. Cropping only the central text band inside each known node (excluding circle borders and the caption), then applying 2× upscaling and Tesseract PSM 11, read all three labels exactly (3/3). This is a targeted-layout result, not general diagram understanding: node locations are supplied by synthetic ground truth, and unknown node detection, connector/edge extraction, skew/noise robustness, and complex layouts remain untested.
+
+The benchmark script now records two independent diagram measures:
+- `whole_page_detected_inside_node_regions`: original whole-page OCR outcome.
+- `roi_detected_labels`: exact recognition from ground-truth-guided node-label crops.
+
+The crop diagnostic is useful to distinguish a segmentation/localization failure from character recognition failure. It must not be presented as automatic diagram extraction or as a production metric until repeated end-to-end runs and perturbed fixtures are completed.
