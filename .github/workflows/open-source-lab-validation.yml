@@ -13,6 +13,11 @@ permissions:
   contents: read
 
 jobs:
+  docling-security-review:
+    name: Docling dependency and sandbox review (manual only)
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/docling-dependency-sandbox-review.yml
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
