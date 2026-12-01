@@ -114,4 +114,12 @@ The probe imports Docling but does **not** convert a document or download model 
 - The successful Run #32 sandbox probe is a security-policy/import check only, not approval to process private or production documents.
 - FSRS, RAGFlow, and PageIndex remain evaluate-only; no candidate is approved for integration.
 
-The latest confirmed run above predates the documentation-only follow-up commit that clarifies the intake HOLD. Re-run the PR validation workflow on the latest branch head before treating the branch's current static validation as confirmed. PR #88 remains Draft/open and unmerged; no Worker, production deployment, secrets, Topic State, Event Log, or learner history were changed.
+### Reconciled PR validation — 2026-12-01
+
+The current reconciled branch was statically validated in [Run #35](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46565489242) on commit `70b3d9ac273ef9cde2ab9bc751381e86159a979d`.
+
+- Registry/script/syntax and static safety assertions: PASS, including assertions that the private Dropbox OCR workflow remains hard-disabled and the local intake prototype remains on HOLD with its missing quotas/isolation requirements documented.
+- Synthetic fixture structure/content validation: PASS.
+- The manual Docling dependency/sandbox job was SKIPPED as intended for pull-request events. It has not yet been dispatched on this reconciled branch; Run #32 evidence belongs to the earlier branch head and is not a substitute for a fresh manual run here.
+
+PR #105 is the active reconciled Draft PR; PR #88 is closed and unmerged. No Worker, production deployment, Dropbox secret, private source data, Topic State, Event Log, or learner history was changed.
