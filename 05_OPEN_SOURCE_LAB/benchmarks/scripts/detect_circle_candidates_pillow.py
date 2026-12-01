@@ -64,7 +64,7 @@ def run(manifest: dict, image_dir: Path) -> dict:
     cases = []
     for case in manifest["cases"]:
         with Image.open(image_dir / case["file"]) as im:
-            found = detect_circle_candidates(im, min_interior_ink_ratio=0.10)
+            found = detect_circle_candidates(im, min_ring_score=0.55, min_interior_ink_ratio=0.10)
         cases.append({
             "id": case["id"], "kind": case["kind"],
             "candidateCount": len(found),
