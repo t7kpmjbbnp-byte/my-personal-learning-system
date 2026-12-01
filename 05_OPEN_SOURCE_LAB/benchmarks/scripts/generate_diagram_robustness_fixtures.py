@@ -74,11 +74,23 @@ def base_diagram(kind: str = "positive"):
     for source, target in EDGE_PAIRS:
         start, end = _boundary(centers[source], centers[target])
         if kind == "curved-edge" and (source, target) == ("NODE B", "NODE D"):
-            # Ground truth records the curve; the current straight-line detector
-            # is expected to struggle, which is useful evidence rather than a test failure.
-            mid = [round((start[0]+end[0])/2 + 48), round((start[1]+end[1])/2)]
-            draw.line((start, mid, end), fill="black", width=5, joint="curve")
-            polyline = [start, mid, end]
+            # A deterministic quadratic curve with its control point displaced
+            # perpendicular to the endpoint chord.
+            dx, dy = end[0] - start[0], end[1] - start[1]
+            length = math.hypot(dx, dy)
+            nx, ny = -dy / length, dx / length
+            control = ((start[0] + end[0]) / 2 - nx * 100,
+                       (start[1] + end[1]) / 2 - ny * 100)
+            polyline = []
+            for index in range(11):
+                t = index / 10
+                one_minus = 1 - t
+                x = round(one_minus * one_minus * start[0]
+                          + 2 * one_minus * t * control[0] + t * t * end[0])
+                y = round(one_minus * one_minus * start[1]
+                          + 2 * one_minus * t * control[1] + t * t * end[1])
+                polyline.append([x, y])
+            draw.line(polyline, fill="black", width=5, joint="curve")
         else:
             draw.line((*start, *end), fill="black", width=5)
             polyline = [start, end]
