@@ -35,12 +35,10 @@ rules:
   tasks:
     - Order tasks by dependency and include a verification step for each meaningful behavior.
     - Keep implementation tasks small enough for reviewable commits.
-  operations:
-    apply:
-      guidance:
-        - Follow tasks in dependency order and stop at authorization boundaries.
-        - Never claim a task passed without running its check and observing the result.
-    archive:
-      guidance:
-        - Archive only after implementation verification and relevant tests pass.
-        - Preserve the proposal, design, tasks, verification evidence, and links to the merged PR.
+  tasks:
+    - Order implementation tasks by dependency and include a verification step for each meaningful behavior.
+    - Keep implementation tasks small enough for reviewable commits.
+    - During apply, follow tasks in dependency order and stop at authorization boundaries.
+    - Never claim a task passed without running its check and observing the result.
+    - Archive only after implementation verification and relevant tests pass.
+    - Preserve verification evidence and links to the merged PR when archiving.
