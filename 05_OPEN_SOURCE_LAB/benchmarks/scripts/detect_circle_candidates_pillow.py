@@ -12,13 +12,13 @@ import math
 from pathlib import Path
 from PIL import Image
 
-ANGLES = tuple(2 * math.pi * i / 48 for i in range(48))
+ANGLES = tuple(2 * math.pi * i / 96 for i in range(96))
 
 
-def detect_circle_candidates(image: Image.Image, *, threshold: int = 110,
-                             min_radius: int = 38, max_radius: int = 112,
-                             center_step: int = 6, radius_step: int = 3,
-                             min_ring_score: float = 0.66,
+def detect_circle_candidates(image: Image.Image, *, threshold: int = 150,
+                             min_radius: int = 25, max_radius: int = 112,
+                             center_step: int = 6, radius_step: int = 2,
+                             min_ring_score: float = 0.45,
                              min_separation: float = 55.0) -> list[dict]:
     gray = image.convert("L")
     width, height = gray.size
