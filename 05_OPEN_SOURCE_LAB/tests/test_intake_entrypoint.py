@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Synthetic entrypoint lifecycle tests; Docling is replaced by a deterministic stub."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ingest_collection.py"
+
+
+class IntakeEntrypointTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.input_dir = self.root / "input"
+        self.output_dir = self.root / "output"
+        self.fake_root = self.root / "fake"
+        self.bin_dir = self.root / "bin"
+        self.input_dir.mkdir()
+        (self.fake_root / "docling").mkdir(parents=True)
+        self.bin_dir.mkdir()
+        (self.fake_root / "docling" / "__init__.py").write_text("", encoding="utf-8")
+        (self.fake_root / "docling" / "document_converter.py").write_text(textwrap.dedent("""
+            import json, os, time
+            from pathlib import Path
+
+            class Document:
+                pages = {1: {"page_no": 1}}
+                def export_to_dict(self):
+                    return {"texts": [{"text": "synthetic Vietnamese fixture"}]}
+                def export_to_markdown(self):
+                    return "# Synthetic fixture\\n\\nNội dung giả lập."
+            class DocumentConverter:
+                def convert(self, source):
+                    if os.environ.get("FAKE_CONVERT_SLEEP"):
+                        time.sleep(float(os.environ["FAKE_CONVERT_SLEEP"]))
+                    if os.environ.get("FAKE_CONVERT_FAIL"):
+                        raise RuntimeError("synthetic converter failure")
+                    counter = Path(os.environ["FAKE_CONVERT_COUNTER"])
+                    count = int(counter.read_text() or "0") if counter.exists() else 0
+                    counter.write_text(str(count + 1))
+                    return type("Result", (), {"document": Document()})()
+        """), encoding="utf-8")
+        pdfinfo = self.bin_dir / "pdfinfo"
+        pdfinfo.write_text("#!/bin/sh\\nprintf 'Pages:          1\\\\n'\\n", encoding="utf-8")
+        pdfinfo.chmod(0o755)
+        self.source = self.input_dir / "synthetic.pdf"
+        self.source.write_bytes(b"%PDF-1.4 synthetic fixture")
+        self.counter = self.root / "convert-count.txt"
+        self.wrapper = self.root / "run_entrypoint.py"
+        self.wrapper.write_text(textwrap.dedent("""
+            import importlib.metadata, os, runpy, sys
+            original_version = importlib.metadata.version
+            importlib.metadata.version = lambda name: "0.0.synthetic" if name == "docling" else original_version(name)
+            sys.path.insert(0, os.environ["FAKE_DOCLING_ROOT"])
+            script, input_dir, output_dir = sys.argv[1:4]
+            sys.argv = [script, input_dir, "--out", output_dir]
+            runpy.run_path(script, run_name="__main__")
+        """), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_entrypoint(self, **extra_env):
+        env = os.environ.copy()
+        env.update({
+            "FAKE_DOCLING_ROOT": str(self.fake_root),
+            "FAKE_CONVERT_COUNTER": str(self.counter),
+            "PYTHONPATH": str(self.fake_root) + os.pathsep + env.get("PYTHONPATH", ""),
+            "PATH": str(self.bin_dir) + os.pathsep + env.get("PATH", ""),
+        })
+        env.update(extra_env)
+        return subprocess.run(
+            [sys.executable, str(self.wrapper), str(SCRIPT), str(self.input_dir), str(self.output_dir)],
+            capture_output=True, text=True, env=env, timeout=15,
+        )
+
+    def test_exact_entrypoint_processes_then_resumes_from_checkpoint(self):
+        first = self.run_entrypoint()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        first_summary = json.loads((self.output_dir / "summary.json").read_text())
+        self.assertEqual(first_summary["counts"]["processed"], 1)
+        self.assertEqual((self.output_dir / "checkpoint.json").exists(), True)
+        self.assertEqual((self.output_dir / "records").exists(), True)
+
+        second = self.run_entrypoint()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        second_summary = json.loads((self.output_dir / "summary.json").read_text())
+        self.assertEqual(second_summary["counts"]["cached"], 1)
+        self.assertEqual(int(self.counter.read_text()), 1)
+
+    def test_changed_source_invalidates_checkpoint_cache(self):
+        first = self.run_entrypoint()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.source.write_bytes(b"%PDF-1.4 changed synthetic fixture")
+        second = self.run_entrypoint()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        summary = json.loads((self.output_dir / "summary.json").read_text())
+        self.assertEqual(summary["counts"]["processed"], 1)
+        self.assertEqual(int(self.counter.read_text()), 2)
+
+    def test_converter_failure_is_recorded_and_returns_nonzero(self):
+        result = self.run_entrypoint(FAKE_CONVERT_FAIL="1")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        failures = json.loads((self.output_dir / "failures.json").read_text())
+        self.assertEqual(failures[0]["error_type"], "RuntimeError")
+        summary = json.loads((self.output_dir / "summary.json").read_text())
+        self.assertEqual(summary["counts"]["failed"], 1)
+        self.assertTrue(summary["review_required"])
+        self.assertFalse(summary["automatic_indexing"])
+        self.assertFalse(summary["automatic_publication"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
