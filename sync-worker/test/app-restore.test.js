@@ -12,7 +12,7 @@ function loadNormalizer() {
   const start = app.indexOf("function validState(v)");
   const end = app.indexOf("function topicId(", start);
   assert.ok(start >= 0 && end > start, "backup validation helpers exist");
-  const source = app.slice(start, end) + "\nglobalThis.__normalizeBackup = normalizeBackup;";
+  const source = app.slice(start, end) + "\nglobalThis.__normalizeBackup = normalizeBackup; globalThis.__readLocalBackup = readLocalBackup;";
   const sandbox = {};
   runInNewContext(source, sandbox);
   return sandbox.__normalizeBackup;
@@ -115,4 +115,45 @@ test("a successful restore replaces state and refreshes all progress views", asy
   assert.deepEqual(harness.renders, ["map", "branches", "detail", "review", "journey"]);
   assert.match(harness.alerts[0], /Đã khôi phục 1 nhánh tiến trình/);
   assert.equal(event.target.value, "");
+});
+
+
+test("local recovery skips a newer backup with a malformed topic and uses the next valid copy", () => {
+  const start = app.indexOf("function validState(v)");
+  const end = app.indexOf("function topicId(", start);
+  assert.ok(start >= 0 && end > start);
+  const stored = new Map([
+    ["backup_1", JSON.stringify({ version: 1, topics: { "broken.topic": "corrupt" } })],
+    ["backup_2", JSON.stringify({ version: 1, topics: { "valid.topic": { level: 3, history: ["preserve"] } } })]
+  ]);
+  const sandbox = {
+    BACKUP_PREFIX: "backup_",
+    localStorage: { getItem: key => stored.get(key) ?? null }
+  };
+  runInNewContext(
+    app.slice(start, end) + "\nglobalThis.__readLocalBackup = readLocalBackup;",
+    sandbox
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(sandbox.__readLocalBackup())),
+    { version: 1, topics: { "valid.topic": { level: 3, history: ["preserve"] } } }
+  );
+});
+
+test("local recovery returns null rather than loading partial or prototype-sensitive backups", () => {
+  const start = app.indexOf("function validState(v)");
+  const end = app.indexOf("function topicId(", start);
+  const stored = new Map([
+    ["backup_1", JSON.stringify({ version: 1, topics: { "broken.topic": null } })],
+    ["backup_2", JSON.stringify({ version: 1, topics: { "constructor": { unsafe: true } } })]
+  ]);
+  const sandbox = {
+    BACKUP_PREFIX: "backup_",
+    localStorage: { getItem: key => stored.get(key) ?? null }
+  };
+  runInNewContext(
+    app.slice(start, end) + "\nglobalThis.__readLocalBackup = readLocalBackup;",
+    sandbox
+  );
+  assert.equal(sandbox.__readLocalBackup(), null);
 });
