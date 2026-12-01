@@ -221,7 +221,7 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /Đánh giá .*score/);
   assert.match(html, /remoteLessons\.map/);
   assert.match(html, /localLessons\.filter\(item=>!remoteIds\.has/);
-  assert.match(html, /completed:level===5/);
+  assert.match(html, /completed:rp\.completed===true\|\|lp\.completed===true/);
   assert.match(html, /Math\.max\(Number\(rp\.level\)\|\|0,Number\(lp\.level\)\|\|0\)/);
   assert.match(html, /eventId:row\.eventId/);
 });
