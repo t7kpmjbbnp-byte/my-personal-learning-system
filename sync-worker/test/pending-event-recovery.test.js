@@ -82,7 +82,7 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
       if (body.parent.data_source_id === "state-source") {
         if (failFirstSnapshotWrite) {
           failFirstSnapshotWrite = false;
-          return notionResponse({ message: "synthetic snapshot outage" }, 503);
+          return notionResponse({ message: "synthetic snapshot conflict" }, 409);
         }
         statePage = { id: "state-page-1", properties: body.properties };
         return notionResponse({ id: statePage.id });
@@ -108,7 +108,8 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
 
   const first = eventInput("event-first", 0, 1, "2026-12-01T09:50:00.000Z");
   const failed = await send("/v1/events", first);
-  assert.equal(failed.status, 503);
+  assert.equal(failed.status, 409);
+  assert.equal((await failed.clone().json()).error, "internal_error");
   assert.equal(events.length, 1);
   assert.equal(statePage, null);
 
