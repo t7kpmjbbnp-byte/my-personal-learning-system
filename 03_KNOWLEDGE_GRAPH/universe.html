@@ -295,6 +295,30 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 #universeView.scene3-active>#fullscreenToggle{display:block!important;visibility:visible!important;opacity:1!important;z-index:20!important}
 #universeView.scene3-active>#galaxyBack[hidden]{display:none!important}
 </style>
+<style id="scene3-viewport-isolation-v3">
+/* Scene 3 owns the viewport: prevent the page-level galaxy backdrop from showing around it. */
+body:has(#universeView.scene3-active){
+  background:#050b16!important;
+  overflow:hidden!important;
+}
+#universeView.scene3-active{
+  position:fixed!important;
+  inset:0!important;
+  z-index:9998!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  max-width:none!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#050b16!important;
+  background-image:none!important;
+}
+</style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
