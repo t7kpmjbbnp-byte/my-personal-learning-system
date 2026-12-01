@@ -91,3 +91,19 @@ This architecture is a proposed acceptance target. No sandbox has been built or 
 - PR #88 remains Draft/open and unmerged.
 
 **Decision:** HOLD. Continue with dependency resolution and advisory mapping in an isolated environment; do not process private or production documents.
+
+
+## October 2026 Docling Core advisory descriptions — follow-up review
+
+The upstream Docling Core Security page lists the following October 2026 advisories and short descriptions:
+
+- GHSA-w7x5-jm2j-2r6j: SSRF check bypass in `_is_safe_url()`; the page summary describes incomplete IPv4/IPv6 address validation.
+- GHSA-v733-v3hf-mhjr: SSRF check bypass in `resolve_source_to_stream()` via DNS rebinding.
+- GHSA-m9jh-h32w-5f76: HTML injection through unescaped hyperlink targets in `HTMLDocSerializer`.
+- GHSA-h5cf-6wr9-74qr: exponential validation/iteration of crafted documents, causing denial of service.
+
+The upstream security overview confirms the advisory identities and issue classes, but this review has not independently verified the affected-version and patched-version ranges for these four records. They remain **range-unmapped** and must not be treated as fixed by the candidate direct pin. Obtain the full advisory metadata and verify the resolved `docling-core` version before any execution. Network egress remains denied by default regardless of package version.
+
+Reference: https://github.com/docling-project/docling-core/security
+
+This is a static advisory-description update only. No package was installed, no advisory scan of a resolved environment was run, and no workflow was dispatched.
