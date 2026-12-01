@@ -32,6 +32,20 @@ CER/WER use NFC, casefold, whitespace collapse, and Levenshtein distance. Page 1
 - No Docling, PageIndex, or other third-party candidate code was installed or executed.
 - The generated PDF/PNG files were temporary local test artifacts and are not committed; only this report is retained.
 
+
+## Controlled synthetic degradation sensitivity (same page-1 source)
+
+Three deterministic image variants were generated from the same clean page-1 render using fixed NumPy random seed `20261201`. Transformations applied in order: resize, contrast adjustment, rotation, Gaussian blur, then additive Gaussian pixel noise. These are synthetic stress levels, not calibrated representations of real scanner devices.
+
+| Variant | Scale | Contrast factor | Rotation | Gaussian blur | Noise sigma | CER | WER |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Mild | 0.50 | 0.75 | 0.8° | 0.25 px | 4 | 0.000% | 0.000% |
+| Moderate | 0.35 | 0.55 | 1.5° | 0.55 px | 9 | 0.330% | 1.613% |
+| Hard | 0.25 | 0.40 | 2.5° | 0.85 px | 16 | 97.690% | 179.030% |
+
+The hard variant caused severe recognition collapse; this is a useful failure signal, not evidence that the chosen synthetic degradation matches real-world scan quality. The mild and moderate variants remained highly readable. Future work should calibrate transformations against representative, authorized scanner samples kept private, and should not tune acceptance thresholds from this one page.
+
+
 ## Decision
 
 Continue Tesseract fixture development. Do not infer production readiness or approve a change to the existing OCR pipeline from these results. Next benchmark iteration should improve the noisy-scan fixture, add explicit page/element ground truth and structured table checks, and measure runtime/RAM/repeatability before any Docling test. Docling remains blocked on dependency lock/hash, SBOM, advisory mapping, and sandbox review.
