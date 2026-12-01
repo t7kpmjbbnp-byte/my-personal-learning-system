@@ -141,3 +141,62 @@ A candidate passes its first experiment only when:
 - LiteLLM: https://github.com/BerriAI/litellm
 - Langfuse: https://github.com/langfuse/langfuse
 - Arize Phoenix: https://github.com/Arize-ai/phoenix
+
+
+## 9. ChatGPT-first integration and easy build workflow (new core requirement)
+
+**User requirement:** selected tools must connect to the user's own ChatGPT workflow and make SÁCH TRỜI easy to inspect, modify, test and build. A technically powerful tool that forces frequent manual app switching is lower priority.
+
+### Supported connection paths (do not conflate them)
+
+1. **GitHub app in ChatGPT:** use for repository search, reading and code analysis where the user's plan/surface supports it. Official documentation says the GitHub app is read-only; direct code edits/pushes require Codex or another explicitly authorized write-capable workflow. Repository access is controlled by the user's GitHub authorization.
+2. **ChatGPT custom remote MCP app:** preferred long-term SÁCH TRỜI control surface if the user's ChatGPT plan/workspace supports the required permissions. ChatGPT connects to remote MCP servers over HTTPS; write/modify actions may require confirmation. Current OpenAI documentation distinguishes read/fetch access from full write-capable MCP availability by plan/workspace. Do not promise that every individual plan can use write-capable custom MCP.
+3. **Codex on Windows / IDE / CLI:** preferred local development path for editing files, running tests and preparing commits/PRs when the user wants the laptop to do the work. Local MCP servers can be used by supported Codex clients; this is distinct from ChatGPT web's remote MCP connection.
+4. **Current connected GitHub tools / ChatGPT Work:** use available connected capabilities for repository operations and multi-step work where enabled. Do not assume a GitHub read connector can push code.
+5. **SÁCH TRỜI MCP Bridge (candidate to build):** a separate, narrowly scoped integration service that exposes safe SÁCH TRỜI project operations to ChatGPT/Codex. Do not overload or replace the existing Cloudflare sync Worker.
+
+### Proposed SÁCH TRỜI MCP Bridge tools
+
+Start read-only:
+- `project_status`: report current main SHA, open PRs, CI state and known blockers.
+- `search_project`: search approved repository files and documentation.
+- `inspect_file`: return selected file content with path, commit SHA and line references.
+- `inspect_dependencies`: show module relationships / Graphify analysis artifacts.
+- `run_safe_checks`: invoke allowlisted tests or static checks in an isolated runner and return logs.
+
+After authentication, authorization and audit tests pass, add opt-in write tools:
+- `create_feature_branch`
+- `propose_file_patch` (diff preview only)
+- `apply_approved_patch` (only after explicit user confirmation)
+- `open_pull_request`
+
+Never expose arbitrary shell execution, arbitrary URL fetch, raw secrets, unrestricted repository writes, production Notion mutations, learner-history edits, or Worker deployment through MCP. Every write must be branch-scoped, least-privilege, logged, reversible and confirmed by the user. Do not store a GitHub personal access token in prompts, source code, repository files or logs; use OAuth/GitHub App credentials with minimal permissions and a managed secret store.
+
+### User experience target
+
+The user should be able to ask in ChatGPT, in natural Vietnamese:
+- "SÁCH TRỜI đang vướng gì?"
+- "Tìm nguyên nhân lỗi vệ tinh và đề xuất bản sửa."
+- "Sửa trên nhánh riêng, chạy test, gửi tôi PR."
+- "So sánh hai repo này và cập nhật bảng công nghệ."
+
+The assistant should return evidence, proposed diff, test results and a review link. It must not claim to have changed the laptop's local files unless a connected local execution tool actually did so.
+
+### Implementation order
+
+1. Confirm the user's ChatGPT plan/surface and available GitHub/Codex connections; do not assume write-capable custom MCP access.
+2. Use existing GitHub integration for current repository work; test Codex local workflow on Windows as the most direct editing/testing path.
+3. Specify a separate SÁCH TRỜI MCP Bridge with read-only tools, OAuth, allowlists, audit logs, rate limits and threat model.
+4. Run security tests and a synthetic repo sandbox. Verify prompt-injection resistance and tool permission boundaries.
+5. Add branch/PR write tools only after the user can see and approve diffs. Keep production deployment and learning-data mutation excluded.
+6. Provide a one-page Vietnamese setup guide and a single stable entrypoint; avoid requiring the user to manually coordinate multiple agents.
+
+### Official OpenAI references reviewed 2026-12-01
+
+- ChatGPT custom MCP connections and plan/workspace limitations: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+- OpenAI custom MCP server guide: https://developers.openai.com/api/docs/guides/custom-mcp-server
+- MCP server and Secure MCP Tunnel guide: https://developers.openai.com/api/docs/guides/tools-connectors-mcp
+- GitHub app for ChatGPT (read-only; Codex for direct code edits/pushes): https://help.openai.com/en/articles/11145903-connecting-github-to-chatgpt
+- MCP server and UI quickstart: https://developers.openai.com/plugins/build/app-quickstart
+
+**Important account caveat:** the user's currently known plan is Free. Do not promise custom MCP or write-capable ChatGPT app access on that plan. Verify actual UI eligibility before designing the final connection steps. The architecture must still offer a usable route through the connected GitHub tools and/or a supported Codex local workflow, without requiring a paid API.
