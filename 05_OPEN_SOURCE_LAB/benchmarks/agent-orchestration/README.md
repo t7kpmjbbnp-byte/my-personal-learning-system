@@ -20,3 +20,6 @@ TestModel validates framework wiring and typed-output behavior without inference
 
 ## Adoption gate
 Do not integrate just because the tests pass. Require correctness on both OSes, concrete pause/resume or typed-output benefit over Python baseline, acceptable dependency/cold-start footprint, license/security/data-flow review, and a separate human-reviewed integration PR with rollback. If Python is sufficient, keep the frameworks out; if one is enough, prefer one dependency over a combined stack.
+
+
+Latest run note: the combined-path assertion is under diagnostic rerun; do not treat the initial failure as a final framework verdict.
