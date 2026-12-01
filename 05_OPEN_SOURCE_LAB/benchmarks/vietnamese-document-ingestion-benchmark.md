@@ -1,0 +1,63 @@
+# Bộ benchmark tổng hợp tiếng Việt cho tiếp nhận tài liệu
+
+Ngày lập: 30/11/2026  
+Trạng thái: thiết kế, chưa chạy benchmark và chưa chạy mã của công cụ bên thứ ba.
+
+## Mục đích
+
+So sánh baseline OCR hiện tại với Docling; sau đó đánh giá PageIndex ở tác vụ định vị thông tin theo trang/mục lục. Tất cả dữ liệu dưới đây phải được tạo mới, không sao chép câu hỏi, ảnh, PDF, nội dung bệnh án hoặc tài liệu có bản quyền từ kho SÁCH TRỜI.
+
+## Bộ fixture đề xuất
+
+| ID | Loại | Nội dung tổng hợp | Ground truth cần lưu |
+| --- | --- | --- | --- |
+| VN-DOC-01 | Văn bản | Một trang tiếng Việt có dấu, tiêu đề, đoạn văn, số liệu và ký hiệu y khoa giả lập | Văn bản chuẩn UTF-8, thứ tự đoạn, trang |
+| VN-DOC-02 | Bảng | Bảng 5 cột x 6 dòng, có ô gộp, dấu phẩy thập phân, đơn vị và ô trống | CSV chuẩn, vị trí ô, header |
+| VN-DOC-03 | Hình/nhãn | Hình sơ đồ tự vẽ với 8 nhãn tiếng Việt, mũi tên và chú thích | Danh sách nhãn, bounding boxes, quan hệ chú thích |
+| VN-DOC-04 | Scan nhiễu | 2 trang ảnh tổng hợp, nghiêng nhẹ, độ tương phản thấp, font serif | Transcript chuẩn, CER/WER |
+| VN-DOC-05 | Cấu trúc dài | Tài liệu 8 trang có mục lục, heading nhiều cấp, bảng ở trang 4 và hình ở trang 7 | Cây heading, vị trí trang của từng mục |
+| VN-DOC-06 | Ký hiệu | Công thức, chỉ số trên/dưới, đơn vị, dấu ±, ≥, ≤, %, g/dL, mm³ | Chuỗi ký hiệu chuẩn và cách chuẩn hóa được chấp nhận |
+
+## Chỉ số đo
+
+1. OCR: Character Error Rate (CER), Word Error Rate (WER), tỷ lệ mất dấu tiếng Việt.
+2. Cấu trúc: độ đúng heading, thứ tự đọc, hàng/cột bảng, ô gộp, chú thích hình.
+3. Provenance: độ đúng số trang cho từng đoạn/bảng/hình; không chấp nhận trích dẫn không có trang nguồn.
+4. Hiệu năng: thời gian xử lý, peak RAM, CPU time, dung lượng model/cache.
+5. Quyền riêng tư: số kết nối mạng, domain đích, file được đọc/ghi, model download và retention.
+6. Khả năng lặp lại: cùng input/config/version phải cho kết quả tương đương; lưu SHA-256 input/output và cấu hình.
+
+## Tiêu chí chấp nhận đề xuất (chưa được phê duyệt)
+
+- CER tiếng Việt <= 2% trên văn bản sạch; <= 8% trên scan nhiễu.
+- Không mất hàng/cột hoặc hoán đổi thứ tự ô trong bảng kiểm tra.
+- 100% trích dẫn đoạn/bảng/hình phải có page index hợp lệ.
+- Không có kết nối ngoài ngoài danh sách được cho phép; mặc định chặn network trong giai đoạn parser-only.
+- Không ghi file ngoài thư mục sandbox; không thực thi plugin/tool từ nội dung tài liệu.
+- Có báo cáo phiên bản, dependency lock, SBOM, model hash/license và cấu hình đầy đủ.
+
+Các ngưỡng trên là mục tiêu thử nghiệm để thảo luận, không phải kết quả đo hay cam kết chất lượng.
+
+## Quy trình thử nghiệm
+
+1. Tạo fixture bằng script nội bộ thuần, rà soát nội dung để bảo đảm hoàn toàn tổng hợp.
+2. Lưu ground truth riêng, chỉ người đánh giá giữ quyền sửa.
+3. Chạy baseline hiện tại trên bản sao fixture; lưu output và cấu hình.
+4. Chỉ khi có sandbox, dependency lock, SBOM và security gate được duyệt mới cài/chạy Docling.
+5. So sánh theo từng fixture; không dùng một điểm tổng hợp để che lỗi bảng, trang hoặc dấu tiếng Việt.
+6. PageIndex chỉ được thử sau khi kiểm tra issue bảo mật #585/#584, giới hạn retry/timeout và egress; chỉ so sánh định vị trang/mục lục.
+7. Lưu kết quả và quyết định human review; không tự động ghi vào tiến trình học hoặc Question Bank.
+
+## Cổng dừng
+
+Dừng ngay nếu phát hiện truy cập mạng ngoài allow-list, ghi file ngoài sandbox, thực thi nội dung tài liệu, vòng lặp không giới hạn, thiếu provenance trang, hoặc gửi dữ liệu sang provider chưa được phê duyệt.
+
+## Trạng thái
+
+- [x] Thiết kế fixture và ground truth.
+- [x] Xác định chỉ số và ngưỡng mục tiêu ban đầu.
+- [ ] Tạo các fixture PDF/PNG tổng hợp.
+- [ ] Đo baseline OCR.
+- [ ] Hoàn tất SBOM/dependency/license/security review.
+- [ ] Chạy Docling trong sandbox đã duyệt.
+- [ ] Xem xét PageIndex sau khi xử lý các cổng bảo mật.
