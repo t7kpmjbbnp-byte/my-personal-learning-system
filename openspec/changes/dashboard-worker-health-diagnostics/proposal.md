@@ -7,11 +7,11 @@ The mobile operations dashboard currently labels every failed browser request to
 Show uncertainty honestly for browser/network/timeout failures, and distinguish an HTTP response (including 403) from a failure to obtain any response.
 
 ## Acceptance criteria
-- [ ] Fetch TypeError and timeout are shown as “Không xác minh được”, not as confirmed Worker outage.
-- [ ] HTTP 403 is shown as an endpoint response with guidance to inspect CORS/APP_ORIGIN.
-- [ ] Other HTTP errors remain distinguishable from browser fetch failures.
-- [ ] Focused automated tests cover the failure classifications.
-- [ ] Existing successful /health rendering and dashboard read-only behavior remain unchanged.
+- [x] Fetch TypeError and timeout are shown as “Không xác minh được”, not as confirmed Worker outage.
+- [x] HTTP 403 is shown as an endpoint response with guidance to inspect CORS/APP_ORIGIN.
+- [x] Other HTTP errors remain distinguishable from browser fetch failures.
+- [x] Focused automated tests cover the failure classifications.
+- [x] Existing successful /health rendering and dashboard read-only behavior remain unchanged.
 
 ## Scope
 ### In scope
