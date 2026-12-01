@@ -79,6 +79,31 @@ def atomic_text(path: Path, value: str, max_bytes: int | None = None) -> int:
         raise
     return len(payload)
 
+def measure_output_bytes(root: Path) -> int:
+    if not root.exists():
+        return 0
+    total = 0
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            raise IntakeRejected(f"output symlink rejected: {path}")
+        if path.is_file():
+            total += path.stat().st_size
+            if total > LIMITS["max_output_bytes"]:
+                raise IntakeRejected("existing output exceeds aggregate output quota")
+    return total
+
+def write_json_budgeted(path: Path, value: Any, used: int) -> int:
+    old_size = path.stat().st_size if path.exists() else 0
+    remaining = LIMITS["max_output_bytes"] - used + old_size
+    new_size = atomic_json(path, value, remaining)
+    return used - old_size + new_size
+
+def write_text_budgeted(path: Path, value: str, used: int) -> int:
+    old_size = path.stat().st_size if path.exists() else 0
+    remaining = LIMITS["max_output_bytes"] - used + old_size
+    new_size = atomic_text(path, value, remaining)
+    return used - old_size + new_size
+
 def image_metadata(path: Path) -> tuple[int, int, int]:
     try:
         from PIL import Image
@@ -187,13 +212,14 @@ def main() -> int:
     except ImportError:
         parser.error("Docling is not installed in this isolated environment")
     config_hash = hashlib.sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdigest()
+    output.mkdir(parents=True, exist_ok=True)
+    output_bytes = measure_output_bytes(output)
     checkpoint_path = output / "checkpoint.json"
     checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8")) if checkpoint_path.exists() else {
         "format": "SACH_TROI_INGESTION_CHECKPOINT_V2", "items": {}}
     checkpoint.setdefault("items", {})
     failures = []
     counts = {"discovered": len(files), "processed": 0, "cached": 0, "failed": 0}
-    output_bytes = 0
     started = time.monotonic()
     converter = DocumentConverter()
     for source in files:
@@ -225,27 +251,21 @@ def main() -> int:
                 "review_status": "pending-human-review", "clinical_validation": False,
                 "indexed": False, "published": False, "structured_document": structured,
             }
-            remaining = LIMITS["max_output_bytes"] - output_bytes
-            record_size = atomic_json(record_path, record, remaining)
-            output_bytes += record_size
-            remaining = LIMITS["max_output_bytes"] - output_bytes
-            markdown_size = atomic_text(markdown_path, markdown, remaining)
-            output_bytes += markdown_size
+            output_bytes = write_json_budgeted(record_path, record, output_bytes)
+            output_bytes = write_text_budgeted(markdown_path, markdown, output_bytes)
             checkpoint["items"][relative] = {
                 "source_id": source_id, "source_sha256": digest, "cache_key": key,
                 "record": str(record_path.relative_to(output)),
                 "markdown": str(markdown_path.relative_to(output)),
                 "status": "extracted-pending-review",
             }
-            output_bytes += atomic_json(checkpoint_path, checkpoint,
-                                        LIMITS["max_output_bytes"] - output_bytes)
+            output_bytes = write_json_budgeted(checkpoint_path, checkpoint, output_bytes)
             counts["processed"] += 1
         except Exception as exc:
             counts["failed"] += 1
             failures.append({"source": str(source.relative_to(source_root)),
                              "error_type": type(exc).__name__, "message": str(exc)[:300]})
-            output_bytes += atomic_json(output / "failures.json", failures,
-                                        LIMITS["max_output_bytes"] - output_bytes)
+            output_bytes = write_json_budgeted(output / "failures.json", failures, output_bytes)
     summary = {
         "format": "SACH_TROI_INGESTION_SUMMARY_V2",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -255,7 +275,7 @@ def main() -> int:
         "automatic_publication": False, "source_upload": False,
         "failures_file": "failures.json" if failures else None,
     }
-    atomic_json(output / "summary.json", summary, LIMITS["max_output_bytes"] - output_bytes)
+    output_bytes = write_json_budgeted(output / "summary.json", summary, output_bytes)
     print(json.dumps({"counts": counts, "preflight": preflight_report,
                       "outputBytes": output_bytes}, ensure_ascii=False))
     return 1 if failures else 0
