@@ -95,6 +95,19 @@ class IntakeQuotaTests(unittest.TestCase):
         with self.assertRaises(MODULE.IntakeRejected):
             MODULE.preflight(self.root)
 
+
+    def test_existing_output_collection_is_counted(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        (out / "previous.json").write_bytes(b"x" * 11)
+        old = MODULE.LIMITS["max_output_bytes"]
+        MODULE.LIMITS["max_output_bytes"] = 10
+        try:
+            with self.assertRaises(MODULE.IntakeRejected):
+                MODULE.measure_output_bytes(out)
+        finally:
+            MODULE.LIMITS["max_output_bytes"] = old
+
     def test_output_quota_rejects_before_write(self):
         destination = Path(self.tmp.name) / "too-large.json"
         with self.assertRaises(MODULE.IntakeRejected):
