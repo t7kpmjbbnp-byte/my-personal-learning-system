@@ -78,3 +78,13 @@ A separate local probe was run twice against six synthetic variants (three nodes
 - It does **not** establish general diagram understanding, connector extraction, graph reconstruction, or Vietnamese text robustness under perturbation.
 - Before integrating this approach, add a committed, deterministic synthetic fixture suite with positive and negative cases, pin/audit any OpenCV dependency, and measure node localization precision/recall plus connector precision/recall separately. Keep OCR text scoring separate from geometry scoring.
 - No real documents, private source PDFs, learner data, or patient data were used. No model weights were downloaded. No production code or Worker was changed.
+
+
+## Committed deterministic diagram fixtures — 2026-12-01
+
+- Added `05_OPEN_SOURCE_LAB/benchmarks/scripts/generate_diagram_robustness_fixtures.py` to generate a repeatable synthetic image set without reading external files or using network/model weights.
+- Fixture set: six positive cases (clean, 3° tilt, Gaussian noise, low contrast, 65% scale, 140% scale) and two negative cases (blank canvas, unlabelled distractor circles). Each case has expected node count and SHA-256; positive cases include expected label centers/radii.
+- GitHub Actions run [#46647770741](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46647770741) completed `success` on commit `38b04bd7e283877515116f10dab54d7fc7479a0f`. The job generated the fixture set twice, verified every fixture hash, and compared the two manifests byte-for-byte.
+- Both generated manifests had SHA-256 `69cba4038bf257e15d2e80cc600d804ffe8642d10d2f7796f37efd246dd2508c`; each run reported 6 positive + 2 negative cases and `fixtureHashesVerified=true`.
+- Artifact `sach-troi-synthetic-fixtures-46647770741` (ID `15488606420`, 1,102,484 bytes) contains the synthetic render outputs and first fixture set. No OCR engine was run in this workflow.
+- This makes the geometry fixture set reproducible, but does not yet calculate detector precision/recall or connector accuracy. OpenCV remains unpinned/unintegrated pending a separate dependency/security review.
