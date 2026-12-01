@@ -1,0 +1,51 @@
+name: GitNexus code-only pilot
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/gitnexus-code-only-pilot.yml
+      - 05_OPEN_SOURCE_LAB/scripts/run_gitnexus_code_only_pilot.py
+      - 03_KNOWLEDGE_GRAPH/*.js
+      - 04_SOURCE_ENGINE/*.py
+      - sync-worker/src/*.js
+      - sync-worker/test/*.js
+      - sync-worker/package.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitnexus-code-only-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitnexus:
+    name: GitNexus on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.18.0"
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and query isolated allowlisted corpus
+        env:
+          GITNEXUS_NO_UPDATE_NOTIFIER: "1"
+          GITNEXUS_LBUG_EXTENSION_INSTALL: "never"
+        run: python 05_OPEN_SOURCE_LAB/scripts/run_gitnexus_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-gitnexus-pilot"
+      - name: Upload pilot report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitnexus-pilot-${{ matrix.os }}
+          path: ${{ runner.temp }}/sach-troi-gitnexus-pilot/pilot-report.md
+          if-no-files-found: warn
+          retention-days: 7
