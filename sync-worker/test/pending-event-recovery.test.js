@@ -284,3 +284,90 @@ test("same-event retry clears a marker when cleanup failed after both Notion wri
   assert.equal(statePage.properties.Revision.number, 2);
   assert.deepEqual(notionWrites, ["event-source", "state-source", "event-source"]);
 });
+
+test("network timeout after Event Log append retains marker and recovers with the same Event ID", async t => {
+  const env = makeEnv();
+  const token = await createSessionToken(SECRET);
+  const events = [];
+  let statePage = null;
+  let timeoutFirstSnapshot = true;
+  const notionWrites = [];
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = async (request, init = {}) => {
+    const url = new URL(request.url || request);
+    const method = init.method || request.method || "GET";
+    if (method === "POST" && url.pathname.endsWith("/query")) {
+      const body = JSON.parse(init.body || "{}");
+      if (url.pathname.includes("/event-source/")) {
+        const eventId = body.filter?.property === "Event ID" ? body.filter.title?.equals : null;
+        return notionResponse({ results: events.filter(page =>
+          !eventId || page.properties["Event ID"].title[0].text.content === eventId
+        ), has_more: false });
+      }
+      const topicId = body.filter?.property === "Topic ID" ? body.filter.title?.equals : null;
+      return notionResponse({ results: statePage && (!topicId ||
+        statePage.properties["Topic ID"].title[0].text.content === topicId) ? [statePage] : [], has_more: false });
+    }
+    if (method === "POST" && url.pathname === "/v1/pages") {
+      const body = JSON.parse(init.body);
+      notionWrites.push(body.parent.data_source_id);
+      if (body.parent.data_source_id === "event-source") {
+        const page = { id: "event-page-" + (events.length + 1), properties: body.properties };
+        events.push(page);
+        return notionResponse({ id: page.id });
+      }
+      if (body.parent.data_source_id === "state-source") {
+        if (timeoutFirstSnapshot) {
+          timeoutFirstSnapshot = false;
+          throw new TypeError("synthetic network timeout after Event Log append");
+        }
+        statePage = { id: "state-page-1", properties: body.properties };
+        return notionResponse({ id: statePage.id });
+      }
+    }
+    if (method === "PATCH" && url.pathname === "/v1/pages/state-page-1") {
+      statePage = { ...statePage, properties: JSON.parse(init.body).properties };
+      return notionResponse({ id: statePage.id });
+    }
+    throw new Error("Unexpected synthetic Notion request: " + method + " " + url.pathname);
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+
+  const send = body => worker.fetch(new Request("https://worker.test/v1/events", {
+    method: "POST",
+    headers: {
+      origin: ORIGIN,
+      authorization: "Bearer " + token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(body)
+  }), env);
+
+  const input = eventInput("event-network-timeout", 0, 1, "2026-12-01T10:20:00.000Z");
+  const timedOut = await send(input);
+  assert.equal(timedOut.status, 500);
+  assert.equal((await timedOut.json()).error, "internal_error");
+  assert.equal(events.length, 1);
+  assert.equal(statePage, null);
+
+  const blocked = await send(eventInput("event-must-wait", 0, 2, "2026-12-01T10:21:00.000Z"));
+  assert.equal(blocked.status, 409);
+  assert.equal((await blocked.json()).error, "pending_event_recovery_required");
+  assert.equal(events.length, 1);
+
+  const recovered = await send(input);
+  assert.equal(recovered.status, 200);
+  assert.deepEqual(await recovered.json(), {
+    ok: true, duplicate: true, reconciled: true,
+    eventId: "event-network-timeout", revision: 1
+  });
+  assert.equal(events.length, 1);
+  assert.equal(statePage.properties.Revision.number, 1);
+
+  const next = await send(eventInput("event-after-timeout", 1, 2, "2026-12-01T10:22:00.000Z"));
+  assert.equal(next.status, 200);
+  assert.equal(events.length, 2);
+  assert.equal(statePage.properties.Revision.number, 2);
+  assert.deepEqual(notionWrites, ["event-source", "state-source", "state-source", "event-source"]);
+});
