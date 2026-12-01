@@ -12,13 +12,13 @@ def read(path: str) -> str:
 
 def main() -> None:
     assert os.geteuid() != 0, "container is running as root"
-    try:
-        Path("/.sach-troi-rootfs-probe").write_text("must fail", encoding="utf-8")
-    except OSError:
-        root_read_only = True
-    else:
-        Path("/.sach-troi-rootfs-probe").unlink(missing_ok=True)
-        raise AssertionError("container root filesystem is writable")
+    root_mount = next(
+        (line.split() for line in Path("/proc/mounts").read_text(encoding="utf-8").splitlines()
+         if len(line.split()) >= 4 and line.split()[1] == "/"),
+        None,
+    )
+    assert root_mount is not None and "ro" in root_mount[3].split(","), "root filesystem mount is not read-only"
+    root_read_only = True
 
     try:
         with Path("/input/synthetic-only.txt").open("a", encoding="utf-8") as stream:
@@ -53,7 +53,7 @@ def main() -> None:
         "nonRoot": True,
         "rootFilesystemReadOnly": root_read_only,
         "inputMountReadOnly": input_read_only,
-        "outputTmpfsWritable": True,
+        "outputMountWritable": True,
         "outboundNetworkBlocked": network_blocked,
         "memoryLimitBytes": memory_max,
         "pidsLimit": pids_max,
