@@ -360,6 +360,11 @@ def resolve_selected_file(results_dir: Path, selected_file: str) -> Path:
         raise RuntimeError("--file must be a filename only, not a path")
     if Path(selected_file).suffix.lower() != ".txt":
         raise RuntimeError("Only one .txt OCR report can be selected")
+    if selected_file.lower().startswith("region_"):
+        raise RuntimeError(
+            "region_*.txt files are intermediate OCR fragments, not final reports; "
+            "assemble and review the complete report before Notion intake"
+        )
     root = results_dir.resolve()
     candidate = (root / selected_file).resolve()
     if candidate.parent != root or not candidate.is_file():
