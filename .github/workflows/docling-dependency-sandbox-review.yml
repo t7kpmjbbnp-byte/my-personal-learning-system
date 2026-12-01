@@ -41,6 +41,10 @@ jobs:
         id: tesseract_model
         run: python 05_OPEN_SOURCE_LAB/scripts/verify_tesseract_model.py --output out/model-artifact-verification.json
 
+      - name: Audit pinned PP-OCRv6 Vietnamese dictionary compatibility (source only)
+        id: ppocrv6_vi_dictionary
+        run: python 05_OPEN_SOURCE_LAB/scripts/audit_ppocrv6_vietnamese_dictionary.py --output out/ppocrv6-vietnamese-dictionary-audit.json
+
       - name: Install pinned review tools
         run: |
           python -m pip install --disable-pip-version-check "uv==0.13.10" "pip-audit==2.10.1"
@@ -176,6 +180,7 @@ jobs:
           HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
           TESSERACT_MODEL_OUTCOME: ${{ steps.tesseract_model.outcome }}
+          PPOCRV6_VI_DICTIONARY_OUTCOME: ${{ steps.ppocrv6_vi_dictionary.outcome }}
         run: |
           python - <<'PY'
           import json, os
@@ -186,6 +191,7 @@ jobs:
               "dependencyHashAuditPyPI": os.environ.get("HASH_AUDIT_OUTCOME", "not-run"),
               "fourCoreAdvisories": os.environ.get("CORE_ADVISORY_OUTCOME", "not-run"),
               "tesseractVietnameseModelHash": os.environ.get("TESSERACT_MODEL_OUTCOME", "not-run"),
+              "ppocrv6VietnameseDictionaryAudit": os.environ.get("PPOCRV6_VI_DICTIONARY_OUTCOME", "not-run"),
               "sandboxProbe": "probe.json present" if Path("out/runtime/probe.json").exists() else "not-run-or-failed",
               "osBaseImageSbom": "present" if Path("out/docling-image-sbom.cdx.json").is_file() else "not-run-or-failed",
               "documentConversionExecuted": False,
