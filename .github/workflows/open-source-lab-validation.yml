@@ -1,25 +1,33 @@
 name: Open Source Lab validation
 
-# Manual dispatch is available; this harmless update also triggers PR validation.
+# Manual dispatch is available; PR path-filter validation also runs on this workflow's changes.
 on:
   pull_request:
     paths:
       - "05_OPEN_SOURCE_LAB/**"
       - ".github/workflows/open-source-lab-validation.yml"
+      - ".github/workflows/docling-dependency-sandbox-review.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  docling-security-review:
+    name: Docling dependency and sandbox review (manual only)
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/docling-dependency-sandbox-review.yml
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
       - name: Validate registry, script syntax, and synthetic fixture
