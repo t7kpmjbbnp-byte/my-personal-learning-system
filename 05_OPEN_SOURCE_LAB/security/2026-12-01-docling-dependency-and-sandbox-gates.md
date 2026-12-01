@@ -23,7 +23,17 @@ The following are relevant vendor/GitHub advisory records found during this revi
 | `docling`, GHSA-cjqg-rq2h-2fvj (CVE-2026-44017) | versions `<2.91.0` | `docling 2.91.0` | The candidate pin 2.154.0 is above this fixed version, but this does not establish safety of the transitive graph or other advisories. |
 | `docling-core`, GHSA-jx5c-6gmw-72m3 (CVE-2026-112310) | `>=2.5.0, <2.103.0` | `docling-core 2.103.0` | Must verify resolved version is at least 2.103.0. This is a local-image-file disclosure path through plain filesystem paths. |
 
-The Docling Core security page also lists newer October 2026 advisories for SSRF validation/DNS rebinding, HTML hyperlink-target injection, and crafted-document denial of service: GHSA-w7x5-jm2j-2r6j, GHSA-v733-v3hf-mhjr, GHSA-m9jh-h32w-5f76, and GHSA-h5cf-6wr9-74qr. Their exact affected/fixed ranges were not confirmed from primary advisory detail in this review. These remain **unmapped**, not presumed fixed.
+The Docling Core security page lists four October 2026 advisories: GHSA-w7x5-jm2j-2r6j (SSRF validation bypass involving IPv6/IPv4-mapped addresses), GHSA-v733-v3hf-mhjr (SSRF/DNS rebinding in `resolve_source_to_stream()`), GHSA-m9jh-h32w-5f76 (HTML injection through unescaped hyperlink targets), and GHSA-h5cf-6wr9-74qr (exponential validation/iteration denial of service). The vendor security index confirms the issue classes and publication dates, but the exact affected/fixed ranges were not exposed by the available primary advisory detail during this pass. These remain **range-unmapped**; network isolation and resource limits remain mandatory regardless of the eventual fixed-version check.
+
+Additional Docling-package advisories published in October 2026 were identified from GitHub Advisory Database search results:
+- GHSA-9jxx-vjrv-h2rq / CVE-2026-105745: unbounded table rowspan/colspan; fixed in `docling 2.131.0`.
+- GHSA-cgc7-9qp3-86m3 / CVE-2026-105749: duplicate METS-GBS archive member enumeration DoS; fixed in `docling 2.131.0`.
+- GHSA-f4ch-vxwc-3p2m: configured HTTP headers sent to remote image hosts named by a document; fixed in `docling 2.132.0`.
+- GHSA-p3fw-7699-7926 / CVE-2026-105742: crafted DoclingDocument JSON can embed local image files in output; fixed in `docling 2.131.0`.
+- GHSA-p944-4xh2-x776 / CVE-2026-105748: SSRF guard bypass in remote resource fetching; fixed in `docling 2.132.0`.
+- GHSA-pc36-qwjq-x68c / CVE-2026-105743: untrusted TikZ with opt-in Tectonic engine can cause file read/write and command execution when shell-escape is enabled; fixed in `docling 2.132.0`.
+
+The candidate direct pin `docling==2.154.0` is numerically above these Docling-package fixed versions, but this is not a dependency-graph clearance: the actual `docling-core` and transitive versions, optional backends, and execution configuration must still be resolved and scanned. Avoid enabling HTML rendering, remote resource fetching, untrusted TikZ/Tectonic, EasyOCR model downloads, or other optional conversion paths unless separately threat-modeled and disabled/isolated as required.
 
 ### Primary references
 
