@@ -20,6 +20,13 @@ from pathlib import Path
 from statistics import median
 from typing import Any
 
+from reader_limits import (
+    DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_IMAGES_PER_PAGE, DEFAULT_MAX_PAGES,
+    DEFAULT_MAX_PIXELS, bounded_image_count, raster_pixel_dimensions,
+    validate_image_dimensions, validate_page_count, validate_reader_limits,
+    validate_source_file,
+)
+
 SUPPORTED = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
 
 
@@ -78,10 +85,11 @@ def ocr_image(image, language: str):
     return text, (median(confidences) if confidences else None)
 
 
-def image_unit(path: Path, out: Path, language: str, source_id: str) -> tuple[list[dict], dict]:
+def image_unit(path: Path, out: Path, language: str, source_id: str, max_pixels: int) -> tuple[list[dict], dict]:
     from PIL import Image, ImageOps
 
     image = Image.open(path)
+    validate_image_dimensions(image.width, image.height, max_pixels)
     image = ImageOps.exif_transpose(image).convert("RGB")
     text, confidence = ocr_image(image, language)
     units = [{
@@ -117,13 +125,19 @@ def image_unit(path: Path, out: Path, language: str, source_id: str) -> tuple[li
     return units, manifest
 
 
-def pdf_units(path: Path, out: Path, language: str, source_id: str, dpi: int) -> tuple[list[dict], dict]:
+def pdf_units(path: Path, out: Path, language: str, source_id: str, dpi: int,
+              max_pages: int, max_pixels: int, max_images_per_page: int) -> tuple[list[dict], dict]:
     try:
         import fitz
     except ImportError as exc:
         raise RuntimeError("Thiếu PyMuPDF. Cài requirements.txt trước.") from exc
 
     doc = fitz.open(path)
+    try:
+        validate_page_count(len(doc), max_pages)
+    except ValueError:
+        doc.close()
+        raise
     version = sha256_file(path)
     assets_dir = out / "assets"
     assets_dir.mkdir(parents=True, exist_ok=True)
@@ -151,6 +165,7 @@ def pdf_units(path: Path, out: Path, language: str, source_id: str, dpi: int) ->
         if not has_native_text:
             try:
                 from PIL import Image
+                raster_pixel_dimensions(page.rect.width, page.rect.height, dpi, max_pixels)
                 pix = page.get_pixmap(dpi=dpi, alpha=False)
                 page_image = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
                 page_text, confidence = ocr_image(page_image, language)
@@ -158,7 +173,7 @@ def pdf_units(path: Path, out: Path, language: str, source_id: str, dpi: int) ->
                 ocr_pages += 1
                 rendered = assets_dir / f"page-{page_no:04d}-ocr.png"
                 pix.save(rendered)
-            except RuntimeError as exc:
+            except (RuntimeError, ValueError) as exc:
                 warnings.append(str(exc))
                 page_text = ""
             except ImportError:
@@ -213,7 +228,14 @@ def pdf_units(path: Path, out: Path, language: str, source_id: str, dpi: int) ->
 
         # Preserve embedded images as assets with page locators.
         seen_on_page = set()
-        for image_index, image_info in enumerate(page.get_images(full=True), start=1):
+        image_candidates = page.get_images(full=True)
+        if len(image_candidates) > max_images_per_page:
+            warnings.append(
+                f"Trang có {len(image_candidates)} ảnh nhúng; chỉ xử lý tối đa {max_images_per_page} ảnh."
+            )
+        for image_index, image_info in enumerate(
+            image_candidates[:bounded_image_count(len(image_candidates), max_images_per_page)], start=1
+        ):
             xref = image_info[0]
             if xref in seen_on_page:
                 continue
@@ -331,21 +353,39 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("sach-troi-output"))
     parser.add_argument("--lang", default="vie+eng", help="Mã ngôn ngữ Tesseract, mặc định vie+eng")
     parser.add_argument("--dpi", type=int, default=220)
+    parser.add_argument("--max-file-mb", type=int, default=100)
+    parser.add_argument("--max-pages", type=int, default=DEFAULT_MAX_PAGES)
+    parser.add_argument("--max-pixels", type=int, default=DEFAULT_MAX_PIXELS)
+    parser.add_argument("--max-images-per-page", type=int, default=DEFAULT_MAX_IMAGES_PER_PAGE)
     args = parser.parse_args()
+
+    try:
+        validate_reader_limits(args.dpi, args.max_pages, args.max_pixels, args.max_images_per_page)
+        if args.max_file_mb <= 0:
+            raise ValueError("--max-file-mb phải là số nguyên dương.")
+    except ValueError as exc:
+        parser.error(str(exc))
 
     source = args.input.expanduser().resolve()
     if not source.is_file():
         parser.error(f"Không tìm thấy tệp: {source}")
     if source.suffix.lower() not in SUPPORTED:
         parser.error(f"Định dạng chưa hỗ trợ: {source.suffix}. Hiện hỗ trợ PDF và ảnh raster.")
+    try:
+        validate_source_file(source, args.max_file_mb * 1024 * 1024)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.out.mkdir(parents=True, exist_ok=True)
     sid = source_id_for(source)
 
     try:
         if source.suffix.lower() == ".pdf":
-            units, manifest = pdf_units(source, args.out, args.lang, sid, args.dpi)
+            units, manifest = pdf_units(
+                source, args.out, args.lang, sid, args.dpi,
+                args.max_pages, args.max_pixels, args.max_images_per_page
+            )
         else:
-            units, manifest = image_unit(source, args.out, args.lang, sid)
+            units, manifest = image_unit(source, args.out, args.lang, sid, args.max_pixels)
     except Exception as exc:
         print(f"Lỗi tiếp nhận: {exc}", file=sys.stderr)
         return 2
