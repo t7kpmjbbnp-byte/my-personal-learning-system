@@ -1,6 +1,6 @@
 name: Open Source Lab validation
 
-# Manual dispatch is available; this harmless update also triggers PR validation.
+# Manual dispatch is available; PR path-filter validation also runs on this workflow's changes.
 on:
   pull_request:
     paths:
