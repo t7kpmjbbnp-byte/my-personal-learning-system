@@ -21,10 +21,8 @@ class IntakeEntrypointTests(unittest.TestCase):
         self.input_dir = self.root / "input"
         self.output_dir = self.root / "output"
         self.fake_root = self.root / "fake"
-        self.bin_dir = self.root / "bin"
         self.input_dir.mkdir()
         (self.fake_root / "docling").mkdir(parents=True)
-        self.bin_dir.mkdir()
         (self.fake_root / "docling" / "__init__.py").write_text("", encoding="utf-8")
         (self.fake_root / "docling" / "document_converter.py").write_text(textwrap.dedent("""
             import json, os, time
@@ -47,16 +45,22 @@ class IntakeEntrypointTests(unittest.TestCase):
                     counter.write_text(str(count + 1))
                     return type("Result", (), {"document": Document()})()
         """), encoding="utf-8")
-        pdfinfo = self.bin_dir / "pdfinfo"
-        pdfinfo.write_text("#!/bin/sh\nprintf 'Pages:          1\\n'\n", encoding="utf-8")
-        pdfinfo.chmod(0o755)
         self.source = self.input_dir / "synthetic.pdf"
         self.source.write_bytes(b"%PDF-1.4 synthetic fixture")
         self.counter = self.root / "convert-count.txt"
         self.wrapper = self.root / "run_entrypoint.py"
         self.wrapper.write_text(textwrap.dedent("""
-            import importlib.metadata, os, runpy, sys
+            import importlib.metadata, os, runpy, sys, shutil, subprocess
             from pathlib import Path
+            # Simulate pdfinfo in-process; /tmp intentionally remains noexec.
+            original_which = shutil.which
+            shutil.which = lambda command: "/synthetic/pdfinfo" if command == "pdfinfo" else original_which(command)
+            original_run = subprocess.run
+            def synthetic_pdfinfo(args, *positional, **kwargs):
+                if args and args[0] == "/synthetic/pdfinfo":
+                    return subprocess.CompletedProcess(args, 0, stdout="Pages:          1\\n", stderr="")
+                return original_run(args, *positional, **kwargs)
+            subprocess.run = synthetic_pdfinfo
             original_version = importlib.metadata.version
             importlib.metadata.version = lambda name: "0.0.synthetic" if name == "docling" else original_version(name)
             if os.environ.get("FAKE_WALL_ALARM"):
@@ -87,7 +91,6 @@ class IntakeEntrypointTests(unittest.TestCase):
             "FAKE_DOCLING_ROOT": str(self.fake_root),
             "FAKE_CONVERT_COUNTER": str(self.counter),
             "PYTHONPATH": str(self.fake_root) + os.pathsep + env.get("PYTHONPATH", ""),
-            "PATH": str(self.bin_dir) + os.pathsep + env.get("PATH", ""),
         })
         env.update(extra_env)
         return subprocess.run(
