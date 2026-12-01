@@ -51,6 +51,27 @@ def detect_connectors(image: Image.Image, circles: list[dict], *,
     found = []
     for first in range(len(circles)):
         for second in range(first + 1, len(circles)):
+            # Do not infer a direct edge that jumps across a third node. This
+            # prevents a straight chain A—B—C from also becoming A—C.
+            first_center = circles[first]["center"]
+            second_center = circles[second]["center"]
+            dx = second_center[0] - first_center[0]
+            dy = second_center[1] - first_center[1]
+            length_sq = dx * dx + dy * dy
+            blocked = False
+            for middle_index, middle in enumerate(circles):
+                if middle_index in (first, second) or length_sq == 0:
+                    continue
+                mx, my = middle["center"]
+                projection = ((mx - first_center[0]) * dx + (my - first_center[1]) * dy) / length_sq
+                if 0.05 < projection < 0.95:
+                    closest = (first_center[0] + projection * dx,
+                               first_center[1] + projection * dy)
+                    if math.dist((mx, my), closest) <= middle["radius"] * 1.15:
+                        blocked = True
+                        break
+            if blocked:
+                continue
             best_score = 0.0
             best_start = best_end = None
             for start in endpoints[first]:
