@@ -165,7 +165,7 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
   assert.equal(statePage.properties.Revision.number, 2);
 
   // A repeated request after the successful response is idempotent.
-  const duplicateSecond = await send("/v1/events", second);
+  const duplicateSecond = await send("/v1/events", eventInput("event-second", 1, 2, "2026-12-01T09:52:00.000Z"));
   assert.equal(duplicateSecond.status, 200);
   assert.deepEqual(await duplicateSecond.json(), {
     ok: true, duplicate: true, reconciled: false, eventId: "event-second", revision: 2
