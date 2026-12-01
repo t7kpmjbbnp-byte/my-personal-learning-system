@@ -13,7 +13,19 @@ function makeEnv() {
     TOPIC_STATE_SOURCE_ID: "state-source",
     EVENT_LOG_SOURCE_ID: "event-source"
   };
-  const coordinator = new SyncWriteCoordinator({}, env);
+  // Model Durable Object persistent storage separately from the coordinator
+  // instance so a fresh instance can be created after a simulated restart.
+  const durableData = new Map();
+  const durableStorage = {
+    get: async key => durableData.get(key),
+    put: async (key, value) => durableData.set(key, value),
+    delete: async key => durableData.delete(key),
+    list: async ({ prefix = "" } = {}) => new Map([...durableData.entries()].filter(([key]) => key.startsWith(prefix)))
+  };
+  let coordinator = new SyncWriteCoordinator({ storage: durableStorage }, env);
+  env.restartCoordinator = () => {
+    coordinator = new SyncWriteCoordinator({ storage: durableStorage }, env);
+  };
   env.SYNC_WRITE_COORDINATOR = { idFromName: () => "global", get: () => ({ fetch: request => coordinator.fetch(request) }) };
   return env;
 }
@@ -112,6 +124,10 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
   assert.equal((await failed.clone().json()).error, "internal_error");
   assert.equal(events.length, 1);
   assert.equal(statePage, null);
+
+  // Simulate a Durable Object instance restart. Its persistent storage survives,
+  // so the pending marker must continue blocking writes.
+  env.restartCoordinator();
 
   const blockedEvent = await send("/v1/events",
     eventInput("event-second", 0, 1, "2026-12-01T09:51:00.000Z"));
