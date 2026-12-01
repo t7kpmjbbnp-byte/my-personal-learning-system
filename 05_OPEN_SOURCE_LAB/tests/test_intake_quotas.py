@@ -69,11 +69,23 @@ class IntakeQuotaTests(unittest.TestCase):
         old = MODULE.LIMITS["max_image_pixels"]
         MODULE.LIMITS["max_image_pixels"] = 100
         try:
-            with patch.object(MODULE, "image_dimensions", return_value=(20, 20)):
+            with patch.object(MODULE, "image_metadata", return_value=(20, 20, 1)):
                 with self.assertRaises(MODULE.IntakeRejected):
                     MODULE.preflight(self.root)
         finally:
             MODULE.LIMITS["max_image_pixels"] = old
+
+
+    def test_rejects_multipage_raster_over_page_limit(self):
+        (self.root / "multipage.tif").write_bytes(b"synthetic")
+        old = MODULE.LIMITS["max_pages_per_file"]
+        MODULE.LIMITS["max_pages_per_file"] = 2
+        try:
+            with patch.object(MODULE, "image_metadata", return_value=(10, 10, 3)):
+                with self.assertRaises(MODULE.IntakeRejected):
+                    MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_pages_per_file"] = old
 
     def test_rejects_symlink(self):
         target = self.root / "target.pdf"
