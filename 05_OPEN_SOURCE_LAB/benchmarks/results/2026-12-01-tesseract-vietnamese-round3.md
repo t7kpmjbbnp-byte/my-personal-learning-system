@@ -97,3 +97,12 @@ A separate local probe was run twice against six synthetic variants (three nodes
 - Generator assertions validate expected node/edge counts, that edge endpoints reference existing node labels, that each polyline has at least two 2D points, that points remain inside the canvas, and that image SHA-256 values match.
 - Expected totals across the fixture set: 18 nodes and 12 directed edges in six positive cases; zero expected nodes/edges in two negative cases.
 - This is ground-truth preparation, not detector evaluation. No node/edge precision, recall, localization tolerance, or OCR score is claimed yet. The CI render workflow must run on the updated commit before this fixture schema is considered CI-verified.
+
+
+## Geometry scoring harness — 2026-12-01
+
+- Added `score_diagram_predictions.py`, a dependency-free evaluator for externally supplied predictions. Node detections are matched one-to-one by center distance (default tolerance 20 px). Directed edges are matched one-to-one by source/target labels and symmetric Hausdorff distance over polyline samples (default tolerance 12 px).
+- Reports TP, FP, FN, precision, recall, and F1 separately for nodes and edges, with per-case metrics. Unknown case IDs and duplicate prediction IDs are rejected.
+- Added unit tests for perfect oracle input, empty predictions (all expected objects become false negatives), false positives/missed nodes, and reversed connector direction. Oracle predictions only test the scorer; they are not detector results.
+- CI now compiles the scorer and runs these unit tests. The workflow still does not execute OCR or a node/edge detector; `detectorExecuted=false` is explicit in evaluator output. No accuracy claim is made for an actual detector.
+- This baseline avoids introducing OpenCV or another new dependency. Next engineering step after CI verification is to connect a real detector that emits the documented prediction JSON, then evaluate against the synthetic manifest.
