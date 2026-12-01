@@ -35,7 +35,7 @@ class IntakeEntrypointTests(unittest.TestCase):
                 def export_to_dict(self):
                     return {"texts": [{"text": "synthetic Vietnamese fixture"}]}
                 def export_to_markdown(self):
-                    return "# Synthetic fixture\n\nNội dung giả lập."
+                    return "Synthetic fixture - Nội dung giả lập."
             class DocumentConverter:
                 def convert(self, source):
                     if os.environ.get("FAKE_CONVERT_SLEEP"):
