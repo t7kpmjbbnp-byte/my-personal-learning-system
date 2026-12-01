@@ -22,6 +22,50 @@ footer{border-top:1px solid #ffffff20;padding:22px 0 40px;margin-top:28px;color:
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding-top:42px}.orbital{min-height:230px}.steps{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.wrap{width:min(100% - 22px,1180px)}nav{align-items:flex-start}.navlinks{display:none}.hero{padding:35px 0 26px;gap:12px}.hero h1{font-size:46px}.hero p{font-size:14px}.orbital{min-height:220px}.metrics{grid-template-columns:repeat(2,1fr)}.grid,.split{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}.step{min-height:130px}.milestone{grid-template-columns:1fr;gap:4px}.milestone time{font-size:10px}}
 </style>
+<style id="full-screen-presentation">
+:root{--slide-gap:0px}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth;scroll-padding-top:0}
+body{overflow-x:hidden}
+.wrap{width:100%;max-width:none;margin:0}
+nav{position:fixed;z-index:50;top:0;left:0;right:0;padding:12px clamp(16px,4vw,64px);background:#07101dcc;backdrop-filter:blur(18px);border-bottom:1px solid #ffffff20}
+.navlinks{display:flex}.navlinks a{padding:8px 12px}
+.hero,.block{width:100%;max-width:none;margin:0;padding:clamp(84px,10vh,120px) clamp(20px,6vw,100px) clamp(78px,8vh,100px);min-height:100svh;height:100svh;overflow-y:auto;overscroll-behavior:contain;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center;position:relative}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);align-content:center;gap:clamp(20px,4vw,70px)}
+.hero h1{font-size:clamp(54px,8.5vw,118px);max-width:950px}
+.hero p{font-size:clamp(16px,1.45vw,21px);max-width:850px}
+.heroActions .button{font-size:13px;padding:13px 17px}
+.orbital{min-height:420px}.core{width:clamp(150px,17vw,220px);height:clamp(150px,17vw,220px)}.core b{font-size:clamp(20px,2.2vw,30px)}
+.metrics{grid-column:1/-1;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));margin:clamp(10px,2vh,28px) 0 0;gap:14px}
+.metric{padding:clamp(14px,2vw,24px)}.metric b{font-size:clamp(28px,3vw,42px)}.metric span{font-size:clamp(10px,1vw,13px)}
+.sectionHead{max-width:1100px;margin:0 auto clamp(18px,3vh,38px);width:100%}
+.sectionHead h2{font-size:clamp(34px,5vw,66px);max-width:1100px;margin:10px 0 14px}
+.sectionHead p{font-size:clamp(14px,1.25vw,18px);max-width:1000px}
+.grid{width:100%;max-width:1500px;margin:0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.card{padding:clamp(14px,1.7vw,24px);border-radius:18px;min-width:0}
+.card h3{font-size:clamp(15px,1.4vw,20px)}.card p{font-size:clamp(12px,1.05vw,15px);line-height:1.55}
+.card .icon{font-size:clamp(22px,2vw,30px)}
+.steps{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(7px,1vw,14px)}
+.step{padding:clamp(12px,1.5vw,20px);min-height:clamp(150px,22vh,230px)}
+.step h3{font-size:clamp(13px,1.2vw,18px)}.step p{font-size:clamp(11px,.95vw,14px)}
+.timeline{width:100%;max-width:1350px;margin:0 auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.milestone{padding:clamp(12px,1.5vw,20px);grid-template-columns:100px 1fr}
+.milestone h3{font-size:clamp(13px,1.2vw,17px)}.milestone p{font-size:clamp(11px,.95vw,14px)}
+.split{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:1400px;margin:0 auto}
+.listCard{padding:clamp(16px,2vw,26px)}.listCard li{font-size:clamp(12px,1vw,15px);line-height:1.55}
+.stack{max-width:1400px;margin:0 auto;gap:12px}.stack span{font-size:clamp(12px,1.2vw,17px);padding:12px 16px}
+.quote{max-width:1300px;margin:0 auto;font-size:clamp(17px,2vw,27px);line-height:1.6;padding:clamp(22px,3vw,42px)}
+footer{display:none}
+.presentation-controls{position:fixed;z-index:70;right:clamp(12px,3vw,38px);bottom:clamp(12px,2.5vh,28px);display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid #7195b566;border-radius:16px;background:#091729eF;backdrop-filter:blur(16px);box-shadow:0 10px 35px #0006}
+.presentation-controls button{border:1px solid #49627e;background:#13263d;color:#edf5ff;border-radius:10px;padding:10px 13px;font:700 12px system-ui;cursor:pointer}
+.presentation-controls button:hover,.presentation-controls button:focus-visible{border-color:#83e5ed;outline:2px solid #83e5ed55}
+.presentation-controls .counter{color:#c4d5e8;font:700 11px ui-monospace,monospace;min-width:45px;text-align:center}
+.presentation-progress{position:fixed;z-index:65;left:0;top:0;height:3px;width:100%;background:#ffffff1a}
+.presentation-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#83e5ed,#c8a9ff,#f1cd83);transition:width .2s}
+.slide-index{position:absolute;top:clamp(78px,9vh,108px);right:clamp(20px,6vw,100px);color:#8ea9c4;font:800 11px ui-monospace,monospace;letter-spacing:.18em}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.orbital{display:none}.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.timeline{grid-template-columns:1fr 1fr}.hero{padding-top:100px}}
+@media(max-width:620px){nav{padding:9px 12px}.brand b{font-size:11px}.brand small{font-size:8px}.navlinks a{font-size:9px;padding:7px 8px}.hero,.block{height:100svh;min-height:100svh;padding:86px 16px 78px}.hero{display:flex;justify-content:center}.hero h1{font-size:clamp(43px,13vw,68px)}.hero p{font-size:14px}.heroActions{gap:7px}.heroActions .button{font-size:10px;padding:10px 11px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:12px}.metric b{font-size:25px}.metric span{font-size:9px}.sectionHead{margin-bottom:14px}.sectionHead h2{font-size:clamp(29px,9vw,42px)}.sectionHead p{font-size:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card{padding:11px;border-radius:12px}.card h3{font-size:12px;margin:6px 0 4px}.card p{font-size:10px;line-height:1.4}.card .icon{font-size:19px}.tag{font-size:8px}.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.step{min-height:0;padding:10px}.step h3{font-size:11px;margin:5px 0}.step p{font-size:9px;line-height:1.35}.timeline{grid-template-columns:1fr;gap:7px}.milestone{grid-template-columns:72px 1fr;padding:9px;gap:8px}.milestone h3{font-size:11px}.milestone p{font-size:9px;line-height:1.35}.milestone time,.milestone .links{font-size:9px}.split{grid-template-columns:1fr;gap:8px}.listCard{padding:12px}.listCard h3{font-size:12px}.listCard li{font-size:10px;margin:4px 0;line-height:1.35}.stack{gap:6px}.stack span{font-size:9px;padding:7px 9px}.quote{font-size:16px;padding:17px}.presentation-controls{left:50%;right:auto;transform:translateX(-50%);bottom:8px;padding:6px;gap:5px}.presentation-controls button{padding:9px 10px;font-size:10px}.presentation-controls .counter{font-size:10px}.slide-index{top:72px;right:16px;font-size:9px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.presentation-progress span{transition:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -68,4 +112,31 @@ footer{border-top:1px solid #ffffff20;padding:22px 0 40px;margin-top:28px;color:
 <section class="block"><div class="sectionHead"><div class="eyebrow">07 · Thông điệp</div><h2>Một dự án học tập được xây dựng từ nhu cầu thật</h2></div><div class="quote">SÁCH TRỜI không chỉ nhằm giúp lưu được nhiều kiến thức hơn. Mục tiêu là xây dựng một cách học có thể truy về nguồn, hiểu được mối liên hệ, tự kiểm tra năng lực, nhìn thấy tiến trình và tiếp tục học mà không đánh mất những gì đã làm.</div></section>
 <footer><span>SÁCH TRỜI · Project showcase · Cập nhật 01/12/2026</span><span><a href="./command-center.html">Khám phá kiến trúc</a> · <a href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system" target="_blank" rel="noopener">GitHub repository</a></span></footer>
 </div>
+<div class="presentation-progress" aria-hidden="true"><span id="presentationProgress"></span></div>
+<div class="presentation-controls" aria-label="Điều khiển trình chiếu">
+<button id="prevSlide" type="button" aria-label="Cảnh trước">←</button>
+<span class="counter" id="slideCounter">01 / 08</span>
+<button id="nextSlide" type="button" aria-label="Cảnh tiếp theo">→</button>
+<button id="fullScreenToggle" type="button" aria-label="Bật toàn màn hình">⛶ Toàn màn hình</button>
+</div>
+<script>
+(()=>{
+const hero=document.querySelector('.hero'),metrics=document.querySelector('.metrics'),blocks=[...document.querySelectorAll('section.block')],footer=document.querySelector('footer');
+const slides=[hero,...blocks];
+if(metrics)hero.appendChild(metrics);
+slides.forEach((slide,i)=>{slide.classList.add('presentation-slide');const n=document.createElement('div');n.className='slide-index';n.textContent=String(i+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');slide.appendChild(n);});
+document.body.appendChild(document.querySelector('.presentation-controls'));
+let active=0;
+const counter=document.getElementById('slideCounter'),bar=document.getElementById('presentationProgress');
+function go(n){active=Math.max(0,Math.min(slides.length-1,n));slides[active].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});update();}
+function update(){const h=slides[active];counter.textContent=String(active+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');bar.style.width=((active+1)/slides.length*100)+'%';document.getElementById('prevSlide').disabled=active===0;document.getElementById('nextSlide').disabled=active===slides.length-1;}
+const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting&&e.intersectionRatio>.55){active=slides.indexOf(e.target);update();}},{threshold:[.55,.75]});slides.forEach(s=>observer.observe(s));
+document.getElementById('prevSlide').addEventListener('click',()=>go(active-1));
+document.getElementById('nextSlide').addEventListener('click',()=>go(active+1));
+document.getElementById('fullScreenToggle').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){document.getElementById('fullScreenToggle').textContent='Dùng F11';}});
+document.addEventListener('fullscreenchange',()=>{document.getElementById('fullScreenToggle').textContent=document.fullscreenElement?'⛶ Thoát toàn màn hình':'⛶ Toàn màn hình';});
+document.addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){if(e.target.closest('a,button,input,textarea'))return;e.preventDefault();go(active+1);}else if(['ArrowLeft','PageUp'].includes(e.key)){if(e.target.closest('a,button,input,textarea'))return;e.preventDefault();go(active-1);}else if(e.key==='Home'){e.preventDefault();go(0);}else if(e.key==='End'){e.preventDefault();go(slides.length-1);}else if(e.key.toLowerCase()==='f'){document.getElementById('fullScreenToggle').click();}});
+update();
+})();
+</script>
 </body></html>
