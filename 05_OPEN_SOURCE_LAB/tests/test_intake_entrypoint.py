@@ -58,6 +58,10 @@ class IntakeEntrypointTests(unittest.TestCase):
             import importlib.metadata, os, runpy, sys
             original_version = importlib.metadata.version
             importlib.metadata.version = lambda name: "0.0.synthetic" if name == "docling" else original_version(name)
+            if os.environ.get("FAKE_WALL_ALARM"):
+                import signal
+                original_alarm = signal.alarm
+                signal.alarm = lambda _seconds: original_alarm(1)
             sys.path.insert(0, os.environ["FAKE_DOCLING_ROOT"])
             script, input_dir, output_dir = sys.argv[1:4]
             sys.argv = [script, input_dir, "--out", output_dir]
@@ -104,6 +108,14 @@ class IntakeEntrypointTests(unittest.TestCase):
         summary = json.loads((self.output_dir / "summary.json").read_text())
         self.assertEqual(summary["counts"]["processed"], 1)
         self.assertEqual(int(self.counter.read_text()), 2)
+
+    def test_converter_timeout_is_recorded_and_returns_nonzero(self):
+        result = self.run_entrypoint(FAKE_CONVERT_SLEEP="2", FAKE_WALL_ALARM="1")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        failures = json.loads((self.output_dir / "failures.json").read_text())
+        self.assertEqual(failures[0]["error_type"], "TimeoutError")
+        summary = json.loads((self.output_dir / "summary.json").read_text())
+        self.assertEqual(summary["counts"]["failed"], 1)
 
     def test_converter_failure_is_recorded_and_returns_nonzero(self):
         result = self.run_entrypoint(FAKE_CONVERT_FAIL="1")
