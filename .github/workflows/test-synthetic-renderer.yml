@@ -55,9 +55,9 @@ jobs:
         run: |
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/detect_circle_candidates_pillow.py
           python 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_detect_circle_candidates_pillow.py
-          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/detect_circle_candidates_pillow.py \\
-            --manifest "$RUNNER_TEMP/diagram-probe-a/manifest.json" \\
-            --images "$RUNNER_TEMP/diagram-probe-a" \\
+          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/detect_circle_candidates_pillow.py \
+            --manifest "$RUNNER_TEMP/diagram-probe-a/manifest.json" \
+            --images "$RUNNER_TEMP/diagram-probe-a" \
             --out "$RUNNER_TEMP/diagram-candidate-predictions.json"
           test -s "$RUNNER_TEMP/diagram-candidate-predictions.json"
       - name: Render PDF and per-page PNG outputs
