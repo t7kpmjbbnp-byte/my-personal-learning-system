@@ -163,5 +163,37 @@ test("failed event snapshot reconciliation blocks later writes until the same ev
   assert.equal(second.status, 200);
   assert.equal(events.length, 2);
   assert.equal(statePage.properties.Revision.number, 2);
-  assert.deepEqual(notionWrites, ["event-source", "state-source", "state-source", "event-source"]);
+
+  // A repeated request after the successful response is idempotent.
+  const duplicateSecond = await send("/v1/events", second);
+  assert.equal(duplicateSecond.status, 200);
+  assert.deepEqual(await duplicateSecond.json(), {
+    ok: true, duplicate: true, reconciled: false, eventId: "event-second", revision: 2
+  });
+  assert.equal(events.length, 2);
+
+  // Reusing the same Event ID with a changed payload must not be accepted.
+  const alteredSecond = eventInput("event-second", 1, 4, "2026-12-01T09:52:00.000Z");
+  const conflictingDuplicate = await send("/v1/events", alteredSecond);
+  assert.equal(conflictingDuplicate.status, 409);
+  assert.equal((await conflictingDuplicate.json()).error, "event_id_conflict");
+  assert.equal(events.length, 2);
+
+  // Two concurrent writes based on the same revision are serialized: only
+  // one may append, while the stale contender receives a revision conflict.
+  const concurrentA = eventInput("event-concurrent-a", 2, 3, "2026-12-01T09:53:00.000Z");
+  const concurrentB = eventInput("event-concurrent-b", 2, 4, "2026-12-01T09:53:01.000Z");
+  const concurrentResults = await Promise.all([
+    send("/v1/events", concurrentA),
+    send("/v1/events", concurrentB)
+  ]);
+  assert.deepEqual(concurrentResults.map(response => response.status).sort(), [200, 409]);
+  const concurrentBodies = await Promise.all(concurrentResults.map(response => response.json()));
+  assert.equal(concurrentBodies.filter(body => body.error === "revision_conflict").length, 1);
+  assert.equal(events.length, 3);
+  assert.equal(statePage.properties.Revision.number, 3);
+  assert.deepEqual(notionWrites, [
+    "event-source", "state-source", "state-source", "event-source",
+    "event-source", "state-source"
+  ]);
 });
