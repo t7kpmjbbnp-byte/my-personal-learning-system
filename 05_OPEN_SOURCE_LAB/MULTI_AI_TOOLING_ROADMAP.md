@@ -74,6 +74,25 @@ Add a separate engineering-time AI layer, not a replacement data plane:
 - Require deterministic schemas, bounded tool permissions, timeouts, retry limits, audit trail and human approval for every write.
 - Test failure recovery and provider portability before selecting a framework.
 
+### Comparative code-intelligence evidence — 2026-12-01
+
+Both tools were run on the same 20-file allowlisted JavaScript/Python corpus on Windows and Linux CI runners. No documents, source maps, learner data, credentials, or production systems were included.
+
+| Measure | Graphify 0.9.124 | GitNexus 1.6.12 |
+|---|---:|---:|
+| Windows analyze/build time | 6.21s | 169.58s |
+| Linux analyze/build time | 3.29s | 27.33s |
+| Nodes / edges | 143 / 322 | 528 / 1,319 |
+| Additional graph structures | No clustering in pilot | 31 clusters / 17 flows |
+| Search | Graph query available; broad query exceeded requested token budget | FTS/BM25 unavailable; extension not installed |
+| License gate | Review exact upstream license before adoption | PolyForm Noncommercial 1.0.0; non-commercial restriction |
+
+Interpretation: GitNexus produced a denser graph, but was materially slower in this bounded run and its full-text search feature was unavailable. Graphify is the more practical first candidate for lightweight code navigation, but it also missed AST symbols in two test files and its broad query exceeded the requested token budget. Neither tool is yet integrated into the app or verified on the user's physical laptop. Do not run both continuously. Re-test only if the corpus, version, or a concrete use case changes.
+
+Artifacts:
+- Graphify Windows report: [run #46694850414](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46694850414)
+- GitNexus Windows report: [run #46698529083](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46698529083)
+
 ### Current execution ledger — 2026-12-02
 This ledger prevents duplicate pilots. All items below remain **draft / unmerged** unless explicitly stated otherwise.
 
@@ -81,9 +100,9 @@ This ledger prevents duplicate pilots. All items below remain **draft / unmerged
 |---|---|---|---|
 | [#105](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/105) | Open Source Lab, synthetic Vietnamese OCR fixtures, Tesseract baseline, Docling security/sandbox gates | Lab branch contains useful work, but document conversion remains HOLD; private Dropbox OCR workflow is hard-disabled | Reconcile and validate this Lab foundation before starting another OCR pipeline |
 | [#158](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158) | This roadmap and Spec Kit + OpenSpec hybrid pilot | Documentation and schema validation passed; no runtime AI integration | Keep as the single planning source; extend rather than create a duplicate roadmap |
-| [#159](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/159) | Graphify code-only pilot | Windows/Linux produced matching 143-node / 322-edge graph on 20 allowlisted files | Review limitations; do not rerun unless corpus/version changes |
-| [#160](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/160) | GitNexus code-only pilot | Windows/Linux smoke passed; PolyForm Noncommercial 1.0.0 is a hard license constraint; PR is stacked on #159 | Keep evaluate-only; no commercial-use adoption without legal review |
-| [#161](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/161) | Playwright Chromium smoke tests | Desktop, narrow-phone and fullscreen smoke tests passed; not iOS Safari certification | Expand only when testing a new critical interaction such as planet/orbit tapping |
+| [#159](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/159) | Graphify code-only pilot | Windows/Linux: same 143 nodes / 322 edges on 20 allowlisted files; build 6.21s Windows / 3.29s Linux. Two test files had no AST symbols. | Keep as preferred lightweight code-graph candidate; test incremental rebuild and local laptop before adoption |
+| [#160](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/160) | GitNexus code-only pilot | Windows/Linux: 528 nodes, 1,319 edges, 31 clusters, 17 flows; analyze 169.58s Windows / 27.33s Linux. FTS/BM25 unavailable on both. PolyForm Noncommercial 1.0.0. | Evaluate-only; richer graph but much slower in this pilot, search unavailable, license restricts commercial use |
+| [#161](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/161) | Playwright Chromium smoke tests | **Merged** as `1072c49a143af8c702bc1848c744c52736d0b52e`; desktop, 390px phone viewport and fullscreen smoke tests passed. Not iOS Safari certification. | Extend only for new critical interactions such as planet/orbit tapping |
 
 **Immediate order after this ledger**
 1. Review/reconcile #105 and its latest CI before any OCR engine install or document conversion.
