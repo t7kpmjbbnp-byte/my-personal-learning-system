@@ -263,7 +263,32 @@ async function hydrateCloudTopic(topicId){
  const remoteRecord=stateData.state?.payload?.appRecord;
  const current=rec(topicId);
  let changed=false;
+ const localEvents=Array.isArray(current.events)?current.events:[];
+ const cloudEventIds=new Set(cloudEvents.map(event=>event?.eventId).filter(Boolean));
+ const pendingActivity=readSyncJson(ACTIVITY_QUEUE_KEY,{})[topicId];
+ const pendingSnapshot=readSyncJson(SYNC_QUEUE_KEY,{})[topicId];
+ // Cloud may correct a level downward (for example after a verified scope correction).
+ // Adopt its progress only when every local event is already present in Cloud and no
+ // write is waiting in either durable queue; otherwise preserve the unsynced local work.
+ const cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot&&localEvents.every(event=>event?.eventId&&cloudEventIds.has(event.eventId));
+ const mergeHistory=(remoteItems,localItems)=>{
+  const merged=[...(Array.isArray(remoteItems)?remoteItems:[])],seen=new Set(merged.map(item=>item?.eventId||stableJson(item)));
+  for(const item of Array.isArray(localItems)?localItems:[]){
+   const key=item?.eventId||stableJson(item);
+   if(!seen.has(key)){seen.add(key);merged.push(item)}
+  }
+  return merged;
+ };
  if(remoteRecord&&typeof remoteRecord==="object"){
+  if(cloudIsAuthoritative){
+   for(const key of ["level","studied","studiedAt","forgets","reviewStage","nextReviewAt","rubricVersion"]){
+    if(Object.prototype.hasOwnProperty.call(remoteRecord,key)&&current[key]!==remoteRecord[key]){current[key]=remoteRecord[key];changed=true}
+   }
+   for(const key of ["history","assessments","reviewHistory"]){
+    const merged=mergeHistory(remoteRecord[key],current[key]);
+    if(stableJson(merged)!==stableJson(current[key]||[])){current[key]=merged;changed=true}
+   }
+  }
   const remoteLessons=Array.isArray(remoteRecord.lessons)?remoteRecord.lessons:[];
   if(remoteLessons.length){
    const localLessons=Array.isArray(current.lessons)?current.lessons:[];
@@ -272,16 +297,15 @@ async function hydrateCloudTopic(topicId){
    const mergedLessons=remoteLessons.map(remoteLesson=>{
     const localLesson=localById.get(remoteLesson?.id);
     const rp=remoteLesson.progress||{},lp=localLesson?.progress||{};
-    const level=Math.max(Number(rp.level)||0,Number(lp.level)||0);
-    const history=[...(Array.isArray(rp.history)?rp.history:[])];
-    for(const item of Array.isArray(lp.history)?lp.history:[]){
-     const key=item?.eventId||stableJson(item);
-     if(!history.some(existing=>(existing?.eventId||stableJson(existing))===key))history.push(item);
-    }
-    return {...remoteLesson,...(localLesson||{}),progress:{...rp,...lp,level,completed:rp.completed===true||lp.completed===true,history}};
+    const level=cloudIsAuthoritative?Math.max(0,Math.min(5,Number(rp.level)||0)):Math.max(Number(rp.level)||0,Number(lp.level)||0);
+    const history=mergeHistory(rp.history,lp.history);
+    const progress=cloudIsAuthoritative
+     ?{...lp,...rp,level,completed:rp.completed===true,history}
+     :{...rp,...lp,level,completed:rp.completed===true||lp.completed===true,history};
+    return {...remoteLesson,...(localLesson||{}),progress};
    });
-   current.lessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
-   changed=true;
+   const nextLessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
+   if(stableJson(nextLessons)!==stableJson(current.lessons||[])){current.lessons=nextLessons;changed=true}
   }
  }
  const existing=Array.isArray(current.events)?current.events:[];
@@ -297,7 +321,7 @@ async function hydrateCloudTopic(topicId){
   changed=true;
  }
  current.events=[...byId.values()].sort((a,b)=>Date.parse(a.occurredAt||0)-Date.parse(b.occurredAt||0));
- if(changed){state.topics[topicId]=current;save();if(activeTopic===topicId){renderPlanetPanel(topicId);renderDetail()}}
+ if(changed){state.topics[topicId]=current;save();renderMap();if(activeTopic===topicId){renderPlanetPanel(topicId);renderDetail();if($("universeView").classList.contains("zoomed"))initPlanet3D(levelColor(Math.round(satelliteBrightness(current.lessons||[])/20)),current.lessons||[])}}
  return {loaded:cloudEvents.length,revision:stateData.state?.revision||0};
 }
 async function getCloudActivityEvents(topicId){
