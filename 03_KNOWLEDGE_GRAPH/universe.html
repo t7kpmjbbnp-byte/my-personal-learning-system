@@ -785,8 +785,12 @@ function normalizeBackup(input){
  const candidate=input&&input.format==="SACH_TROI_BACKUP"&&input.data?input.data:input;
  if(!validState(candidate))throw new Error("Tệp không đúng định dạng SÁCH TRỜI hoặc không có dữ liệu tiến trình.");
  const clean={version:1,topics:{}};
- for(const [id,value] of Object.entries(candidate.topics)){if(id&&value&&typeof value==="object"&&!Array.isArray(value))clean.topics[id]=value}
- if(!Object.keys(clean.topics).length&&Object.keys(candidate.topics).length)throw new Error("Dữ liệu trong tệp sao lưu không hợp lệ.");
+ for(const [id,value] of Object.entries(candidate.topics)){
+  if(!id||["__proto__","prototype","constructor"].includes(id)||!value||typeof value!=="object"||Array.isArray(value)){
+   throw new Error("Dữ liệu chủ đề không hợp lệ; đã hủy khôi phục để tránh mất một phần tiến trình.");
+  }
+  clean.topics[id]=value;
+ }
  return clean;
 }
 function topicId(g,gr,t){return g.id+"."+gr.id+"."+t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
@@ -1402,7 +1406,9 @@ $("file").addEventListener("change",async e=>{
   if(file.size>10*1024*1024)throw new Error("Tệp lớn hơn giới hạn 10 MB.");
   const imported=normalizeBackup(JSON.parse(await file.text()));
   if(JSON.stringify(state)!==JSON.stringify(imported)&&!confirm("Khôi phục sẽ thay thế tiến trình hiện tại trên thiết bị này. Bạn nên sao lưu tiến trình hiện tại trước. Tiếp tục?"))return;
-  state=imported;if(!save())throw new Error("Thiết bị không lưu được dữ liệu sau khi khôi phục.");
+  const previousState=state;
+  state=imported;
+  if(!save()){state=previousState;throw new Error("Thiết bị không lưu được dữ liệu sau khi khôi phục; tiến trình đang mở đã được giữ nguyên.");}
   renderMap();renderBranches();renderDetail();renderReviewQueue();renderJourney();
   alert("Đã khôi phục "+Object.keys(state.topics).length+" nhánh tiến trình trên thiết bị này.");
  }catch(err){alert("Không thể khôi phục: "+err.message)}
