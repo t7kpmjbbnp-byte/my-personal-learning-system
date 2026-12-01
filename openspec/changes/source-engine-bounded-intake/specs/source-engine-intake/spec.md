@@ -3,7 +3,7 @@
 ## Purpose
 Protect local source extraction from accidental resource exhaustion while preserving complete source provenance.
 
-## Requirements
+## ADDED Requirements
 
 ### Requirement: input byte limit
 The reader SHALL reject an input file larger than the configured maximum before hashing or parsing it.
