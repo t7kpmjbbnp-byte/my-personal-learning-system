@@ -1,0 +1,4 @@
+# SÁCH TRỜI Docling candidate dependency roots.
+# This is a resolver input only; it is not permission to process private documents.
+docling==2.154.0
+reportlab==4.4.9
