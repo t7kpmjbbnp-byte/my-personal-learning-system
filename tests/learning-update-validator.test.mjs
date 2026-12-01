@@ -53,7 +53,7 @@ test("resolves a satellite ID from its source-map parent note", () => {
     COMPETENCY: "C2", MASTERY_LEVEL: "1", ASSESSMENT_EVIDENCE: "Tự thực hiện và giải thích được kết quả.",
     INDEPENDENT_SUCCESSFUL_ATTEMPTS: "1", ASSESSMENT_HINTS_USED: "0", UNPROMPTED_RECALL: "NO"
   };
-  const body = Object.entries(values).map(([key, value]) => key + ": " + value).join("\\n");
+  const body = Object.entries(values).map(([key, value]) => key + ": " + value).join("\n");
   const result = validateLearningUpdate(body, satelliteMaps);
   assert.equal(result.valid, true, result.errors.join("; "));
 });
