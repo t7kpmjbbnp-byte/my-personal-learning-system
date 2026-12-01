@@ -49,7 +49,7 @@ export function validateLearningUpdate(body, sourceMaps) {
     if (data.source_id !== metadata.sourceId) continue;
     for (const note of data.notes ?? []) {
       if (note.note_id === metadata.sourceNoteId && (note.universe_topic_id === metadata.topicId || (note.universe_satellite_ids ?? []).includes(metadata.topicId))) {
-        matches.push({ source: data.source_id, note: note.note_id, topic: note.universe_topic_id });
+        matches.push({ source: data.source_id, note: note.note_id, topic: metadata.topicId, parentTopic: note.universe_topic_id });
       }
     }
   }
