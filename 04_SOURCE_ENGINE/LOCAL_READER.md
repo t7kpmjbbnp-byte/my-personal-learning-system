@@ -32,7 +32,17 @@
 - `coverage-report.json`: trạng thái theo từng trang; số trang text/OCR, số lượt ảnh, số ảnh duy nhất và số lượt trùng.
 - `assets/`: ảnh trang OCR và ảnh nhúng đã khử trùng lặp theo nội dung.
 
-## Chạy kiểm thử helper
+## Giới hạn tài nguyên mặc định
+
+- Dung lượng tệp đầu vào tối đa: 100 MB (--max-file-mb).
+- PDF tối đa: 500 trang (--max-pages).
+- Raster tối đa: 25 triệu pixel mỗi ảnh/trang (--max-pixels).
+- DPI render: 72–300 (--dpi).
+- Ảnh nhúng xử lý tối đa: 20 ảnh/trang (--max-images-per-page).
+
+Có thể tăng giới hạn cho tài liệu lớn mà người dùng tin cậy bằng các cờ CLI tương ứng. Không dùng việc tăng giới hạn để xử lý PDF không rõ nguồn gốc. Các giới hạn này giảm rủi ro quá tải vô ý, **không biến PyMuPDF/Tesseract thành sandbox bảo mật**.
+
+## Chạy kiểm thử helper và reader
 Từ thư mục gốc repo:
 ```powershell
 python -m unittest discover -s 04_SOURCE_ENGINE
