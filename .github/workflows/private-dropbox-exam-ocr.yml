@@ -1,62 +1,20 @@
-name: Private Dropbox exam OCR bridge
+name: Private Dropbox exam OCR bridge (DISABLED)
 
+# Safety lock: this workflow is intentionally non-runnable while private-data
+# transfer controls, limits, idempotency, logging, dependency lock and sandbox
+# review are incomplete. Do not remove the job guard without a separate review.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/private-dropbox-exam-ocr.yml
 
 permissions:
   contents: read
 
-concurrency:
-  group: private-dropbox-exam-ocr
-  cancel-in-progress: false
-
 jobs:
-  ocr-private-dropbox-exam:
+  blocked-until-security-approval:
+    if: ${{ false }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: .github/workflows/private-dropbox-exam-ocr.yml
-      - name: Install OCR engines
+      - name: Fail-closed notice
         run: |
-          sudo apt-get update
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-vie
-          python -m pip install --disable-pip-version-check "docling==2.154.0"
-      - name: Download exam images from private Dropbox, OCR, and save privately
-        env:
-          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
-          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội/Đề 2025
-          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR_DE_2025
-        run: |
-          if [ -z "$DROPBOX_ACCESS_TOKEN" ]; then
-            echo "::error::Missing repository secret DROPBOX_ACCESS_TOKEN. Add a Dropbox API token with files.metadata.read, files.content.read, and files.content.write scopes."
-            exit 1
-          fi
-          python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_ocr_bridge.py
-      - name: Upsert OCR intake metadata in Notion (safe, no question text)
-        env:
-          DROPBOX_ACCESS_TOKEN: ${{ secrets.DROPBOX_ACCESS_TOKEN }}
-          DROPBOX_DEST_FOLDER: /SACH_TROI_OCR_DE_2025
-          DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội/Đề 2025
-          NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
-          NOTION_DATA_SOURCE_ID: 4255a63d-7bde-81bb-8353-000b29d63cf3
-          NOTION_SOURCE_CODE: SRC-EXAM-NOICOSO-2025-7IMG
-          NOTION_SOURCE_TITLE: Bộ đề 2025 – 7 ảnh (đang phân loại)
-          NOTION_SUBJECT: Nội khoa
-          NOTION_SOURCE_TYPE: PDF
-          NOTION_INTAKE_STATUS: Đang kiểm chứng
-          GITHUB_RECORD: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/workflows/private-dropbox-exam-ocr.yml
-        run: |
-          if [ -z "$NOTION_API_TOKEN" ]; then
-            echo "::notice::NOTION_API_TOKEN is not configured; OCR files were saved to Dropbox, but Notion metadata sync was skipped."
-          else
-            python 05_OPEN_SOURCE_LAB/scripts/dropbox_exam_notion_sync.py
-          fi
+          echo "This private-data workflow is disabled pending security and privacy acceptance."
+          exit 1
