@@ -1,6 +1,6 @@
 # SÁCH TRỜI — scalable source ingestion pipeline
 
-Status: isolated implementation in PR #88; not enabled in production. Synthetic collection-intake validation is running in GitHub Actions.
+Status: research blueprint only; not approved for execution or production. The local intake script is a prototype and does not yet enforce file/page/pixel/time/resource quotas or provide a verified isolated runtime.
 
 ## Priority
 Reduce the time from a large authorized source collection to a searchable, page-cited knowledge corpus. Optimize throughput without sacrificing source fidelity, provenance, privacy, or reviewability.
@@ -17,18 +17,13 @@ Reduce the time from a large authorized source collection to a searchable, page-
 9. Publish — atomically promote approved source versions. Keep prior version for rollback.
 10. Monitor — track throughput, failures, OCR warnings, review backlog, cost, and reprocessing.
 
-## Current local batch runner
+## Local batch runner — HOLD
 
-` scripts/ingest_collection.py ` (remove the surrounding spaces when invoking) accepts a directory of supported local files, including raster images (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`) through Docling's image/OCR path, creates a stable source ID from SHA-256, exports structured JSON and Markdown, and atomically checkpoints each completed source. Image OCR output is explicitly tagged as image-originated and remains pending human review. It caches by source checksum + Docling version + extraction configuration, so unchanged files are skipped on subsequent runs. Failed files are recorded separately and do not stop the remaining collection. Every record remains `pending-human-review`; indexing and publication are explicitly false.
+A prototype exists at `scripts/ingest_collection.py`. It can enumerate local documents and raster images, calculate source checksums, export Docling JSON/Markdown, and checkpoint completed files. It is **not approved to run**: the current prototype does not enforce per-file or aggregate byte limits, page/pixel limits, CPU/RAM/wall-clock budgets, safe output quotas, or a tested sandbox boundary. It also has not been accepted against authorized source material.
 
-Example in a private local environment:
+Do not install Docling or invoke this script from an ordinary workstation or a runner with access to private files or credentials. Do not use a direct `pip install docling` command. Execution requires a separate reviewed, hash-locked environment, SBOM/advisory review, enforceable resource quotas, and an approved isolated runtime. The successful dependency/sandbox policy probe in Run #32 tested the container boundary and Docling import only; it did not execute document conversion or approve this intake prototype.
 
-```bash
-python -m pip install "docling==2.154.0"
-python 05_OPEN_SOURCE_LAB/scripts/ingest_collection.py /path/to/authorized-sources --out /path/to/private-intake-output
-```
-
-Keep both input and output on approved local/private storage. Do not commit extracted output, manifests containing sensitive filenames, or source PDFs to this repository.
+All extracted records must remain pending human review. Indexing, publication, and learner-history updates are out of scope.
 
 ## Throughput strategy
 - Batch by document to preserve layout context. The first runner is sequential and resumable; bounded parallel workers are deferred until peak-memory benchmarking on an authorized sample.
