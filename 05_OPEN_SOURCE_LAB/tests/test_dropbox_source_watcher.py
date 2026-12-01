@@ -1,6 +1,7 @@
 import unittest
 
 from dropbox_source_watcher import (
+    is_source_file,
     notion_properties,
     source_code_for,
     source_type_for,
@@ -18,6 +19,13 @@ class SourceIdentityTests(unittest.TestCase):
         code = source_code_for("id:private-dropbox-id", "rev1")
         self.assertNotIn("private-dropbox-id", code)
         self.assertTrue(code.startswith("SRC-DBX-"))
+
+    def test_ocr_output_folders_are_not_reingested(self):
+        source = {".tag": "file", "id": "id:a", "rev": "r1", "name": "scan.pdf",
+                  "path_lower": "/file anh de noi/scan.pdf"}
+        generated = {**source, "path_lower": "/file anh de noi/sach_troi_ocr_auto/scan.pdf"}
+        self.assertTrue(is_source_file(source))
+        self.assertFalse(is_source_file(generated))
 
 
 class SourceMetadataTests(unittest.TestCase):
