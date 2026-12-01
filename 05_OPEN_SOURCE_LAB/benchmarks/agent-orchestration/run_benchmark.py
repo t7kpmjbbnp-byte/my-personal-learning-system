@@ -47,7 +47,11 @@ def make_langgraph_runner(plan_provider):
     from langgraph.graph import END, START, StateGraph
     from langgraph.types import interrupt, Command
     def classify(state: GraphState):
-        plan = plan_provider()
+        provided = plan_provider()
+        # Providers may return the benchmark envelope {plan, approved}; only
+        # pass the typed plan into graph state. Approval is always a separate
+        # interrupt/resume step and is never trusted from provider output.
+        plan = provided.get("plan") if isinstance(provided, dict) and "plan" in provided else provided
         return {"plan": plan.model_dump() if isinstance(plan, BaseModel) else plan}
     def approval(state: GraphState):
         decision = interrupt({"kind": "synthetic-approval", "plan": state["plan"]})
