@@ -12,6 +12,7 @@ def main() -> int:
     for script in ('run_docling_local.py', 'docling_pdf_smoke_test.py', 'ingest_collection.py', 'audit_docling_core_advisories.py'):
         ast.parse((ROOT / 'scripts' / script).read_text(encoding='utf-8'))
     ast.parse((ROOT / 'sandbox' / 'probe.py').read_text(encoding='utf-8'))
+    ast.parse((ROOT / 'tests' / 'test_intake_quotas.py').read_text(encoding='utf-8'))
     review_workflow = (ROOT.parent / '.github' / 'workflows' / 'docling-dependency-sandbox-review.yml').read_text(encoding='utf-8')
     for token in ('workflow_dispatch:', 'workflow_call:', 'contents: read', '--generate-hashes', '--require-hashes',
                   '--vulnerability-service osv', '--vulnerability-service pypi',
@@ -24,6 +25,8 @@ def main() -> int:
                   'actions/upload-artifact@'):
         assert token in review_workflow, f'Missing manual security-review safeguard: {token}'
     assert 'pull_request:' not in review_workflow, 'Security review workflow must remain manual-only'
+    assert 'Run intake quota unit tests inside the constrained container' in review_workflow
+    assert 'unittest discover -s /opt/05_OPEN_SOURCE_LAB/tests' in review_workflow
     advisory_script = (ROOT / 'scripts' / 'audit_docling_core_advisories.py').read_text(encoding='utf-8')
     for token in ('api.osv.dev/v1/vulns/{ghsa}', 'api.github.com/advisories/{ghsa}',
                   'https://github.com/docling-project/docling-core/security/advisories/{ghsa}',
