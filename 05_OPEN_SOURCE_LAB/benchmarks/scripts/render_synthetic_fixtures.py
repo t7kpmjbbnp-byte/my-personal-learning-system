@@ -10,6 +10,7 @@ import argparse
 import csv
 import hashlib
 import json
+import platform
 import re
 import shutil
 import subprocess
@@ -18,6 +19,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from reportlab import Version as REPORTLAB_VERSION
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
@@ -38,6 +40,7 @@ def invariant_canvas(*args, **kwargs):
     return canvas.Canvas(*args, **kwargs)
 
 
+FONT_FILE: Path | None = None
 FONT_CANDIDATES = (
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"),
@@ -60,9 +63,11 @@ def safe_fixture(name: str) -> Path:
 
 
 def styles():
+    global FONT_FILE
     font_path = next((path for path in FONT_CANDIDATES if path.is_file()), None)
     if font_path is None:
         raise RuntimeError("DejaVu Sans font is required for Vietnamese fixture rendering")
+    FONT_FILE = font_path
     if "SACH_TROI_DejaVu" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("SACH_TROI_DejaVu", str(font_path)))
     base = getSampleStyleSheet()
@@ -249,7 +254,8 @@ def render_html(path: Path, target: Path, style_map: dict) -> int:
     return len(parser.sections)
 
 
-def render_fixture(fixture_id: str, name: str, out: Path, style_map: dict) -> dict:
+def render_fixture(fixture_id: str, name: str, manifest_expected_pages: int,
+                   out: Path, style_map: dict) -> dict:
     source = safe_fixture(name)
     folder = out / fixture_id
     folder.mkdir(parents=True, exist_ok=True)
@@ -268,7 +274,11 @@ def render_fixture(fixture_id: str, name: str, out: Path, style_map: dict) -> di
         raise RuntimeError(f"{fixture_id}: pdfinfo did not report page count")
     page_count = int(match.group(1))
     if page_count != expected_pages:
-        raise RuntimeError(f"{fixture_id}: expected {expected_pages} PDF pages, got {page_count}")
+        raise RuntimeError(f"{fixture_id}: renderer expected {expected_pages} PDF pages, got {page_count}")
+    if page_count != manifest_expected_pages:
+        raise RuntimeError(
+            f"{fixture_id}: ground truth expected {manifest_expected_pages} PDF pages, got {page_count}"
+        )
     prefix = folder / "page"
     subprocess.run(["pdftoppm", "-png", "-r", "180", str(pdf), str(prefix)],
                    check=True, capture_output=True, text=True)
@@ -301,16 +311,32 @@ def main():
     ids = {"VN-DOC-01": "vn-doc-01-clean-text.md", "VN-DOC-02": "vn-doc-02-table.csv",
            "VN-DOC-03": "vn-doc-03-labelled-diagram.svg", "VN-DOC-05": "vn-doc-05-multipage.html",
            "VN-DOC-06": "vn-doc-06-symbols.md"}
-    expected = {item["id"]: item["file"] for item in ground_truth["fixtures"]}
-    if expected != ids:
+    expected = {item["id"]: item for item in ground_truth["fixtures"]}
+    if set(expected) != set(ids) or any(expected[fid]["file"] != name for fid, name in ids.items()):
         raise SystemExit("Fixture manifest and renderer fixture allow-list do not match")
-    results = [render_fixture(fid, name, out, style_map) for fid, name in ids.items()]
+    results = [
+        render_fixture(fid, name, int(expected[fid]["expectedPages"]), out, style_map)
+        for fid, name in ids.items()
+    ]
+    version_result = subprocess.run(
+        ["pdftoppm", "-v"], check=False, capture_output=True, text=True
+    )
+    poppler_version = (version_result.stderr or version_result.stdout).splitlines()[0]
     manifest = {
         "format": "SACH_TROI_SYNTHETIC_RENDER_MANIFEST_V1",
         "syntheticOnly": True,
         "ocrExecuted": False,
         "networkAccessed": False,
         "privateDataUsed": False,
+        "renderer": {
+            "python": platform.python_version(),
+            "reportlab": REPORTLAB_VERSION,
+            "poppler": poppler_version,
+            "font": {
+                "file": FONT_FILE.name if FONT_FILE else None,
+                "sha256": sha256(FONT_FILE) if FONT_FILE else None,
+            },
+        },
         "fixtures": results,
     }
     manifest_path = out / "render-manifest.json"
