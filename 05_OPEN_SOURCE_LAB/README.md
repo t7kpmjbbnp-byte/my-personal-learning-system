@@ -91,21 +91,27 @@ No Dropbox token should be created or added to GitHub Actions for this prototype
 
 ## Manual Docling dependency + sandbox review (synthetic-only)
 
-A new manual workflow, `.github/workflows/docling-dependency-sandbox-review.yml`, is prepared for the next review run. It is separate from the hard-disabled legacy smoke workflow and has no Dropbox credentials or private-data access.
+The manual review workflow is separate from the hard-disabled legacy conversion workflow and uses synthetic input only. It resolves the Python 3.12 dependency graph, creates a hash-complete lock and CycloneDX SBOM, audits the resolved graph, checks four named Docling Core advisories, then builds and probes an isolated container only when the security gates pass.
 
-It will:
-1. Resolve the exact Python 3.12 dependency graph for the existing candidate pins (`docling==2.154.0`, `reportlab==4.4.9`) and emit a SHA-256-hashed requirements lock as a temporary artifact.
-2. Run `pip-audit` against OSV and emit a CycloneDX JSON SBOM for the resolved Python package graph.
-3. Query the GitHub Advisory Database for the four previously unmapped Docling Core GHSAs and compare the published version ranges with the exact locked `docling-core` version. Unknown ranges fail closed.
-4. Only if both dependency and named-advisory gates pass, build a Docker image from the hash-locked requirements and run a non-root, no-egress, read-only-rootfs policy probe with bounded CPU/RAM/PID and synthetic input only.
-5. Upload the lock, SBOM, advisory map, toolchain versions, and sandbox probe evidence as a 14-day artifact. The workflow fails closed if any gate or probe does not pass.
+### Latest confirmed run — 2026-12-01
 
-The sandbox probe imports Docling but deliberately does **not** convert a document or download model artifacts. This is not yet OCR acceptance and does not clear model licensing/hashes, base-image OS package SBOM, or real parser behavior. The private Dropbox workflow remains hard-disabled.
+Run [#32](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46561733418) completed successfully on commit `8e95276fbe0b0a26bed2d252a6ff2a1c37b8dc58`.
 
-## First manual security-review run — 2026-12-01
+- Static registry/script/fixture validation: PASS.
+- Python 3.12 dependency resolution with hashes, OSV audit, independent PyPI hash audit, and CycloneDX SBOM: PASS.
+- Four named Docling Core advisory range checks: PASS for the locked `docling-core==2.108.0` against those four advisories only; this is not a blanket security clearance.
+- Docker image build and policy probe: PASS. The probe confirmed non-root execution, read-only root/input, writable output, blocked outbound network, and bounded CPU/RAM/PIDs.
+- Artifact: `sach-troi-docling-security-review-46561733418`.
+- No document conversion, private data, or production data was used.
 
-The first manual run [46553109535](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46553109535) completed static validation, Python 3.12 dependency resolution, OSV scan, and CycloneDX SBOM generation. It resolved 126 packages including `docling-core==2.108.0`; OSV reported no known vulnerabilities. The four named October Docling Core advisory lookups returned HTTP 404 from the initial GitHub API route, so the security gate correctly held and skipped Docker build/sandbox execution. The upstream [Docling Core Security page](https://github.com/docling-project/docling-core/security) does list those advisory IDs; the 404 is treated as a source lookup failure, not as a clean advisory result.
+The probe imports Docling but does **not** convert a document or download model artifacts. It does not validate OCR quality, model licensing/hashes, base-image OS package vulnerabilities, or real parser behavior.
 
-A follow-up patch is now on the PR branch: OSV-first advisory lookup with GitHub API fallbacks, an independent PyPI-service hash-validation pass, and corrected capture of sandbox evidence from bounded tmpfs while the container remains alive. These changes await a second manual run. The candidate remains on HOLD and is not approved for private or production documents.
+### Current HOLD boundaries
 
-Follow-up hardening after the first run: the sandbox probe step now cleans up its temporary container on missing evidence or exit-marker files. Current PR head: `ea940d1b4177d176267f3bcba78cfbd6fa95023b`. This amended workflow is still awaiting a second manual dispatch.
+- `.github/workflows/docling-synthetic-smoke.yml` remains hard-disabled with an unconditional false job guard.
+- `.github/workflows/private-dropbox-exam-ocr.yml` remains hard-disabled. Do not create a Dropbox token/secret or enable this workflow.
+- `scripts/ingest_collection.py` remains a prototype and is not approved to run. It still needs enforceable file/page/pixel/time/resource quotas and a verified isolation boundary. Do not install Docling or run intake from an ordinary workstation.
+- The successful Run #32 sandbox probe is a security-policy/import check only, not approval to process private or production documents.
+- FSRS, RAGFlow, and PageIndex remain evaluate-only; no candidate is approved for integration.
+
+The latest confirmed run above predates the documentation-only follow-up commit that clarifies the intake HOLD. Re-run the PR validation workflow on the latest branch head before treating the branch's current static validation as confirmed. PR #88 remains Draft/open and unmerged; no Worker, production deployment, secrets, Topic State, Event Log, or learner history were changed.
