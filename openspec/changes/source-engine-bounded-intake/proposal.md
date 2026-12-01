@@ -7,13 +7,13 @@ The local Source Engine reader accepts arbitrary file sizes, PDF page counts, im
 Add conservative, configurable preflight limits to the local PDF/image reader, fail closed before expensive processing when limits are exceeded, and keep extraction status unverified until a human reviews the source.
 
 ## Acceptance criteria
-- [ ] Reject input files above a configurable byte limit before hashing or parsing.
-- [ ] Reject PDFs above a configurable page limit before rendering/extraction.
-- [ ] Enforce bounded DPI and raster pixel limits before image conversion or PDF rasterization.
-- [ ] Cap embedded image candidates per PDF page.
-- [ ] Keep original files unchanged and never publish to Notion or modify learner progress.
-- [ ] Add deterministic tests for all limit boundaries and a synthetic text-PDF integration test.
-- [ ] Correct Source Engine documentation to match implemented files and actual status.
+- [x] Reject input files above a configurable byte limit before hashing or parsing.
+- [x] Reject PDFs above a configurable page limit before rendering/extraction.
+- [x] Enforce bounded DPI and raster pixel limits before image conversion or PDF rasterization.
+- [x] Cap embedded image candidates per PDF page.
+- [x] Keep original files unchanged and never publish to Notion or modify learner progress.
+- [x] Add deterministic tests for all limit boundaries and a synthetic text-PDF integration test.
+- [x] Correct Source Engine documentation to match implemented files and actual status.
 
 ## Scope
 ### In scope
