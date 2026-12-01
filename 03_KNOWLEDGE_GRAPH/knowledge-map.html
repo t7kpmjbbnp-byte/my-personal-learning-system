@@ -470,12 +470,12 @@ init();
   enterButton.style.color="#8299b4";
   loginButton.textContent="Đăng nhập Cloud";
  }
- let token=sessionStorage.getItem(KEY)||"";
- if(token)setReady("Cloud: phát hiện phiên đăng nhập trên thiết bị này · có thể vào web");
+ let token=localStorage.getItem(KEY)||"";
+ if(token)setReady("Cloud: thiết bị này đã được ghi nhớ · có thể vào web");
  loginButton.addEventListener("click",async function(){
   if(token){
    token="";
-   sessionStorage.removeItem(KEY);
+   localStorage.removeItem(KEY);
    setLocked("Cloud: đã đăng xuất");
    return;
   }
@@ -489,7 +489,7 @@ init();
    if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
    token=data.token||"";
    if(!token)throw new Error("Worker không trả về phiên đăng nhập");
-   sessionStorage.setItem(KEY,token);
+   localStorage.setItem(KEY,token);
    const headers={Authorization:"Bearer "+token};
    const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
    const statesData=await statesResponse.json().catch(()=>({}));
@@ -503,7 +503,7 @@ init();
    setReady("Cloud: đăng nhập thành công · đọc Topic State "+count+" bản ghi · Event Log "+events+" sự kiện · chưa đồng bộ dữ liệu");
   }catch(error){
    token="";
-   sessionStorage.removeItem(KEY);
+   localStorage.removeItem(KEY);
    setLocked("Cloud: "+String(error.message||error).slice(0,150));
   }finally{loginButton.disabled=false}
  });
