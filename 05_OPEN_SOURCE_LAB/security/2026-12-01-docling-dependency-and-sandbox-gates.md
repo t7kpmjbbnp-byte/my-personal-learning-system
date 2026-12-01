@@ -158,3 +158,24 @@ The Docling Core security index confirms the four October 2026 issue identities 
 - https://github.com/docling-project/docling-core/issues/860 (documents a known limitation associated with the SSRF fix path)
 
 **Decision remains HOLD.** The remaining gates require a network-enabled, disposable build environment and a container-capable isolated runner with access to authoritative advisory metadata. Do not remove either hard-disable guard until those artifacts and tests are reviewed.
+
+## Prepared manual dependency and sandbox workflow — 2026-12-01
+
+A separate manual-only workflow is now committed at `.github/workflows/docling-dependency-sandbox-review.yml`. It is not the legacy Docling conversion smoke workflow; the legacy workflow remains hard-disabled.
+
+### Workflow design
+- Resolves the current candidate roots (`docling==2.154.0`, `reportlab==4.4.9`) for Python 3.12 using uv and emits a hash-complete requirements lock as a temporary artifact.
+- Runs `pip-audit 2.10.1` against OSV over the fully resolved, hash-locked Python graph and emits a CycloneDX JSON SBOM.
+- Queries the GitHub Advisory Database for GHSA-w7x5-jm2j-2r6j, GHSA-v733-v3hf-mhjr, GHSA-m9jh-h32w-5f76, and GHSA-h5cf-6wr9-74qr; compares the exact locked `docling-core` version against published ranges. API errors, absent ranges, and unparseable ranges fail closed.
+- Only after both dependency audit and four-advisory mapping pass, builds a Docker image from the hashed requirements using a digest-pinned Docker Official Python base image.
+- Runs a policy probe as UID 65532 with no network, read-only root filesystem, read-only synthetic input, bounded tmpfs output, dropped capabilities, no-new-privileges, 2 GiB memory, 2 CPU and 128 PID limits. It checks the cgroup limits, confirms network egress is unavailable, and imports Docling without conversion.
+- Uploads the lock, SBOM, advisory map, tool versions, and sandbox evidence as a 14-day artifact. A final gate fails the workflow if dependency audit, advisory mapping, or sandbox evidence is missing/failed.
+
+### Explicit scope limits
+- The workflow has **not yet been run**. Its success is not presumed.
+- The probe imports Docling but does **not** convert a PDF, download OCR/layout models, or establish model artifact hashes/licenses.
+- The SBOM covers the resolved Python package graph; it is not an OS/base-image SBOM.
+- This does not authorize Dropbox access, private exam images, production documents, or a live ingestion workflow.
+- The legacy Docling and private Dropbox OCR workflows remain hard-disabled.
+
+Next operator action: in GitHub Actions select branch `feat/open-source-intelligence-lab`, choose **Docling dependency and sandbox review (synthetic only)**, then click **Run workflow**. Review the run result and download its artifact; do not enable the legacy workflows.
