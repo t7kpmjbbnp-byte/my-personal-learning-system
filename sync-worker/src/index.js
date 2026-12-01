@@ -646,6 +646,46 @@ export class SyncWriteCoordinator {
   }
   async handleRequest(request) {
     const url = new URL(request.url);
+    const isEventWrite = request.method === "POST" && url.pathname === "/v1/events";
+    const isSnapshotWrite = request.method === "POST" && url.pathname === "/v1/state";
+    if (isEventWrite || isSnapshotWrite) {
+      const input = await request.clone().json().catch(() => null);
+      const topicId = typeof input?.topicId === "string" ? input.topicId : "";
+      if (topicId) {
+        const pendingKey = "pending-event:" + topicId;
+        const pending = await this.storage.get(pendingKey);
+        const eventId = typeof input?.eventId === "string" ? input.eventId : "";
+        if (pending && (!isEventWrite || pending.eventId !== eventId)) {
+          return json({
+            error: "pending_event_recovery_required",
+            topicId,
+            pendingEventId: pending.eventId
+          }, 409);
+        }
+        let createdPending = false;
+        if (isEventWrite && !pending && eventId) {
+          await this.storage.put(pendingKey, {
+            eventId,
+            topicId,
+            baseRevision: input.baseRevision,
+            createdAt: new Date().toISOString()
+          });
+          createdPending = true;
+        }
+        const response = await handle(request, this.env);
+        if (isEventWrite) {
+          if (response.ok) {
+            await this.storage.delete(pendingKey);
+          } else if (createdPending && response.status < 500) {
+            // Validation/conflict responses occur before an event is committed.
+            await this.storage.delete(pendingKey);
+          }
+          // On 5xx or thrown upstream errors, retain the marker. The same event
+          // ID must be retried/reconciled before another write can pass this topic.
+        }
+        return response;
+      }
+    }
     if (request.method === "POST" && url.pathname === "/_internal/session/register") {
       const body = await request.json().catch(() => ({}));
       if (!body.sid || !body.deviceId || !body.expiresAt) return json({ error: "invalid_session_record" }, 400);
