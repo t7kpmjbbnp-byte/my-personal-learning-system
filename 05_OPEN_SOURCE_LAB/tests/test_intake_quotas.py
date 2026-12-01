@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Unit tests for intake preflight/quota gates; no Docling or source documents."""
+from __future__ import annotations
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ingest_collection.py"
+SPEC = importlib.util.spec_from_file_location("sach_troi_intake", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+class IntakeQuotaTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "input"
+        self.root.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_pdf_preflight_counts_pages_and_bytes(self):
+        (self.root / "sample.pdf").write_bytes(b"%PDF-synthetic")
+        with patch.object(MODULE, "pdf_pages", return_value=3):
+            files, report = MODULE.preflight(self.root)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(report["totalPages"], 3)
+        self.assertEqual(report["preflight"], "PASS")
+
+    def test_rejects_per_file_byte_over_limit(self):
+        path = self.root / "large.pdf"
+        path.write_bytes(b"x" * 11)
+        old = MODULE.LIMITS["max_file_bytes"]
+        MODULE.LIMITS["max_file_bytes"] = 10
+        try:
+            with self.assertRaises(MODULE.IntakeRejected):
+                MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_file_bytes"] = old
+
+    def test_rejects_aggregate_byte_over_limit(self):
+        (self.root / "a.pdf").write_bytes(b"123456")
+        (self.root / "b.pdf").write_bytes(b"123456")
+        old = MODULE.LIMITS["max_total_bytes"]
+        MODULE.LIMITS["max_total_bytes"] = 10
+        try:
+            with patch.object(MODULE, "pdf_pages", return_value=1):
+                with self.assertRaises(MODULE.IntakeRejected):
+                    MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_total_bytes"] = old
+
+    def test_rejects_page_count_over_limit(self):
+        (self.root / "many.pdf").write_bytes(b"%PDF-synthetic")
+        old = MODULE.LIMITS["max_pages_per_file"]
+        MODULE.LIMITS["max_pages_per_file"] = 2
+        try:
+            with patch.object(MODULE, "pdf_pages", return_value=3):
+                with self.assertRaises(MODULE.IntakeRejected):
+                    MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_pages_per_file"] = old
+
+    def test_rejects_image_pixel_over_limit(self):
+        (self.root / "large.png").write_bytes(b"synthetic")
+        old = MODULE.LIMITS["max_image_pixels"]
+        MODULE.LIMITS["max_image_pixels"] = 100
+        try:
+            with patch.object(MODULE, "image_dimensions", return_value=(20, 20)):
+                with self.assertRaises(MODULE.IntakeRejected):
+                    MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_image_pixels"] = old
+
+    def test_rejects_symlink(self):
+        target = self.root / "target.pdf"
+        target.write_bytes(b"%PDF-synthetic")
+        link = self.root / "link.pdf"
+        link.symlink_to(target)
+        with self.assertRaises(MODULE.IntakeRejected):
+            MODULE.preflight(self.root)
+
+    def test_output_quota_rejects_before_write(self):
+        destination = Path(self.tmp.name) / "too-large.json"
+        with self.assertRaises(MODULE.IntakeRejected):
+            MODULE.atomic_json(destination, {"payload": "x" * 100}, max_bytes=10)
+        self.assertFalse(destination.exists())
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
