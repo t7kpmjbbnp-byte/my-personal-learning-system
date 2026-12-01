@@ -369,6 +369,10 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
 (function(){
  const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
  const KEY="sach_troi_session";
+ const DEVICE_ID_KEY="sach_troi_device_id";
+ let deviceId=localStorage.getItem(DEVICE_ID_KEY)||"";
+ if(!deviceId){deviceId=crypto.randomUUID();localStorage.setItem(DEVICE_ID_KEY,deviceId);}
+ const deviceName=(navigator.userAgentData?.platform||navigator.platform||"Thiết bị").slice(0,60);
  const login=document.getElementById("cosmicLoginButton");
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
@@ -499,7 +503,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
   if(!password)return;
   submitLogin.disabled=true;login.disabled=true;status.classList.add("visible");status.textContent="ĐANG KẾT NỐI CỔNG XÁC THỰC...";
   try{
-   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
+   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password,deviceId,deviceName}),cache:"no-store"});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
    token=data.token||"";
@@ -513,7 +517,8 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
    locked("KHÔNG THỂ ĐĂNG NHẬP · "+String(error.message||error).slice(0,110));
   }finally{submitLogin.disabled=false;login.disabled=false}
  });
- logout.addEventListener("click",()=>{
+ logout.addEventListener("click",async()=>{
+  if(token){try{await fetch(API+"/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+token},cache:"no-store"});}catch(error){}}
   token="";localStorage.removeItem(KEY);
   locked("ĐÃ ĐĂNG XUẤT · CỔNG VŨ TRỤ ĐÃ KHÓA");
  });
