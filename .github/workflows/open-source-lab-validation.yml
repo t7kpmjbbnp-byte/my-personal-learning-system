@@ -5,6 +5,7 @@ on:
     paths:
       - "05_OPEN_SOURCE_LAB/**"
       - ".github/workflows/open-source-lab-validation.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
