@@ -35,7 +35,7 @@ class IntakeEntrypointTests(unittest.TestCase):
                 def export_to_dict(self):
                     return {"texts": [{"text": "synthetic Vietnamese fixture"}]}
                 def export_to_markdown(self):
-                    return "# Synthetic fixture\\n\\nNội dung giả lập."
+                    return "# Synthetic fixture\n\nNội dung giả lập."
             class DocumentConverter:
                 def convert(self, source):
                     if os.environ.get("FAKE_CONVERT_SLEEP"):
@@ -48,7 +48,7 @@ class IntakeEntrypointTests(unittest.TestCase):
                     return type("Result", (), {"document": Document()})()
         """), encoding="utf-8")
         pdfinfo = self.bin_dir / "pdfinfo"
-        pdfinfo.write_text("#!/bin/sh\\nprintf 'Pages:          1\\\\n'\\n", encoding="utf-8")
+        pdfinfo.write_text("#!/bin/sh\nprintf 'Pages:          1\\n'\n", encoding="utf-8")
         pdfinfo.chmod(0o755)
         self.source = self.input_dir / "synthetic.pdf"
         self.source.write_bytes(b"%PDF-1.4 synthetic fixture")
