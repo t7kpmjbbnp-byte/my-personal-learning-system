@@ -23,9 +23,9 @@ class IntakeEntrypointTests(unittest.TestCase):
             return (struct.pack(">I", len(data)) + kind + data
                     + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
         header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
-        return (b"\\x89PNG\\r\\n\\x1a\\n"
+        return (b"\x89PNG\r\n\x1a\n"
                 + chunk(b"IHDR", header)
-                + chunk(b"IDAT", zlib.compress(b"\\x00" + bytes(rgb)))
+                + chunk(b"IDAT", zlib.compress(b"\x00" + bytes(rgb)))
                 + chunk(b"IEND", b""))
 
     def setUp(self):
