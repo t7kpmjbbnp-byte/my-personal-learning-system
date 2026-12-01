@@ -40,12 +40,21 @@ jobs:
           python -c "from PIL import Image; import reportlab; print('Pillow and ReportLab import PASS')"
       - name: Validate source fixtures
         run: python 05_OPEN_SOURCE_LAB/benchmarks/fixtures/validate_synthetic_fixtures.py
+      - name: Generate deterministic diagram robustness fixtures twice
+        run: |
+          set -euo pipefail
+          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/generate_diagram_robustness_fixtures.py --out "$RUNNER_TEMP/diagram-probe-a"
+          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/generate_diagram_robustness_fixtures.py --out "$RUNNER_TEMP/diagram-probe-b"
+          cmp "$RUNNER_TEMP/diagram-probe-a/manifest.json" "$RUNNER_TEMP/diagram-probe-b/manifest.json"
+          echo "Deterministic fixture manifests match."
       - name: Render PDF and per-page PNG outputs
         run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/render_synthetic_fixtures.py --out "$RUNNER_TEMP/sach-troi-synthetic-fixtures"
       - name: Upload synthetic render artifacts only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sach-troi-synthetic-fixtures-${{ github.run_id }}
-          path: ${{ runner.temp }}/sach-troi-synthetic-fixtures/
+          path: |
+            ${{ runner.temp }}/sach-troi-synthetic-fixtures/
+            ${{ runner.temp }}/diagram-probe-a/
           if-no-files-found: error
           retention-days: 7
