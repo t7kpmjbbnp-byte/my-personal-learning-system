@@ -24,6 +24,7 @@
     },
     {
       "id": "VN-DOC-02",
+      "expectedPages": 1,
       "file": "vn-doc-02-table.csv",
       "expectedRows": 6,
       "expectedColumns": 5,
@@ -56,6 +57,7 @@
     },
     {
       "id": "VN-DOC-03",
+      "expectedPages": 1,
       "file": "vn-doc-03-labelled-diagram.svg",
       "expectedCanvas": {
         "width": 1200,
