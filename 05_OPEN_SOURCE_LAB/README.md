@@ -110,16 +110,16 @@ The probe imports Docling but does **not** convert a document or download model 
 
 - `.github/workflows/docling-synthetic-smoke.yml` remains hard-disabled with an unconditional false job guard.
 - `.github/workflows/private-dropbox-exam-ocr.yml` remains hard-disabled. Do not create a Dropbox token/secret or enable this workflow.
-- `scripts/ingest_collection.py` remains a prototype and is not approved to run. It still needs enforceable file/page/pixel/time/resource quotas and a verified isolation boundary. Do not install Docling or run intake from an ordinary workstation.
+- `scripts/ingest_collection.py` remains a prototype and is not approved to run. It now enforces fail-closed preflight quotas, rejects unsupported files rather than silently skipping them, and applies process/output limits. Twelve unit tests passed on Run #55; further unit tests now cover unsupported files, output symlinks, atomic-write interruption and replacement accounting, but these new tests await CI. The exact intake entrypoint and full quota suite still need execution inside the reviewed container. Do not install Docling or run intake from an ordinary workstation.
 - The successful Run #32 sandbox probe is a security-policy/import check only, not approval to process private or production documents.
 - FSRS, RAGFlow, and PageIndex remain evaluate-only; no candidate is approved for integration.
 
 ### Reconciled PR validation — 2026-12-01
 
-The current reconciled branch was statically validated in [Run #35](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46565489242) on commit `70b3d9ac273ef9cde2ab9bc751381e86159a979d`.
+The current reconciled branch was statically validated in [Run #55](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46569577260) on commit `e3769788a770e9b0fe0b641dd783498f91b507e0`.
 
-- Registry/script/syntax and static safety assertions: PASS, including assertions that the private Dropbox OCR workflow remains hard-disabled and the local intake prototype remains on HOLD with its missing quotas/isolation requirements documented.
+- Registry/script/syntax and static safety assertions: PASS, including assertions that private Dropbox OCR remains hard-disabled and local intake remains on HOLD.
 - Synthetic fixture structure/content validation: PASS.
-- The manual Docling dependency/sandbox job was SKIPPED as intended for pull-request events. It has not yet been dispatched on this reconciled branch; Run #32 evidence belongs to the earlier branch head and is not a substitute for a fresh manual run here.
+- The manual Docling dependency/sandbox job was SKIPPED as intended for pull-request events. It must be manually dispatched on the latest head to verify the Docker build and containerized quota tests; Run #37 belongs to an earlier head and is not a substitute.
 
 PR #105 is the active reconciled Draft PR; PR #88 is closed and unmerged. No Worker, production deployment, Dropbox secret, private source data, Topic State, Event Log, or learner history was changed.
