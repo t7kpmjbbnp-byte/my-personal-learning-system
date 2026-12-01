@@ -71,7 +71,7 @@ test("owner login issues a session that can read the Notion snapshot API", async
   assert.equal(login.headers.get("cache-control"), "no-store");
   const loginBody = await login.json();
   assert.equal(loginBody.tokenType, "Bearer");
-  assert.equal(loginBody.expiresIn, 8 * 60 * 60);
+  assert.equal(loginBody.expiresIn, 365 * 24 * 60 * 60);
   assert.ok(loginBody.token);
 
   const response = await worker.fetch(new Request(
