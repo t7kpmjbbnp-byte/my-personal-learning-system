@@ -1,0 +1,76 @@
+# Docling 2.154.0 — model artifact inventory (source review)
+
+**Review date:** 2026-12-01  
+**Target dependency graph:** Python 3.12; `docling==2.154.0`; CI-resolved `rapidocr==3.10.0`  
+**Status:** PARTIAL INVENTORY — **HOLD**. No model files were downloaded or executed. This document is not a model-license approval or conversion authorization.
+
+## 1. Scope: actual default PDF pipeline, not every optional model
+
+The source of truth is the immutable Docling source tag [v2.154.0](https://github.com/docling-project/docling/tree/v2.154.0). Its default PDF options establish:
+
+- `do_ocr=True` and `do_table_structure=True`.
+- Default layout preset is `layout_heron_default`, using `docling-project/docling-layout-heron` with the Transformers engine.
+- Default table structure is TableFormer, mode `accurate`; the model loader pins `docling-project/docling-models` revision `v2.3.0`.
+- Default OCR option is `OcrAutoOptions`, whose engine selection is environment-dependent. In the target Linux CPU sandbox it may select RapidOCR ONNXRuntime when available. Its default empty language list leaves RapidOCR's own default language (Chinese) in effect; this is not an acceptable implicit setting for Vietnamese sources.
+- `do_code_enrichment=False`, `do_formula_enrichment=False`, `do_picture_classification=False`, and `do_picture_description=False`; therefore CodeFormulaV2, DocumentFigureClassifier, and SmolVLM are **not required** for this minimal default PDF profile.
+
+Source files:
+- [pipeline_options.py](https://github.com/docling-project/docling/blob/v2.154.0/docling/datamodel/pipeline_options.py)
+- [stage_model_specs.py](https://github.com/docling-project/docling/blob/v2.154.0/docling/datamodel/stage_model_specs.py)
+- [table_structure_model.py](https://github.com/docling-project/docling/blob/v2.154.0/docling/models/stages/table_structure/table_structure_model.py)
+- [model_downloader.py](https://github.com/docling-project/docling/blob/v2.154.0/docling/utils/model_downloader.py)
+- [standard_pdf_pipeline.py](https://github.com/docling-project/docling/blob/v2.154.0/docling/pipeline/standard_pdf_pipeline.py)
+
+**Important:** do not run the broad `docling-tools models download` defaults unchanged. The Docling 2.154.0 downloader defaults to multiple optional groups (layout variants, TableFormer, CodeFormula, picture classifier, and RapidOCR Torch + ONNXRuntime using its default `ch` language). That fetches more than this profile needs and does not select Vietnamese OCR explicitly.
+
+## 2. Minimal Vietnamese PDF profile — proposed, not executed
+
+Use an explicit, deterministic pipeline configuration rather than `OcrAutoOptions`:
+
+- Layout: Heron, Transformers backend.
+- Tables: TableFormer, `accurate`.
+- OCR: RapidOCR `onnxruntime`, `lang=["vi"]` or the Docling canonical form `lang=["iso:vi"]`, model size `small`.
+- Disable code/formula enrichment, picture classification/description, and chart extraction unless a separately reviewed requirement enables them.
+- Set an explicit local `artifacts_path`; mount it read-only; set offline/no-egress controls. Missing files must fail closed.
+
+RapidOCR 3.10.0 documents PP-OCRv6 small as multilingual and includes Vietnamese (`vi`) in its supported language set. Its model resolver uses a separate PP-OCRv4 mobile orientation-classifier checkpoint alongside PP-OCRv6 detection and recognition. The exact language-to-checkpoint resolution must still be exercised by a test against the pinned RapidOCR package before treating this list as final.
+
+References:
+- [RapidOCR 3.10.0 source tag](https://github.com/RapidAI/RapidOCR/tree/v3.10.0)
+- [RapidOCR 3.10.0 model registry](https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/rapidocr/default_models.yaml)
+- [RapidOCR model license/attribution notice](https://github.com/RapidAI/RapidOCR/blob/v3.10.0/python/MODEL_LICENSES.md)
+- [RapidOCR supported languages and model routing](https://rapidai.github.io/RapidOCRDocs/main/en/model_list/)
+
+## 3. Artifact inventory
+
+| Pipeline stage | Repository / artifact | Revision evidence | License evidence | SHA-256 / status |
+| --- | --- | --- | --- | --- |
+| Layout | `docling-project/docling-layout-heron` — `model.safetensors`, `config.json`, `preprocessor_config.json` | Docling source says `main`. Hugging Face API snapshot observed: `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8`. Must pin this or a reviewed later commit in the build manifest; source itself still uses mutable `main`. | Model card declares Apache-2.0. | Weight/config file SHA-256 not yet recorded from downloaded bytes. HOLD. |
+| Table structure | `docling-project/docling-models/model_artifacts/tableformer/accurate` — accurate weights + `tm_config.json` | Docling source pins revision `v2.3.0`. Resolve tag to immutable commit and record the exact file list before download. | Hugging Face repository page displays both CDLA-Permissive-2.0 and Apache-2.0. Per-file mapping and required notices are not yet resolved. HOLD. | Weight/config file SHA-256 not yet recorded from downloaded bytes. HOLD. |
+| OCR detection | `PP-OCRv6_det_small.onnx` | RapidOCR tag `v3.10.0`; registry URL is versioned under ModelScope `.../resolve/v3.10.0/onnx/PP-OCRv6/det/...`. | RapidOCR v3.10.0 model notice covers this bundled PP-OCRv6 artifact as Apache-2.0. | Upstream registry-declared SHA-256: `090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f`. Must verify against downloaded bytes. |
+| OCR recognition | `PP-OCRv6_rec_small.onnx` | RapidOCR tag `v3.10.0`; versioned ModelScope registry URL. | RapidOCR v3.10.0 model notice covers this bundled PP-OCRv6 artifact as Apache-2.0. | Upstream registry-declared SHA-256: `6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884`. Must verify against downloaded bytes. |
+| OCR orientation classifier | `ch_ppocr_mobile_v2.0_cls_mobile.onnx` | RapidOCR tag `v3.10.0`; versioned ModelScope registry URL. | RapidOCR v3.10.0 model notice identifies the legacy PaddleOCR classifier and states Apache-2.0 for the listed bundled artifacts. | Upstream registry-declared SHA-256: `e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c`. Must verify against downloaded bytes. |
+
+RapidOCR package source tag object commit: `bd941dae09da793e76c6ba15c7aaf40f8424232a`. The CI dependency audit on Run #46576401452 resolved `rapidocr==3.10.0`; this package version is therefore tied to the model-registry tag above.
+
+### Explicitly excluded from the minimal profile
+
+- `docling-project/CodeFormulaV2`: default code/formula enrichment flags are false.
+- `docling-project/DocumentFigureClassifier-v2.5`: default picture classification flag is false.
+- SmolVLM / Granite VLM / chart extraction models: associated enrichment options are disabled by default.
+- Layout ONNX export `docling-project/docling-layout-heron-onnx`: not the default Transformers engine; do not download unless the runtime is deliberately changed to ONNX.
+- RapidOCR Torch backend: not required if the selected backend is ONNXRuntime.
+- EasyOCR and Nemotron OCR: not required for the proposed explicit RapidOCR profile.
+
+## 4. Required closure before any model download or conversion
+
+- [ ] Resolve the exact Docling model repo revisions to immutable 40-character commits; no `main` refs in the final manifest.
+- [ ] Review the TableFormer per-file license mapping, CDLA-Permissive-2.0 / Apache-2.0 texts, upstream NOTICE and attribution obligations.
+- [ ] Produce a file-level manifest for every required file: repository, immutable revision, path, byte size, SHA-256, SPDX/license expression, attribution and source URL.
+- [ ] Download only the minimal artifacts in a disposable network-enabled build stage; independently hash every downloaded byte and compare to the manifest.
+- [ ] Keep the model files outside Git and public CI artifacts unless redistribution permission, size and security review explicitly allow it.
+- [ ] Generate a model-artifact SBOM/inventory distinct from the Python package SBOM.
+- [ ] Mount the verified artifact directory read-only; test explicit Vietnamese OCR config in no-network mode and prove missing files do not trigger downloads.
+- [ ] Generate and retain an OS/base-image SBOM for `python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`; the existing CycloneDX artifact covers Python dependencies only.
+
+No model weights have been downloaded or hashed locally. No Docling conversion/OCR has been run. Private Dropbox OCR remains hard-disabled. This inventory does not authorize private/production documents, merge, or deployment.
