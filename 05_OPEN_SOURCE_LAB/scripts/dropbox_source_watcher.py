@@ -57,6 +57,19 @@ def request_json(url: str, *, token: str, payload: dict,
     raise RuntimeError("API request exhausted retries")
 
 
+def is_source_file(entry: dict) -> bool:
+    if entry.get(".tag") != "file" or not entry.get("id") or not entry.get("rev"):
+        return False
+    suffix = PurePosixPath(entry.get("name", "")).suffix.lower()
+    if suffix not in SUPPORTED_EXTENSIONS:
+        return False
+    path = str(entry.get("path_lower") or entry.get("path_display") or "").lower()
+    # Never re-ingest files produced by the OCR pipeline itself.
+    if any(part.startswith("sach_troi_ocr") for part in path.split("/") if part):
+        return False
+    return True
+
+
 def list_dropbox_files(token: str, folder: str) -> list[dict]:
     result = request_json(
         f"{DROPBOX_API}/files/list_folder",
@@ -79,12 +92,7 @@ def list_dropbox_files(token: str, folder: str) -> list[dict]:
             payload={"cursor": cursor},
         )
         entries.extend(result.get("entries", []))
-    files = [
-        entry for entry in entries
-        if entry.get(".tag") == "file"
-        and PurePosixPath(entry.get("name", "")).suffix.lower() in SUPPORTED_EXTENSIONS
-        and entry.get("id") and entry.get("rev")
-    ]
+    files = [entry for entry in entries if is_source_file(entry)]
     return sorted(files, key=lambda item: (item.get("path_lower", ""), item.get("rev", "")))
 
 
