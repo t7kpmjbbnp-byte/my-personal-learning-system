@@ -37,7 +37,11 @@ jobs:
       - name: Compile OCR benchmark and verify image dependency
         run: |
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/tesseract_round3_synthetic.py
+          python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/score_diagram_predictions.py
+          python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_score_diagram_predictions.py
           python -c "from PIL import Image; import reportlab; print('Pillow and ReportLab import PASS')"
+      - name: Test diagram geometry scoring (no detector or OCR)
+        run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_score_diagram_predictions.py
       - name: Validate source fixtures
         run: python 05_OPEN_SOURCE_LAB/benchmarks/fixtures/validate_synthetic_fixtures.py
       - name: Generate deterministic diagram robustness fixtures twice
