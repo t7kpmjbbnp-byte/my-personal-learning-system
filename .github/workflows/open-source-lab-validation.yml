@@ -14,8 +14,7 @@ permissions:
 
 jobs:
   docling-security-review:
-    name: Docling dependency and sandbox review (manual only)
-    if: github.event_name == 'workflow_dispatch'
+    name: Docling dependency and sandbox review (synthetic only)
     uses: ./.github/workflows/docling-dependency-sandbox-review.yml
 
   validate:
