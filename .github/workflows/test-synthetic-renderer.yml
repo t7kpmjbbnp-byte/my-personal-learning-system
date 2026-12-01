@@ -43,6 +43,7 @@ jobs:
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_circle_candidate_metrics.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/detect_connector_candidates_pillow.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_detect_connector_candidates_pillow.py
+          python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/assert_diagram_benchmark_gates.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/evaluate_connector_metrics.py
           python -m py_compile 05_OPEN_SOURCE_LAB/benchmarks/scripts/test_evaluate_connector_metrics.py
           python -c "from PIL import Image; import reportlab; print('Pillow and ReportLab import PASS')"
@@ -90,6 +91,9 @@ jobs:
             --edge-predictions "$RUNNER_TEMP/diagram-edge-predictions.json" \
             --out "$RUNNER_TEMP/diagram-edge-metrics.json"
           test -s "$RUNNER_TEMP/diagram-edge-metrics.json"
+          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/assert_diagram_benchmark_gates.py \\
+            --circle-metrics "$RUNNER_TEMP/diagram-candidate-metrics.json" \\
+            --edge-metrics "$RUNNER_TEMP/diagram-edge-metrics.json"
       - name: Render PDF and per-page PNG outputs
         run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/render_synthetic_fixtures.py --out "$RUNNER_TEMP/sach-troi-synthetic-fixtures"
       - name: Upload synthetic benchmark artifacts only
