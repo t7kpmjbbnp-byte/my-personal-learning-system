@@ -133,8 +133,20 @@ jobs:
             echo "Sandbox probe did not finish within 60 seconds."
             exit 1
           fi
-          docker cp "$container_id:/output/probe.json" out/runtime/probe.json
-          docker cp "$container_id:/tmp/probe-exit-code" out/runtime/probe-exit-code
+          if ! docker cp "$container_id:/output/probe.json" out/runtime/probe.json; then
+            docker logs "$container_id" || true
+            docker stop "$container_id" >/dev/null || true
+            docker rm "$container_id" >/dev/null || true
+            echo "Sandbox probe did not produce its evidence file."
+            exit 1
+          fi
+          if ! docker cp "$container_id:/tmp/probe-exit-code" out/runtime/probe-exit-code; then
+            docker logs "$container_id" || true
+            docker stop "$container_id" >/dev/null || true
+            docker rm "$container_id" >/dev/null || true
+            echo "Sandbox probe did not produce its exit-code marker."
+            exit 1
+          fi
           probe_exit_code=$(cat out/runtime/probe-exit-code)
           docker stop "$container_id" >/dev/null || true
           docker rm "$container_id" >/dev/null
