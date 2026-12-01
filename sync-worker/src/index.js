@@ -29,13 +29,31 @@ function constantTimeEqual(left, right) {
 async function sessionKey(secret) {
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
-export async function createSessionToken(secret, now = Date.now()) {
+export async function createSessionToken(secret, now = Date.now(), device = null) {
   if (typeof secret !== "string" || secret.length < 29) throw new Error("session_secret_too_short");
+  const issuedAt = Math.floor(now / 1000);
+  const claims = { sub: "sach-troi-owner", iat: issuedAt, exp: issuedAt + SESSION_TTL_SECONDS };
+  if (device && typeof device === "object") {
+    claims.sid = crypto.randomUUID();
+    claims.deviceId = typeof device.deviceId === "string" && /^[a-zA-Z0-9_-]{12,100}$/.test(device.deviceId)
+      ? device.deviceId : crypto.randomUUID();
+    claims.deviceName = typeof device.deviceName === "string"
+      ? device.deviceName.replace(/[<>\\r\\n]/g, "").trim().slice(0, 80) || "Thiết bị không tên"
+      : "Thiết bị không tên";
+  }
   const header = base64urlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
-  const payload = base64urlEncode(encoder.encode(JSON.stringify({ sub: "sach-troi-owner", iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + SESSION_TTL_SECONDS })));
+  const payload = base64urlEncode(encoder.encode(JSON.stringify(claims)));
   const input = header + "." + payload;
   const signature = await crypto.subtle.sign("HMAC", await sessionKey(secret), encoder.encode(input));
   return input + "." + base64urlEncode(signature);
+}
+export function readSessionClaims(token) {
+  try {
+    const part = String(token || "").split(".")[1];
+    if (!part) return null;
+    const value = JSON.parse(new TextDecoder().decode(base64urlDecode(part)));
+    return value && value.sub === "sach-troi-owner" ? value : null;
+  } catch { return null; }
 }
 export async function verifySessionToken(token, secret, now = Date.now()) {
   if (typeof token !== "string" || token.length > 2048 || typeof secret !== "string" || secret.length < 29) return false;
@@ -340,7 +358,7 @@ async function handle(request, env) {
       return json({ error: "invalid_credentials" }, 400);
     }
     if (!constantTimeEqual(credentials.password, env.OWNER_LOGIN_PASSWORD)) return json({ error: "unauthorized" }, 401);
-    const token = await createSessionToken(env.SESSION_SIGNING_SECRET);
+    const token = await createSessionToken(env.SESSION_SIGNING_SECRET, Date.now(), { deviceId: credentials.deviceId, deviceName: credentials.deviceName });
     return json({ token, expiresIn: SESSION_TTL_SECONDS, tokenType: "Bearer" }, 200, { "cache-control": "no-store" });
   }
 
@@ -614,12 +632,48 @@ export class SyncWriteCoordinator {
     this.storage = ctx.storage || {
       get: key => memory.get(key),
       put: (key, value) => memory.set(key, value),
-      delete: key => memory.delete(key)
+      delete: key => memory.delete(key),
+      list: ({ prefix = "" } = {}) => new Map([...memory.entries()].filter(([key]) => key.startsWith(prefix)))
     };
     this.tail = Promise.resolve();
   }
   async handleRequest(request) {
     const url = new URL(request.url);
+    if (request.method === "POST" && url.pathname === "/_internal/session/register") {
+      const body = await request.json().catch(() => ({}));
+      if (!body.sid || !body.deviceId || !body.expiresAt) return json({ error: "invalid_session_record" }, 400);
+      await this.storage.put("session:" + body.sid, {
+        sid: body.sid, deviceId: body.deviceId, deviceName: body.deviceName || "Thiết bị không tên",
+        createdAt: body.createdAt || new Date().toISOString(), lastSeenAt: body.createdAt || new Date().toISOString(),
+        expiresAt: body.expiresAt, revoked: false
+      });
+      return json({ ok: true });
+    }
+    if (request.method === "POST" && url.pathname === "/_internal/session/check") {
+      const body = await request.json().catch(() => ({}));
+      const record = body.sid ? await this.storage.get("session:" + body.sid) : null;
+      if (!record || record.revoked || Date.parse(record.expiresAt) <= Date.now()) return json({ active: false });
+      if (!record.lastSeenAt || Date.now() - Date.parse(record.lastSeenAt) > 5 * 60 * 1000) {
+        record.lastSeenAt = new Date().toISOString();
+        await this.storage.put("session:" + body.sid, record);
+      }
+      return json({ active: true });
+    }
+    if (request.method === "POST" && url.pathname === "/_internal/session/revoke") {
+      const body = await request.json().catch(() => ({}));
+      const record = body.sid ? await this.storage.get("session:" + body.sid) : null;
+      if (record) { record.revoked = true; record.revokedAt = new Date().toISOString(); await this.storage.put("session:" + body.sid, record); }
+      return json({ ok: true });
+    }
+    if (request.method === "POST" && url.pathname === "/_internal/session/list") {
+      const body = await request.json().catch(() => ({}));
+      const records = await this.storage.list({ prefix: "session:" });
+      const sessions = [];
+      for (const [key, value] of records) {
+        if (value && !value.revoked && Date.parse(value.expiresAt) > Date.now()) sessions.push(value);
+      }
+      return json({ sessions, currentSid: body.currentSid || null });
+    }
     if (request.method === "POST" && url.pathname === "/_internal/login/check") {
       const key = await this.loginRateLimitKey(request.headers.get("x-login-ip") || "unknown");
       const current = await this.storage.get(key) || { attempts: [], blockedUntil: 0 };
@@ -668,6 +722,36 @@ export default {
     try {
       const url = new URL(request.url);
       let response;
+      const authHeader = request.headers.get("authorization") || "";
+      const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      const claims = readSessionClaims(bearer);
+      const coordinatorId = env.SYNC_WRITE_COORDINATOR.idFromName("global");
+      const coordinator = env.SYNC_WRITE_COORDINATOR.get(coordinatorId);
+      const internalSession = async (action, payload) => coordinator.fetch(new Request("https://internal/_internal/session/" + action, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload)
+      }));
+      if (url.pathname === "/auth/logout" && request.method === "POST") {
+        if (claims?.sid && await verifySessionToken(bearer, env.SESSION_SIGNING_SECRET)) await internalSession("revoke", { sid: claims.sid });
+        response = json({ ok: true });
+      } else if (url.pathname === "/auth/devices" && request.method === "GET") {
+        if (!claims || !(await verifySessionToken(bearer, env.SESSION_SIGNING_SECRET))) response = json({ error: "unauthorized" }, 401);
+        else {
+          const result = await internalSession("list", { currentSid: claims.sid || null });
+          const data = await result.json();
+          response = json({ devices: data.sessions || [], currentSid: claims.sid || null });
+        }
+      } else if (url.pathname === "/auth/devices/revoke" && request.method === "POST") {
+        if (!claims || !(await verifySessionToken(bearer, env.SESSION_SIGNING_SECRET))) response = json({ error: "unauthorized" }, 401);
+        else {
+          const body = await request.json().catch(() => ({}));
+          if (!body.sid || body.sid === claims.sid) response = json({ error: "invalid_device_session" }, 400);
+          else { await internalSession("revoke", { sid: body.sid }); response = json({ ok: true }); }
+        }
+      } else if (url.pathname.startsWith("/v1/") && claims?.sid) {
+        const check = await internalSession("check", { sid: claims.sid });
+        const state = await check.json();
+        response = state.active ? await handle(request, env) : json({ error: "session_revoked" }, 401);
+      }
       if ((request.method === "POST" && url.pathname === "/v1/events") ||
           (request.method === "POST" && url.pathname === "/v1/state") ||
           (request.method === "POST" && url.pathname === "/auth/login")) {
@@ -681,6 +765,18 @@ export default {
             response = check;
           } else {
             response = await handle(request, env);
+            if (response.status === 200) {
+              const loginData = await response.clone().json().catch(() => ({}));
+              const session = readSessionClaims(loginData.token);
+              if (session?.sid) {
+                const registered = await coordinator.fetch(new Request("https://internal/_internal/session/register", {
+                  method: "POST", headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ sid: session.sid, deviceId: session.deviceId, deviceName: session.deviceName,
+                    createdAt: new Date(session.iat * 1000).toISOString(), expiresAt: new Date(session.exp * 1000).toISOString() })
+                }));
+                if (!registered.ok) response = json({ error: "session_registration_failed" }, 503);
+              }
+            }
             await coordinator.fetch(new Request("https://internal/_internal/login/result", {
               method: "POST",
               headers: { ...headers, "content-type": "application/json" },
