@@ -179,3 +179,31 @@ A separate manual-only workflow is now committed at `.github/workflows/docling-d
 - The legacy Docling and private Dropbox OCR workflows remain hard-disabled.
 
 The new security workflow is also exposed as a reusable workflow called by the existing default-branch **Open Source Lab validation** dispatcher, and its job runs only for a manual `workflow_dispatch`. Operator action: open [Open Source Lab validation](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/workflows/open-source-lab-validation.yml), select branch `feat/open-source-intelligence-lab`, then click **Run workflow**. This runs the static validator and the reusable synthetic-only dependency/sandbox review. Review the run and download its artifact; do not enable the legacy workflows.
+
+## First manual dependency/security review run — 2026-12-01
+
+Run: [46553109535](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46553109535)  
+Commit tested: `d0ce8bd8a6a5a65b138a209315d8645889982caf`  
+Event: `workflow_dispatch`  
+Artifact: `sach-troi-docling-security-review-46553109535` (84,766 bytes; SHA-256 `7df894a661f00912f1671fb6254be4ddfce181a240839ceb7a424f9ebd537970`; expires 2026-12-15 01:25 UTC).
+
+### Verified results
+- Static validator job: **PASS**.
+- Python runtime: 3.12.16; uv 0.13.10; pip-audit 2.10.1.
+- Dependency resolution: **PASS**. Lock contains 126 packages with generated SHA-256 hashes. Exact roots/resolution: `docling==2.154.0`, `docling-core==2.108.0`, `reportlab==4.4.9`.
+- Lockfile SHA-256: `8afdc14aa827dd8a80d4b90fed81bb009203d5d7efa2af2bc5605702ed083928`.
+- CycloneDX SBOM: **126 components**.
+- OSV audit: pip-audit reported **“No known vulnerabilities found”** for the resolved graph.
+- Important limitation: pip-audit emitted a warning that `--require-hashes` with the OSV service checks hash presence, not hash validity; it recommends the PyPI service for hash validation. Therefore the first run did not yet establish hash validity.
+- Four named Docling Core GHSA lookups via the global GitHub REST endpoint returned HTTP 404. This is a lookup failure, **not evidence that the advisories do not exist**: the upstream [Docling Core Security page](https://github.com/docling-project/docling-core/security) lists all four IDs and their issue summaries. Exact affected/fixed ranges remain unverified.
+- Because the advisory step failed closed, Docker image build and sandbox runtime probe were **skipped**. No Docling document conversion occurred.
+- Run status artifact confirms `documentConversionExecuted=false`, `privateDataUsed=false`, and `productionDataTouched=false`.
+
+### Corrective changes prepared after this run
+The workflow has been amended on the PR branch (not yet rerun):
+1. Advisory lookup now tries OSV first, then GitHub global advisory API, then the Docling Core repository advisory API; it records each source/HTTP failure and still fails closed if no authoritative range is returned.
+2. A second pip-audit pass uses the PyPI vulnerability service to independently validate lock hashes, in addition to the OSV vulnerability/SBOM pass. Both must pass before sandbox execution.
+3. Sandbox probe output is copied from the bounded `/output` tmpfs while the container is still running; this avoids losing tmpfs evidence after container exit.
+4. Static validation now asserts these safeguards exist in the workflow and advisory lookup script.
+
+Current PR head after these corrective commits: `fc0fdc892ae6d3b66bffa37c6b680b1a72b8cdc0`. The corrective workflow has **not** been run yet. PR #88 remains Draft/open and unmerged. Overall decision remains **HOLD**; do not process private or production documents.
