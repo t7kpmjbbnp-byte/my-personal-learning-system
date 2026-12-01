@@ -79,3 +79,33 @@ Official license text and explanation:
 - Heron and TableFormer weights: upstream metadata hashes only; local download/re-hash and config-file hashes remain open.
 - Model-artifact SBOM, offline model-cache validation, and parser fuzzing remain open.
 - No real/private document conversion or OCR has been run. Private Dropbox OCR remains hard-disabled. No merge or deployment is authorized by this document.
+
+## Upstream security re-check — 2026-12-01
+
+This section supersedes any assumption that 5.5.5 is already an approved runtime.
+
+- Upstream's current release page identifies **Tesseract 5.5.5** (2026-11-26) as the latest release and marks its tag signed/verified by Stefan Weil (GPG key ID `E08C21D5677450AD`; immutable commit `4292f6890aa86ef64eba32090358f40f69dd6d28`).
+- The 5.5.5 release notes explicitly state that it fixes **nine security advisories**, plus crashes, endless loops and timeouts triggered by crafted images or model files.
+- The release includes additional validation of serialized model structures and bounded classifier work. These are directly relevant to treating scanned documents and model files as untrusted inputs.
+- The upstream security policy at that exact commit marks **5.5.x supported** and versions below 5.5 unsupported.
+- This does **not** prove that every downstream package or a locally built binary contains the fixes. The Debian Bookworm 5.3.0-2 package remains rejected; do not infer that it is fixed merely because upstream 5.5.5 exists.
+
+### Updated disposition
+
+**Tesseract 5.5.5 is now the preferred engine candidate for a reproducible, isolated synthetic evaluation**, replacing 5.5.4 as the version target. It is not approved for private or production documents.
+
+Before any integration, still require:
+1. Verify the signed 5.5.5 tag/commit and record the verification output.
+2. Build from the immutable source commit in a disposable, pinned build environment; record compiler, build flags, native dependencies and source hashes.
+3. Generate and inspect an SBOM; scan the final runtime image and all native dependencies for known vulnerabilities.
+4. Verify the exact `vie.traineddata` bytes in the final image against the recorded SHA-256 and byte length.
+5. Run the synthetic Vietnamese CER/WER and multi-layout suite with network egress disabled, resource/time limits, read-only model files and fail-closed missing-model tests.
+6. Compare the existing `tessdata_fast` `vie` model with the official `tessdata_best` `vie` model before locking the final model choice. Keep their provenance, commit, license and SHA-256 records separate.
+
+**No binary has been built or installed as a result of this review.** No OCR has been run on private documents. The Tesseract route remains synthetic-evaluation-only; the OCR intake and production conversion paths remain unchanged.
+
+Primary upstream evidence:
+- Release 5.5.5: https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5
+- Immutable release commit: https://github.com/tesseract-ocr/tesseract/commit/4292f6890aa86ef64eba32090358f40f69dd6d28
+- Security policy at the same commit: https://github.com/tesseract-ocr/tesseract/blob/4292f6890aa86ef64eba32090358f40f69dd6d28/SECURITY.md
+- Upstream security advisories: https://github.com/tesseract-ocr/tesseract/security/advisories
