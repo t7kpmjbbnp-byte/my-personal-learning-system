@@ -88,3 +88,12 @@ A separate local probe was run twice against six synthetic variants (three nodes
 - Both generated manifests had SHA-256 `69cba4038bf257e15d2e80cc600d804ffe8642d10d2f7796f37efd246dd2508c`; each run reported 6 positive + 2 negative cases and `fixtureHashesVerified=true`.
 - Artifact `sach-troi-synthetic-fixtures-46647770741` (ID `15488606420`, 1,102,484 bytes) contains the synthetic render outputs and first fixture set. No OCR engine was run in this workflow.
 - This makes the geometry fixture set reproducible, but does not yet calculate detector precision/recall or connector accuracy. OpenCV remains unpinned/unintegrated pending a separate dependency/security review.
+
+
+## Edge ground-truth annotations — 2026-12-01
+
+- Fixture manifest schema advanced to version 2. Each positive synthetic case now records two directed edge annotations: source label, target label, and a pixel-coordinate polyline. Negative cases explicitly contain zero nodes and zero edges.
+- Edge coordinates undergo the same deterministic rotation and scale transforms as node centers; this avoids comparing transformed images against stale, untransformed connector coordinates. Noise and contrast transforms preserve geometry.
+- Generator assertions validate expected node/edge counts, that edge endpoints reference existing node labels, that each polyline has at least two 2D points, that points remain inside the canvas, and that image SHA-256 values match.
+- Expected totals across the fixture set: 18 nodes and 12 directed edges in six positive cases; zero expected nodes/edges in two negative cases.
+- This is ground-truth preparation, not detector evaluation. No node/edge precision, recall, localization tolerance, or OCR score is claimed yet. The CI render workflow must run on the updated commit before this fixture schema is considered CI-verified.
