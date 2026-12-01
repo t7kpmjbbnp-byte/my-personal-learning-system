@@ -750,11 +750,11 @@ export default {
       } else if (url.pathname.startsWith("/v1/") && claims?.sid) {
         const check = await internalSession("check", { sid: claims.sid });
         const state = await check.json();
-        response = state.active ? await handle(request, env) : json({ error: "session_revoked" }, 401);
+        if (!state.active) response = json({ error: "session_revoked" }, 401);
       }
-      if ((request.method === "POST" && url.pathname === "/v1/events") ||
+      if (response === undefined && ((request.method === "POST" && url.pathname === "/v1/events") ||
           (request.method === "POST" && url.pathname === "/v1/state") ||
-          (request.method === "POST" && url.pathname === "/auth/login")) {
+          (request.method === "POST" && url.pathname === "/auth/login"))) {
         const id = env.SYNC_WRITE_COORDINATOR.idFromName("global");
         const coordinator = env.SYNC_WRITE_COORDINATOR.get(id);
         if (url.pathname === "/auth/login") {
@@ -786,7 +786,7 @@ export default {
         } else {
           response = await coordinator.fetch(request);
         }
-      } else {
+      } else if (response === undefined) {
         response = await handle(request, env);
       }
       const headers = new Headers(response.headers);
