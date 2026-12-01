@@ -206,7 +206,26 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 .satellite-step-controls{position:absolute;z-index:12;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);display:flex;gap:12px;pointer-events:auto}.satellite-step-controls button{width:46px;height:46px;border:1px solid rgba(178,220,255,.75);border-radius:50%;background:rgba(8,22,43,.88);color:#f5fbff;font-size:27px;font-weight:800;line-height:1;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(76,170,255,.2);cursor:pointer;touch-action:manipulation}.satellite-step-controls button:active{transform:scale(.94);background:rgba(36,83,126,.96)}.satellite-step-controls button:focus-visible{outline:3px solid #ffe18a;outline-offset:3px}
 /* 3D universe scene and accessible zoom */
 #universe3DCanvas{position:absolute;inset:0;width:100%;height:100%;min-height:360px;display:block;z-index:1;touch-action:none;cursor:grab}#universe3DCanvas:active{cursor:grabbing}.universe:not(.universe-3d-ready) #universe3DCanvas{display:none}.universe.universe-3d-ready #space{opacity:0;visibility:hidden;pointer-events:none}.universe.universe-3d-ready #universe3DCanvas{opacity:1}@media(max-width:720px){#universe3DCanvas{min-height:290px}}
-.mother-planet-label{fill:#f2f8ff;font-size:8px;font-weight:800;paint-order:stroke;stroke:#07101f;stroke-width:2.5px;pointer-events:none;text-shadow:none}</style><style id="scene-keyboard-navigation">.scene-navigation-controls{position:absolute;z-index:18;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 9px;border:1px solid #79bce8;border-radius:999px;background:rgba(5,18,34,.94);box-shadow:0 5px 18px #0009,0 0 16px #3d9fe455;backdrop-filter:blur(10px);color:#eaf6ff;font-size:11px;font-weight:800;white-space:nowrap}.scene-navigation-controls[hidden]{display:none!important}.scene-navigation-controls button{display:grid;place-items:center;width:42px;height:42px;border:1px solid #8cccf4;border-radius:50%;background:#1a3d5e;color:#fff;font-size:25px;line-height:1;cursor:pointer;touch-action:manipulation}.scene-navigation-controls button:focus-visible{outline:3px solid #ffe18a;outline-offset:3px}.scene-navigation-controls button:active{transform:scale(.94)}.scene-navigation-controls span{min-width:105px;text-align:center}.galaxy.keyboard-selected .core{stroke:#ffe18a!important;stroke-width:5!important;filter:drop-shadow(0 0 10px #ffd76b)}.mother-planet-node.keyboard-selected .mother-planet-core{stroke:#ffe28a!important;stroke-width:5!important;filter:drop-shadow(0 0 10px #ffd76b)}@media(max-width:720px){.scene-navigation-controls{top:10px;gap:7px;padding:5px 7px}.scene-navigation-controls button{width:44px;height:44px;font-size:27px}.scene-navigation-controls span{min-width:88px;font-size:10px}}</style></head><body>
+.mother-planet-label{fill:#f2f8ff;font-size:8px;font-weight:800;paint-order:stroke;stroke:#07101f;stroke-width:2.5px;pointer-events:none;text-shadow:none}</style><style id="scene-keyboard-navigation">.scene-navigation-controls{position:absolute;z-index:18;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 9px;border:1px solid #79bce8;border-radius:999px;background:rgba(5,18,34,.94);box-shadow:0 5px 18px #0009,0 0 16px #3d9fe455;backdrop-filter:blur(10px);color:#eaf6ff;font-size:11px;font-weight:800;white-space:nowrap}.scene-navigation-controls[hidden]{display:none!important}.scene-navigation-controls button{display:grid;place-items:center;width:42px;height:42px;border:1px solid #8cccf4;border-radius:50%;background:#1a3d5e;color:#fff;font-size:25px;line-height:1;cursor:pointer;touch-action:manipulation}.scene-navigation-controls button:focus-visible{outline:3px solid #ffe18a;outline-offset:3px}.scene-navigation-controls button:active{transform:scale(.94)}.scene-navigation-controls span{min-width:105px;text-align:center}.galaxy.keyboard-selected .core{stroke:#ffe18a!important;stroke-width:5!important;filter:drop-shadow(0 0 10px #ffd76b)}.mother-planet-node.keyboard-selected .mother-planet-core{stroke:#ffe28a!important;stroke-width:5!important;filter:drop-shadow(0 0 10px #ffd76b)}@media(max-width:720px){.scene-navigation-controls{top:10px;gap:7px;padding:5px 7px}.scene-navigation-controls button{width:44px;height:44px;font-size:27px}.scene-navigation-controls span{min-width:88px;font-size:10px}}</style>
+<style id="scene-3-layout-stability">
+/* Scene 3: keep navigation in the information panel, never over the 3D artwork. */
+.planet-visual>.satellite-step-controls{display:none!important}
+.planet-panel .satellite-step-controls{position:static;inset:auto;left:auto;top:auto;transform:none;display:flex;justify-content:flex-end;gap:9px;margin:8px 0 12px;padding:0;z-index:auto}
+.planet-panel .satellite-step-controls button{width:38px;height:38px;min-width:38px;font-size:21px;box-shadow:0 2px 9px #0006}
+.planet-panel .satellite-step-controls button:disabled{opacity:.35;cursor:not-allowed}
+.mission-orbits{animation:none!important}
+.orbit-mission{animation:none!important;transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease}
+.planet-visual,.planet-panel,#motherSystem3D,#universe3DCanvas,#space{will-change:opacity,transform}
+.planet-visual{transition:transform .72s cubic-bezier(.22,.72,.18,1),opacity .42s ease}
+.planet-panel{transition:opacity .32s ease,transform .42s cubic-bezier(.22,.72,.18,1)}
+.planet-panel:not(.open){opacity:0;transform:translateY(12px);pointer-events:none}
+.planet-panel.open{opacity:1;transform:translateY(0)}
+#motherSystem3D{transition:opacity .42s ease,transform .58s cubic-bezier(.22,.72,.18,1)}
+#motherSystem3D.scene-transition-out{opacity:0;transform:scale(.965);pointer-events:none}
+@media(max-width:720px){.planet-panel .satellite-step-controls{justify-content:center;margin:5px 0 10px}.planet-panel .satellite-step-controls button{width:42px;height:42px}}
+@media(prefers-reduced-motion:reduce){.planet-visual,.planet-panel,#motherSystem3D,.orbit-mission{transition:none!important;animation:none!important}}
+</style>
+</head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
 <div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><button class="btn" id="questionPracticeOpen" type="button">Luyện đề Nội cơ sở</button><button class="btn" id="cloudConflictReview" type="button" hidden>Đối chiếu xung đột</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
@@ -1510,4 +1529,19 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
 
 if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");sessionStorage.removeItem("sach_troi_launching");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();initUniverse3D();updateSceneNavigationControls();
+
+/* Scene 3 navigation repair: relocate arrows into the panel, away from the planet and satellites. */
+(function stabilizeSceneThree(){
+ const controls=document.querySelector(".satellite-step-controls");
+ const panel=document.getElementById("planetPanel");
+ const meta=document.getElementById("planetMeta");
+ if(controls&&panel&&meta){meta.insertAdjacentElement("afterend",controls);controls.setAttribute("aria-label","Chuyển vệ tinh bài học");}
+ const nav=document.getElementById("sceneNavigationControls");
+ if(nav){const sync=()=>{nav.hidden=(typeof mapScene!=="undefined"&&mapScene==="planet")||!(mapScene==="universe"||mapScene==="galaxy")};sync();document.addEventListener("click",()=>requestAnimationFrame(sync),true);}
+ const prev=document.getElementById("satellitePrev"),next=document.getElementById("satelliteNext");
+ const syncButtons=()=>{const active=typeof mapScene!=="undefined"&&mapScene==="planet";if(controls)controls.hidden=!active;const count=activeTopic?(rec(activeTopic).lessons||[]).length:0;if(prev)prev.disabled=!active||count<2;if(next)next.disabled=!active||count<2;};
+ if(typeof mapScene!=="undefined")syncButtons();
+ document.addEventListener("click",()=>requestAnimationFrame(syncButtons),true);
+ if(typeof window!=="undefined")window.addEventListener("pageshow",syncButtons);
+})();
 </script></body></html>
