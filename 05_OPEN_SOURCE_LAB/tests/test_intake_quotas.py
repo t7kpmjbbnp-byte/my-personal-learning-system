@@ -96,6 +96,36 @@ class IntakeQuotaTests(unittest.TestCase):
             MODULE.preflight(self.root)
 
 
+
+    def test_rejects_file_count_over_limit(self):
+        (self.root / "a.pdf").write_bytes(b"a")
+        (self.root / "b.pdf").write_bytes(b"b")
+        old = MODULE.LIMITS["max_files"]
+        MODULE.LIMITS["max_files"] = 1
+        try:
+            with self.assertRaises(MODULE.IntakeRejected):
+                MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_files"] = old
+
+    def test_rejects_aggregate_page_count_over_limit(self):
+        (self.root / "a.pdf").write_bytes(b"a")
+        (self.root / "b.pdf").write_bytes(b"b")
+        old = MODULE.LIMITS["max_total_pages"]
+        MODULE.LIMITS["max_total_pages"] = 3
+        try:
+            with patch.object(MODULE, "pdf_pages", return_value=2):
+                with self.assertRaises(MODULE.IntakeRejected):
+                    MODULE.preflight(self.root)
+        finally:
+            MODULE.LIMITS["max_total_pages"] = old
+
+    def test_malformed_pdf_preflight_fails_closed(self):
+        (self.root / "broken.pdf").write_bytes(b"not a pdf")
+        with patch.object(MODULE, "pdf_pages", side_effect=MODULE.IntakeRejected("invalid PDF")):
+            with self.assertRaises(MODULE.IntakeRejected):
+                MODULE.preflight(self.root)
+
     def test_existing_output_collection_is_counted(self):
         out = Path(self.tmp.name) / "out"
         out.mkdir()
