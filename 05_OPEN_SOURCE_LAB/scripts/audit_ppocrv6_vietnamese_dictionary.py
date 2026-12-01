@@ -39,7 +39,7 @@ def main() -> int:
         raise SystemExit("Dictionary source is empty or exceeds the 1 MB safety limit")
 
     git_blob = hashlib.sha1(
-        b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw
+        b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw
     ).hexdigest()
     if git_blob != EXPECTED_GIT_BLOB:
         raise SystemExit(
@@ -71,7 +71,7 @@ def main() -> int:
         "ocr_executed": False,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
