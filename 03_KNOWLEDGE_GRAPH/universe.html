@@ -245,6 +245,19 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 #universeView.galaxy-view.zoomed #galaxies{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 #universeView.galaxy-view.zoomed .mother-system-3d{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
+
+<style id="scene3-hard-isolation">
+/* Scene 3 is a separate view: remove every Scene 1/2 renderer and its SVG background. */
+#universeView.scene3-active{background:#050b16!important;background-image:none!important}
+#universeView.scene3-active>svg,
+#universeView.scene3-active>#space,
+#universeView.scene3-active>#galaxies,
+#universeView.scene3-active>#connections,
+#universeView.scene3-active>#universe3DCanvas,
+#universeView.scene3-active>#motherSystem3D{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#universeView.scene3-active>#planetVisual.active{display:block!important}
+#universeView.scene3-active>#planetVisual:not(.active){display:none!important}
+</style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
@@ -1119,7 +1132,7 @@ function selectGalaxy(id){
  const g=curriculum.find(x=>x.id===id);if(!g)return;const selectedIndex=curriculum.findIndex(item=>item.id===id);if(selectedIndex>=0){focusedGalaxyIndex=selectedIndex;if(universe3DState)universe3DState.focusIndex=selectedIndex}pauseUniverse3D();
  mapScene="galaxy";activeGalaxy=id;activeTopic=null;pausePlanet3D();$("planetVisual").classList.remove("active");$("planetVisual").style.removeProperty("visibility");
  $("universeView").classList.add("mother-system-enter");
- $("universeView").classList.remove("zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";
+ $("universeView").classList.remove("scene3-active","zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";
  $("galaxyBack").hidden=false;$("planetBack").textContent="← Bản đồ "+g.name;renderMap();renderBranches();renderDetail();
  $("galaxyHeading").textContent=g.name+" · Hệ hành tinh mẹ 3D";
  $("galaxyDesc").textContent="Các hành tinh mẹ đang quay quanh tâm. Chạm vào một hành tinh để xem nội dung cốt lõi, nhóm kiến thức và độ sáng; chọn Khám phá để mở vệ tinh bài học.";
@@ -1263,7 +1276,7 @@ function zoomToPlanet(id){
  // Focus the camera on the real rendered coordinates, not an estimated offset.
  animateCamera([pos.x-230,pos.y-129.375,460,258.75],900);
  const view=$("universeView"),panel=$("planetPanel"),visual=$("planetVisual");
- view.classList.add("zoomed");panel.classList.add("open");
+ view.classList.add("scene3-active","zoomed");panel.classList.add("open");
  const t=allTopics().find(x=>x.id===id),r=ensureSourceSatellites(id),lessons=Array.isArray(r.lessons)?r.lessons:[],brightness=satelliteBrightness(lessons),planetColor=levelColor(Math.round(brightness/20));
  visual.classList.remove("active");initPlanet3D(planetColor,lessons);
  $("planetSphere").style.setProperty("--planet-color",planetColor);$("planetSphere").style.setProperty("--planet-glow",planetColor+"99");
@@ -1272,7 +1285,7 @@ function zoomToPlanet(id){
  requestAnimationFrame(()=>{visual.classList.add("active");visual.style.removeProperty("visibility");resumePlanet3D();canvas.focus({preventScroll:true})});
  renderPlanetPanel(id);
 }
-function returnToGalaxy(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");const g=curriculum.find(x=>x.id===activeGalaxy);if(!g)return returnToUniverse();pausePlanet3D();mapScene="galaxy";activeTopic=null;$("planetVisual").style.removeProperty("visibility");$("universeView").classList.remove("zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=false;$("planetBack").textContent="← Bản đồ "+g.name;renderMap();renderBranches();renderDetail();$("galaxyHeading").textContent=g.name+" · Hệ hành tinh mẹ 3D";$("galaxyDesc").textContent="Chạm vào một hành tinh để xem nội dung cốt lõi và độ sáng.";$("universeView").classList.add("mother-system-enter");showMotherSystem3D(g.id)}
+function returnToGalaxy(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");const g=curriculum.find(x=>x.id===activeGalaxy);if(!g)return returnToUniverse();pausePlanet3D();mapScene="galaxy";activeTopic=null;$("planetVisual").style.removeProperty("visibility");$("universeView").classList.remove("scene3-active","zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=false;$("planetBack").textContent="← Bản đồ "+g.name;renderMap();renderBranches();renderDetail();$("galaxyHeading").textContent=g.name+" · Hệ hành tinh mẹ 3D";$("galaxyDesc").textContent="Chạm vào một hành tinh để xem nội dung cốt lõi và độ sáng.";$("universeView").classList.add("mother-system-enter");showMotherSystem3D(g.id)}
 function returnToUniverse(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");pausePlanet3D();$("planetVisual").style.removeProperty("visibility");disposeMotherSystem3D();$("universeView").classList.remove("mother-system-enter");$("motherSystem3D").classList.remove("mother-system-enter");$("motherSystem3D").style.display="none";selectedMotherTopic=null;mapScene="universe";activeGalaxy=null;activeTopic=null;animateCamera([0,0,1000,560]);$("universeView").classList.remove("zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=true;renderMap();renderBranches();renderDetail();initUniverse3D();resumeUniverse3D()}
 
 const CLS_SOURCE_SATELLITES={
