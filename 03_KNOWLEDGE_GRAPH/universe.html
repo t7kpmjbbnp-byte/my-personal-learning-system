@@ -119,8 +119,8 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 .universe.pseudo-fullscreen .planet-visual{max-height:70dvh}
 @supports(height:100svh){.universe.pseudo-fullscreen{height:100svh!important}.universe.pseudo-fullscreen #space{height:calc(100svh - 54px)!important}}
 /* Reliable fallback: if WebGL/Three.js fails, retain the SVG planets instead of hiding the entire scene. */
-#universeView.galaxy-view:not(.mother-3d-ready) #space{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important}
-#universeView.galaxy-view:not(.mother-3d-ready) #galaxies .mother-planet-node{opacity:1!important;visibility:visible!important;pointer-events:all!important}
+#universeView.galaxy-view:not(.mother-3d-ready):not(.zoomed) #space{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important}
+#universeView.galaxy-view:not(.mother-3d-ready):not(.zoomed) #galaxies .mother-planet-node{opacity:1!important;visibility:visible!important;pointer-events:all!important}
 #universeView.galaxy-view:not(.mother-3d-ready) .mother-system-3d{display:none!important}
 #universeView.galaxy-view.mother-3d-ready .mother-system-3d{display:block!important}
 #universeView.galaxy-view.mother-3d-ready #space{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
@@ -236,6 +236,13 @@ html.fullscreen-open,body.fullscreen-open{width:100%;height:100%;overflow:hidden
 /* Satellite labels sit above the priority marker instead of colliding with its arrow/ring. */
 #planet3d{isolation:isolate}
 @media(max-width:720px){#planetBack{margin-bottom:10px!important}#planetPanel{padding-top:14px!important}}
+</style>
+
+<style id="scene-3-hide-galaxy-overview">
+/* Scene 3 is zoomed into a mother planet: never revive the Scene 1 SVG fallback. */
+#universeView.galaxy-view.zoomed #space{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(.94)!important}
+#universeView.galaxy-view.zoomed #galaxies{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+#universeView.galaxy-view.zoomed .mother-system-3d{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
