@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "syntheticOnly": true,
+  "fixtureId": "VN-DOC-ROUND2",
+  "sourceArtifact": "locally-generated-temporary-three-page-pdf",
+  "pageIndexBase": 1,
+  "pages": [
+    {
+      "pageIndex": 1,
+      "printedPageLabel": "1",
+      "elements": [
+        {
+          "id": "P1-E1",
+          "type": "heading",
+          "text": "PHIẾU THỬ NGHIỆM TỔNG HỢP VN-DOC-ROUND2"
+        },
+        {
+          "id": "P1-E2",
+          "type": "paragraph",
+          "text": "Mã mẫu: SYN-ROUND2-001"
+        },
+        {
+          "id": "P1-E3",
+          "type": "paragraph",
+          "text": "Thông tin: Tài liệu được tạo hoàn toàn bằng dữ liệu giả lập."
+        },
+        {
+          "id": "P1-E4",
+          "type": "paragraph",
+          "text": "Thông số: nhiệt độ 37,8 °C; huyết áp 118/76 mmHg."
+        },
+        {
+          "id": "P1-E5",
+          "type": "paragraph",
+          "text": "Chỉ số A: 138 mmol/L; chỉ số B: 4,1 mmol/L; giá trị C: 132 g/L."
+        },
+        {
+          "id": "P1-E6",
+          "type": "paragraph",
+          "text": "Kết luận: đây là mẫu kiểm thử kỹ thuật, không phải hồ sơ bệnh án."
+        }
+      ]
+    },
+    {
+      "pageIndex": 2,
+      "printedPageLabel": "2",
+      "elements": [
+        {
+          "id": "P2-E1",
+          "type": "heading",
+          "text": "BẢNG SỐ LIỆU TỔNG HỢP"
+        },
+        {
+          "id": "P2-T1",
+          "type": "table",
+          "rows": 5,
+          "columns": 4,
+          "cells": [
+            [
+              "Mã mẫu",
+              "Thông số",
+              "Giá trị",
+              "Đơn vị"
+            ],
+            [
+              "SYN-01",
+              "Nhiệt độ",
+              "37,8",
+              "độ C"
+            ],
+            [
+              "SYN-02",
+              "Áp lực",
+              "118/76",
+              "mmHg"
+            ],
+            [
+              "SYN-03",
+              "Chỉ số A",
+              "138",
+              "mmol/L"
+            ],
+            [
+              "SYN-04",
+              "Chỉ số B",
+              "4,1",
+              "mmol/L"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "pageIndex": 3,
+      "printedPageLabel": "3",
+      "elements": [
+        {
+          "id": "P3-E1",
+          "type": "heading",
+          "text": "HÌNH VÀ CHÚ THÍCH"
+        },
+        {
+          "id": "P3-D1",
+          "type": "diagram",
+          "labels": [
+            "ĐIỂM A",
+            "ĐIỂM B",
+            "ĐIỂM C"
+          ],
+          "directedEdges": [
+            [
+              "ĐIỂM A",
+              "ĐIỂM B"
+            ],
+            [
+              "ĐIỂM B",
+              "ĐIỂM C"
+            ]
+          ]
+        },
+        {
+          "id": "P3-E2",
+          "type": "caption",
+          "text": "Chú thích: Điểm A → Điểm B → Điểm C"
+        }
+      ]
+    }
+  ],
+  "evaluation": {
+    "textNormalization": "Unicode NFC, casefold, collapse whitespace",
+    "table": "Check exact cell values and row/column positions separately; plain OCR text order is not table-structure evidence.",
+    "diagram": "Require each label to be detected as a separate text region and associated with the expected node; caption-only matches do not count.",
+    "provenance": "Every extracted element must map to its expected 1-based pageIndex.",
+    "privacy": "Synthetic content only; no external transmission."
+  }
+}
