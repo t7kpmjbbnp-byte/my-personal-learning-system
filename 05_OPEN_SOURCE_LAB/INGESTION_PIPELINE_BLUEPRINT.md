@@ -72,3 +72,17 @@ Raw extraction is immutable. Human corrections are separate, attributable overla
 - Phase E: controlled pilot, backup, monitoring, and rollback.
 
 No phase automatically authorizes the next.
+
+## Model-artifact and offline acceptance gate — HOLD
+
+Docling's PDF pipeline uses model weights. The official documentation states that models may be fetched automatically on first use; the supported prefetch utility is `docling-tools models download`, and the runtime can be pointed to a local artifact directory with `DOCLING_ARTIFACTS_PATH` or an explicit pipeline `artifacts_path`. See the [official model prefetch/offline guidance](https://docling-project.github.io/docling/usage/advanced_options/) and [pipeline options reference](https://docling-project.github.io/docling/reference/pipeline_options/).
+
+Before any synthetic conversion is considered:
+- Resolve the exact model catalog used by the pinned Docling 2.154.0 default PDF + OCR configuration; do not assume the latest documentation's model list is identical to this pin.
+- Prefetch only the required model repositories in a controlled, network-enabled build stage; pin each repository revision/commit.
+- Record every artifact file's repository, revision, path, byte size, SHA-256, upstream license/SPDX identifier, and required attribution/notice. Treat model licenses separately from the Python package license; unknown or conflicting terms fail closed.
+- Build a separate model-artifact inventory/SBOM and verify hashes before mounting the artifact directory read-only.
+- Run the conversion test with the artifact directory pre-mounted, no network, non-root, read-only root/input, bounded output and resource limits. Prove that missing artifacts fail closed rather than triggering an attempted download.
+- Keep the artifact directory out of the public repository and GitHub Actions artifacts unless redistribution rights and size/security review explicitly permit it.
+
+No model files have been downloaded, licensed, hashed, or tested in this PR. This section records an acceptance plan only; model-artifact and real conversion gates remain HOLD.
