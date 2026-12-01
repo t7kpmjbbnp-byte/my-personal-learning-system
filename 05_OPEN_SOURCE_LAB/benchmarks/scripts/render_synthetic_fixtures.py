@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
-import html
 import json
 import re
 import shutil
@@ -27,10 +26,18 @@ from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.pdfgen import canvas
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures"
 DEFAULT_OUT = Path("synthetic-render-output")
+
+
+def invariant_canvas(*args, **kwargs):
+    kwargs["invariant"] = 1
+    return canvas.Canvas(*args, **kwargs)
+
+
 FONT_CANDIDATES = (
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"),
@@ -98,7 +105,7 @@ def render_markdown(path: Path, target: Path, style_map: dict) -> int:
         else:
             story.append(para(line.replace("  ", " "), style_map["body"]))
     SimpleDocTemplate(str(target), pagesize=A4, rightMargin=20*mm, leftMargin=20*mm,
-                      topMargin=18*mm, bottomMargin=18*mm).build(story)
+                      topMargin=18*mm, bottomMargin=18*mm).build(story, canvasmaker=invariant_canvas)
     return 1
 
 
@@ -126,7 +133,7 @@ def render_svg(path: Path, target: Path, style_map: dict) -> int:
     root = ET.parse(path).getroot()
     width, height = int(root.attrib["width"]), int(root.attrib["height"])
     sx, sy = (A4[0] - 36*mm) / width, (A4[1] - 48*mm) / height
-    c = __import__("reportlab.pdfgen.canvas", fromlist=["canvas"]).Canvas(str(target), pagesize=A4)
+    c = canvas.Canvas(str(target), pagesize=A4, invariant=1)
     c.setTitle("VN-DOC-03 synthetic labelled diagram")
     c.setFont("SACH_TROI_DejaVu", 14)
     c.drawCentredString(A4[0]/2, A4[1]-20*mm, "Sơ đồ kiểm tra nhãn tiếng Việt — dữ liệu tổng hợp")
