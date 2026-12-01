@@ -54,7 +54,7 @@ See [registry.json](registry.json). Candidate status means "evaluate"; it does n
 
 The isolated branch now includes `scripts/ingest_collection.py` for authorized local folders. It writes per-source structured JSON and Markdown, a resumable checkpoint, a summary, and a separate failure list. It uses SHA-256 + Docling version + config for cache identity and atomically writes completed outputs. Re-running an unchanged collection skips cached files. All records remain pending human review; no graph indexing, learner history update, or production publication occurs.
 
-**Execution status: HOLD.** Do not install Docling or run this intake path yet. The candidate direct pin is not a complete hash-locked dependency graph; the SBOM/advisory scan and tested isolation boundary are not complete. The Docling GitHub Actions job is hard-disabled. The example below is intentionally withheld until the security gate is approved.
+**Execution status: HOLD.** The manual dependency/advisory/SBOM and import-only sandbox review passed on PR #105 head, but this does not approve document conversion. The intake prototype now includes fail-closed file/page/pixel/CPU/RAM/wall-clock/output quotas; dedicated quota tests and execution of this exact entrypoint inside the constrained container remain outstanding. The legacy Docling conversion workflow is hard-disabled. The example below is intentionally withheld until the security gate is approved.
 
 After all security gates pass, an operator may run the reviewed, hash-locked command in the approved isolated environment. Do not use an ordinary workstation shell or a hosted runner with access to credentials/private files. Never commit private source files or extracted outputs.
 
