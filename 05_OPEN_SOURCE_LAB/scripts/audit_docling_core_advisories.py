@@ -60,11 +60,11 @@ class AdvisoryTextParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag.lower() in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() in self.BLOCK_TAGS:
-            self.parts.append("\\n")
+            self.parts.append("\n")
 
     def handle_data(self, data: str) -> None:
         value = data.strip()
@@ -84,7 +84,7 @@ def fetch_advisory_html(url: str) -> dict:
         html = response.read().decode("utf-8", errors="replace")
     parser = AdvisoryTextParser()
     parser.feed(html)
-    lines = [re.sub(r"\\s+", " ", line).strip() for line in "".join(parser.parts).splitlines()]
+    lines = [re.sub(r"\s+", " ", line).strip() for line in "".join(parser.parts).splitlines()]
     lines = [line for line in lines if line]
     def value_after(label: str) -> str:
         for index, line in enumerate(lines):
