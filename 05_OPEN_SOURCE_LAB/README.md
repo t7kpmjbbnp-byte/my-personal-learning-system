@@ -124,3 +124,10 @@ The current reconciled branch's static validation passed in [Run #88](https://gi
 - This remains synthetic-only/import-only evidence; it does not authorize end-to-end intake or OCR.
 
 PR #105 is the active reconciled Draft PR; PR #88 is closed and unmerged. No Worker, production deployment, Dropbox secret, private source data, Topic State, Event Log, or learner history was changed.
+
+
+## Synthetic OCR fixture rendering — 2026-12-01
+
+PR #105 adds a renderer for the checked-in synthetic Vietnamese fixtures. It creates per-fixture PDF files, page PNGs, a page-count check against ground truth, and a SHA-256 provenance manifest. A separate test workflow runs fixture validation and rendering only; it does not invoke OCR, read Dropbox, access Notion, or use private learner/medical documents. The new CI run and artifact must be inspected before marking this renderer gate complete.
+
+Upstream Tesseract 5.5.5 (release commit `4292f6890aa86ef64eba32090358f40f69dd6d28`) is now the candidate for a reproducible engine build. It is not approved for production. Debian Bookworm Tesseract 5.3.0-2 remains blocked. Keep private Dropbox OCR hard-disabled until source/build provenance, native dependency SBOM/CVE review, model verification, offline sandbox behavior, and synthetic accuracy gates all pass.
