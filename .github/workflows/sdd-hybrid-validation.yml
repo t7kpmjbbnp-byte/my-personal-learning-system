@@ -28,7 +28,7 @@ jobs:
       - name: Validate SÁCH TRỜI schema and project config
         run: |
           openspec schema validate sach-troi-hybrid
-          openspec validate --strict
+          openspec validate --all --strict
       - name: Check Spec Kit constitution and hybrid workflow guide
         run: |
           test -s .specify/memory/constitution.md
