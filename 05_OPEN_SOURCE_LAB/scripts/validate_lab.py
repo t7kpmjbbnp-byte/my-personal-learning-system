@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Dependency-free checks for the isolated Open Source Lab; no source PDFs are read."""
+from __future__ import annotations
+import ast, json
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+def main() -> int:
+    registry = json.loads((ROOT / 'registry.json').read_text(encoding='utf-8'))
+    assert registry['status'] == 'research-candidates-not-approved'
+    assert registry['reviewPolicy']['productionAutoImport'] is False
+    assert registry['reviewPolicy']['productionDataAccess'] is False
+    for script in ('run_docling_local.py', 'docling_pdf_smoke_test.py', 'ingest_collection.py', 'audit_docling_core_advisories.py'):
+        ast.parse((ROOT / 'scripts' / script).read_text(encoding='utf-8'))
+    ast.parse((ROOT / 'sandbox' / 'probe.py').read_text(encoding='utf-8'))
+    review_workflow = (ROOT.parent / '.github' / 'workflows' / 'docling-dependency-sandbox-review.yml').read_text(encoding='utf-8')
+    for token in ('workflow_dispatch:', 'workflow_call:', 'contents: read', '--generate-hashes', '--require-hashes',
+                  '--vulnerability-service osv', '--vulnerability-service pypi',
+                  '--network none', '--read-only', '--user 65532:65532', '--cap-drop ALL',
+                  '--memory 2g', '--pids-limit 128', '--tmpfs /output',
+                  'steps.hash_audit.outcome', 'docker wait "$container_id"',
+                  'docker logs "$container_id" > out/runtime/probe.json',
+                  'docker rm "$container_id"', 'python -m json.tool out/runtime/probe.json',
+                  '"format": "SACH_TROI_SANDBOX_PROBE_V1"', 'probe_exit_code',
+                  'actions/upload-artifact@'):
+        assert token in review_workflow, f'Missing manual security-review safeguard: {token}'
+    assert 'pull_request:' not in review_workflow, 'Security review workflow must remain manual-only'
+    advisory_script = (ROOT / 'scripts' / 'audit_docling_core_advisories.py').read_text(encoding='utf-8')
+    for token in ('api.osv.dev/v1/vulns/{ghsa}', 'api.github.com/advisories/{ghsa}',
+                  'https://github.com/docling-project/docling-core/security/advisories/{ghsa}',
+                  'Affected versions', 'Patched versions', 'GitHub advisory HTML',
+                  'GHSA-w7x5-jm2j-2r6j', 'GHSA-v733-v3hf-mhjr',
+                  'GHSA-m9jh-h32w-5f76', 'GHSA-h5cf-6wr9-74qr',
+                  'range-unmapped', 'lookup-failed'):
+        assert token in advisory_script, f'Missing advisory lookup safeguard: {token}'
+    disabled_docling = (ROOT.parent / '.github' / 'workflows' / 'docling-synthetic-smoke.yml').read_text(encoding='utf-8')
+    assert 'if: ${{ false }}' in disabled_docling, 'Legacy Docling smoke workflow must remain hard-disabled'
+    fixture = (ROOT / 'fixtures' / 'SYN_CLS_TIEU_HOA.md').read_text(encoding='utf-8')
+    for token in ('SYN-CLS-GI-001', '37,0', '°C', 'mmHg', 'thượng vị'):
+        assert token in fixture, f'Missing fixture token: {token}'
+    blueprint = (ROOT / 'INGESTION_PIPELINE_BLUEPRINT.md').read_text(encoding='utf-8')
+    for token in ('Idempotency key', 'checkpoint', 'rollback', 'Local/offline'):
+        assert token.lower() in blueprint.lower(), f'Missing pipeline safeguard: {token}'
+    intake = (ROOT / 'scripts' / 'ingest_collection.py').read_text(encoding='utf-8')
+    for token in ('source_sha256', 'cache_key', 'pending-human-review', 'automatic_indexing', 'atomic_json'):
+        assert token in intake, f'Missing intake safeguard: {token}'
+    print('Open Source Lab static validation: PASS')
+    return 0
+if __name__ == '__main__':
+    raise SystemExit(main())
