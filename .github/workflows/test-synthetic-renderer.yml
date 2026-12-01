@@ -91,8 +91,8 @@ jobs:
             --edge-predictions "$RUNNER_TEMP/diagram-edge-predictions.json" \
             --out "$RUNNER_TEMP/diagram-edge-metrics.json"
           test -s "$RUNNER_TEMP/diagram-edge-metrics.json"
-          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/assert_diagram_benchmark_gates.py \\
-            --circle-metrics "$RUNNER_TEMP/diagram-candidate-metrics.json" \\
+          python 05_OPEN_SOURCE_LAB/benchmarks/scripts/assert_diagram_benchmark_gates.py \
+            --circle-metrics "$RUNNER_TEMP/diagram-candidate-metrics.json" \
             --edge-metrics "$RUNNER_TEMP/diagram-edge-metrics.json"
       - name: Render PDF and per-page PNG outputs
         run: python 05_OPEN_SOURCE_LAB/benchmarks/scripts/render_synthetic_fixtures.py --out "$RUNNER_TEMP/sach-troi-synthetic-fixtures"
