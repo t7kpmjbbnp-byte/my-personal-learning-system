@@ -23,6 +23,8 @@ def main() -> int:
     assert 'pull_request:' not in review_workflow, 'Security review workflow must remain manual-only'
     advisory_script = (ROOT / 'scripts' / 'audit_docling_core_advisories.py').read_text(encoding='utf-8')
     for token in ('api.osv.dev/v1/vulns/{ghsa}', 'api.github.com/advisories/{ghsa}',
+                  'https://github.com/docling-project/docling-core/security/advisories/{ghsa}',
+                  'Affected versions', 'Patched versions', 'GitHub advisory HTML',
                   'GHSA-w7x5-jm2j-2r6j', 'GHSA-v733-v3hf-mhjr',
                   'GHSA-m9jh-h32w-5f76', 'GHSA-h5cf-6wr9-74qr',
                   'range-unmapped', 'lookup-failed'):
