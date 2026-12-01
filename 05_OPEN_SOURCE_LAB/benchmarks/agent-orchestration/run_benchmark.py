@@ -75,7 +75,7 @@ def measure(name, runner, iterations):
         try:
             result = runner()
             if not validate_plan(result["plan"]) or result.get("approved") is not True:
-                raise AssertionError("schema/approval assertion failed")
+                raise AssertionError(f"schema/approval assertion failed: plan={result.get('plan')!r}, approved={result.get('approved')!r}")
         except Exception as exc:
             errors.append(f"{type(exc).__name__}: {exc}")
         durations.append((time.perf_counter() - start) * 1000)
