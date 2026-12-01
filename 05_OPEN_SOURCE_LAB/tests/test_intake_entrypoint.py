@@ -56,12 +56,22 @@ class IntakeEntrypointTests(unittest.TestCase):
         self.wrapper = self.root / "run_entrypoint.py"
         self.wrapper.write_text(textwrap.dedent("""
             import importlib.metadata, os, runpy, sys
+            from pathlib import Path
             original_version = importlib.metadata.version
             importlib.metadata.version = lambda name: "0.0.synthetic" if name == "docling" else original_version(name)
             if os.environ.get("FAKE_WALL_ALARM"):
                 import signal
                 original_alarm = signal.alarm
                 signal.alarm = lambda _seconds: original_alarm(1)
+            if os.environ.get("FAKE_FAIL_CHECKPOINT_WRITE"):
+                original_replace = os.replace
+                marker = Path(os.environ["FAKE_CHECKPOINT_FAILURE_MARKER"])
+                def fail_checkpoint_once(source, destination):
+                    if Path(destination).name == "checkpoint.json" and not marker.exists():
+                        marker.write_text("injected once", encoding="utf-8")
+                        raise OSError("synthetic interrupted checkpoint commit")
+                    return original_replace(source, destination)
+                os.replace = fail_checkpoint_once
             sys.path.insert(0, os.environ["FAKE_DOCLING_ROOT"])
             script, input_dir, output_dir = sys.argv[1:4]
             sys.argv = [script, input_dir, "--out", output_dir]
@@ -108,6 +118,27 @@ class IntakeEntrypointTests(unittest.TestCase):
         summary = json.loads((self.output_dir / "summary.json").read_text())
         self.assertEqual(summary["counts"]["processed"], 1)
         self.assertEqual(int(self.counter.read_text()), 2)
+
+    def test_interrupted_checkpoint_commit_recovers_without_duplicate_records(self):
+        marker = self.root / "checkpoint-failure-once.marker"
+        first = self.run_entrypoint(
+            FAKE_FAIL_CHECKPOINT_WRITE="1",
+            FAKE_CHECKPOINT_FAILURE_MARKER=str(marker),
+        )
+        self.assertEqual(first.returncode, 1, first.stderr)
+        self.assertTrue((self.output_dir / "records").exists())
+        self.assertFalse((self.output_dir / "checkpoint.json").exists())
+        self.assertTrue((self.output_dir / "failures.json").exists())
+
+        second = self.run_entrypoint()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        summary = json.loads((self.output_dir / "summary.json").read_text())
+        checkpoint = json.loads((self.output_dir / "checkpoint.json").read_text())
+        self.assertEqual(summary["counts"]["processed"], 1)
+        self.assertEqual(len(checkpoint["items"]), 1)
+        self.assertEqual(len(list((self.output_dir / "records").glob("*.json"))), 1)
+        self.assertEqual(int(self.counter.read_text()), 2)
+        self.assertFalse((self.output_dir / "failures.json").exists())
 
     def test_converter_timeout_is_recorded_and_returns_nonzero(self):
         result = self.run_entrypoint(FAKE_CONVERT_SLEEP="2", FAKE_WALL_ALARM="1")
