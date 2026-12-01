@@ -20,9 +20,10 @@ ALLOWLIST = (
 )
 EXACT_FILES = ("sync-worker/package.json",)
 QUESTION = (
-    "Trace authentication, request validation, and learning-event persistence "
-    "in the Cloudflare sync worker. Identify the source files and related tests."
+    "Show the callers, callees, and test files connected to authentication, "
+    "event validation, and the write coordinator in the Cloudflare sync worker."
 )
+SEEDS = ("SyncWriteCoordinator", "validateEventInput()", "verifySessionToken()")
 
 
 def run(args: list[str]) -> subprocess.CompletedProcess[str]:
@@ -75,6 +76,9 @@ def main() -> int:
         copied.append(rel.as_posix())
 
     output.mkdir(parents=True, exist_ok=True)
+    graphify_out = output / "graphify-out"
+    if graphify_out.exists():
+        shutil.rmtree(graphify_out)
     version = run([sys.executable, "-m", "graphify", "--version"])
     if version.returncode != 0:
         raise SystemExit("Graphify is not installed in this Python environment.\n" + version.stdout)
@@ -101,7 +105,8 @@ def main() -> int:
 
     query = run([
         sys.executable, "-m", "graphify", "query", QUESTION,
-        "--graph", str(graph_path), "--budget", "1200",
+        *[arg for seed in SEEDS for arg in ("--seed", seed)],
+        "--graph", str(graph_path), "--budget", "2604",
     ])
     (output / "query.log").write_text(query.stdout, encoding="utf-8")
     if query.returncode != 0:
@@ -129,6 +134,7 @@ def main() -> int:
         "",
         "## Graph query",
         f"> {QUESTION}",
+        f"- Seeds: {", ".join(SEEDS)}",
         "",
         *[f"    {line}" for line in query.stdout[-12000:].splitlines()],
         "",
