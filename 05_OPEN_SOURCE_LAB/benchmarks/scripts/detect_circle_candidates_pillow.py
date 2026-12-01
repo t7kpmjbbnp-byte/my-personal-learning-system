@@ -28,8 +28,10 @@ def detect_circle_candidates(image: Image.Image, *, threshold: int = 110,
     for radius in range(min_radius, max_radius + 1, radius_step):
         offsets = [(round(radius * math.cos(a)), round(radius * math.sin(a)))
                    for a in ANGLES]
-        for cy in range(max_radius, height - max_radius, center_step):
-            for cx in range(max_radius, width - max_radius, center_step):
+        # Bound each radius independently. Using max_radius for every pass
+        # discards valid circles near the image border (notably scale-140%).
+        for cy in range(radius, height - radius, center_step):
+            for cx in range(radius, width - radius, center_step):
                 dark = sum(pixels[cx + dx, cy + dy] < threshold for dx, dy in offsets)
                 score = dark / len(offsets)
                 if score >= min_ring_score:
