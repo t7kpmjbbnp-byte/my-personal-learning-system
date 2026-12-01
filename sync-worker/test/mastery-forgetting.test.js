@@ -44,17 +44,19 @@ function runHandler(id, nextId, record, promptValue) {
 }
 
 test("first three explicit forget events lower mastery by one and never below zero", () => {
+  const record = { level: 3, studied: true, forgets: 0, history: [] };
+  const expectedLevels = [2, 1, 0];
   for (let count = 1; count <= 3; count++) {
-    const record = { level: 3, studied: true, forgets: count - 1, history: [] };
+    const beforeLevel = record.level;
     const result = runHandler("forgot", "export", record, "");
     assert.equal(record.forgets, count);
-    assert.equal(record.level, 3 - count);
+    assert.equal(record.level, expectedLevels[count - 1]);
     assert.equal(record.studied, true);
     assert.equal(record.scheduledDays, 1);
     assert.equal(result.events.length, 1);
     assert.equal(result.events[0].type, "forget");
-    assert.equal(result.events[0].beforeLevel, 3 - (count - 1));
-    assert.equal(result.events[0].afterLevel, 3 - count);
+    assert.equal(result.events[0].beforeLevel, beforeLevel);
+    assert.equal(result.events[0].afterLevel, expectedLevels[count - 1]);
     assert.equal(result.events[0].details.forgetCount, count);
     assert.equal(result.saves, 1);
   }
