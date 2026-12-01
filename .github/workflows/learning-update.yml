@@ -30,7 +30,7 @@ jobs:
         run: node --test tests/learning-update-validator.test.mjs
       - name: Validate Topic ID, source provenance, and mastery evidence
         env:
-          GITHUB_EVENT_PATH: \${{ github.event_path }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
         run: node scripts/validate-learning-update.mjs
       - name: Validate and save learning update
         uses: actions/github-script@v7
