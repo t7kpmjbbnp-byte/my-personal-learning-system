@@ -13,6 +13,9 @@ def main() -> int:
         ast.parse((ROOT / 'scripts' / script).read_text(encoding='utf-8'))
     ast.parse((ROOT / 'sandbox' / 'probe.py').read_text(encoding='utf-8'))
     ast.parse((ROOT / 'tests' / 'test_intake_quotas.py').read_text(encoding='utf-8'))
+    intake_tests = (ROOT / 'tests' / 'test_intake_quotas.py').read_text(encoding='utf-8')
+    for token in ('test_rejects_unsupported_file_instead_of_silently_skipping', 'test_output_symlink_is_rejected', 'test_budgeted_replacement_accounts_for_old_size', 'test_atomic_write_cleans_temp_file_after_replace_failure'):
+        assert token in intake_tests, f'Missing intake regression test: {token}'
     review_workflow = (ROOT.parent / '.github' / 'workflows' / 'docling-dependency-sandbox-review.yml').read_text(encoding='utf-8')
     for token in ('workflow_dispatch:', 'workflow_call:', 'contents: read', '--generate-hashes', '--require-hashes',
                   '--vulnerability-service osv', '--vulnerability-service pypi',
@@ -52,7 +55,7 @@ def main() -> int:
     for token in ('Idempotency key', 'checkpoint', 'rollback', 'Local/offline'):
         assert token.lower() in blueprint.lower(), f'Missing pipeline safeguard: {token}'
     intake = (ROOT / 'scripts' / 'ingest_collection.py').read_text(encoding='utf-8')
-    for token in ('source_sha256', 'cache_key', 'pending-human-review', 'automatic_indexing', 'atomic_json', 'measure_output_bytes', 'write_json_budgeted', 'max_file_bytes', 'max_total_bytes', 'max_pages_per_file', 'max_total_pages', 'max_image_pixels', 'max_output_bytes', 'cpu_seconds', 'wall_seconds', 'address_space_bytes', 'RLIMIT_CPU', 'RLIMIT_AS', 'RLIMIT_FSIZE', 'pdfinfo unavailable', 'Pillow unavailable', 'preflight rejected collection'):
+    for token in ('source_sha256', 'cache_key', 'pending-human-review', 'automatic_indexing', 'atomic_json', 'measure_output_bytes', 'write_json_budgeted', 'max_file_bytes', 'max_total_bytes', 'max_pages_per_file', 'max_total_pages', 'max_image_pixels', 'max_output_bytes', 'cpu_seconds', 'wall_seconds', 'address_space_bytes', 'RLIMIT_CPU', 'RLIMIT_AS', 'RLIMIT_FSIZE', 'pdfinfo unavailable', 'Pillow unavailable', 'preflight rejected collection', 'unsupported input type (refusing silent skip)', 'measure_output_bytes', 'write_text_budgeted'):
         assert token in intake, f'Missing intake safeguard: {token}'
     print('Open Source Lab static validation: PASS')
     return 0
