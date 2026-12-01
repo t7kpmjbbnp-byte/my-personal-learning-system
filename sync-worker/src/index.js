@@ -38,7 +38,7 @@ export async function createSessionToken(secret, now = Date.now(), device = null
     claims.deviceId = typeof device.deviceId === "string" && /^[a-zA-Z0-9_-]{12,100}$/.test(device.deviceId)
       ? device.deviceId : crypto.randomUUID();
     claims.deviceName = typeof device.deviceName === "string"
-      ? device.deviceName.replace(/[<>\\r\\n]/g, "").trim().slice(0, 80) || "Thiết bị không tên"
+      ? device.deviceName.replace(/[<>\r\n]/g, "").trim().slice(0, 80) || "Thiết bị không tên"
       : "Thiết bị không tên";
   }
   const header = base64urlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
@@ -736,16 +736,24 @@ export default {
       } else if (url.pathname === "/auth/devices" && request.method === "GET") {
         if (!claims || !(await verifySessionToken(bearer, env.SESSION_SIGNING_SECRET))) response = json({ error: "unauthorized" }, 401);
         else {
+          const active = claims.sid ? await internalSession("check", { sid: claims.sid }) : null;
+          if (active && !(await active.json()).active) response = json({ error: "session_revoked" }, 401);
+          else {
           const result = await internalSession("list", { currentSid: claims.sid || null });
           const data = await result.json();
           response = json({ devices: data.sessions || [], currentSid: claims.sid || null });
+          }
         }
       } else if (url.pathname === "/auth/devices/revoke" && request.method === "POST") {
         if (!claims || !(await verifySessionToken(bearer, env.SESSION_SIGNING_SECRET))) response = json({ error: "unauthorized" }, 401);
         else {
-          const body = await request.json().catch(() => ({}));
-          if (!body.sid || body.sid === claims.sid) response = json({ error: "invalid_device_session" }, 400);
-          else { await internalSession("revoke", { sid: body.sid }); response = json({ ok: true }); }
+          const active = claims.sid ? await internalSession("check", { sid: claims.sid }) : null;
+          if (active && !(await active.json()).active) response = json({ error: "session_revoked" }, 401);
+          else {
+            const body = await request.json().catch(() => ({}));
+            if (!body.sid || body.sid === claims.sid) response = json({ error: "invalid_device_session" }, 400);
+            else { await internalSession("revoke", { sid: body.sid }); response = json({ ok: true }); }
+          }
         }
       } else if (url.pathname.startsWith("/v1/") && claims?.sid) {
         const check = await internalSession("check", { sid: claims.sid });
