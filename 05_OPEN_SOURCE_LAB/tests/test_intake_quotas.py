@@ -97,6 +97,11 @@ class IntakeQuotaTests(unittest.TestCase):
 
 
 
+    def test_rejects_unsupported_file_instead_of_silently_skipping(self):
+        (self.root / "notes.docx").write_bytes(b"synthetic")
+        with self.assertRaisesRegex(MODULE.IntakeRejected, "unsupported input type"):
+            MODULE.preflight(self.root)
+
     def test_rejects_file_count_over_limit(self):
         (self.root / "a.pdf").write_bytes(b"a")
         (self.root / "b.pdf").write_bytes(b"b")
@@ -137,6 +142,40 @@ class IntakeQuotaTests(unittest.TestCase):
                 MODULE.measure_output_bytes(out)
         finally:
             MODULE.LIMITS["max_output_bytes"] = old
+
+    def test_output_symlink_is_rejected(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        target = out / "target.json"
+        target.write_text("{}", encoding="utf-8")
+        (out / "alias.json").symlink_to(target)
+        with self.assertRaises(MODULE.IntakeRejected):
+            MODULE.measure_output_bytes(out)
+
+    def test_budgeted_replacement_accounts_for_old_size(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        target = out / "record.json"
+        target.write_text("x" * 8, encoding="utf-8")
+        old = MODULE.LIMITS["max_output_bytes"]
+        MODULE.LIMITS["max_output_bytes"] = 10
+        try:
+            used = MODULE.measure_output_bytes(out)
+            used = MODULE.write_text_budgeted(target, "y" * 9, used)
+            self.assertEqual(used, 9)
+            self.assertEqual(target.read_text(encoding="utf-8"), "y" * 9)
+        finally:
+            MODULE.LIMITS["max_output_bytes"] = old
+
+    def test_atomic_write_cleans_temp_file_after_replace_failure(self):
+        out = Path(self.tmp.name) / "out"
+        out.mkdir()
+        target = out / "record.json"
+        with patch.object(MODULE.os, "replace", side_effect=OSError("simulated interruption")):
+            with self.assertRaises(OSError):
+                MODULE.atomic_json(target, {"a": 1})
+        self.assertFalse(target.exists())
+        self.assertEqual(list(out.iterdir()), [])
 
     def test_output_quota_rejects_before_write(self):
         destination = Path(self.tmp.name) / "too-large.json"
