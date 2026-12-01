@@ -321,7 +321,7 @@ async function hydrateCloudTopic(topicId){
   changed=true;
  }
  current.events=[...byId.values()].sort((a,b)=>Date.parse(a.occurredAt||0)-Date.parse(b.occurredAt||0));
- if(changed){state.topics[topicId]=current;save();renderMap();if(activeTopic===topicId){renderPlanetPanel(topicId);renderDetail();if($("universeView").classList.contains("zoomed"))initPlanet3D(levelColor(Math.round(satelliteBrightness(current.lessons||[])/20)),current.lessons||[])}}
+ if(changed){state.topics[topicId]=current;save();renderMap();if(typeof mapScene!=="undefined"&&mapScene==="galaxy"&&activeGalaxy===topicId.split(".")[0]){disposeMotherSystem3D();showMotherSystem3D(activeGalaxy)}if(activeTopic===topicId){renderPlanetPanel(topicId);renderDetail();if($("universeView").classList.contains("zoomed"))initPlanet3D(levelColor(Math.round(satelliteBrightness(current.lessons||[])/20)),current.lessons||[])}}
  return {loaded:cloudEvents.length,revision:stateData.state?.revision||0};
 }
 async function getCloudActivityEvents(topicId){
