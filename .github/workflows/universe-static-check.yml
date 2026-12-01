@@ -5,6 +5,8 @@ on:
     paths:
       - "03_KNOWLEDGE_GRAPH/universe.html"
       - "03_KNOWLEDGE_GRAPH/mobile-dashboard.html"
+      - "03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js"
+      - "tests/mobile-dashboard-status.test.mjs"
       - "03_KNOWLEDGE_GRAPH/index.html"
       - "03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js"
       - ".github/workflows/universe-static-check.yml"
@@ -52,3 +54,6 @@ jobs:
           done
           echo "Checking 3D lobby ES module"
           node --check --input-type=module < 03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js
+          node --check --input-type=module < 03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js
+      - name: Test dashboard Worker status classification
+        run: node --test tests/mobile-dashboard-status.test.mjs
