@@ -207,3 +207,15 @@ The workflow has been amended on the PR branch (not yet rerun):
 4. Static validation now asserts these safeguards exist in the workflow and advisory lookup script.
 
 The corrective workflow also now guarantees cleanup if the tmpfs evidence file or exit marker is missing. Current PR head after these corrective commits: `ea940d1b4177d176267f3bcba78cfbd6fa95023b`. The corrective workflow has **not** been run yet. PR #88 remains Draft/open and unmerged. Overall decision remains **HOLD**; do not process private or production documents.
+
+## Superseding CI evidence — PR #105 latest head, 2026-12-01
+
+The earlier static-review findings above are historical and have since been partially closed by manual workflow run [#88](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46588203884) on commit `c6ee27b8efd0901c342c6747b8b6983faf8fd3bb`:
+
+- Python 3.12 dependency graph resolved with hashes; OSV and independent PyPI hash audits passed; Python CycloneDX SBOM generated.
+- Four named Docling Core advisories were checked against locked `docling-core==2.108.0`; PASS applies only to those four records.
+- Docker sandbox image built; CycloneDX image/OS SBOM generated and validated; Debian 12.15 identified.
+- Intake quota unit tests ran inside the constrained container and passed. Runtime policy probe passed: non-root, read-only root/input, writable output, outbound network blocked, 2 GiB memory, 128 PIDs, 2 CPU; Docling 2.154.0 import passed.
+- Artifact `sach-troi-docling-security-review-46588203884` was downloaded and inspected. Archive SHA-256: `095f8a563e67f0c2d57bf01f7a4153b8ca47251efce6181f35940f6f3391c800`.
+
+**Remaining HOLD:** this run did not execute the `ingest_collection.py` entrypoint, parse/convert any document, run OCR, download or mount Docling model weights, prove an offline model-backed conversion, or exercise adversarial parser fixtures end-to-end. The image SBOM has zero vulnerability entries, but that is not a complete independent CVE disposition for all OS packages. The four-advisory check is not a blanket clearance. Private Dropbox OCR remains hard-disabled; no private/production data, secrets, Worker, learner records, merge, or deployment were touched.
