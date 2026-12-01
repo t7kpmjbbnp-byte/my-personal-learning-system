@@ -137,3 +137,25 @@ jobs:
           path: out/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Fail closed if any security or sandbox gate did not pass
+        if: always()
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
+        run: |
+          set -euo pipefail
+          if [[ "$AUDIT_OUTCOME" != "success" ]]; then
+            echo "HOLD: dependency audit did not pass."
+            exit 1
+          fi
+          if [[ "$CORE_ADVISORY_OUTCOME" != "success" ]]; then
+            echo "HOLD: one or more named Docling Core advisories remain affected or unmapped."
+            exit 1
+          fi
+          if [[ ! -s out/runtime/probe.json ]]; then
+            echo "HOLD: sandbox runtime probe did not produce evidence."
+            exit 1
+          fi
+          echo "PASS: dependency audit, four named advisory checks, and sandbox policy probe completed."
