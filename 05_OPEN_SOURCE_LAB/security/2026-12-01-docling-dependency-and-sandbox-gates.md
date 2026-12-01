@@ -48,12 +48,12 @@ The candidate direct pin `docling==2.154.0` is numerically above these Docling-p
 
 The currently committed `.github/workflows/docling-synthetic-smoke.yml` has been read back from the PR branch:
 
-- Trigger is `workflow_dispatch` only.
+- Trigger is `workflow_dispatch` only and the job has an unconditional `if: ${{ false }}` guard.
 - Repository permission is `contents: read`.
 - No PR notification job or Dropbox token is present.
-- Uses mutable major action tags `actions/checkout@v4` and `actions/setup-python@v5`.
-- Installs only direct pins with `pip install docling==2.154.0 reportlab==4.4.9`; no transitive lock or hashes.
-- Runs the smoke script and collection intake code on a GitHub-hosted runner. The workflow has not been dispatched.
+- Checkout and setup-python use verified immutable commit SHAs; checkout has `persist-credentials: false`.
+- The job still contains direct `pip install docling==2.154.0 reportlab==4.4.9` commands, but the false job guard prevents execution.
+- The workflow has not been dispatched and cannot execute while the guard remains false.
 
 The separate PR validation workflow also uses mutable action tags. It is a fixture validator, not a security or OCR acceptance test.
 
@@ -125,3 +125,36 @@ Updated branch files:
 - `.github/workflows/open-source-lab-validation.yml`
 
 The Dropbox OCR workflow currently contains no third-party action steps and remains hard-disabled. This closes the mutable-action-tag finding for the two inspected workflows only; it does not constitute a full repository-wide action inventory or a dependency/SBOM clearance. The Docling job remains non-runnable.
+
+
+## Follow-up execution attempt and current environment limitations — 2026-12-01
+
+### Repository-wide workflow action inventory
+
+All nine workflow files in the branch were read. Every explicit third-party `uses:` reference found is now pinned to a full immutable SHA:
+- `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (v4.4.0)
+- `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` (v5.6.0)
+- `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683` (v4.2.2)
+- `actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020` (v4.4.0)
+
+The Docling and Dropbox workflows remain hard-disabled. No other explicit `uses:` references were found in the remaining workflow files.
+
+### CI evidence qualification
+
+Run [46547604533](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46547604533) completed successfully on commit `341d652947813e40d1da5ef6863f3153ae0279c8`. The job log confirms static validation PASS and all five synthetic fixture checks plus ROUND2 PASS. It predates the final workflow hardening and is not a validation run of current head `9a012fea58fe9cb93c0747f882934488eb337170`. A query for runs on the current head returned no runs. The available GitHub connector has read and rerun-failed-job operations, but no create/dispatch-workflow operation; no new current-head CI pass is claimed.
+
+### Dependency resolution attempt
+
+A lock-generation attempt was made with `uv lock` for the direct candidate pins. The environment has no outbound DNS/network access and no cached Docling distribution metadata. A Python 3.12 interpreter was also unavailable locally, so uv attempted to download one and failed at network resolution. Retrying offline with the available Python 3.13.5 failed because Docling was not in the cache. No partial lock file was accepted or committed. This is an environment limitation, not evidence that the candidate dependency set is safe or unsatisfiable.
+
+### Sandbox build capability
+
+The current execution environment has no Docker or Podman executable. Therefore a real container image could not be built, hardened, or tested here. No substitute claim of sandbox isolation is made. A Dockerfile or wrapper without an actual build, runtime tests, network-denial proof, and resource-limit verification would not satisfy the acceptance gate.
+
+### Advisory ranges
+
+The Docling Core security index confirms the four October 2026 issue identities and classes, but the available primary index does not expose affected/fixed version ranges. The exact ranges remain unverified and must not be inferred from the candidate Docling top-level version. Sources:
+- https://github.com/docling-project/docling-core/security
+- https://github.com/docling-project/docling-core/issues/860 (documents a known limitation associated with the SSRF fix path)
+
+**Decision remains HOLD.** The remaining gates require a network-enabled, disposable build environment and a container-capable isolated runner with access to authoritative advisory metadata. Do not remove either hard-disable guard until those artifacts and tests are reviewed.
