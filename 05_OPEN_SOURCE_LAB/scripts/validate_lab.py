@@ -39,7 +39,7 @@ def main() -> int:
     assert 'DROPBOX_ACCESS_TOKEN' not in private_ocr, 'Private Dropbox workflow must not expose a token in workflow YAML'
     blueprint = (ROOT / 'INGESTION_PIPELINE_BLUEPRINT.md').read_text(encoding='utf-8').lower()
     assert 'local batch runner — hold' in blueprint, 'Local ingestion prototype must remain on HOLD'
-    for token in ('per-file/aggregate bytes', 'PDF page count', 'image pixels', 'process CPU/address-space/file-size limits',
+    for token in ('per-file/aggregate bytes', 'pdf page count', 'image pixels', 'process CPU/address-space/file-size limits',
                   'wall-clock alarm', 'bounded output writes', 'approved container boundary'):
         assert token in blueprint, f'Missing intake HOLD condition: {token}'
     fixture = (ROOT / 'fixtures' / 'SYN_CLS_TIEU_HOA.md').read_text(encoding='utf-8')
