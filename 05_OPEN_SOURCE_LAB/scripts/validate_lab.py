@@ -43,7 +43,7 @@ def main() -> int:
     blueprint = (ROOT / 'INGESTION_PIPELINE_BLUEPRINT.md').read_text(encoding='utf-8').lower()
     assert 'local batch runner — hold' in blueprint, 'Local ingestion prototype must remain on HOLD'
     for token in ('per-file/aggregate bytes', 'pdf page count', 'image pixels', 'process cpu/address-space/file-size limits',
-                  'wall-clock alarm', 'bounded output writes', 'approved container boundary'):
+                  'wall-clock alarm', 'bounded output writes', 'docker resource/network/filesystem policy'):
         assert token in blueprint, f'Missing intake HOLD condition: {token}'
     fixture = (ROOT / 'fixtures' / 'SYN_CLS_TIEU_HOA.md').read_text(encoding='utf-8')
     for token in ('SYN-CLS-GI-001', '37,0', '°C', 'mmHg', 'thượng vị'):
