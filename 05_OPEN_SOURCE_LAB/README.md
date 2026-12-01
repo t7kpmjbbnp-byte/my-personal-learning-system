@@ -62,7 +62,6 @@ The isolated branch now includes `scripts/ingest_collection.py` for authorized l
 
 After all security gates pass, an operator may run the reviewed, hash-locked command in the approved isolated environment. Do not use an ordinary workstation shell or a hosted runner with access to credentials/private files. Never commit private source files or extracted outputs.
 
-
 ## Private Dropbox exam-photo OCR bridge (manual, opt-in)
 
 The branch contains a prototype `scripts/dropbox_exam_ocr_bridge.py`, but its GitHub Actions workflow `.github/workflows/private-dropbox-exam-ocr.yml` is now **hard-disabled by an unconditional false job guard**. Do not dispatch or enable it. The prototype has unresolved file-count/size/pixel limits, duplicate-name collisions and overwrite behavior, retry/idempotency/checkpoint handling, conversion resource limits, response-body log sanitization, effective Dropbox token scope, immutable action pins, and hosted-runner privacy acceptance. Its current code can overwrite same-stem destination files and can include raw Dropbox API error bodies in exceptions; it is not approved for private exam material.
@@ -91,7 +90,6 @@ No Dropbox token should be created or added to GitHub Actions for this prototype
 ## Change log
 
 - 2026-11-30: Initial isolated Open Source Intelligence Lab proposal created.
-
 
 ## Manual Docling dependency + sandbox review (synthetic-only)
 
@@ -129,9 +127,12 @@ The current reconciled branch's static validation passed in [Run #88](https://gi
 
 PR #105 is the active reconciled Draft PR; PR #88 is closed and unmerged. No Worker, production deployment, Dropbox secret, private source data, Topic State, Event Log, or learner history was changed.
 
-
 ## Synthetic OCR fixture rendering — 2026-12-01
 
 PR #105 adds a renderer for the checked-in synthetic Vietnamese fixtures. It creates per-fixture PDF files, page PNGs, a page-count check against ground truth, and a SHA-256 provenance manifest. A separate test workflow runs fixture validation and rendering only; it does not invoke OCR, read Dropbox, access Notion, or use private learner/medical documents. The new CI run and artifact must be inspected before marking this renderer gate complete.
 
 Upstream Tesseract 5.5.5 (release commit `4292f6890aa86ef64eba32090358f40f69dd6d28`) is now the candidate for a reproducible engine build. It is not approved for production. Debian Bookworm Tesseract 5.3.0-2 remains blocked. Keep private Dropbox OCR hard-disabled until source/build provenance, native dependency SBOM/CVE review, model verification, offline sandbox behavior, and synthetic accuracy gates all pass.
+
+## Windows operator compatibility — HOLD
+
+The current `scripts/ingest_collection.py` is a Linux-container prototype, not a Windows-native PowerShell/Python runner: it imports the POSIX `resource` module and uses `signal.SIGALRM` and POSIX resource limits. Do not run it directly from Windows. The intended execution boundary is the reviewed Linux Docker container with pinned dependencies, non-root execution, no network, read-only root/input, and explicit resource quotas. Windows may host that container only after Docker Desktop/WSL2 and the exact command are tested on the user's laptop; that has not been verified. A native Windows implementation would require equivalent process, wall-clock, file, and output quotas and a separate review. This does not authorize any document conversion.
