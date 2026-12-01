@@ -38,11 +38,11 @@ jobs:
           for source in files:
               html = source.read_text(encoding="utf-8")
               scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
-              inline = [body for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
+              inline = [(attrs, body) for attrs, body in scripts if "src=" not in attrs.lower() and body.strip()]
               if not inline:
                   raise SystemExit(f"No inline JavaScript found in {source}")
-              for index, body in enumerate(inline, start=1):
-                  is_module = bool(re.search(r'type=["\\']module["\\']', attrs, re.I))
+              for index, (attrs, body) in enumerate(inline, start=1):
+                  is_module = bool(re.search(r"type\\s*=\\s*['\\"]module['\\"]", attrs, re.I))
                   suffix = "mjs" if is_module else "js"
                   target = Path(f"/tmp/{source.stem}-inline-{index}.{suffix}")
                   target.write_text(body, encoding="utf-8")
@@ -50,7 +50,7 @@ jobs:
           PY
       - name: Check JavaScript syntax
         run: |
-          for file in /tmp/*-inline-*.js; do
+          for file in /tmp/*-inline-*; do
             echo "Checking $file"
             node --check "$file"
           done
