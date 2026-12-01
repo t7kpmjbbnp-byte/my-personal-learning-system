@@ -52,7 +52,7 @@ def main() -> int:
     for token in ('Idempotency key', 'checkpoint', 'rollback', 'Local/offline'):
         assert token.lower() in blueprint.lower(), f'Missing pipeline safeguard: {token}'
     intake = (ROOT / 'scripts' / 'ingest_collection.py').read_text(encoding='utf-8')
-    for token in ('source_sha256', 'cache_key', 'pending-human-review', 'automatic_indexing', 'atomic_json', 'max_file_bytes', 'max_total_bytes', 'max_pages_per_file', 'max_total_pages', 'max_image_pixels', 'max_output_bytes', 'cpu_seconds', 'wall_seconds', 'address_space_bytes', 'RLIMIT_CPU', 'RLIMIT_AS', 'RLIMIT_FSIZE', 'pdfinfo unavailable', 'Pillow unavailable', 'preflight rejected collection'):
+    for token in ('source_sha256', 'cache_key', 'pending-human-review', 'automatic_indexing', 'atomic_json', 'measure_output_bytes', 'write_json_budgeted', 'max_file_bytes', 'max_total_bytes', 'max_pages_per_file', 'max_total_pages', 'max_image_pixels', 'max_output_bytes', 'cpu_seconds', 'wall_seconds', 'address_space_bytes', 'RLIMIT_CPU', 'RLIMIT_AS', 'RLIMIT_FSIZE', 'pdfinfo unavailable', 'Pillow unavailable', 'preflight rejected collection'):
         assert token in intake, f'Missing intake safeguard: {token}'
     print('Open Source Lab static validation: PASS')
     return 0
