@@ -84,12 +84,18 @@ def main() -> int:
         if result.returncode:
             raise SystemExit("Isolated corpus setup failed:\n" + result.stdout)
 
+    npx = shutil.which("npx.cmd") or shutil.which("npx")
+    if not npx:
+        raise SystemExit("npx executable was not found after setup-node.")
+    def gitnexus(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess[str]:
+        return run([npx, "--yes", f"gitnexus@{VERSION}", *args], corpus, timeout)
+
     started = time.perf_counter()
-    install = run(["npx", "--yes", f"gitnexus@{VERSION}", "analyze", "--index-only", "--skip-embeddings"], corpus, 1200)
+    install = gitnexus(["analyze", "--index-only"], 1200)
     elapsed = time.perf_counter() - started
     (output / "analyze.log").write_text(install.stdout, encoding="utf-8")
     if install.returncode:
-        raise SystemExit(f"GitNexus analyze failed (exit {install.returncode}). See {output / 'analyze.log'}")
+        raise SystemExit(f"GitNexus analyze failed (exit {install.returncode}). Output:\\n{install.stdout[-12000:]}")
 
     commands = {
         "status": ["status"],
@@ -100,7 +106,7 @@ def main() -> int:
     results: dict[str, str] = {}
     failures: list[str] = []
     for name, args in commands.items():
-        result = run(["npx", "--yes", f"gitnexus@{VERSION}", *args], corpus, 300)
+        result = gitnexus(args, 300)
         results[name] = result.stdout
         if result.returncode:
             failures.append(f"{name}: exit {result.returncode}")
