@@ -42,7 +42,7 @@ jobs:
               if not inline:
                   raise SystemExit(f"No inline JavaScript found in {source}")
               for index, (attrs, body) in enumerate(inline, start=1):
-                  is_module = bool(re.search(r"type\\s*=\\s*['\\"]module['\\"]", attrs, re.I))
+                  is_module = bool(re.search(r"type\s*=\s*['\"]module['\"]", attrs, re.I))
                   suffix = "mjs" if is_module else "js"
                   target = Path(f"/tmp/{source.stem}-inline-{index}.{suffix}")
                   target.write_text(body, encoding="utf-8")
