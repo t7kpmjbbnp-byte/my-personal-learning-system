@@ -243,6 +243,10 @@ test("same-event retry clears a marker when cleanup failed after both Notion wri
         return notionResponse({ id: statePage.id });
       }
     }
+    if (method === "PATCH" && url.pathname === "/v1/pages/state-page-1") {
+      statePage = { ...statePage, properties: JSON.parse(init.body).properties };
+      return notionResponse({ id: statePage.id });
+    }
     throw new Error("Unexpected synthetic Notion request: " + method + " " + url.pathname);
   };
   t.after(() => { globalThis.fetch = originalFetch; });
