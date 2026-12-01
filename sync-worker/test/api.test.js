@@ -405,3 +405,70 @@ test("snapshot retries recover after a partial Notion failure, deduplicate, and 
   assert.equal((await stale.json()).error, "revision_conflict");
   assert.equal(pageWrites, 2);
 });
+
+
+test("registered device sessions can be listed and revoked by signing out", async t => {
+  const env = makeEnv();
+  mockFetch(t, async () => notionResponse({ results: [] }));
+  const login = await worker.fetch(new Request("https://worker.test/auth/login", {
+    method: "POST",
+    headers: { origin: ORIGIN, "content-type": "application/json" },
+    body: JSON.stringify({ password: PASSWORD, deviceId: "browser-profile-123456", deviceName: "Laptop Windows" })
+  }), env);
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  const authHeaders = { origin: ORIGIN, authorization: "Bearer " + token };
+
+  const listed = await worker.fetch(new Request("https://worker.test/auth/devices", { headers: authHeaders }), env);
+  assert.equal(listed.status, 200);
+  const inventory = await listed.json();
+  assert.equal(inventory.devices.length, 1);
+  assert.equal(inventory.devices[0].deviceId, "browser-profile-123456");
+  assert.equal(inventory.devices[0].deviceName, "Laptop Windows");
+
+  const logout = await worker.fetch(new Request("https://worker.test/auth/logout", {
+    method: "POST", headers: authHeaders
+  }), env);
+  assert.equal(logout.status, 200);
+
+  const protectedRead = await worker.fetch(new Request("https://worker.test/v1/states", {
+    headers: authHeaders
+  }), env);
+  assert.equal(protectedRead.status, 401);
+  assert.equal((await protectedRead.json()).error, "session_revoked");
+});
+
+test("one active device can remotely revoke another registered device session", async t => {
+  const env = makeEnv();
+  mockFetch(t, async () => notionResponse({ results: [] }));
+  const signIn = async (deviceId, deviceName) => {
+    const response = await worker.fetch(new Request("https://worker.test/auth/login", {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json" },
+      body: JSON.stringify({ password: PASSWORD, deviceId, deviceName })
+    }), env);
+    assert.equal(response.status, 200);
+    return (await response.json()).token;
+  };
+  const laptopToken = await signIn("laptop-profile-123456", "Laptop");
+  const phoneToken = await signIn("iphone-profile-123456", "iPhone");
+  const list = await worker.fetch(new Request("https://worker.test/auth/devices", {
+    headers: { origin: ORIGIN, authorization: "Bearer " + laptopToken }
+  }), env);
+  const devices = (await list.json()).devices;
+  const phone = devices.find(item => item.deviceId === "iphone-profile-123456");
+  assert.ok(phone);
+
+  const revoked = await worker.fetch(new Request("https://worker.test/auth/devices/revoke", {
+    method: "POST",
+    headers: { origin: ORIGIN, authorization: "Bearer " + laptopToken, "content-type": "application/json" },
+    body: JSON.stringify({ sid: phone.sid })
+  }), env);
+  assert.equal(revoked.status, 200);
+
+  const phoneRead = await worker.fetch(new Request("https://worker.test/v1/states", {
+    headers: { origin: ORIGIN, authorization: "Bearer " + phoneToken }
+  }), env);
+  assert.equal(phoneRead.status, 401);
+  assert.equal((await phoneRead.json()).error, "session_revoked");
+});
