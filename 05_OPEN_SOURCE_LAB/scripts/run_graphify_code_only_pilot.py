@@ -134,7 +134,7 @@ def main() -> int:
         "",
         "## Graph query",
         f"> {QUESTION}",
-        f"- Seeds: {", ".join(SEEDS)}",
+        "- Seeds: " + ", ".join(SEEDS),
         "",
         *[f"    {line}" for line in query.stdout[-12000:].splitlines()],
         "",
