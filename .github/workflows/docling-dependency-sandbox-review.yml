@@ -37,6 +37,10 @@ jobs:
           docker version > out/docker-version.txt
           docker info --format '{{json .SecurityOptions}}' > out/docker-security-options.json
 
+      - name: Verify pinned Vietnamese OCR model artifact (public artifact only)
+        id: tesseract_model
+        run: python 05_OPEN_SOURCE_LAB/scripts/verify_tesseract_model.py --output out/model-artifact-verification.json
+
       - name: Install pinned review tools
         run: |
           python -m pip install --disable-pip-version-check "uv==0.13.10" "pip-audit==2.10.1"
@@ -171,6 +175,7 @@ jobs:
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
+          TESSERACT_MODEL_OUTCOME: ${{ steps.tesseract_model.outcome }}
         run: |
           python - <<'PY'
           import json, os
@@ -180,6 +185,7 @@ jobs:
               "dependencyAuditOSV": os.environ.get("AUDIT_OUTCOME", "not-run"),
               "dependencyHashAuditPyPI": os.environ.get("HASH_AUDIT_OUTCOME", "not-run"),
               "fourCoreAdvisories": os.environ.get("CORE_ADVISORY_OUTCOME", "not-run"),
+              "tesseractVietnameseModelHash": os.environ.get("TESSERACT_MODEL_OUTCOME", "not-run"),
               "sandboxProbe": "probe.json present" if Path("out/runtime/probe.json").exists() else "not-run-or-failed",
               "osBaseImageSbom": "present" if Path("out/docling-image-sbom.cdx.json").is_file() else "not-run-or-failed",
               "documentConversionExecuted": False,
@@ -206,6 +212,7 @@ jobs:
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           HASH_AUDIT_OUTCOME: ${{ steps.hash_audit.outcome }}
           CORE_ADVISORY_OUTCOME: ${{ steps.core_advisories.outcome }}
+          TESSERACT_MODEL_OUTCOME: ${{ steps.tesseract_model.outcome }}
         run: |
           set -euo pipefail
           if [[ "$AUDIT_OUTCOME" != "success" ]]; then
@@ -220,6 +227,10 @@ jobs:
             echo "HOLD: one or more named Docling Core advisories remain affected or unmapped."
             exit 1
           fi
+          if [[ "$TESSERACT_MODEL_OUTCOME" != "success" || ! -s out/model-artifact-verification.json ]]; then
+            echo "HOLD: pinned Tesseract Vietnamese model artifact hash verification did not pass."
+            exit 1
+          fi
           if [[ ! -s out/runtime/probe.json ]]; then
             echo "HOLD: sandbox runtime probe did not produce evidence."
             exit 1
@@ -228,4 +239,4 @@ jobs:
             echo "HOLD: OS/base-image CycloneDX SBOM is missing."
             exit 1
           fi
-          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, sandbox policy probe, and OS/base-image SBOM completed."
+          echo "PASS: OSV dependency audit, PyPI-backed hash validation, four named advisory checks, pinned Vietnamese model artifact hash, sandbox policy probe, and OS/base-image SBOM completed."
