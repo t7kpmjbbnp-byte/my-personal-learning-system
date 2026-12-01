@@ -11,6 +11,8 @@ import textwrap
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ingest_collection.py"
 
 
@@ -45,8 +47,11 @@ class IntakeEntrypointTests(unittest.TestCase):
                     counter.write_text(str(count + 1))
                     return type("Result", (), {"document": Document()})()
         """), encoding="utf-8")
-        self.source = self.input_dir / "synthetic.pdf"
-        self.source.write_bytes(b"%PDF-1.4 synthetic fixture")
+        # Use a valid one-pixel raster fixture so lifecycle tests do not depend
+        # on Poppler/pdfinfo inside the container. PDF preflight is covered by
+        # the dedicated quota tests.
+        self.source = self.input_dir / "synthetic.png"
+        Image.new("RGB", (1, 1), (1, 2, 3)).save(self.source, format="PNG")
         self.counter = self.root / "convert-count.txt"
         self.wrapper = self.root / "run_entrypoint.py"
         self.wrapper.write_text(textwrap.dedent("""
@@ -115,7 +120,7 @@ class IntakeEntrypointTests(unittest.TestCase):
     def test_changed_source_invalidates_checkpoint_cache(self):
         first = self.run_entrypoint()
         self.assertEqual(first.returncode, 0, first.stderr)
-        self.source.write_bytes(b"%PDF-1.4 changed synthetic fixture")
+        Image.new("RGB", (1, 1), (4, 5, 6)).save(self.source, format="PNG")
         second = self.run_entrypoint()
         self.assertEqual(second.returncode, 0, second.stderr)
         summary = json.loads((self.output_dir / "summary.json").read_text())
