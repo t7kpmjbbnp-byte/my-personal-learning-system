@@ -1,0 +1,143 @@
+# SÁCH TRỜI — Multi-AI & Open-Source Technology Roadmap
+
+**Status:** research plan / candidate register. No candidate in this document is approved for production integration.
+**Created:** 2026-12-01
+**Target:** improve learning effectiveness and reduce engineering time without compromising learner data, source provenance, or the current application.
+
+## 1. Executive decisions
+
+1. Treat SÁCH TRỜI as a multi-AI system, but begin with a small, testable orchestration layer rather than deploying a large autonomous agent swarm.
+2. Prefer local-first, permissively licensed, Windows-compatible tools. Software being free does not make model inference, hosted services, storage, or compute free.
+3. Use the existing Open Source Intelligence Lab and its synthetic-only security gates. Do not create a parallel research pipeline.
+4. Do not copy third-party repositories wholesale. Integrate a pinned dependency or a narrow adapter only after a comparative benchmark, security review, human-reviewed PR, and rollback plan.
+5. Keep learning progress, five-level mastery/brightness, forgetting rules, Event Log, Topic State, Notion records, and Cloudflare sync authoritative and independent of AI orchestration.
+6. No AI agent may autonomously publish medical facts, award mastery, rewrite sources, mutate learner history, or deploy the Worker.
+
+## 2. SÁCH TRỜI system map and candidate technologies
+
+| Layer | Candidate repositories / projects | Fit and proposed disposition |
+|---|---|---|
+| Agent orchestration | [LangGraph](https://github.com/langchain-ai/langgraph), [OpenAI Agents SDK](https://github.com/openai/openai-agents-python), [CrewAI](https://github.com/crewAIInc/crewAI), [Microsoft Agent Framework](https://github.com/microsoft/agent-framework), [Pydantic AI](https://github.com/pydantic/pydantic-ai) | Compare on a small synthetic workflow. LangGraph is the leading candidate for explicit state, checkpoints and human approval. Pydantic AI is a useful typed-output layer, not a reason to create a second orchestrator. OpenAI Agents SDK is attractive for simple handoffs but is OpenAI-first. CrewAI is easy for role-based prototypes but may duplicate orchestration. Microsoft Agent Framework is a future Windows/.NET/Python option; assess maturity and footprint before adoption. |
+| Code intelligence | [Graphify](https://github.com/Graphify-Labs/graphify), [GitNexus](https://github.com/abhigyanpatwari/GitNexus) | Evaluate Graphify first for local code/document graph generation. GitNexus is a strong code-impact-analysis candidate, but its current PolyForm Noncommercial 1.0.0 license requires a clear non-commercial-use decision and future commercial-use review. Do not run both continuously unless benchmarks show complementary value. |
+| Document parsing and OCR | [Docling](https://github.com/docling-project/docling), [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR), [Tesseract](https://github.com/tesseract-ocr/tesseract), [MinerU](https://github.com/opendatalab/MinerU), [Marker](https://github.com/datalab-to/marker) | Continue the existing Docling/Tesseract synthetic benchmark. Add PaddleOCR as a Vietnamese OCR comparison. MinerU and Marker are secondary candidates because model/runtime size and license boundaries need review. No real private or copyrighted source conversion until the existing Lab HOLD gates are cleared. |
+| Source-grounded retrieval / RAG | [LlamaIndex](https://github.com/run-llama/llama_index), [Haystack](https://github.com/deepset-ai/haystack), [RAGFlow](https://github.com/infiniflow/ragflow), [PageIndex](https://github.com/VectifyAI/PageIndex) | Prefer a lightweight library/adapter experiment (LlamaIndex or Haystack) over deploying a full RAG platform. RAGFlow and PageIndex remain evaluate-only until resource, security, citation-faithfulness and privacy benchmarks pass. Retrieval must return source/page anchors and distinguish source text from AI interpretation. |
+| Spaced repetition | [FSRS](https://github.com/open-spaced-repetition/fsrs-rs) | Evaluate scheduling quality on synthetic histories first. FSRS may recommend when to review; it must not replace or modify SÁCH TRỜI mastery/brightness, forgetting counts, competency evidence, or historical events. |
+| Browser / regression testing | [Playwright](https://github.com/microsoft/playwright) | Extend existing browser smoke tests for iPhone-sized and desktop layouts, navigation, accessibility and critical learning flows. Avoid replacing current tests before coverage comparison. |
+| Specification and change control | [GitHub Spec Kit](https://github.com/github/spec-kit), [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Both are already represented in the repository (.specify and openspec). Preserve the existing hybrid workflow; do not add a second competing specification system. |
+| Local inference / model routing | [Ollama](https://github.com/ollama/ollama), [llama.cpp](https://github.com/ggml-org/llama.cpp), [LiteLLM](https://github.com/BerriAI/litellm) | Optional future local model/runtime and provider-routing experiments. Hardware, model weight license, RAM/VRAM, latency and electricity costs must be measured on the actual Windows laptop. Do not make local inference a prerequisite for the current app. |
+| Agent evaluation / observability | [Langfuse](https://github.com/langfuse/langfuse), [Arize Phoenix](https://github.com/Arize-ai/phoenix) | Candidate for offline/local tracing and evaluation only if multi-agent complexity justifies it. Never log source PDFs, credentials, patient data or private learner records. |
+
+## 3. First-choice architecture
+
+Keep the current product architecture intact:
+
+- GitHub: source code, tests, versioned policy, reviewed changes.
+- Notion: canonical source catalog, human-readable knowledge and authorized learning records.
+- Dropbox / approved Library storage: original private source files.
+- Cloudflare Worker: existing sync boundary; deployment remains manual and separately approved.
+- SÁCH TRỜI web app: learner-facing universe and study interface.
+
+Add a separate engineering-time AI layer, not a replacement data plane:
+
+1. **Coordinator:** initially one explicit workflow graph (LangGraph candidate), with fixed steps and human approval gates.
+2. **Specialist agents:** repository analyst, source/document analyst, learning-content reviewer, test engineer. Start as role prompts/tools; do not instantiate agents that have no measurable work.
+3. **Knowledge context:** Graphify-generated local, rebuildable analysis artifacts. Do not treat generated graphs as canonical learning data.
+4. **Code impact context:** optionally GitNexus after license review and a measured comparison with Graphify.
+5. **Evidence and review:** structured outputs, source links, test logs, change proposal and human approval before writes.
+6. **Execution boundary:** agents work on a feature branch or synthetic sandbox. No production data writes, secrets changes, Worker deployment, or automatic merges.
+
+## 4. Prioritized implementation sequence
+
+### Phase 0 — Baseline and inventory
+- Record the current main commit, active branches/PRs, existing tests and protected files.
+- Reuse the existing `05_OPEN_SOURCE_LAB`; reconcile outstanding Lab PRs before adding overlapping workflows.
+- Capture baseline timings for one representative code-understanding task, one synthetic Vietnamese document, and one browser regression task.
+
+### Phase 1 — Local codebase intelligence (low risk)
+- Compare Graphify and GitNexus on a clean clone of the current repository.
+- Measure language/file coverage, index time, peak RAM, index freshness after edits, query usefulness and Windows setup.
+- Confirm generated outputs stay local or are explicitly excluded from commits.
+- Decision gate: select one primary tool, or neither. GitNexus requires license approval for the intended use.
+
+### Phase 2 — Document pipeline benchmark (existing Lab)
+- Keep Docling dependency/security and sandbox review separate from actual conversion approval.
+- Add PaddleOCR to synthetic Vietnamese fixtures and compare with Tesseract.
+- Measure CER/WER, headings, tables, diagrams, page provenance, numeric/unit fidelity, runtime and peak RAM.
+- Do not use real learner/source PDFs until private handling, model licenses/hashes, offline execution and the exact entrypoint have separate approval.
+
+### Phase 3 — Multi-AI coordinator prototype
+- Build a tiny synthetic-only workflow: intake request → inspect repo/source → specialist analysis → independent critique → test/evidence report → human approval.
+- Compare LangGraph with a minimal OpenAI Agents SDK or Pydantic AI implementation; do not adopt CrewAI and Microsoft Agent Framework simultaneously.
+- Require deterministic schemas, bounded tool permissions, timeouts, retry limits, audit trail and human approval for every write.
+- Test failure recovery and provider portability before selecting a framework.
+
+### Phase 4 — Learning effectiveness experiments
+- Evaluate FSRS only as a review scheduler using synthetic or explicitly authorized data.
+- Prototype source-grounded question generation with page citations and a human review queue.
+- Evaluate retrieval using question sets with known answers and exact source/page evidence.
+- Keep one-question-per-turn Socratic tutoring, MCQ default, learner-selected topics, five mastery levels, and forgetting/re-study rules unchanged.
+
+### Phase 5 — Controlled adoption
+- For each accepted candidate: pin exact version/commit, record license and notices, lock dependencies, generate SBOM, scan advisories, run tests, document privacy/data flow, provide rollback and open a focused PR.
+- Integrate only one subsystem at a time.
+- Merge only after human review and current CI passes. Production deployment and device acceptance are separate gates.
+
+## 5. Selection rubric and hard stops
+
+Score each candidate from 0–5 for: learning/product value, technical fit, evidence quality, maintenance, security, license, privacy, Windows operability/resource use, total cost, and exit/rollback path. Record evidence links and review date. A high average cannot override a hard stop.
+
+Hard stops:
+- unclear, incompatible or restrictive license for intended use;
+- unresolved critical security issue or unbounded parser execution;
+- private data leaving the approved boundary;
+- secrets exposed to agents, logs, artifacts or third-party services;
+- no reproducible test or no rollback path;
+- tool attempts to write Topic State/Event Log, change mastery, publish unreviewed medical content, or deploy production services.
+
+## 6. First experiment acceptance criteria
+
+A candidate passes its first experiment only when:
+- setup is reproducible on the Windows laptop or a clearly documented isolated CI runner;
+- software version, license and dependency inventory are recorded;
+- no paid API is required for the claimed free baseline;
+- synthetic test fixtures only are used;
+- output quality is measured against ground truth;
+- CPU/RAM/time and data-egress behavior are recorded;
+- output is useful enough to reduce a defined task's time or error rate;
+- no existing learning records, source files, authentication or production service is modified.
+
+## 7. Current decisions and non-decisions
+
+**Prioritize for evaluation:** Graphify, LangGraph, PaddleOCR, LlamaIndex/Haystack comparison, FSRS, Playwright coverage.
+
+**Keep evaluate-only / gated:** GitNexus (license), Docling real conversion (existing Lab HOLD), RAGFlow, PageIndex, MinerU, Marker, CrewAI, Microsoft Agent Framework, local model runtimes.
+
+**Already present; do not duplicate:** Spec Kit-compatible constitution, OpenSpec hybrid schema, existing browser smoke tests, Docling/Tesseract research, source integrity controls, learning rules, sync contracts and manual Worker deployment boundary.
+
+**Not approved:** importing external repositories wholesale, installing every candidate, enabling private Dropbox OCR, processing private/copyrighted medical PDFs in public CI, automatic AI writes to Notion, changing the current learning algorithm, or production deployment.
+
+## 8. Reference links
+
+- LangGraph: https://github.com/langchain-ai/langgraph
+- OpenAI Agents SDK: https://github.com/openai/openai-agents-python
+- CrewAI: https://github.com/crewAIInc/crewAI
+- Microsoft Agent Framework: https://github.com/microsoft/agent-framework
+- Pydantic AI: https://github.com/pydantic/pydantic-ai
+- Graphify: https://github.com/Graphify-Labs/graphify
+- GitNexus: https://github.com/abhigyanpatwari/GitNexus
+- Docling: https://github.com/docling-project/docling
+- PaddleOCR: https://github.com/PaddlePaddle/PaddleOCR
+- Tesseract: https://github.com/tesseract-ocr/tesseract
+- LlamaIndex: https://github.com/run-llama/llama_index
+- Haystack: https://github.com/deepset-ai/haystack
+- RAGFlow: https://github.com/infiniflow/ragflow
+- PageIndex: https://github.com/VectifyAI/PageIndex
+- FSRS: https://github.com/open-spaced-repetition/fsrs-rs
+- Playwright: https://github.com/microsoft/playwright
+- Spec Kit: https://github.com/github/spec-kit
+- OpenSpec: https://github.com/Fission-AI/OpenSpec
+- Ollama: https://github.com/ollama/ollama
+- llama.cpp: https://github.com/ggml-org/llama.cpp
+- LiteLLM: https://github.com/BerriAI/litellm
+- Langfuse: https://github.com/langfuse/langfuse
+- Arize Phoenix: https://github.com/Arize-ai/phoenix
