@@ -209,7 +209,7 @@ def map_osv(advisory: dict, current: Version) -> tuple[str, list[dict]]:
 def map_github(advisory: dict, current: Version) -> tuple[str, list[dict]]:
     matches = [
         item for item in advisory.get("vulnerabilities", [])
-        if item.get("package", {}).get("ecosystem", "").lower() == "pypi"
+        if item.get("package", {}).get("ecosystem", "").lower() in {"pip", "pypi"}
         and item.get("package", {}).get("name", "").lower().replace("_", "-") == "docling-core"
     ]
     if not matches:
