@@ -89,7 +89,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \
+          container_id=$(docker create \
             --network none \
             --read-only \
             --user 65532:65532 \
@@ -101,8 +101,10 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,size=128m \
             --tmpfs /output:rw,noexec,nosuid,size=32m \
             --mount "type=bind,src=$PWD/out/input,dst=/input,readonly" \
-            --mount "type=bind,src=$PWD/out/runtime,dst=/runtime,readonly" \
-            sach-troi-docling-sandbox:review
+            sach-troi-docling-sandbox:review)
+          docker start --attach "$container_id"
+          docker cp "$container_id:/output/probe.json" out/runtime/probe.json
+          docker rm "$container_id"
 
       - name: Record gate outcomes
         if: always()
