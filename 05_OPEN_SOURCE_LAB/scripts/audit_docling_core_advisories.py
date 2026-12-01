@@ -17,7 +17,7 @@ ADVISORIES = (
 
 def resolved_core_version(lock_path: Path) -> str:
     text = lock_path.read_text(encoding="utf-8")
-    matches = re.findall(r"(?im)^docling[-_]core==([^\\s\\\\]+)", text)
+    matches = re.findall(r"(?im)^docling[-_]core==([^\s\\]+)", text)
     unique = sorted(set(matches))
     if len(unique) != 1:
         raise RuntimeError(f"Expected exactly one locked docling-core version, found: {unique}")
