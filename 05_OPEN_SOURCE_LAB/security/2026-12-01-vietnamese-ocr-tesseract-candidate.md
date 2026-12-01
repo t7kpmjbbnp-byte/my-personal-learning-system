@@ -11,7 +11,7 @@ Use Docling's explicit Tesseract CLI engine with the official Vietnamese LSTM tr
 - Docling source tag: `v2.154.0`
 - Exact Docling option class: `TesseractCliOcrOptions` in `docling/datamodel/pipeline_options.py`
 - Proposed configuration: `TesseractCliOcrOptions(lang=["vie"], tesseract_cmd="tesseract")`
-- Tesseract engine: **no approved package/build yet**. Debian Bookworm `tesseract-ocr=5.3.0-2` is security-blocked (details below).
+- Tesseract engine: **no approved package/build yet**. The newest upstream candidate is Tesseract **5.5.5**, released 2026-11-26 at immutable commit `4292f6890aa86ef64eba32090358f40f69dd6d28`; the GitHub release marks the tag signed/verified. This is a source-build candidate only, not a production approval. Debian Bookworm `tesseract-ocr=5.3.0-2` remains security-blocked (details below).
 - Model repository: https://github.com/tesseract-ocr/tessdata_fast
 - Immutable repository commit: `87416418657359cb625c412a48b6e1d6d41c29bd` (2024-08-01; GitHub commit signature status reported unverified)
 - Exact model path: `vie.traineddata`
@@ -31,7 +31,12 @@ The traineddata file was fetched from the GitHub Contents API at the immutable c
 
 Evidence: https://security-tracker.debian.org/tracker/source-package/tesseract and https://osv.dev/vulnerability/DEBIAN-CVE-2026-119341.
 
-A safe integration would require a separately reviewed, reproducible build of upstream Tesseract 5.5.4 (or later fixed release) against the pinned Bookworm toolchain, including source revision, build flags, dependencies, SBOM, vulnerability review and runtime tests. This has not been done. The language-data file hash check can still be useful independently, but does not approve or secure the OCR engine.
+A safe integration would require a separately reviewed, reproducible build of upstream Tesseract 5.5.5 (or later fixed release) against a pinned and patched toolchain, including source revision, build flags, all native dependencies, SBOM, vulnerability review, runtime limits and synthetic accuracy tests. This has not been done. The upstream 5.5.5 release notes say it fixes nine security advisories and several crashes, endless loops and timeouts with crafted images/model files; this is useful evidence for selecting the candidate, not a blanket security clearance. Debian Bookworm's package status remains unchanged by the upstream release. The language-data file hash check can still be useful independently, but does not approve or secure the OCR engine.
+
+Upstream release evidence:
+- Tesseract 5.5.5 release (2026-11-26): https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5
+- Immutable release commit: https://github.com/tesseract-ocr/tesseract/commit/4292f6890aa86ef64eba32090358f40f69dd6d28
+- Debian package tracker: https://security-tracker.debian.org/tracker/source-package/tesseract
 
 If/when a fixed engine is available:
 1. Fetch only `vie.traineddata` from the immutable URL above during a disposable build stage and fail closed unless its byte length and SHA-256 match this record.
@@ -50,7 +55,7 @@ The Debian `tesseract-ocr-vie` package is an alternative source of language data
 ## Required acceptance tests
 
 - [ ] Verify downloaded bytes inside the disposable build stage against the SHA-256 and byte length above.
-- [ ] Verify the installed Tesseract version and that `tesseract --list-langs` reports `vie`.
+- [ ] Verify the installed upstream Tesseract version is exactly 5.5.5 (or a later reviewed fixed release) and that `tesseract --list-langs` reports `vie`.
 - [ ] Construct Docling `TesseractCliOcrOptions(lang=["vie"])` successfully using the pinned Docling 2.154.0 dependency.
 - [ ] Build a synthetic glyph-coverage fixture covering all 196 Vietnamese uppercase/lowercase letter forms, including tone marks and `đ/Đ`; inspect the traineddata vocabulary and OCR output.
 - [ ] Test representative Vietnamese medical terminology, abbreviations, numerals, units, punctuation, multi-column pages, low-resolution scans and skewed pages.
@@ -70,7 +75,7 @@ Official license text and explanation:
 ## Current disposition
 
 - RapidOCR PP-OCRv6 small with the pinned `ppocrv6_dict.txt`: **NOT APPROVED for Vietnamese**; do not patch its dictionary.
-- Tesseract `vie.traineddata`: **candidate for synthetic evaluation only**; hash and source provenance recorded, but runtime byte verification and OCR accuracy tests remain open.
+- Tesseract 5.5.5 + `vie.traineddata`: **candidate for synthetic evaluation only**; upstream release is identified and model hash/source provenance recorded, but reproducible engine build, native dependency review, runtime byte verification and OCR accuracy tests remain open.
 - Heron and TableFormer weights: upstream metadata hashes only; local download/re-hash and config-file hashes remain open.
 - Model-artifact SBOM, offline model-cache validation, and parser fuzzing remain open.
 - No real/private document conversion or OCR has been run. Private Dropbox OCR remains hard-disabled. No merge or deployment is authorized by this document.
