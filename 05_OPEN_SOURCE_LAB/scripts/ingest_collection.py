@@ -79,7 +79,7 @@ def atomic_text(path: Path, value: str, max_bytes: int | None = None) -> int:
         raise
     return len(payload)
 
-def image_dimensions(path: Path) -> tuple[int, int]:
+def image_metadata(path: Path) -> tuple[int, int, int]:
     try:
         from PIL import Image
     except ImportError as exc:
@@ -88,7 +88,7 @@ def image_dimensions(path: Path) -> tuple[int, int]:
         with Image.open(path) as image:
             image.verify()
         with Image.open(path) as image:
-            return image.size
+            return image.width, image.height, int(getattr(image, "n_frames", 1))
     except Exception as exc:
         raise IntakeRejected(f"invalid or unsupported raster image: {type(exc).__name__}") from exc
 
@@ -114,15 +114,15 @@ def pdf_pages(path: Path) -> int:
     raise IntakeRejected("PDF page count missing or invalid")
 
 def preflight(root: Path) -> tuple[list[Path], dict[str, Any]]:
-    files = sorted(root.rglob("*"))
     candidates = []
-    for path in files:
+    for path in root.rglob("*"):
         if path.is_symlink():
             raise IntakeRejected(f"symlink rejected: {path.relative_to(root)}")
         if path.is_file() and path.suffix.lower() in SUPPORTED:
             candidates.append(path)
-    if len(candidates) > LIMITS["max_files"]:
-        raise IntakeRejected("file-count quota exceeded")
+            if len(candidates) > LIMITS["max_files"]:
+                raise IntakeRejected("file-count quota exceeded")
+    candidates.sort()
     total_bytes = 0
     total_pages = 0
     entries = []
@@ -136,11 +136,12 @@ def preflight(root: Path) -> tuple[list[Path], dict[str, Any]]:
         if path.suffix.lower() == ".pdf":
             pages = pdf_pages(path)
         else:
-            width, height = image_dimensions(path)
+            width, height, pages = image_metadata(path)
             pixels = width * height
             if width <= 0 or height <= 0 or pixels > LIMITS["max_image_pixels"]:
                 raise IntakeRejected(f"image pixel quota exceeded: {path.relative_to(root)}")
-            pages = 1
+            if pages <= 0:
+                raise IntakeRejected(f"invalid image frame count: {path.relative_to(root)}")
         if pages > LIMITS["max_pages_per_file"]:
             raise IntakeRejected(f"per-file page quota exceeded: {path.relative_to(root)}")
         total_pages += pages
@@ -173,12 +174,12 @@ def main() -> int:
         parser.error("input_dir must be a directory")
     if output == source_root or source_root in output.parents or source_root in output.resolve().parents:
         parser.error("output directory must be outside the input directory")
+    apply_process_limits()
     try:
         files, preflight_report = preflight(source_root)
     except IntakeRejected as exc:
         parser.error(f"preflight rejected collection: {exc}")
-    # The resource limits apply before importing or constructing the parser.
-    apply_process_limits()
+    # Resource limits are already active before parsing begins.
     try:
         from docling.document_converter import DocumentConverter
         from importlib.metadata import version
