@@ -1,10 +1,12 @@
-name: Test Dropbox metadata intake
+name: Test Dropbox metadata and OCR intake
 
 on:
   pull_request:
     paths:
       - "05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py"
+      - "05_OPEN_SOURCE_LAB/scripts/dropbox_ocr_intake.py"
       - "05_OPEN_SOURCE_LAB/tests/test_dropbox_source_watcher.py"
+      - "05_OPEN_SOURCE_LAB/tests/test_dropbox_ocr_intake.py"
       - ".github/workflows/dropbox-metadata-intake.yml"
       - ".github/workflows/test-dropbox-metadata-intake.yml"
   workflow_dispatch:
@@ -20,9 +22,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile watcher
-        run: python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
-      - name: Run metadata and idempotency tests
+      - name: Compile intake scripts
+        run: |
+          python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
+          python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_ocr_intake.py
+      - name: Run metadata intake tests
         env:
           PYTHONPATH: 05_OPEN_SOURCE_LAB/scripts
         run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_dropbox_source_watcher.py" -v
+      - name: Run OCR intake tests
+        env:
+          PYTHONPATH: 05_OPEN_SOURCE_LAB/scripts
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_dropbox_ocr_intake.py" -v
