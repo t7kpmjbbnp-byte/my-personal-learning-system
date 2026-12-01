@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test learning update validator
+        run: node --test tests/learning-update-validator.test.mjs
       - name: Validate Topic ID, source provenance, and mastery evidence
         env:
           GITHUB_EVENT_PATH: \${{ github.event_path }}
