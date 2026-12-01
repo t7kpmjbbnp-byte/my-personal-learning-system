@@ -22,4 +22,4 @@
 
 ## Verification evidence
 - Open Source Lab validation [run 46703284209](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46703284209): passed, including Source Engine tests and synthetic PDF integration.
-- OpenSpec validation [run 46703285936](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46703285936): initial failure was solely the missing delta header; corrected to `## ADDED Requirements`. Re-run required before completion.
+- OpenSpec validation [run 46703285936](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46703285936): initial failure was solely the missing delta header; corrected to `## ADDED Requirements`. Re-run after the delta-header correction [run 46703530067](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46703530067): passed.
