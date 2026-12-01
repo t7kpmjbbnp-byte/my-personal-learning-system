@@ -159,3 +159,12 @@ This finding supersedes the earlier statement that RapidOCR's `lang=["vi"]` rout
 The manual CI run [#88](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46588203884) generated and validated the exact sandbox image/OS CycloneDX SBOM (`docling-image-sbom.cdx.json`, 3,867 components; Debian 12.15 identified) and the separate Python dependency SBOM (126 components). The artifact was inspected; image SBOM SHA-256 is included in the run artifact archive, whose SHA-256 is `095f8a563e67f0c2d57bf01f7a4153b8ca47251efce6181f35940f6f3391c800`. The OS/base-image SBOM generation/validation checklist item is therefore complete for this CI image. The SBOM contains zero vulnerability entries; this is not a complete independent OS-package CVE clearance.
 
 The Vietnamese `vie.traineddata` file hash was fetched and verified from its immutable upstream raw URL in CI. It was not persisted into the image/runtime and OCR was not executed. All Heron/TableFormer/RapidOCR model artifacts, dictionary bytes, per-file hashes/license manifest, separate model-artifact SBOM, read-only model mount, and offline model execution remain HOLD. No Docling document conversion or private data use occurred.
+
+
+## Automated guard for the Vietnamese dictionary incompatibility — 01/12/2026
+
+- Added `scripts/audit_ppocrv6_vietnamese_dictionary.py` and wired it into the synthetic-only Docling review workflow.
+- The check fetches only the small public dictionary source from immutable PaddleOCR commit `dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf`, verifies its Git blob identity (`270082aa29aec1ff3ac74d0d575c90399216f74d`), computes SHA-256, and checks the precomposed Unicode range U+1EA0–U+1EF9. It writes a JSON report only; it does not persist dictionary bytes, download model weights, or execute OCR.
+- Expected source finding: 88 of 90 code points in the checked range are absent. CI must preserve this finding; a source change or changed count fails the audit so the candidate cannot silently be treated as Vietnamese-capable.
+- This is a guardrail documenting that PP-OCRv6 small is unsuitable for faithful Vietnamese output. It does not make the model suitable, patch the dictionary, or close the Vietnamese OCR HOLD.
+- Validation on the new commit is pending. No OCR/model weights/private documents or production data are used.
