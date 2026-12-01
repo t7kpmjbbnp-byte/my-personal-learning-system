@@ -9,14 +9,14 @@ test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /id="cloudSyncCheck"/);
   assert.ok(html.includes('const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev"'));
   assert.ok(html.includes('fetch(SYNC_API+"/auth/login"'));
-  assert.match(html, /sessionStorage\.setItem\("sach_troi_session"/);
+  assert.match(html, /localStorage\.setItem\("sach_troi_session"/);
   assert.match(html, /Authorization:"Bearer "\+syncAccessToken/);
 });
 
-test("session token is not persisted with learning progress", () => {
-  assert.match(html, /sessionStorage\.getItem\("sach_troi_session"\)/);
-  assert.match(html, /sessionStorage\.removeItem\("sach_troi_session"\)/);
-  assert.doesNotMatch(html, /localStorage\.(?:setItem|getItem)\([^\n]*syncAccessToken/);
+test("session token is persisted separately from learning progress and removed on sign-out", () => {
+  assert.match(html, /localStorage\.getItem\("sach_troi_session"\)/);
+  assert.match(html, /localStorage\.removeItem\("sach_troi_session"\)/);
+  assert.match(html, /localStorage\.setItem\("sach_troi_session",syncAccessToken\)/);
   assert.doesNotMatch(html, /APP_ACCESS_TOKEN/);
 });
 
@@ -27,7 +27,7 @@ test("login check remains read-only; writes happen only through the explicit syn
   const section = html.slice(start, end);
   assert.match(section, /method:"GET"/);
   assert.ok(!section.includes('"/v1/events"'));
-  assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)/);
+  assert.doesNotMatch(section, /localStorage\.(?:setItem|removeItem)\((?!"sach_troi_session")/);
 });
 
 

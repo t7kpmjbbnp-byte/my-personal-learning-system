@@ -5,7 +5,7 @@ import { createSessionToken, verifySessionToken } from "../src/index.js";
 const secret = "test-session-signing-secret-with-at-least-29-characters";
 const now = Date.UTC(2026, 10, 29, 6, 0, 0);
 
-test("creates an owner session accepted by the verifier", async () => {
+test("creates a persistent owner session accepted by the verifier for one year", async () => {
   const token = await createSessionToken(secret, now);
   assert.equal(await verifySessionToken(token, secret, now), true);
 });
@@ -19,7 +19,7 @@ test("rejects a modified token and a token signed by another secret", async () =
 
 test("rejects expired, malformed, and non-owner tokens", async () => {
   const token = await createSessionToken(secret, now);
-  assert.equal(await verifySessionToken(token, secret, now + 8 * 60 * 60 * 1000), false);
+  assert.equal(await verifySessionToken(token, secret, now + 365 * 24 * 60 * 60 * 1000), false);
   assert.equal(await verifySessionToken("not-a-token", secret, now), false);
   assert.equal(await verifySessionToken("", secret, now), false);
 });

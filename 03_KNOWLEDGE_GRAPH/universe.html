@@ -4,8 +4,12 @@
 <script>
 (function(){
  try{
-  if(!sessionStorage.getItem("sach_troi_session")){
+  const remembered=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
+  if(!remembered){
    location.replace("./index.html?login=required");
+  }else{
+   localStorage.setItem("sach_troi_session",remembered);
+   sessionStorage.removeItem("sach_troi_session");
   }
  }catch(error){
   location.replace("./index.html?login=required");
@@ -590,7 +594,12 @@ async function syncCloudProgress(){
  finally{button.disabled=false}
 }
 
-let syncAccessToken=sessionStorage.getItem("sach_troi_session")||"";
+let syncAccessToken=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
+ const AUTH_DEVICE_ID_KEY="sach_troi_device_id";
+ let authDeviceId=localStorage.getItem(AUTH_DEVICE_ID_KEY)||"";
+ if(!authDeviceId){authDeviceId=crypto.randomUUID();localStorage.setItem(AUTH_DEVICE_ID_KEY,authDeviceId);}
+ const authDeviceName=(navigator.userAgentData?.platform||navigator.platform||"Thiết bị").slice(0,60);
+if(syncAccessToken){try{localStorage.setItem("sach_troi_session",syncAccessToken);sessionStorage.removeItem("sach_troi_session")}catch(error){}}
 
 const $=id=>document.getElementById(id);
 function setStorageStatus(message,isError=false){const el=$("storageStatus");if(el){el.textContent=message;el.style.color=isError?"#ffb3a7":"#a9d7f2"}}
@@ -601,13 +610,14 @@ function stableJson(value){
  return JSON.stringify(value);
 }
 
-// Single-owner login. The password is exchanged for a short-lived signed session; no shared API secret is placed in the public app.
+// Single-owner login. The signed session is persisted on this browser profile so the device stays signed in across browser restarts; explicit sign-out removes it.
 async function checkCloudState(){
  const status=$("cloudSyncStatus"),button=$("cloudSyncCheck");
  if(!status||!button)return;
  if(syncAccessToken){
+  try{await fetch(SYNC_API+"/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});}catch(error){}
   syncAccessToken="";
-  sessionStorage.removeItem("sach_troi_session");
+  localStorage.removeItem("sach_troi_session");
   status.textContent="Cloud: đã đăng xuất";
   $("cloudSyncRun").disabled=true;
   button.textContent="Đăng nhập Cloud";
@@ -618,13 +628,13 @@ async function checkCloudState(){
  button.disabled=true;status.textContent="Cloud: đang xác thực…";
  try{
   const login=await fetch(SYNC_API+"/auth/login",{
-   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"
+   method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password,deviceId:authDeviceId,deviceName:authDeviceName}),cache:"no-store"
   });
   const loginData=await login.json().catch(()=>({}));
   if(!login.ok)throw new Error(loginData.error==="unauthorized"?"Mật khẩu không đúng":loginData.error||("HTTP "+login.status));
   syncAccessToken=loginData.token;
   if(!syncAccessToken)throw new Error("Không nhận được phiên đăng nhập");
-  sessionStorage.setItem("sach_troi_session",syncAccessToken);
+  localStorage.setItem("sach_troi_session",syncAccessToken);
   const topicId=activeTopic||"__SACH_TROI_AUTH_CHECK__";
   const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(topicId),{
    method:"GET",headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"
@@ -652,7 +662,7 @@ async function checkCloudState(){
   $("cloudSyncRun").disabled=false;
  }catch(error){
   syncAccessToken="";
-  sessionStorage.removeItem("sach_troi_session");
+  localStorage.removeItem("sach_troi_session");
   status.textContent="Cloud: "+String(error.message||error).slice(0,110);
   button.textContent="Đăng nhập Cloud";
  }finally{button.disabled=false}

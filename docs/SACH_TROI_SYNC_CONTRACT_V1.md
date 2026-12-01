@@ -28,7 +28,7 @@ Status: normative safety contract; not a production-data approval.
 ## 3. Authentication and API boundary
 
 - `POST /auth/login` exchanges the owner password for an HMAC-SHA256 signed bearer session.
-- Sessions expire after 8 hours. The app keeps the session in per-tab `sessionStorage`; each device signs in separately.
+- Sessions have a 365-day maximum lifetime. The app keeps the session in a dedicated `localStorage` key per browser profile so it survives browser restarts; each device/browser profile signs in separately. Explicit sign-out removes the local token. Central device inventory and remote per-device revocation are not yet implemented.
 - Every `/v1/*` request requires a valid session. `GET /health` is public and reveals no private data.
 - The retired shared `APP_ACCESS_TOKEN` browser secret is not part of the current design.
 - CORS allows the configured GitHub Pages origin; CORS is not authentication.
@@ -178,7 +178,7 @@ A conflict-resolution workflow must show the two original records and the fields
 ## 9. Verified implementation state and remaining gaps (2026-11-29)
 
 Implemented in the current repository:
-- Owner-password login and 8-hour signed sessions.
+- Owner-password login and persistent 365-day signed sessions stored per browser profile.
 - Explicit manual sync; no background sync.
 - Paginated cloud-state and event reads.
 - Local backup before push/pull operations.

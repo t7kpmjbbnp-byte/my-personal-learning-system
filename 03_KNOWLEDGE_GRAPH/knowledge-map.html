@@ -448,6 +448,10 @@ init();
 (function(){
  const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
  const KEY="sach_troi_session";
+ const AUTH_DEVICE_ID_KEY="sach_troi_device_id";
+ let authDeviceId=localStorage.getItem(AUTH_DEVICE_ID_KEY)||"";
+ if(!authDeviceId){authDeviceId=crypto.randomUUID();localStorage.setItem(AUTH_DEVICE_ID_KEY,authDeviceId);}
+ const authDeviceName=(navigator.userAgentData?.platform||navigator.platform||"Thiết bị").slice(0,60);
  const loginButton=document.getElementById("lobbyLoginButton");
  const enterButton=document.getElementById("lobbyEnterButton");
  const status=document.getElementById("lobbyLoginStatus");
@@ -470,12 +474,14 @@ init();
   enterButton.style.color="#8299b4";
   loginButton.textContent="Đăng nhập Cloud";
  }
- let token=sessionStorage.getItem(KEY)||"";
- if(token)setReady("Cloud: phát hiện phiên đăng nhập trên thiết bị này · có thể vào web");
+ let token=localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";
+ if(token){try{localStorage.setItem(KEY,token);sessionStorage.removeItem(KEY)}catch(error){}}
+ if(token)setReady("Cloud: thiết bị này đã được ghi nhớ · có thể vào web");
  loginButton.addEventListener("click",async function(){
   if(token){
+   try{await fetch(API+"/auth/logout",{method:"POST",headers:{Authorization:"Bearer "+token},cache:"no-store"});}catch(error){}
    token="";
-   sessionStorage.removeItem(KEY);
+   localStorage.removeItem(KEY);
    setLocked("Cloud: đã đăng xuất");
    return;
   }
@@ -484,12 +490,12 @@ init();
   loginButton.disabled=true;
   status.textContent="Cloud: đang xác thực…";
   try{
-   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password}),cache:"no-store"});
+   const response=await fetch(API+"/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password,deviceId:authDeviceId,deviceName:authDeviceName}),cache:"no-store"});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error==="unauthorized"?"Mật khẩu không đúng":data.error||("HTTP "+response.status));
    token=data.token||"";
    if(!token)throw new Error("Worker không trả về phiên đăng nhập");
-   sessionStorage.setItem(KEY,token);
+   localStorage.setItem(KEY,token);
    const headers={Authorization:"Bearer "+token};
    const statesResponse=await fetch(API+"/v1/states",{headers,cache:"no-store"});
    const statesData=await statesResponse.json().catch(()=>({}));
@@ -503,7 +509,7 @@ init();
    setReady("Cloud: đăng nhập thành công · đọc Topic State "+count+" bản ghi · Event Log "+events+" sự kiện · chưa đồng bộ dữ liệu");
   }catch(error){
    token="";
-   sessionStorage.removeItem(KEY);
+   localStorage.removeItem(KEY);
    setLocked("Cloud: "+String(error.message||error).slice(0,150));
   }finally{loginButton.disabled=false}
  });
