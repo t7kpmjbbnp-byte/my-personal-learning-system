@@ -21,3 +21,5 @@ jobs:
           python-version: "3.12"
       - name: Validate registry, script syntax, and synthetic fixture
         run: python 05_OPEN_SOURCE_LAB/scripts/validate_lab.py
+      - name: Validate synthetic fixture structure and content
+        run: python 05_OPEN_SOURCE_LAB/benchmarks/fixtures/validate_synthetic_fixtures.py
