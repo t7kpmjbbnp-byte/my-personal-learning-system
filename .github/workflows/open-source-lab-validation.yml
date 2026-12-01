@@ -1,7 +1,14 @@
 name: Open Source Lab validation
 
-# Manual dispatch is available; PR path-filter validation also runs on this workflow's changes.
+# Validate both on PRs and on branch pushes. The push trigger is important for
+# a newly introduced workflow: GitHub cannot rely on a workflow that exists
+# only in the PR branch to validate that same PR before merge.
 on:
+  push:
+    paths:
+      - "05_OPEN_SOURCE_LAB/**"
+      - ".github/workflows/open-source-lab-validation.yml"
+      - ".github/workflows/docling-dependency-sandbox-review.yml"
   pull_request:
     paths:
       - "05_OPEN_SOURCE_LAB/**"
