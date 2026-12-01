@@ -19,7 +19,9 @@ def detect_circle_candidates(image: Image.Image, *, threshold: int = 150,
                              min_radius: int = 25, max_radius: int = 112,
                              center_step: int = 6, radius_step: int = 2,
                              min_ring_score: float = 0.45,
-                             min_separation: float = 55.0) -> list[dict]:
+                             min_separation: float = 55.0,
+                             min_interior_ink_ratio: float = 0.0,
+                             interior_ink_threshold: int = 220) -> list[dict]:
     gray = image.convert("L")
     width, height = gray.size
     pixels = gray.load()
@@ -35,8 +37,18 @@ def detect_circle_candidates(image: Image.Image, *, threshold: int = 150,
                 dark = sum(pixels[cx + dx, cy + dy] < threshold for dx, dy in offsets)
                 score = dark / len(offsets)
                 if score >= min_ring_score:
-                    candidates.append({"center": [cx, cy], "radius": radius,
-                                        "ringScore": round(score, 4)})
+                    # Optional text-like interior evidence. This is a pixel-density
+                    # heuristic only: it does not read characters or infer meaning.
+                    half_w = max(2, round(radius * 0.62))
+                    half_h = max(2, round(radius * 0.20))
+                    x0, x1 = max(0, cx - half_w), min(width, cx + half_w + 1)
+                    y0, y1 = max(0, cy - half_h), min(height, cy + half_h + 1)
+                    interior = [pixels[x, y] for y in range(y0, y1) for x in range(x0, x1)]
+                    ink_ratio = sum(value < interior_ink_threshold for value in interior) / len(interior)
+                    if ink_ratio >= min_interior_ink_ratio:
+                        candidates.append({"center": [cx, cy], "radius": radius,
+                                            "ringScore": round(score, 4),
+                                            "interiorInkRatio": round(ink_ratio, 4)})
     # Greedy non-maximum suppression: strongest rings first.
     candidates.sort(key=lambda c: (c["ringScore"], -abs(c["radius"] - 72)), reverse=True)
     kept = []
@@ -52,7 +64,7 @@ def run(manifest: dict, image_dir: Path) -> dict:
     cases = []
     for case in manifest["cases"]:
         with Image.open(image_dir / case["file"]) as im:
-            found = detect_circle_candidates(im)
+            found = detect_circle_candidates(im, min_interior_ink_ratio=0.05)
         cases.append({
             "id": case["id"], "kind": case["kind"],
             "candidateCount": len(found),
@@ -63,6 +75,7 @@ def run(manifest: dict, image_dir: Path) -> dict:
         "syntheticOnly": True,
         "detectorExecuted": True,
         "semanticNodeRecognition": False,
+        "interiorInkHeuristicEnabled": True,
         "ocrExecuted": False,
         "edgeDetectionExecuted": False,
         "cases": cases,
