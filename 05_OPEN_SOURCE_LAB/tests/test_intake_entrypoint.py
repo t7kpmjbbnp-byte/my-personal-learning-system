@@ -9,14 +9,25 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import struct
+import zlib
 from pathlib import Path
-
-from PIL import Image
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "ingest_collection.py"
 
 
 class IntakeEntrypointTests(unittest.TestCase):
+    @staticmethod
+    def png_pixel(rgb):
+        def chunk(kind, data):
+            return (struct.pack(">I", len(data)) + kind + data
+                    + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff))
+        header = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
+        return (b"\\x89PNG\\r\\n\\x1a\\n"
+                + chunk(b"IHDR", header)
+                + chunk(b"IDAT", zlib.compress(b"\\x00" + bytes(rgb)))
+                + chunk(b"IEND", b""))
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -51,7 +62,7 @@ class IntakeEntrypointTests(unittest.TestCase):
         # on Poppler/pdfinfo inside the container. PDF preflight is covered by
         # the dedicated quota tests.
         self.source = self.input_dir / "synthetic.png"
-        Image.new("RGB", (1, 1), (1, 2, 3)).save(self.source, format="PNG")
+        self.source.write_bytes(self.png_pixel((1, 2, 3)))
         self.counter = self.root / "convert-count.txt"
         self.wrapper = self.root / "run_entrypoint.py"
         self.wrapper.write_text(textwrap.dedent("""
@@ -120,7 +131,7 @@ class IntakeEntrypointTests(unittest.TestCase):
     def test_changed_source_invalidates_checkpoint_cache(self):
         first = self.run_entrypoint()
         self.assertEqual(first.returncode, 0, first.stderr)
-        Image.new("RGB", (1, 1), (4, 5, 6)).save(self.source, format="PNG")
+        self.source.write_bytes(self.png_pixel((4, 5, 6)))
         second = self.run_entrypoint()
         self.assertEqual(second.returncode, 0, second.stderr)
         summary = json.loads((self.output_dir / "summary.json").read_text())
