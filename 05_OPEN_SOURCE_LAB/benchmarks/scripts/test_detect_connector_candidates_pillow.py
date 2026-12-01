@@ -32,12 +32,25 @@ def test_curved_connector_is_proposed():
     second = (180, 465)
     radius = 42
     start = (448, 206)
-    bend = (378, 320)
     end = (212, 434)
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    length = (dx * dx + dy * dy) ** 0.5
+    nx, ny = -dy / length, dx / length
+    control = ((start[0] + end[0]) / 2 - nx * 100,
+               (start[1] + end[1]) / 2 - ny * 100)
+    curve = []
+    for index in range(11):
+        t = index / 10
+        one_minus = 1 - t
+        x = round(one_minus * one_minus * start[0]
+                  + 2 * one_minus * t * control[0] + t * t * end[0])
+        y = round(one_minus * one_minus * start[1]
+                  + 2 * one_minus * t * control[1] + t * t * end[1])
+        curve.append((x, y))
     for x, y in (first, second):
         draw.ellipse((x-radius, y-radius, x+radius, y+radius),
                      outline="black", width=5)
-    draw.line((start, bend, end), fill="black", width=5, joint="curve")
+    draw.line(curve, fill="black", width=5, joint="curve")
     circles = [
         {"center": [first[0], first[1]], "radius": radius},
         {"center": [second[0], second[1]], "radius": radius},
