@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<meta name="description" content="Bảng điều khiển vận hành SÁCH TRỜI — theo dõi trạng thái công khai, chỉ đọc.">
+<title>SÁCH TRỜI · Mobile Operations</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--panel2:#142942;--line:#29415d;--ink:#edf5ff;--muted:#9fb2c9;--cyan:#83e5ee;--gold:#f2cc83;--green:#8cddb7;--red:#ff9b9b;--amber:#f4c77c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 8% 0%,#1b4b6855,transparent 36%),radial-gradient(ellipse at 95% 8%,#52386b44,transparent 34%),var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{width:min(100%,1040px);margin:auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0 16px;border-bottom:1px solid #ffffff20}
+.brand{display:flex;align-items:center;gap:10px}.mark{width:40px;height:40px;border:1px solid #83e5ee66;border-radius:13px;display:grid;place-items:center;background:#14304a;color:var(--cyan);font-size:22px}.eyebrow{color:var(--cyan);font-size:9px;letter-spacing:.17em;text-transform:uppercase;font-weight:800}.brand b{font-size:12px;letter-spacing:.09em}
+.actions{display:flex;gap:7px;align-items:center}.btn{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#13263d;color:var(--ink);font-weight:700;font-size:11px;cursor:pointer}.btn:active{transform:scale(.98)}.btn.primary{border-color:#83e5ee88;color:#c9fbff;background:#14364b}
+h1{font-size:clamp(29px,7vw,43px);line-height:1.05;letter-spacing:-.045em;margin:23px 0 8px}h1 span{color:var(--cyan)}.intro{color:#bdcce0;font-size:12px;max-width:680px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 17px}.chip{border:1px solid var(--line);background:#0f2034;border-radius:999px;padding:5px 9px;color:var(--muted);font-size:10px}.chip strong{color:var(--ink)}
+.section{margin:22px 0 9px;display:flex;align-items:end;justify-content:space-between;gap:10px}.section h2{font-size:16px;margin:0}.section p{font-size:10px;color:var(--muted);margin:3px 0 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{min-width:0;border:1px solid var(--line);border-radius:15px;padding:14px;background:linear-gradient(145deg,#142942ee,#0d1a2bee);box-shadow:0 8px 25px #0002}.cardHead{display:flex;justify-content:space-between;align-items:center;gap:8px}.card h3{font-size:12px;margin:0}.status{font-size:9px;border-radius:999px;padding:4px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.status.ok{color:var(--green);border-color:#8cddb766;background:#16372f66}.status.warn{color:var(--amber);border-color:#f4c77c66;background:#3a2d1766}.status.bad{color:var(--red);border-color:#ff9b9b66;background:#3a1d2866}.value{font-size:24px;font-weight:850;letter-spacing:-.04em;margin:12px 0 2px}.detail{font-size:10px;color:var(--muted);overflow-wrap:anywhere}.smalllink{display:inline-block;margin-top:10px;font-size:10px}
+.notice{margin-top:12px;padding:11px 12px;border-left:3px solid var(--gold);border-radius:0 10px 10px 0;background:#2c261a66;color:#d8c8a8;font-size:10px}
+.list{display:grid;gap:7px}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #ffffff14;border-radius:10px;background:#0d1b2c;padding:10px 11px}.item .name{font-size:11px;font-weight:700;min-width:0;overflow-wrap:anywhere}.item .sub{font-size:9px;color:var(--muted);margin-top:3px}.item .right{text-align:right;flex-shrink:0;font-size:9px;color:var(--muted)}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick a{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#11243a;color:var(--ink);font-size:11px;font-weight:700}.quick a span{font-size:17px;color:var(--cyan)}
+.foot{margin-top:24px;padding-top:13px;border-top:1px solid #ffffff1a;color:#8398b2;font-size:9px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:520px){.wrap{padding-left:11px;padding-right:11px}.grid{grid-template-columns:1fr 1fr;gap:7px}.card{padding:11px}.value{font-size:21px}.card h3{font-size:11px}.actions .btn{padding:8px}.quick{grid-template-columns:1fr 1fr}}
+@media(max-width:360px){.grid{grid-template-columns:1fr}.brand b{font-size:10px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+ <div class="brand"><div class="mark">✦</div><div><div class="eyebrow">Mobile operations · read-only</div><b>SÁCH TRỜI / CONTROL</b></div></div>
+ <div class="actions"><button class="btn" id="refreshBtn" type="button">↻ Làm mới</button></div>
+</header>
+<h1>Trung tâm<br><span>điều hành.</span></h1>
+<p class="intro">Theo dõi tình trạng các dịch vụ và hoạt động phát triển từ điện thoại. Bảng này chỉ đọc dữ liệu công khai và endpoint kiểm tra sức khỏe; không ghi tiến trình học, không thay đổi cấu hình và không triển khai hệ thống.</p>
+<div class="meta"><span class="chip">Chế độ: <strong>Chỉ đọc</strong></span><span class="chip">Cập nhật lần cuối: <strong id="updatedAt">Đang tải…</strong></span></div>
+
+<div class="section"><div><h2>Trạng thái hệ thống</h2><p>Kiểm tra trực tiếp khi mở trang hoặc nhấn Làm mới.</p></div></div>
+<section class="grid">
+ <article class="card"><div class="cardHead"><h3>GitHub Repository</h3><span class="status" id="repoStatus">Đang kiểm tra</span></div><div class="value" id="repoValue">—</div><div class="detail" id="repoDetail">Đọc metadata repository công khai</div><a class="smalllink" href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system" target="_blank" rel="noopener">Mở repository ↗</a></article>
+ <article class="card"><div class="cardHead"><h3>Cloudflare Worker</h3><span class="status" id="workerStatus">Đang kiểm tra</span></div><div class="value" id="workerValue">—</div><div class="detail" id="workerDetail">GET /health · không kiểm tra quyền Notion</div><a class="smalllink" href="https://sach-troi-sync.h4grph4ms7.workers.dev/health" target="_blank" rel="noopener">Mở health endpoint ↗</a></article>
+ <article class="card"><div class="cardHead"><h3>GitHub Pages</h3><span class="status" id="pagesStatus">Chưa kiểm tra</span></div><div class="value" id="pagesValue">—</div><div class="detail" id="pagesDetail">Kiểm tra trang dashboard đang được phục vụ</div><a class="smalllink" href="./index.html">Mở sảnh học tập ↗</a></article>
+ <article class="card"><div class="cardHead"><h3>Workflow gần nhất</h3><span class="status" id="workflowStatus">Đang tải</span></div><div class="value" id="workflowValue">—</div><div class="detail" id="workflowDetail">GitHub Actions · lần chạy gần nhất</div><a class="smalllink" href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions" target="_blank" rel="noopener">Mở GitHub Actions ↗</a></article>
+</section>
+<div class="notice"><strong>Giới hạn quan trọng:</strong> Worker trả về OK chỉ xác nhận endpoint health phản hồi, không chứng minh Notion đang truy cập được hoặc dữ liệu hai thiết bị đã đồng bộ. Bảng OCR, Notion queue và tiến trình học hiện chưa được kết nối vào dashboard; không hiển thị số liệu ước đoán.</div>
+
+<div class="section"><div><h2>Hoạt động repository</h2><p>Thông tin commit và workflow công khai từ GitHub API.</p></div></div>
+<section class="card"><div class="list" id="activityList"><div class="item"><div><div class="name">Đang tải hoạt động…</div><div class="sub">Chưa có dữ liệu</div></div></div></div></section>
+
+<div class="section"><div><h2>Các khu vực SÁCH TRỜI</h2><p>Mở đúng công cụ, không gộp trang giới thiệu với bản đồ.</p></div></div>
+<nav class="quick">
+ <a href="./index.html"><span>✧</span>Sảnh học tập</a>
+ <a href="./universe.html"><span>◎</span>Vũ trụ tri thức</a>
+ <a href="./command-center.html"><span>⌘</span>Khám phá kiến trúc</a>
+ <a href="./gioi-thieu-sach-troi.html"><span>◈</span>Giới thiệu dự án</a>
+ <a href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/issues" target="_blank" rel="noopener"><span>☷</span>Issues & công việc</a>
+ <a href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions" target="_blank" rel="noopener"><span>⚙</span>Kiểm thử & triển khai</a>
+</nav>
+<footer class="foot"><span>SÁCH TRỜI · Mobile Operations Dashboard</span><span>Read-only · Không can thiệp dữ liệu học tập</span></footer>
+</main>
+<script>
+const OWNER="t7kpmjbbnp-byte",REPO="my-personal-learning-system";
+const API="https://api.github.com/repos/"+OWNER+"/"+REPO;
+const WORKER="https://sach-troi-sync.h4grph4ms7.workers.dev/health";
+const $=id=>document.getElementById(id);
+function status(id,label,kind=""){const el=$(id);el.textContent=label;el.className="status"+(kind?" "+kind:"")}
+function dateLabel(value){if(!value)return"Không có thời gian";const d=new Date(value);return Number.isNaN(d.getTime())?value:d.toLocaleString("vi-VN",{dateStyle:"short",timeStyle:"short"})}
+async function json(url,timeout=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{signal:c.signal,headers:{"Accept":"application/vnd.github+json"}});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function checkRepo(){try{const d=await json(API);$("repoValue").textContent=d.private?"Private":"Public · OK";$("repoDetail").textContent="Nhánh chính: "+(d.default_branch||"—")+" · cập nhật "+dateLabel(d.updated_at);status("repoStatus","Đang phản hồi","ok")}catch(e){$("repoValue").textContent="Không truy cập";$("repoDetail").textContent=e.message;status("repoStatus","Lỗi kết nối","bad")}}
+async function checkWorker(){try{const d=await json(WORKER);const ok=d&&d.ok===true;$("workerValue").textContent=ok?"HEALTHY":"Có phản hồi";$("workerDetail").textContent="Service: "+(d.service||"không xác định")+" · Schema: "+(d.schemaVersion??"không rõ");status("workerStatus",ok?"Endpoint OK":"Cần kiểm tra",""+(ok?"ok":"warn"))}catch(e){$("workerValue").textContent="Chưa xác nhận";$("workerDetail").textContent="Không đọc được /health: "+e.message;status("workerStatus","Không kết nối","bad")}}
+async function checkPages(){try{const r=await fetch(location.href,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);$("pagesValue").textContent="Đang phục vụ";$("pagesDetail").textContent="HTTP "+r.status+" · "+location.pathname;status("pagesStatus","Trang phản hồi","ok")}catch(e){$("pagesValue").textContent="Chưa xác nhận";$("pagesDetail").textContent=e.message;status("pagesStatus","Không xác nhận","bad")}}
+async function checkWorkflow(){try{const d=await json(API+"/actions/runs?per_page=1");const run=d.workflow_runs?.[0];if(!run){$("workflowValue").textContent="Chưa có lượt chạy";$("workflowDetail").textContent="GitHub không trả về workflow run";status("workflowStatus","Trống","warn");return}const conclusion=run.conclusion||run.status||"unknown";$("workflowValue").textContent=conclusion.toUpperCase();$("workflowDetail").textContent=(run.name||run.display_title||"Workflow")+" · "+dateLabel(run.updated_at);const kind=conclusion==="success"?"ok":(["failure","cancelled","timed_out","action_required"].includes(conclusion)?"bad":"warn");status("workflowStatus",conclusion,kind);$("workflowValue").title=run.html_url||""}catch(e){$("workflowValue").textContent="Không tải được";$("workflowDetail").textContent=e.message;status("workflowStatus","Lỗi API","bad")}}
+async function loadActivity(){const list=$("activityList");list.innerHTML="";try{const [commits,issues]=await Promise.all([json(API+"/commits?per_page=3"),json(API+"/issues?state=open&per_page=3&sort=updated&direction=desc")]);const entries=[];for(const c of commits){entries.push({name:c.commit?.message?.split("\n")[0]||"Commit",sub:"Commit · "+(c.sha||"").slice(0,8)+" · "+dateLabel(c.commit?.author?.date),url:c.html_url,type:"Commit"})}for(const i of issues){if(i.pull_request)continue;entries.push({name:i.title,sub:"Issue #"+i.number+" · cập nhật "+dateLabel(i.updated_at),url:i.html_url,type:"Đang mở"})}entries.sort((a,b)=>0);if(!entries.length)throw new Error("Không có hoạt động công khai");for(const x of entries.slice(0,6)){const row=document.createElement("div");row.className="item";const left=document.createElement("div"),name=document.createElement("div"),sub=document.createElement("div"),right=document.createElement("div");name.className="name";name.textContent=x.name;sub.className="sub";sub.textContent=x.sub;left.append(name,sub);right.className="right";right.textContent=x.type;row.append(left,right);row.addEventListener("click",()=>window.open(x.url,"_blank","noopener"));row.style.cursor="pointer";list.append(row)}}catch(e){const row=document.createElement("div");row.className="item";row.textContent="Không tải được hoạt động: "+e.message;list.append(row)}}
+async function refresh(){const b=$("refreshBtn");b.disabled=true;b.textContent="Đang tải…";await Promise.allSettled([checkRepo(),checkWorker(),checkPages(),checkWorkflow(),loadActivity()]);$("updatedAt").textContent=new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit",second:"2-digit"});b.disabled=false;b.textContent="↻ Làm mới"}
+$("refreshBtn").addEventListener("click",refresh);refresh();
+</script>
+</body></html>
