@@ -24,7 +24,7 @@ class SourceMetadataTests(unittest.TestCase):
     def test_supported_type_mapping(self):
         self.assertEqual(source_type_for("lecture.pptx"), "Bài giảng")
         self.assertEqual(source_type_for("scan.pdf"), "PDF")
-        self.assertEqual(source_type_for("notes.docx"), "Sách")
+        self.assertEqual(source_type_for("notes.docx"), "Khác")
         self.assertEqual(source_type_for("table.xlsx"), "Khác")
 
     def test_new_record_is_provisional_and_does_not_claim_ocr(self):
