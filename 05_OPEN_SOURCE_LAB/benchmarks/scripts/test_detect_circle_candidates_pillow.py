@@ -26,8 +26,24 @@ def test_small_low_contrast_circle_is_detected():
     assert (best["center"][0]-160)**2 + (best["center"][1]-120)**2 <= 12**2, found
     assert abs(best["radius"]-47) <= 8, found
 
+def test_interior_ink_heuristic_rejects_unlabelled_circle():
+    image = Image.new("RGB", (320, 240), "white")
+    ImageDraw.Draw(image).ellipse((113, 73, 207, 167), outline="black", width=4)
+    found = detect_circle_candidates(image, min_interior_ink_ratio=0.05)
+    assert found == [], found
+
+def test_interior_ink_heuristic_keeps_labelled_circle():
+    image = Image.new("RGB", (320, 240), "white")
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((113, 73, 207, 167), outline="black", width=4)
+    draw.text((136, 110), "NODE A", fill="black")
+    found = detect_circle_candidates(image, min_interior_ink_ratio=0.05)
+    assert found, "expected text-bearing circle to remain a proposal"
+
 if __name__ == "__main__":
     test_circle_near_image_edge_is_not_excluded()
     test_blank_image_has_no_circle_candidates()
     test_small_low_contrast_circle_is_detected()
-    print("PASS: edge-boundary, blank-image, and small low-contrast circle regressions")
+    test_interior_ink_heuristic_rejects_unlabelled_circle()
+    test_interior_ink_heuristic_keeps_labelled_circle()
+    print("PASS: edge, blank, small/low-contrast, labelled and unlabelled circle regressions")
