@@ -17,7 +17,17 @@ def test_blank_image_has_no_circle_candidates():
         radius_step=10, center_step=4)
     assert found == [], found
 
+def test_small_low_contrast_circle_is_detected():
+    image = Image.new("RGB", (320, 240), "white")
+    ImageDraw.Draw(image).ellipse((113, 73, 207, 167), outline=(105, 105, 105), width=3)
+    found = detect_circle_candidates(image)
+    assert found, "expected the small low-contrast circle to be proposed"
+    best = min(found, key=lambda c: (c["center"][0]-160)**2 + (c["center"][1]-120)**2)
+    assert (best["center"][0]-160)**2 + (best["center"][1]-120)**2 <= 12**2, found
+    assert abs(best["radius"]-47) <= 8, found
+
 if __name__ == "__main__":
     test_circle_near_image_edge_is_not_excluded()
     test_blank_image_has_no_circle_candidates()
-    print("PASS: edge-boundary regression and blank-image negative")
+    test_small_low_contrast_circle_is_detected()
+    print("PASS: edge-boundary, blank-image, and small low-contrast circle regressions")
