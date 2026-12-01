@@ -29,11 +29,11 @@ Use an explicit, deterministic pipeline configuration rather than `OcrAutoOption
 
 - Layout: Heron, Transformers backend.
 - Tables: TableFormer, `accurate`.
-- OCR: RapidOCR `onnxruntime`, `lang=["vi"]` or the Docling canonical form `lang=["iso:vi"]`, model size `small`.
+- OCR: `RapidOcrOptions(backend="onnxruntime", lang=["vi"], model_size="small", use_det=true, use_rec=true, use_cls=false, detect_orientation=false)`; explicitly set local `det_model_path`, `rec_model_path`, and `rec_keys_path`/dictionary path. Do not use the implicit defaults.
 - Disable code/formula enrichment, picture classification/description, and chart extraction unless a separately reviewed requirement enables them.
 - Set an explicit local `artifacts_path`; mount it read-only; set offline/no-egress controls. Missing files must fail closed.
 
-RapidOCR 3.10.0 documents PP-OCRv6 small as multilingual and includes Vietnamese (`vi`) in its supported language set. Its model resolver uses a separate PP-OCRv4 mobile orientation-classifier checkpoint alongside PP-OCRv6 detection and recognition. The exact language-to-checkpoint resolution must still be exercised by a test against the pinned RapidOCR package before treating this list as final.
+RapidOCR 3.10.0's pinned `default_models.yaml` routes Vietnamese (`vi`) to the same PP-OCRv6 multilingual small detection and recognition files. Docling's `RapidOcrOptions` exposes `use_cls`; set it explicitly to `false` for the minimal profile so the default PP-OCRv4 orientation classifier is not silently pulled in. If orientation classification is later enabled, the legacy classifier is a separate third model and must be added to the manifest. The PP-OCRv6 recognition route also references `ppocrv6_dict.txt` through `dict_url`; this is a non-model resource and is expressly outside RapidOCR's model-license notice. Its exact bytes, hash, and license/redistribution terms remain unresolved and are a HOLD item.
 
 References:
 - [RapidOCR 3.10.0 source tag](https://github.com/RapidAI/RapidOCR/tree/v3.10.0)
@@ -49,7 +49,7 @@ References:
 | Table structure | `docling-project/docling-models/model_artifacts/tableformer/accurate` — accurate weights + `tm_config.json` | Docling source pins revision `v2.3.0`; Hugging Face tag resolves to repository commit `fc0f2d45e2218ea24bce5045f58a389aed16dc23`. The accurate weight file was added in commit `4659a7d29247f9f7a94102e1f313dad8e8c8f2f6`. | The README at the exact `v2.3.0` tag declares `CDLA-Permissive-2.0`. The current `main` branch added Apache-2.0 as a second license in a later 2025-12-03 commit; do not transfer that later dual-license metadata backwards to the pinned tag. Review the CDLA-Permissive-2.0 terms and attribution before use. | Accurate weight SHA-256 from Hugging Face Xet file metadata: `2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9` (213 MB). `tm_config.json` SHA-256 still needs recording. Hash is upstream metadata, not an independent local re-hash. |
 | OCR detection | `PP-OCRv6_det_small.onnx` | RapidOCR tag `v3.10.0`; registry URL is versioned under ModelScope `.../resolve/v3.10.0/onnx/PP-OCRv6/det/...`. | RapidOCR v3.10.0 model notice covers this bundled PP-OCRv6 artifact as Apache-2.0. | Upstream registry-declared SHA-256: `090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f`. Must verify against downloaded bytes. |
 | OCR recognition | `PP-OCRv6_rec_small.onnx` | RapidOCR tag `v3.10.0`; versioned ModelScope registry URL. | RapidOCR v3.10.0 model notice covers this bundled PP-OCRv6 artifact as Apache-2.0. | Upstream registry-declared SHA-256: `6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884`. Must verify against downloaded bytes. |
-| OCR orientation classifier | `ch_ppocr_mobile_v2.0_cls_mobile.onnx` | RapidOCR tag `v3.10.0`; versioned ModelScope registry URL. | RapidOCR v3.10.0 model notice identifies the legacy PaddleOCR classifier and states Apache-2.0 for the listed bundled artifacts. | Upstream registry-declared SHA-256: `e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c`. Must verify against downloaded bytes. |
+| OCR orientation classifier (optional; excluded when `use_cls=false`) | `ch_ppocr_mobile_v2.0_cls_mobile.onnx` | RapidOCR tag `v3.10.0`; versioned ModelScope registry URL. | RapidOCR v3.10.0 `MODEL_LICENSES.md` Section 6 expressly lists this artifact under Apache-2.0. | Upstream registry-declared SHA-256: `e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c`. Must verify against downloaded bytes. |
 
 RapidOCR package source tag object commit: `bd941dae09da793e76c6ba15c7aaf40f8424232a`. The CI dependency audit on Run #46576401452 resolved `rapidocr==3.10.0`; this package version is therefore tied to the model-registry tag above.
 
@@ -66,7 +66,9 @@ RapidOCR package source tag object commit: `bd941dae09da793e76c6ba15c7aaf40f8424
 
 - [ ] Explicitly pin the Heron repo to reviewed commit `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` in the eventual build manifest; do not inherit Docling's mutable `main` default.
 - [ ] Review and retain the CDLA-Permissive-2.0 license text/attribution for the pinned TableFormer tag; record the exact `tm_config.json` hash.
-- [ ] Review the TableFormer per-file license mapping, CDLA-Permissive-2.0 / Apache-2.0 texts, upstream NOTICE and attribution obligations.
+- [ ] Review the TableFormer per-file license mapping and any upstream NOTICE material; retain the exact CDLA-Permissive-2.0 text for any redistribution.
+- [ ] Resolve the PP-OCRv6 dictionary resource's exact source, license/redistribution terms, size and SHA-256; do not assume the model-weight license covers it.
+- [ ] Verify the Heron `preprocessor_config.json` exists at the pinned immutable commit (the currently reviewed file page was mutable `main`).
 - [ ] Produce a file-level manifest for every required file: repository, immutable revision, path, byte size, SHA-256, SPDX/license expression, attribution and source URL.
 - [ ] Download only the minimal artifacts in a disposable network-enabled build stage; independently hash every downloaded byte and compare to the manifest.
 - [ ] Keep the model files outside Git and public CI artifacts unless redistribution permission, size and security review explicitly allow it.
@@ -81,3 +83,35 @@ No model weights have been downloaded or hashed locally. No Docling conversion/O
 ## OS/base-image SBOM gate added to CI — pending verification
 
 The PR workflow now includes `anchore/sbom-action` pinned to immutable commit `dfcb83b97731532d72be422cbc51ee64adb6fd56` (release `v0.24.4`) and pins Syft `v1.57.2`. It scans the locally built Docling sandbox image and writes CycloneDX JSON to `out/docling-image-sbom.cdx.json`; the workflow validates the JSON and fails closed if the file is missing. Upload is handled by the existing review artifact, not by a separate action upload. This is a proposed CI gate until a run on the latest head succeeds; it does not itself establish model artifact licensing, offline conversion, or real parser safety.
+
+
+## 5.1 Refined file-level candidate manifest — source-only, not independently hashed
+
+The following records are pinned to immutable source revisions and include upstream-reported hashes where available. None of these hashes has yet been verified against locally downloaded bytes.
+
+| Component | Exact file / source | Revision | Size (upstream display) | Upstream SHA-256 | License evidence / state |
+| --- | --- | --- | --- | --- | --- |
+| Heron layout | `model.safetensors` — https://huggingface.co/docling-project/docling-layout-heron/resolve/8f39ad3c0b4c58e9c2d2c84a38465abf757272d8/model.safetensors | `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` | 172 MB | `00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c` | Apache-2.0 model card; hash is HF Xet metadata, not local verification. |
+| Heron layout | `config.json` — same pinned repo/revision | `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` | 3.27 kB | Not published in reviewed page | Apache-2.0 repo metadata; hash pending. |
+| Heron layout | `preprocessor_config.json` — same pinned repo/revision | `8f39ad3c0b4c58e9c2d2c84a38465abf757272d8` | 444 Bytes (observed on main only; pinned commit tree must be checked) | Not published | Apache-2.0 repo metadata; exact pinned-tree presence, bytes and hash pending. |
+| TableFormer accurate | `model_artifacts/tableformer/accurate/tableformer_accurate.safetensors` — https://huggingface.co/docling-project/docling-models/resolve/4659a7d29247f9f7a94102e1f313dad8e8c8f2f6/model_artifacts/tableformer/accurate/tableformer_accurate.safetensors | repo tag `v2.3.0` resolves to `fc0f2d45e2218ea24bce5045f58a389aed16dc23`; weights added in `4659a7d29247f9f7a94102e1f313dad8e8c8f2f6` | 213 MB | `2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9` | CDLA-Permissive-2.0 at exact pinned tag; internal use scoped review recorded above. |
+| TableFormer accurate | `model_artifacts/tableformer/accurate/tm_config.json` — same pinned repo/tag | `v2.3.0` / `fc0f2d45e2218ea24bce5045f58a389aed16dc23` | 7.06 kB observed in current repo view; pinned tag exact metadata pending | Not published | CDLA-Permissive-2.0 at exact pinned tag; hash pending. |
+| RapidOCR detection | `onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx` — ModelScope v3.10.0 | RapidOCR source tag `v3.10.0`, source commit `bd941dae09da793e76c6ba15c7aaf40f8424232a` | Not recorded | `090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f` | RapidOCR v3.10.0 notice Section 6 lists PP-OCRv6 small detection under Apache-2.0; hash pending independent check. |
+| RapidOCR recognition | `onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx` — ModelScope v3.10.0 | Same RapidOCR source tag/commit | Not recorded | `6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884` | RapidOCR v3.10.0 notice Section 6 lists PP-OCRv6 small recognition under Apache-2.0; hash pending independent check. |
+| RapidOCR dictionary (required resource, not model) | `paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt` — ModelScope v3.10.0 `dict_url` in registry | Same RapidOCR source tag/commit | Not recorded | Not present in registry entry | Explicitly outside `MODEL_LICENSES.md` model-artifact grant; license, source notices, size and hash are unresolved. **HOLD.** |
+| RapidOCR orientation classifier (optional) | `onnx/PP-OCRv4/cls/ch_ppocr_mobile_v2.0_cls_mobile.onnx` — ModelScope v3.10.0 | Same RapidOCR source tag/commit | Not recorded | `e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c` | Apache-2.0 expressly listed in RapidOCR v3.10.0 notice Section 6; not needed if `use_cls=false`. |
+
+**Important corrections from the source review**
+- The prior inventory treated the orientation classifier as part of the minimal profile. It is optional; Docling's `RapidOcrOptions.use_cls` defaults to `None`, so the profile must explicitly disable it to avoid an implicit extra model.
+- The PP-OCRv6 dictionary is required by the recognition route but is not a model artifact and is excluded from RapidOCR's model license notice. It cannot be treated as Apache-2.0 merely because the model weights are Apache-2.0.
+- RapidOCR's v3.10.0 source-tag notice is narrower than the later mutable `main` notice. This review relies only on the exact v3.10.0 file, not later broad wording.
+- The pinned Heron commit page confirms `config.json` and `model.safetensors`; the `preprocessor_config.json` page previously inspected was on mutable `main`, so its existence at the pinned commit must be verified before manifest closure.
+
+## 5.2 Exact RapidOCR source behavior established
+
+- Docling v2.154.0 `RapidOcrOptions` defaults to `backend="onnxruntime"`, `lang=["ch"]`, `model_size="small"`; it exposes `use_det`, `use_rec`, `use_cls`, explicit model paths, and `rec_keys_path`.
+- The pinned RapidOCR v3.10.0 `default_models.yaml` maps `vi` to PP-OCRv6 multilingual `small` detection and recognition models.
+- The same pinned registry attaches `dict_url` to PP-OCRv6 recognition; this is a separate text dictionary resource.
+- Explicit `use_cls=false` avoids the legacy PP-OCRv4 classifier. If later enabled, include the optional classifier and its license notice in the artifact bundle.
+- No model or dictionary has been downloaded, executed, or independently hashed.
+
