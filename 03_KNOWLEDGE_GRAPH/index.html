@@ -372,7 +372,7 @@ body.cosmic-login-open{overflow:hidden;background:#02050d}
  const login=document.getElementById("cosmicLoginButton");
  const logout=document.getElementById("cosmicLogoutButton");
  const status=document.getElementById("cosmicLoginStatus");
- let token=localStorage.getItem(KEY)||"";
+ let token=localStorage.getItem(KEY)||sessionStorage.getItem(KEY)||"";\n if(token){try{localStorage.setItem(KEY,token);sessionStorage.removeItem(KEY)}catch(error){}}
  let authenticated=false;
  function locked(message){
   authenticated=false;
