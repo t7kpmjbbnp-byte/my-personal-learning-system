@@ -17,7 +17,10 @@ def main() -> int:
                   '--vulnerability-service osv', '--vulnerability-service pypi',
                   '--network none', '--read-only', '--user 65532:65532', '--cap-drop ALL',
                   '--memory 2g', '--pids-limit 128', '--tmpfs /output',
-                  'steps.hash_audit.outcome', 'docker cp "$container_id:/output/probe.json"',
+                  'steps.hash_audit.outcome', 'docker wait "$container_id"',
+                  'docker logs "$container_id" > out/runtime/probe.json',
+                  'docker rm "$container_id"', 'python -m json.tool out/runtime/probe.json',
+                  '"format": "SACH_TROI_SANDBOX_PROBE_V1"', 'probe_exit_code',
                   'actions/upload-artifact@'):
         assert token in review_workflow, f'Missing manual security-review safeguard: {token}'
     assert 'pull_request:' not in review_workflow, 'Security review workflow must remain manual-only'
