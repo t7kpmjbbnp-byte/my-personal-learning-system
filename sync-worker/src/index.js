@@ -341,6 +341,10 @@ async function findEvent(env, eventId) {
   const rows = await queryFirst(env, env.EVENT_LOG_SOURCE_ID, "Event ID", "title", eventId);
   return { event: rows.length === 1 ? rows[0] : null, ambiguous: rows.length > 1 || rows.length === 100 };
 }
+async function findUniqueTopicState(env, topicId) {
+  const rows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", topicId);
+  return { page: rows.length === 1 ? rows[0] : null, ambiguous: rows.length > 1 || rows.length === 100 };
+}
 async function handle(request, env) {
   const url = new URL(request.url);
   if (request.method === "GET" && url.pathname === "/health") {
@@ -428,8 +432,9 @@ async function handle(request, env) {
   if (request.method === "GET" && url.pathname === "/v1/state") {
     const topicId = url.searchParams.get("topicId");
     if (!topicId) return json({ error: "topicId_required" }, 400);
-    const rows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", topicId);
-    return json({ state: rows[0] ? statePayload(rows[0]) : null });
+    const lookup = await findUniqueTopicState(env, topicId);
+    if (lookup.ambiguous) return json({ error: "topic_id_not_unique" }, 409);
+    return json({ state: lookup.page ? statePayload(lookup.page) : null });
   }
   if (request.method === "POST" && url.pathname === "/v1/state") {
     const declaredLength = Number(request.headers.get("content-length") || 0);
@@ -448,8 +453,9 @@ async function handle(request, env) {
       return json({ error: "invalid_identifier" }, 400);
     }
 
-    const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
-    const existingStatePage = existingRows[0] || null;
+    const stateLookup = await findUniqueTopicState(env, input.topicId);
+    if (stateLookup.ambiguous) return json({ error: "topic_id_not_unique" }, 409);
+    const existingStatePage = stateLookup.page;
     const current = existingStatePage ? statePayload(existingStatePage) : null;
     const currentRevision = current?.revision || 0;
 
@@ -527,8 +533,9 @@ async function handle(request, env) {
     const eventLookup = await findEvent(env, input.eventId);
     if (eventLookup.ambiguous) return json({ error: "event_id_not_unique" }, 409);
     const existingEvent = eventLookup.event;
-    const existingRows = await queryFirst(env, env.TOPIC_STATE_SOURCE_ID, "Topic ID", "title", input.topicId);
-    const existingStatePage = existingRows[0] || null;
+    const stateLookup = await findUniqueTopicState(env, input.topicId);
+    if (stateLookup.ambiguous) return json({ error: "topic_id_not_unique" }, 409);
+    const existingStatePage = stateLookup.page;
     const current = existingStatePage ? statePayload(existingStatePage) : null;
     const baseRevision = input.baseRevision;
     const currentRevision = current?.revision || 0;
