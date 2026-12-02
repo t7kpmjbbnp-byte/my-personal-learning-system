@@ -189,7 +189,7 @@ The browser OCR pilot can hand its edited page text directly to the private inta
 
 - `POST /v1/intake/local-results` — owner-session-only; accepts a title, source filename/size, client-computed source SHA-256, idempotency key, and 1–50 ordered OCR pages.
 - The original PDF/image remains on the device. The endpoint receives extracted text and metadata only; it does not upload the original file or call R2.
-- The report is stored in the existing `SourceIntakeCoordinator` Durable Object, split into bounded text chunks, and the job starts in `NEEDS_REVIEW`.
+- The report is stored in the existing `SourceIntakeCoordinator` Durable Object, split into bounded text chunks, and the job starts in `NEEDS_REVIEW`. Retained local OCR reports have a 64 MiB application-level cap; they are not automatically deleted.
 - The iPhone page stores the returned job ID in its local intake list and opens the existing review screen. The owner must compare the OCR text with the original file and explicitly approve or reject.
 - The client-provided source hash is a reference identifier, not proof that the server received or independently verified the original file. Keep the original available during review.
 - The scoped laptop agent cannot call this route, read the report, or approve/reject the job.
