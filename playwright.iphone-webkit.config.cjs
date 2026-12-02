@@ -2,7 +2,7 @@ const { defineConfig, devices } = require("@playwright/test");
 
 module.exports = defineConfig({
   testDir: "./tests/playwright",
-  testMatch: "local-ocr-intake.spec.cjs",
+  testMatch: ["local-ocr-intake.spec.cjs", "wormhole-visual-lab.spec.cjs"],
   fullyParallel: false,
   retries: 1,
   workers: 1,

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050914">
+<meta name="description" content="Prototype độc lập để thử nghiệm kiến trúc hiển thị vũ trụ tri thức SÁCH TRỜI.">
+<title>Visual Lab · SÁCH TRỜI</title>
+<style>
+:root{color-scheme:dark;--bg:#050914;--panel:rgba(12,20,36,.82);--line:rgba(151,185,226,.16);--text:#edf4ff;--muted:#91a4c0;--accent:#9bcaff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 48% 44%,#142744 0,#091426 42%,#050914 78%)}
+button{font:inherit;color:inherit;cursor:pointer}.app{height:100svh;min-height:440px;display:grid;grid-template-rows:auto 1fr;position:relative;isolation:isolate}
+.topbar{z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px clamp(14px,3vw,34px);border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(5,9,20,.88),rgba(5,9,20,.42));backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}.mark{width:34px;height:34px;border:1px solid #8fc8ff66;border-radius:50%;display:grid;place-items:center;color:#c5e3ff;box-shadow:0 0 24px #4c9de533,inset 0 0 15px #4c9de522}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.22em;text-transform:uppercase}.brand strong{font-size:14px;letter-spacing:.12em}.top-actions{display:flex;align-items:center;gap:8px}.quiet{border:1px solid var(--line);border-radius:999px;background:#101c30a8;padding:8px 12px;font-size:11px;color:#c8d9ee}.quiet:hover,.quiet:focus-visible{border-color:#8fc8ff88;outline:none;background:#182b46}
+.workspace{position:relative;min-height:0;overflow:hidden}.space{position:absolute;inset:0;touch-action:none;cursor:grab}.space.dragging{cursor:grabbing}canvas{width:100%;height:100%;display:block}
+.hint{position:absolute;left:clamp(14px,3vw,34px);bottom:20px;color:#8da2bf;font-size:10px;letter-spacing:.04em;pointer-events:none}
+.selection{position:absolute;right:clamp(12px,2.5vw,30px);top:clamp(12px,2.5vw,28px);width:min(300px,calc(100% - 24px));padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(17,30,51,.88),rgba(7,13,25,.88));backdrop-filter:blur(18px);box-shadow:0 18px 60px #0005;transition:opacity .2s,transform .2s}
+.selection .eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#92caff}.selection h1{font-size:19px;line-height:1.25;margin:8px 0}.selection p{font-size:11px;color:var(--muted);margin:0}.selection .rule{height:1px;background:var(--line);margin:14px 0}.selection .meta{display:flex;justify-content:space-between;gap:12px;color:#b7c9df;font-size:10px}.selection .note{margin-top:13px;padding:9px 10px;border-radius:10px;background:#0a1425;border:1px solid #263b58;color:#8fa7c4;font-size:10px}
+.controls{position:absolute;left:clamp(12px,2.5vw,28px);top:clamp(12px,2.5vw,28px);display:flex;flex-direction:column;gap:7px}.control{width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:#0b1729cc;backdrop-filter:blur(10px);font-size:17px;color:#cfe3fb}.control:hover,.control:focus-visible{border-color:#8fc8ff88;outline:none}
+.legend{position:absolute;right:clamp(12px,2.5vw,28px);bottom:18px;display:flex;gap:12px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#081323b8;color:#93a8c2;font-size:9px;backdrop-filter:blur(10px)}.dot{width:6px;height:6px;display:inline-block;border-radius:50%;margin-right:5px}.status{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:9px;letter-spacing:.12em;color:#6f88a9;text-transform:uppercase;pointer-events:none}
+@media(max-width:680px){.topbar{padding:12px 14px}.brand strong{font-size:12px}.top-actions .quiet:first-child{display:none}.selection{top:auto;bottom:62px;left:12px;right:12px;width:auto;padding:14px;border-radius:16px}.selection h1{font-size:16px;margin:5px 0}.selection .rule{margin:9px 0}.selection .note{margin-top:8px}.hint{bottom:18px;font-size:9px;max-width:45%}.legend{bottom:12px;font-size:8px;gap:8px}.controls{top:12px;left:12px}.status{top:17px;left:50%;font-size:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+ <div class="brand"><div class="mark" aria-hidden="true">✦</div><div><small>Visual architecture study</small><strong>SÁCH TRỜI <span style="color:#7795b9">/</span> VŨ TRỤ TRI THỨC</strong></div></div>
+ <div class="top-actions"><button class="quiet" id="motionBtn" type="button" aria-pressed="false">Chuyển động: tắt</button><button class="quiet" id="resetBtn" type="button">Đặt lại góc nhìn</button></div>
+</header>
+<main class="workspace">
+ <div class="space" id="space"><canvas id="universe" aria-label="Bản đồ vũ trụ minh họa. Kéo để di chuyển, cuộn hoặc dùng nút để phóng to."></canvas></div>
+ <div class="status">Prototype độc lập · dữ liệu minh họa</div>
+ <div class="controls" aria-label="Điều khiển bản đồ"><button class="control" id="zoomIn" aria-label="Phóng to">+</button><button class="control" id="zoomOut" aria-label="Thu nhỏ">−</button><button class="control" id="center" aria-label="Về trung tâm">⌖</button></div>
+ <aside class="selection" aria-live="polite">
+  <div class="eyebrow" id="kind">Star system · 01</div><h1 id="selectedTitle">CLS Tiêu hóa</h1>
+  <p id="selectedDesc">Một hệ sao độc lập. Chạm vào hành tinh để chọn; kéo nền để khám phá không gian.</p>
+  <div class="rule"></div><div class="meta"><span>Kiểu hiển thị</span><strong id="selectedType">Hệ sao chủ đề</strong></div>
+  <div class="note">Đây chỉ là bản thử nghiệm hình ảnh. Không đọc, ghi hoặc mô phỏng tiến độ học tập.</div>
+ </aside>
+ <div class="hint">KÉO ĐỂ DI CHUYỂN <span style="opacity:.45">·</span> CUỘN / CHỤM ĐỂ ZOOM <span style="opacity:.45">·</span> CHẠM HÀNH TINH ĐỂ CHỌN</div>
+ <div class="legend"><span><i class="dot" style="background:#f2c98d"></i>Hệ sao</span><span><i class="dot" style="background:#8ccaff"></i>Hành tinh</span><span><i class="dot" style="background:#a68bff"></i>Vệ tinh minh họa</span></div>
+</main>
+</div>
+<script>
+(()=>{
+"use strict";
+const canvas=document.getElementById("universe"),space=document.getElementById("space"),ctx=canvas.getContext("2d",{alpha:true});
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let w=0,h=0,dpr=1,scale=1,offset={x:0,y:0},drag=null,selected=0,motion=!reduced,raf=0,last=0,elapsed=0;
+const systems=[
+ {name:"CLS Tiêu hóa",sub:"Hệ sao chủ đề · bản đồ độc lập",x:-245,y:-38,color:"#f0c58b",kind:"Star system · 01",desc:"Hệ sao CLS Tiêu hóa. Bố cục này chỉ minh họa cách phân cấp thiên thể, không đại diện cho tiến độ hoặc nội dung bài học."},
+ {name:"Triệu chứng học tiêu hóa",sub:"Hệ sao chủ đề · bản đồ độc lập",x:245,y:50,color:"#9bbdff",kind:"Star system · 02",desc:"Một hệ sao tách biệt với CLS Tiêu hóa. Các hệ chỉ được nối khi có quan hệ kiến thức được xác minh."}
+];
+const stars=Array.from({length:240},(_,i)=>{let a=(i*127.1)%997/997;return{x:a,y:(i*311.7)%991/991,r:.35+((i*17)%11)/10,alpha:.16+((i*23)%60)/100,phase:(i*13)%6.28}});
+function resize(){const rect=space.getBoundingClientRect();w=rect.width;h=rect.height;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+function world(x,y){return{x:(x-w/2-offset.x)/scale,y:(y-h/2-offset.y)/scale}}
+function screen(x,y){return{x:w/2+offset.x+x*scale,y:h/2+offset.y+y*scale}}
+function roundedGlow(x,y,r,color){const g=ctx.createRadialGradient(x,y,r*.15,x,y,r*2.7);g.addColorStop(0,color+"55");g.addColorStop(1,color+"00");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*2.7,0,Math.PI*2);ctx.fill()}
+function drawSystem(s,i,t){
+ const p=screen(s.x,s.y),orbit=76*scale;
+ ctx.save();ctx.translate(p.x,p.y);
+ roundedGlow(0,0,38*scale,s.color);
+ for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(0,0,(54+k*25)*scale,(24+k*11)*scale,-.32+k*.2,0,Math.PI*2);ctx.strokeStyle="rgba(148,190,232,"+(.13-k*.025)+")";ctx.lineWidth=1;ctx.stroke()}
+ const pulse=motion?Math.sin(t*.0007+i)*1.6:0;
+ const core=17*scale+pulse*scale;
+ const grad=ctx.createRadialGradient(-7*scale,-8*scale,1,0,0,core*1.4);grad.addColorStop(0,"#fff4df");grad.addColorStop(.28,s.color);grad.addColorStop(1,"#4a5b79");
+ ctx.beginPath();ctx.arc(0,0,core,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle=i===selected?"#fff0c9":"#e4f1ff88";ctx.lineWidth=i===selected?2:1;ctx.stroke();
+ // Decorative satellites are intentionally unlabeled visual primitives, not learning records.
+ for(let k=0;k<3;k++){const a=t*.00007*(i%2?-1:1)+k*2.094+i*.8;const rx=(60+k*17)*scale,ry=(27+k*8)*scale;const x=Math.cos(a)*rx,y=Math.sin(a)*ry;ctx.beginPath();ctx.arc(x,y,(3.2+(k%2))*scale,0,Math.PI*2);ctx.fillStyle=["#a98fff","#8bcaff","#e9d5b2"][k];ctx.fill();ctx.beginPath();ctx.arc(x,y,8*scale,0,Math.PI*2);ctx.fillStyle=["#a98fff22","#8bcaff22","#e9d5b222"][k];ctx.fill()}
+ ctx.textAlign="center";ctx.font="600 "+Math.max(10,12*scale)+"px Inter, sans-serif";ctx.fillStyle="#f0f5ff";ctx.shadowColor="#030812";ctx.shadowBlur=8;ctx.fillText(s.name,0,66*scale);ctx.shadowBlur=0;ctx.font="10px Inter, sans-serif";ctx.fillStyle="#91a7c2";ctx.fillText("HỆ SAO",0,82*scale);ctx.restore();
+}
+function draw(t=0){ctx.clearRect(0,0,w,h);const bg=ctx.createRadialGradient(w*.5,h*.47,0,w*.5,h*.47,Math.max(w,h)*.72);bg.addColorStop(0,"rgba(28,52,82,.24)");bg.addColorStop(1,"rgba(3,8,17,0)");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ for(const s of stars){const tw=motion?Math.sin(t*.0005+s.phase)*.16:0;ctx.beginPath();ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);ctx.fillStyle="rgba(205,226,255,"+Math.max(.05,s.alpha+tw)+")";ctx.fill()}
+ // A subtle, non-semantic connection arc preserves generous space between systems.
+ const a=screen(systems[0].x,systems[0].y),b=screen(systems[1].x,systems[1].y);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(w/2+offset.x,h/2+offset.y-120*scale,b.x,b.y);ctx.setLineDash([2,12]);ctx.strokeStyle="rgba(130,169,213,.13)";ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);
+ systems.forEach((s,i)=>drawSystem(s,i,t));
+}
+function loop(t){if(!motion)return;raf=requestAnimationFrame(loop);if(t-last<32)return;last=t;draw(t)}
+function setMotion(on){motion=!!on&&!reduced;const b=document.getElementById("motionBtn");b.textContent="Chuyển động: "+(motion?"bật":"tắt");b.setAttribute("aria-pressed",String(motion));cancelAnimationFrame(raf);draw();if(motion)raf=requestAnimationFrame(loop)}
+function select(i){selected=i;const s=systems[i];document.getElementById("kind").textContent=s.kind;document.getElementById("selectedTitle").textContent=s.name;document.getElementById("selectedDesc").textContent=s.desc;document.getElementById("selectedType").textContent="Hệ sao chủ đề";draw()}
+function fit(){scale=1;offset={x:0,y:0};draw()}
+function zoom(factor,px=w/2,py=h/2){const before=world(px,py);scale=Math.max(.55,Math.min(1.8,scale*factor));const after=world(px,py);offset.x+=(after.x-before.x)*scale;offset.y+=(after.y-before.y)*scale;draw()}
+const activePointers=new Map();let pinch=null;
+function pointerDown(e){space.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size===2){const pts=[...activePointers.values()],mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};pinch={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale,world:world(mid.x-space.getBoundingClientRect().left,mid.y-space.getBoundingClientRect().top)};drag=null}else if(activePointers.size===1){drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,ox:offset.x,oy:offset.y};space.classList.add("dragging")}}
+function pointerMove(e){if(!activePointers.has(e.pointerId))return;activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(activePointers.size>=2&&pinch){const pts=[...activePointers.values()],mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);scale=Math.max(.55,Math.min(1.8,pinch.scale*dist/Math.max(1,pinch.distance)));const rect=space.getBoundingClientRect();offset.x=mid.x-rect.left-w/2-pinch.world.x*scale;offset.y=mid.y-rect.top-h/2-pinch.world.y*scale;draw();return}if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;if(drag.moved){offset.x=drag.ox+dx;offset.y=drag.oy+dy;draw()}}
+function pointerUp(e){const wasDrag=drag&&drag.id===e.pointerId,moved=wasDrag&&drag.moved;activePointers.delete(e.pointerId);if(pinch){pinch=null;drag=null;space.classList.remove("dragging");return}if(wasDrag){drag=null;space.classList.remove("dragging");if(!moved){const p=world(e.clientX-space.getBoundingClientRect().left,e.clientY-space.getBoundingClientRect().top);let best=-1,dist=Infinity;systems.forEach((s,i)=>{const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<dist){dist=d;best=i}});if(dist<54)select(best)}}if(activePointers.size===1){const [id,p]=[...activePointers.entries()][0];drag={id,x:p.x,y:p.y,moved:true,ox:offset.x,oy:offset.y}}}
+space.addEventListener("pointerdown",pointerDown);space.addEventListener("pointermove",pointerMove);space.addEventListener("pointerup",pointerUp);space.addEventListener("pointercancel",e=>{activePointers.delete(e.pointerId);drag=null;pinch=null;space.classList.remove("dragging")});
+space.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.08:.92,e.clientX-space.getBoundingClientRect().left,e.clientY-space.getBoundingClientRect().top)},{passive:false});
+document.getElementById("zoomIn").onclick=()=>zoom(1.15);document.getElementById("zoomOut").onclick=()=>zoom(.87);document.getElementById("center").onclick=fit;document.getElementById("resetBtn").onclick=fit;document.getElementById("motionBtn").onclick=()=>setMotion(!motion);
+let resizeTimer=0;new ResizeObserver(()=>{cancelAnimationFrame(resizeTimer);resizeTimer=requestAnimationFrame(resize)}).observe(space);
+window.addEventListener("keydown",e=>{if(e.key==="+"||e.key==="=")zoom(1.15);if(e.key==="-")zoom(.87);if(e.key==="Escape")fit()});
+select(0);setMotion(motion);resize();
+})();
+</script>
+</body>
+</html>
