@@ -87,10 +87,10 @@ if (Test-Path -LiteralPath $VenvPath) {
             $RebuildVenv = $true
         }
         else {
-            # A venv can report the right Python version while ensurepip has left
-            # a partial/corrupt pip package behind. Detect that before installing.
-            & $VenvPython -m pip --version 2>&1 | Out-Null
-            if ($LASTEXITCODE -ne 0) { $RebuildVenv = $true }
+            # This venv is intentionally created with --without-pip. Do not
+            # probe "venv-python -m pip" here: pip is bootstrapped in the base
+            # interpreter and targets this venv via "pip --python".
+            # A missing pip module inside the venv is therefore expected.
         }
     }
 }
