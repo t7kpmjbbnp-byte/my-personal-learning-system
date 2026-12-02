@@ -140,3 +140,26 @@ Safety boundaries:
 - A future app practice screen must submit the chosen option before displaying the answer, and must keep this practice history separate from mastery evidence.
 - OCR-approved means only that the current intake status is `Tam trich xuat`; it does not mean the medical content or answer key was independently verified.
 - Deployment remains manual-only. Add the Notion integration's access to the question bank source before attempting a live authenticated read.
+
+## Private source intake API — implementation pilot
+
+The isolated `SourceIntakeCoordinator` is a separate Durable Object from the learning-progress `SyncWriteCoordinator`. The Worker forwards `/v1/intake/*` only after verifying the existing owner bearer session and origin policy.
+
+Implemented routes:
+- `POST /v1/intake/uploads`: create an idempotent upload job with title, MIME, size, page count and expected SHA-256.
+- `PUT /v1/intake/uploads/{id}/content`: bounded upload (25 MiB maximum), file-signature check for PDF/JPEG/PNG/HEIC, exact size and SHA-256 verification; original is stored under an opaque immutable R2 key.
+- `GET /v1/intake/jobs`: laptop agent claims the next queued job with a five-minute renewable lease.
+- `GET /v1/intake/jobs/{id}/source?leaseId=...`: download only with the active lease.
+- `POST /v1/intake/jobs/{id}/heartbeat`: renew the lease.
+- `POST /v1/intake/jobs/{id}/result`: submit page-ordered OCR report metadata; report JSON is stored privately in R2 and the job becomes `NEEDS_REVIEW`.
+- `GET /v1/intake/jobs/{id}/report`: retrieve the private review report.
+- `POST /v1/intake/jobs/{id}/review`: owner decision bound to both original-source and result hashes; `APPROVED` is not clinical validation and does not publish learning content.
+
+### Required account setup before any deployment
+
+- Create the private R2 bucket named `sach-troi-private-source-intake` in the Cloudflare account; the binding in `wrangler.jsonc` will not deploy successfully until this bucket exists.
+- Review current R2 storage/operation pricing and set a quota/retention policy before creating the bucket. This PR does not assume the service is free and does not configure automatic deletion.
+- The Windows laptop polling agent and iPhone upload/review UI are not implemented in this Worker PR.
+- Worker deployment remains manual-only and has **not** been run. Do not paste owner tokens or secrets into chat.
+
+All intake records and files are isolated from Topic State, Event Log, mastery, forgetting counts, question bank and learning history. Tests use an in-memory R2/storage mock and synthetic bytes only.
