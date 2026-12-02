@@ -50,6 +50,10 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(QueueError):
             self.queue.enqueue("deployment_agent", {})
 
+    def test_rejects_oversized_task_payload(self):
+        with self.assertRaises(QueueError):
+            self.queue.enqueue("qa_reviewer", {"notes": "x" * 17000})
+
 
 class ReadOnlyToolTests(unittest.TestCase):
     def setUp(self):
