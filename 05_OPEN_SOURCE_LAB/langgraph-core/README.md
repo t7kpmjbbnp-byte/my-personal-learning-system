@@ -78,3 +78,11 @@ requirements. Open `http://127.0.0.1:8765` on the same computer. The loopback-on
 server uses synthetic evidence and Pydantic AI TestModel; approve/reject only
 creates an in-memory NOT_WRITTEN proposal. See [SANDBOX.md](SANDBOX.md).
 The sandbox is not deployed to GitHub Pages and has no real learner-data adapters.
+
+
+## Integration boundary
+
+Read [INTEGRATION_BOUNDARY.md](INTEGRATION_BOUNDARY.md) before proposing any
+connection to the learner-facing app. The current Worker remains the only
+authenticated Notion API boundary; LangGraph may return a proposal but cannot
+write Topic State, Event Log, mastery, brightness, forgetting counts or history.
