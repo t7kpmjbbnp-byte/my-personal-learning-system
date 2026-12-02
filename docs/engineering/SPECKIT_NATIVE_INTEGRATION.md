@@ -3,7 +3,7 @@
 **Target CLI:** GitHub Spec Kit v1.4.6 (pinned release, 2026-12-01).
 **Agent integration:** Codex skills under `.agents/skills/`.
 **Script target:** PowerShell, for the user's Windows laptop.
-**Status:** native scaffold generation is exercised in isolated GitHub Actions; repository installation is not complete until the generated artifact is reviewed and committed.
+**Status:** native scaffold is generated and validated in isolated GitHub Actions; the PR workflow selectively commits the generated Codex skills and PowerShell tooling to this feature branch after validation.
 
 ## Why this is a separate completion step
 
@@ -52,7 +52,15 @@ The workflow `.github/workflows/speckit-native-validation.yml`:
 - checks integration status; and
 - uploads the generated native scaffold as a review artifact.
 
-The workflow does not write to `main`, install tools on the user's laptop, alter application code, modify learner data, or deploy the Cloudflare Worker.
+The workflow writes only the reviewed generated scaffold to this PR's dedicated feature branch; it never writes to `main`. It does not install tools on the user's laptop, alter application code, modify learner data, or deploy the Cloudflare Worker.
+
+For each change, set the Spec Kit feature directory to the existing OpenSpec change folder before invoking the native skills. This keeps the Spec Kit draft artifacts inside the same change folder instead of creating a parallel top-level `specs/` tree. For example, in PowerShell:
+
+```powershell
+$env:SPECIFY_FEATURE_DIRECTORY = "openspec/changes/<change-id>"
+```
+
+Use `$speckit-specify`, `$speckit-clarify`, `$speckit-plan`, `$speckit-checklist`, `$speckit-tasks`, `$speckit-analyze`, `$speckit-implement`, and `$speckit-converge` in Codex chat. Before OpenSpec validation, reconcile the resulting Spec Kit draft files into the canonical OpenSpec names and delta-spec structure; do not maintain duplicate task ledgers. `tasks.md` remains the single task list.
 
 On the Windows laptop, after the reviewed native scaffold has been committed:
 ```powershell
@@ -70,7 +78,7 @@ If the CLI is already installed, check its version before reinstalling. Do not r
 - [ ] Native Codex integration generates all nine core skills.
 - [ ] PowerShell templates/scripts are generated for Windows.
 - [ ] Existing SÁCH TRỜI constitution is preserved byte-for-byte.
-- [ ] Generated native scaffold is reviewed and selectively committed.
+- [ ] Generated native scaffold is committed to the feature branch after CI validation.
 - [ ] The OpenSpec strict validator still passes.
 - [ ] No duplicate canonical feature/task tree is introduced.
 - [ ] Windows laptop installation and Codex skill discovery are verified separately when the laptop is available.
