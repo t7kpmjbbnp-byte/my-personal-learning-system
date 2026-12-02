@@ -101,3 +101,17 @@ test("login lobby render loop is gated by visibility and reduced-motion preferen
   expect(source).toContain("clock.elapsedTime = elapsedBeforePause;");
   expect(source).toContain("if (reducedMotion) {\n    // Render one stable frame; user-triggered state changes render explicitly.");
 });
+
+test("planet scene has resize observers and WebGL context recovery hooks", async ({ request }) => {
+  const response = await request.get("/03_KNOWLEDGE_GRAPH/universe.html");
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+
+  // Static guard for Scene 3 lifecycle wiring; device-level context-loss testing remains separate.
+  expect(source).toContain('new ResizeObserver(resize)');
+  expect(source).toContain('window.addEventListener("orientationchange",resize');
+  expect(source).toContain('document.addEventListener("fullscreenchange",resize)');
+  expect(source).toContain('canvas.addEventListener("webglcontextlost",onContextLost,false)');
+  expect(source).toContain('canvas.addEventListener("webglcontextrestored",onContextRestored,false)');
+  expect(source).toContain('planet3dState.onResize?.()');
+});
