@@ -6,6 +6,8 @@ This deliberately separates linear approval from the known concurrent-join risk.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import platform
 import sys
@@ -48,23 +50,24 @@ def run_linear_case(decision: str, db_path: Path) -> dict:
             self.state["effect_count"] = 1 if result.feedback == "approved" else 0
 
     try:
-        first = LinearApprovalFlow(persistence=persistence).kickoff()
-        if not isinstance(first, HumanFeedbackPending):
-            raise AssertionError(
-                f"expected HumanFeedbackPending, got {type(first).__name__}"
+        with contextlib.redirect_stdout(io.StringIO()):
+            first = LinearApprovalFlow(persistence=persistence).kickoff()
+            if not isinstance(first, HumanFeedbackPending):
+                raise AssertionError(
+                    f"expected HumanFeedbackPending, got {type(first).__name__}"
+                )
+            resumed = LinearApprovalFlow.from_pending(
+                first.context.flow_id, persistence
             )
-        resumed = LinearApprovalFlow.from_pending(
-            first.context.flow_id, persistence
-        )
-        resumed.resume(decision)
-        state = {
-            key: value
-            for key, value in resumed.state.items()
-            if key != "id"
-        }
-        expected_count = 1 if decision == "approved" else 0
-        assert state.get("decision") == decision, state
-        assert state.get("effect_count") == expected_count, state
+            resumed.resume(decision)
+            state = {
+                key: value
+                for key, value in resumed.state.items()
+                if key != "id"
+            }
+            expected_count = 1 if decision == "approved" else 0
+            assert state.get("decision") == decision, state
+            assert state.get("effect_count") == expected_count, state
         return {
             "passed": True,
             "decision": decision,
@@ -111,25 +114,26 @@ def run_parallel_join_case(db_path: Path) -> dict:
             self.state["published"] = True
 
     try:
-        first = ParallelReviewFlow(persistence=persistence).kickoff()
-        if not isinstance(first, HumanFeedbackPending):
-            raise AssertionError(
-                f"expected HumanFeedbackPending, got {type(first).__name__}"
+        with contextlib.redirect_stdout(io.StringIO()):
+            first = ParallelReviewFlow(persistence=persistence).kickoff()
+            if not isinstance(first, HumanFeedbackPending):
+                raise AssertionError(
+                    f"expected HumanFeedbackPending, got {type(first).__name__}"
+                )
+            resumed = ParallelReviewFlow.from_pending(
+                first.context.flow_id, persistence
             )
-        resumed = ParallelReviewFlow.from_pending(
-            first.context.flow_id, persistence
-        )
-        resumed.resume("approved")
-        state = {
-            key: value
-            for key, value in resumed.state.items()
-            if key != "id"
-        }
-        passed = (
-            state.get("review") == "approved"
-            and state.get("enriched") is True
-            and state.get("published") is True
-        )
+            resumed.resume("approved")
+            state = {
+                key: value
+                for key, value in resumed.state.items()
+                if key != "id"
+            }
+            passed = (
+                state.get("review") == "approved"
+                and state.get("enriched") is True
+                and state.get("published") is True
+            )
         return {
             "passed": passed,
             "review": state.get("review"),
