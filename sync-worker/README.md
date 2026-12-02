@@ -196,3 +196,4 @@ The browser OCR pilot can hand its edited page text directly to the private inta
 - Approval only records a source-review decision. It does not validate medical accuracy, publish learning content, or write Topic State/Event Log.
 
 This route requires the existing `SOURCE_INTAKE_COORDINATOR` Durable Object binding and owner session. It does not require `SOURCE_INTAKE_BUCKET`; the separate original-file upload and laptop-queue routes still require that R2 binding.
+Deployment note: the browser page must be served from the same origin as the signed-in SÁCH TRỜI app to reuse `sach_troi_session`. A third-party raw.githack preview is a different origin and cannot read the app's login token; its local OCR and TXT/JSON export still work, but direct handoff is intentionally blocked there. Do not enter or copy the SÁCH TRỜI password into the third-party preview.
