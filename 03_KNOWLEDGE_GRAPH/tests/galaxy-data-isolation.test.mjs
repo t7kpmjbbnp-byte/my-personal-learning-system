@@ -87,3 +87,51 @@ test("runtime uses galaxy-scoped catalogs, source maps, and coverage", () => {
   assert.doesNotMatch(runtime, /sourceNoteMap\.notes\s*=\s*\[/);
   assert.match(runtime, /if\(Array\.isArray\(r\.lessons\)&&r\.lessons\.length\)return r;/);
 });
+
+test("source and coverage fetch failures are isolated symmetrically", async () => {
+  const helperStart = runtime.indexOf("async function fetchGalaxyJson");
+  const helperEnd = runtime.indexOf("async function loadSourceNoteMap", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "loader helpers must be present");
+  const helpers = runtime.slice(helperStart, helperEnd);
+  const symptomSource = readJson("trieu_chung_tieu_hoa_source_map.json");
+  const symptomCoverage = readJson("trieu_chung_tieu_hoa_coverage.json");
+  const clsSource = readJson("cls_tieu_hoa_source_map.json");
+  const clsCoverage = readJson("cls_tieu_hoa_coverage.json");
+
+  async function runWithFailure(failedPrefix) {
+    const context = vm.createContext({
+      sourceMapsByGalaxy: { cls: null, trieuchung: null },
+      coverageMapsByGalaxy: { cls: null, trieuchung: null },
+      console: { warn() {} },
+      fetch: async (url) => {
+        const path = String(url).replace(/^\\.\\//, "");
+        if (path.startsWith(failedPrefix)) return { ok: false, status: 503 };
+        const files = {
+          "cls_tieu_hoa_source_map.json": clsSource,
+          "cls_tieu_hoa_coverage.json": clsCoverage,
+          "trieu_chung_tieu_hoa_source_map.json": symptomSource,
+          "trieu_chung_tieu_hoa_coverage.json": symptomCoverage
+        };
+        return { ok: true, json: async () => files[path] };
+      }
+    });
+    vm.runInContext(helpers, context);
+    await vm.runInContext(`Promise.all([
+      loadGalaxySourceData("cls","cls_tieu_hoa_source_map.json","cls_tieu_hoa_coverage.json","SRC-CLS-TIEUHOA-20261128",38,57),
+      loadGalaxySourceData("trieuchung","trieu_chung_tieu_hoa_source_map.json","trieu_chung_tieu_hoa_coverage.json","SRC-TRIEUCHUNG-TIEUHOA-20261129",8,24)
+    ])`, context);
+    return context;
+  }
+
+  const clsFails = await runWithFailure("cls_tieu_hoa_");
+  assert.equal(clsFails.sourceMapsByGalaxy.cls, null);
+  assert.equal(clsFails.coverageMapsByGalaxy.cls, null);
+  assert.equal(clsFails.sourceMapsByGalaxy.trieuchung.notes.length, 8);
+  assert.equal(clsFails.coverageMapsByGalaxy.trieuchung.summary.satellite_count, 24);
+
+  const symptomFails = await runWithFailure("trieu_chung_tieu_hoa_");
+  assert.equal(symptomFails.sourceMapsByGalaxy.trieuchung, null);
+  assert.equal(symptomFails.coverageMapsByGalaxy.trieuchung, null);
+  assert.equal(symptomFails.sourceMapsByGalaxy.cls.notes.length, 38);
+  assert.equal(symptomFails.coverageMapsByGalaxy.cls.summary.satellite_count, 57);
+});
