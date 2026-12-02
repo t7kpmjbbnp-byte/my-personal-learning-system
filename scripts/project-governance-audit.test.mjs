@@ -69,3 +69,18 @@ test("CLI entrypoint executes portably and reports missing configuration", () =>
   assert.equal(result.status, 1);
   assert.match(result.stderr, /GITHUB_REPOSITORY and GITHUB_TOKEN are required/);
 });
+
+
+test("engineering issue reports multiple assignees when ownership is ambiguous", () => {
+  const result = inspectEngineeringIssues([
+    {
+      number: 23,
+      title: "P1 learning engine",
+      body: "- **Task-ID:** ST-P1-001\nAcceptance criteria: pass",
+      assignees: [{ login: "owner-a" }, { login: "owner-b" }]
+    }
+  ]);
+  assert.deepEqual(result.findings, [
+    { code: "multiple-accountable-assignees", issue: 23, count: 2 }
+  ]);
+});
