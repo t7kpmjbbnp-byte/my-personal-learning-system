@@ -1,0 +1,55 @@
+name: Graphify code-only pilot
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/graphify-code-only-pilot.yml
+      - 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py
+      - 03_KNOWLEDGE_GRAPH/*.js
+      - 04_SOURCE_ENGINE/*.py
+      - sync-worker/src/*.js
+      - sync-worker/test/*.js
+      - sync-worker/package.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graphify-code-only-pilot-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graphify:
+    name: Graphify on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install pinned Graphify
+        run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
+
+      - name: Build and query allowlisted code graph
+        env:
+          PYTHONUTF8: "1"
+        run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-pilot"
+
+      - name: Upload pilot report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: graphify-pilot-${{ matrix.os }}
+          path: ${{ runner.temp }}/sach-troi-graphify-pilot/pilot-report.md
+          if-no-files-found: warn
+          retention-days: 7
