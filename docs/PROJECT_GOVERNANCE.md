@@ -196,3 +196,18 @@ The initial report exposed a parser gap for Markdown-formatted Task-IDs. The par
 - The prototype is not yet accepted as the replacement for the production universe UI and has not been physically tested on an iPhone.
 - P0 audit run #46884448481 (12:46 UTC, before #239 merged) found 221 branches, 2 open PRs, 18 open issues, no duplicate Task-IDs/open PR pairs, and one remaining engineering metadata gap: Issue #222 lacks an accountable assignee. A fresh audit after the #239 merge is still required to update the live PR/branch inventory.
 - PR #240 is ready for review. Its latest verified CI at 12:46 UTC passed 10/10 governance tests plus Ubuntu and Windows validation. Independent review remains the only explicit PR acceptance gate; no review or agent session is fabricated.
+
+
+## 9. Ownership-cardinality regression follow-up — 2026-12-02 15:04 UTC
+
+A review of the governance contract found that the audit reported missing assignees but did not flag issues with multiple assignees, despite the rule requiring exactly one accountable owner. The audit now reports `multiple-accountable-assignees` when more than one GitHub assignee is present, with a regression test.
+
+- Follow-up head: `113ab3679daf68f1dcf5613264c1d3748f9cc90f`.
+- Governance tests: **11 passed, 0 failed**.
+- Ubuntu validation: SUCCESS.
+- Windows validation: SUCCESS.
+- Governance report artifact: [#15620251566](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46909873499/artifacts/15620251566).
+- Workflow: [#46909873499](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46909873499), SUCCESS.
+- The report remains read-only. No issues, PRs, branches, learner data, Notion, Worker, secrets or deployments were modified by the audit.
+
+The independent review gate remains open; this follow-up does not constitute independent human approval.
