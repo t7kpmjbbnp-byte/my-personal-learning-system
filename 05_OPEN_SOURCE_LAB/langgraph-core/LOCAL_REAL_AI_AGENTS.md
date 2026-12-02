@@ -34,7 +34,7 @@ The queue defaults to %USERPROFILE%\.sach-troi\agents.sqlite3. Do not put secret
 ```powershell
 python local_agent_runtime.py enqueue --role repository_auditor --payload '{ "goal": "Review the LangGraph pilot for missing tests and security boundaries", "files": ["README.md", "runtime.py", "app_bridge_server.py"] }'
 python local_agent_runtime.py status
-python local_agent_runtime.py worker --workspace "C:\path\to\my-personal-learning-system" --role repository_auditor --once
+python local_agent_runtime.py worker --workspace "C:\path\to\my-personal-learning-system" --role repository_auditor --model qwen3:4b-lite --num-ctx 2048 --once
 python local_agent_runtime.py status
 ```
 
