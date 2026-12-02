@@ -24,7 +24,8 @@ $RequiredFiles = @(
     "source_adapter.py",
     "worker_read_adapter.py",
     "worker_learning_context.py",
-    "requirements.txt"
+    "requirements.txt",
+    "import_source_artifacts.py"
 )
 foreach ($File in $RequiredFiles) {
     if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot $File) -PathType Leaf)) {
@@ -138,6 +139,13 @@ if (-not (Test-Path -LiteralPath $KeyPath)) {
 $env:SACH_TROI_REVIEWER_HMAC_KEY = (Get-Content -LiteralPath $KeyPath -Raw).Trim()
 $env:SACH_TROI_SOURCE_BUNDLE_DIR = $BundleRoot
 $env:SACH_TROI_LANGGRAPH_DB = $DatabasePath
+
+Write-Host "[3.5/4] Checking retained local OCR handoffs (read-only source, create-only pending bundles)..." -ForegroundColor Cyan
+$SourceArtifactRoot = Join-Path $env:LOCALAPPDATA "SACH_TROI\SourceArtifacts"
+$ImportOutput = & $VenvPython (Join-Path $PSScriptRoot "import_source_artifacts.py") --source-artifact-dir $SourceArtifactRoot --bundle-dir $BundleRoot 2>&1
+$ImportExitCode = $LASTEXITCODE
+if ($ImportOutput) { $ImportOutput | ForEach-Object { Write-Host $_ } }
+if ($ImportExitCode -ne 0) { Fail "One or more OCR handoffs were rejected. No approval was granted; review the diagnostic output above." }
 
 Write-Host ""
 Write-Host "[4/4] Starting the laptop-local LangGraph bridge..." -ForegroundColor Cyan

@@ -24,6 +24,28 @@ frameworks do not create competing orchestration graphs.
 | OpenAI Agents SDK / CrewAI / Microsoft Agent Framework | Alternative specialist runtimes | Not stacked into this graph; retain as candidates until a concrete task proves added value |
 | Langfuse / Phoenix | Optional run tracing/evaluation | Not enabled; never log private sources, patient data or learner records |
 
+## Local OCR artifact handoff
+
+When the Windows OCR agent is explicitly configured to retain successful jobs under
+`%LOCALAPPDATA%\\SACH_TROI\\SourceArtifacts` (the opt-in `--artifact-dir`
+setting documented by PR #197), the laptop launcher now scans that one directory
+before starting the bridge. Each valid `langgraph-import.json` is packaged into
+`%LOCALAPPDATA%\\SACH_TROI\\LangGraph\\approved-source-bundles` using the
+existing hash/provenance-validating packager.
+
+- Import is local-only and create-only; an existing bundle is never overwritten.
+- Only the documented artifact root is scanned; arbitrary folders/drives are not searched.
+- Imported bundles remain `PENDING_HUMAN` with an unsigned `PENDING_REVIEW` attestation.
+- The launcher never approves, signs, publishes, generates medical questions, or writes learner progress.
+- A missing artifact directory is normal and produces an empty source list.
+- A rejected handoff is reported and stops startup for review rather than silently ignoring it.
+
+To test the importer with synthetic fixtures only:
+
+```powershell
+python -m pytest test_import_source_artifacts.py test_package_source_bundle.py
+```
+
 ## Run locally
 
 Python 3.14 is preferred when installed; Python 3.12 remains a supported fallback.
