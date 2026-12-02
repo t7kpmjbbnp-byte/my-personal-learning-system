@@ -45,7 +45,7 @@ async function body(response) { return response.json(); }
 
 test("private intake validates, uploads immutably, leases to laptop, and requires hash-bound review", async () => {
   const { coordinator, bucket } = makeCoordinator();
-  const original = new TextEncoder().encode("synthetic source file");
+  const original = new TextEncoder().encode("%PDF-1.4 synthetic");
   const sourceHash = await digest(original);
   const metadata = {
     title: "Synthetic source",
@@ -67,7 +67,7 @@ test("private intake validates, uploads immutably, leases to laptop, and require
   assert.equal(duplicate.status, 200);
   assert.equal((await body(duplicate)).duplicate, true);
 
-  const badBytes = new TextEncoder().encode("tampered source file");
+  const badBytes = new TextEncoder().encode("%PDF-1.4 tampered!");
   const mismatch = await coordinator.fetch(request("PUT", createdBody.uploadPath, badBytes, { "content-type": "application/pdf" }));
   assert.equal(mismatch.status, 422);
   assert.equal((await body(mismatch)).error, "sha256_mismatch");
