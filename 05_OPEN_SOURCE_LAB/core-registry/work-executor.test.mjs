@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dirname, fileURLToPath } from "node:path";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readFile } from "node:fs/promises";
 import { executeDiscoveredWork } from "./work-executor.mjs";
 
