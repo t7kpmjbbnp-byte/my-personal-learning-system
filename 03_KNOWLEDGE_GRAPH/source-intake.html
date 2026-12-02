@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07101f">
+<meta name="description" content="Tiếp nhận tài liệu riêng tư cho SÁCH TRỜI">
+<title>SÁCH TRỜI · Nguồn tài liệu</title>
+<style>
+:root{color-scheme:dark;--bg:#07101f;--panel:#102139;--line:#294663;--ink:#eef6ff;--muted:#a9bfd6;--cyan:#85d5ff;--gold:#f2d18b;--red:#ff9caa;--green:#83e0bd}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1d4267 0,transparent 55%),var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{width:min(760px,100% - 24px);margin:0 auto;padding:18px 0 38px}
+header{padding:8px 2px 16px}header .eyebrow{font-size:10px;letter-spacing:.18em;color:var(--cyan);font-weight:800}h1{font-size:clamp(27px,7vw,38px);line-height:1.1;margin:7px 0}header p{color:var(--muted);font-size:13px;margin:8px 0}
+a{color:var(--cyan)}button,input,select,textarea{font:inherit}
+.card{background:linear-gradient(145deg,#142a43,#0d1b2e);border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0;box-shadow:0 10px 32px #0003}
+h2{font-size:17px;margin:0 0 10px}.hint{color:var(--muted);font-size:12px}
+label{display:block;font-size:12px;color:#d8e8f8;margin:12px 0 5px}
+input[type=text],textarea{width:100%;border:1px solid #395a79;border-radius:10px;background:#081629;color:var(--ink);padding:12px;min-height:46px}
+textarea{min-height:78px;resize:vertical}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.pick label{display:flex;align-items:center;justify-content:center;min-height:58px;border:1px dashed #5c8cb4;border-radius:12px;background:#102b45;color:#e5f4ff;text-align:center;padding:10px;font-weight:750;cursor:pointer}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.filemeta{padding:10px;border-radius:10px;background:#09182a;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+button{border:1px solid #5480a7;border-radius:11px;background:#174066;color:#f3f9ff;padding:12px 15px;font-weight:800;cursor:pointer;min-height:46px}
+button.primary{background:linear-gradient(110deg,#17649a,#315b9b);border-color:#80cfff}
+button.good{background:#17463f;border-color:#4cae96}
+button.danger{background:#43232b;border-color:#a45e6a}
+button:disabled{opacity:.5;cursor:wait}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.status{padding:10px 12px;border-radius:10px;background:#0a1a2c;border:1px solid #294663;color:#b9d8f4;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.status.error{border-color:#9d5664;color:#ffc4cb}.status.success{border-color:#397c6b;color:#a7f0d5}
+.job{padding:12px;border:1px solid #34516e;border-radius:12px;background:#0c1c30;margin:9px 0}
+.jobtop{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.job strong{font-size:13px;overflow-wrap:anywhere}
+.pill{font-size:10px;border:1px solid #56718a;border-radius:99px;padding:3px 7px;color:#d2e7fa;white-space:nowrap}
+.job small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.report{white-space:pre-wrap;max-height:320px;overflow:auto;background:#071525;border:1px solid #2b4562;border-radius:10px;padding:12px;font-size:12px;color:#d6e8f8;margin-top:9px}
+.hidden{display:none!important}
+footer{color:#8fa8c2;font-size:10px;padding:10px 3px}
+@media(max-width:420px){main{width:calc(100% - 18px);padding-top:10px}.card{padding:13px}.pick{gap:7px}.actions{flex-direction:column}.actions button{width:100%}}
+</style>
+</head>
+<body><main>
+<header>
+ <div class="eyebrow">SÁCH TRỜI · PRIVATE SOURCE INTAKE</div>
+ <h1>Trạm tiếp nhận tài liệu</h1>
+ <p>Tải PDF hoặc ảnh bài giảng lên kho riêng tư, theo dõi xử lý OCR trên laptop và duyệt bản trích xuất trước khi sử dụng.</p>
+ <p><a href="./universe.html">← Quay lại vũ trụ tri thức</a></p>
+</header>
+<section class="card">
+ <h2>1 · Gửi tài liệu từ iPhone</h2>
+ <div class="hint">Chọn từ ứng dụng Tệp/Ảnh hoặc chụp tài liệu. Tối đa 25 MiB và 50 trang mỗi hồ sơ.</div>
+ <label for="title">Tên tài liệu</label>
+ <input id="title" type="text" maxlength="180" placeholder="Ví dụ: Triệu chứng học tiêu hóa">
+ <div class="pick">
+  <label for="file">▤ Chọn PDF / ảnh từ Tệp</label>
+  <label for="camera">◎ Chụp ảnh tài liệu</label>
+  <input id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/heic,.pdf,.jpg,.jpeg,.png,.heic">
+  <input id="camera" type="file" accept="image/*" capture="environment">
+ </div>
+ <div id="filemeta" class="filemeta">Chưa chọn tài liệu.</div>
+ <label for="pages">Số trang (ảnh đơn: 1)</label>
+ <input id="pages" type="text" inputmode="numeric" value="1" maxlength="2">
+ <div class="actions"><button id="upload" class="primary" disabled>Tải lên kho riêng tư</button></div>
+ <div id="uploadStatus" class="status" role="status" aria-live="polite">Đang kiểm tra phiên đăng nhập…</div>
+</section>
+<section class="card">
+ <h2>2 · Theo dõi hồ sơ của bạn</h2>
+ <div class="hint">Các hồ sơ tạo trên trình duyệt iPhone này được lưu danh sách cục bộ. Nhấn làm mới để lấy trạng thái mới nhất.</div>
+ <div id="jobs"><div class="hint">Chưa có hồ sơ trên thiết bị này.</div></div>
+</section>
+<section class="card">
+ <h2>3 · Duyệt kết quả OCR</h2>
+ <div class="hint">Chỉ duyệt sau khi đối chiếu tài liệu gốc và nội dung trích xuất. Duyệt nguồn không đồng nghĩa xác nhận tính đúng đắn y khoa và không tự xuất bản nội dung học.</div>
+ <label for="jobId">Mã hồ sơ</label>
+ <input id="jobId" type="text" placeholder="Dán mã hồ sơ cần duyệt">
+ <div class="actions"><button id="loadReport">Tải bản trích xuất</button></div>
+ <div id="reviewStatus" class="status">Chưa tải kết quả.</div>
+ <div id="report" class="report hidden"></div>
+ <label for="reviewNote">Ghi chú (không bắt buộc)</label>
+ <textarea id="reviewNote" maxlength="1000" placeholder="Ghi chú các trang thiếu, lỗi OCR hoặc nội dung cần sửa…"></textarea>
+ <div class="actions">
+  <button id="approve" class="good" disabled>Duyệt bản trích xuất</button>
+  <button id="reject" class="danger" disabled>Từ chối / cần làm lại</button>
+ </div>
+</section>
+<footer>File gốc và báo cáo OCR nằm trong kho R2 riêng tư. Không có liên kết công khai. Hồ sơ không ghi vào Topic State, Event Log hay lịch sử học tập.</footer>
+</main>
+<script>
+(function(){
+"use strict";
+const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
+const TOKEN_KEY="sach_troi_session";
+const JOBS_KEY="sach_troi_private_intake_jobs";
+const token=localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY)||"";
+const $=id=>document.getElementById(id);
+const state={file:null,job:null,report:null,reportHash:""};
+function authHeaders(extra={}){return {...extra,Authorization:"Bearer "+token};}
+function show(id,message,kind=""){const el=$(id);el.textContent=message;el.className="status"+(kind?" "+kind:"");}
+function savedJobs(){try{const x=JSON.parse(localStorage.getItem(JOBS_KEY)||"[]");return Array.isArray(x)?x:[]}catch{return[]}}
+function saveJob(job){const rows=savedJobs().filter(x=>x.id!==job.id);rows.unshift({id:job.id,title:job.title,status:job.status,createdAt:job.createdAt});localStorage.setItem(JOBS_KEY,JSON.stringify(rows.slice(0,40)));renderJobs();}
+function fmtSize(n){return n<1048576?(n/1024).toFixed(0)+" KiB":(n/1048576).toFixed(2)+" MiB";}
+function randomKey(){return crypto.randomUUID().replaceAll("-","")+"_"+crypto.randomUUID().replaceAll("-","");}
+async function sha256(file){const data=await file.arrayBuffer();const hash=await crypto.subtle.digest("SHA-256",data);return [...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,"0")).join("");}
+async function request(path,options={}){const res=await fetch(API+path,{...options,headers:authHeaders(options.headers||{}),cache:"no-store"});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||("HTTP "+res.status));return data;}
+function signature(bytes,type){
+ if(type==="application/pdf")return bytes.length>=5&&new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+ if(type==="image/jpeg")return bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+ if(type==="image/png")return bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+ if(type==="image/heic")return bytes.length>=12&&new TextDecoder().decode(bytes.slice(4,8))==="ftyp"&&["heic","heix","hevc","hevx","heis","hevm","hevs","mif1","msf1"].includes(new TextDecoder().decode(bytes.slice(8,12)));
+ return false;
+}
+function typeFor(file){const name=file.name.toLowerCase();if(file.type==="application/pdf"||name.endsWith(".pdf"))return"application/pdf";if(file.type==="image/jpeg"||/\.(jpe?g)$/.test(name))return"image/jpeg";if(file.type==="image/png"||name.endsWith(".png"))return"image/png";if(file.type==="image/heic"||name.endsWith(".heic"))return"image/heic";return"";}
+function setFile(file){state.file=file||null;state.job=null;state.report=null;$("approve").disabled=$("reject").disabled=true;if(!file){$("filemeta").textContent="Chưa chọn tài liệu."; $("upload").disabled=true;return;}const type=typeFor(file);$("filemeta").textContent=file.name+" · "+fmtSize(file.size)+" · "+(type||"Định dạng không hỗ trợ");$("title").value=$("title").value||file.name.replace(/\.[^.]+$/,"");$("upload").disabled=!type||file.size<1||file.size>25*1024*1024;}
+$("file").addEventListener("change",e=>setFile(e.target.files[0]));$("camera").addEventListener("change",e=>setFile(e.target.files[0]));
+async function verify(){if(!token){show("uploadStatus","Chưa đăng nhập. Hãy quay lại Sảnh học tập và đăng nhập trước.","error");return;}try{await request("/v1/states");show("uploadStatus","Phiên đăng nhập hợp lệ. Có thể gửi tài liệu.","success");}catch(e){show("uploadStatus","Không xác thực được phiên: "+e.message+". Hãy đăng nhập lại ở Sảnh học tập.","error");}}
+async function upload(){const file=state.file,title=$("title").value.trim(),pages=Number($("pages").value);if(!file||!title||!Number.isInteger(pages)||pages<1||pages>50)return;const type=typeFor(file);const btn=$("upload");btn.disabled=true;try{show("uploadStatus","Đang kiểm tra chữ ký file và tính SHA-256…");const bytes=new Uint8Array(await file.arrayBuffer());if(!signature(bytes,type))throw new Error("Nội dung file không khớp định dạng "+type);const hash=await sha256(file);show("uploadStatus","Đã kiểm tra file. Đang tạo hồ sơ…");const created=await request("/v1/intake/uploads",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title,contentType:type,sizeBytes:file.size,pageCount:pages,sha256:hash,idempotencyKey:randomKey()})});const job=created.job;show("uploadStatus","Đang tải file lên kho riêng tư…");const response=await fetch(API+created.uploadPath,{method:"PUT",headers:authHeaders({"content-type":type}),body:file,cache:"no-store"});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||("HTTP "+response.status));saveJob(data.job);$("jobId").value=job.id;show("uploadStatus","Đã tải lên thành công. Mã hồ sơ: "+job.id+". Chờ laptop nhận xử lý OCR.","success");state.file=null;$("file").value="";$("camera").value="";$("filemeta").textContent="Đã gửi tài liệu."; }catch(e){show("uploadStatus","Không tải lên được: "+e.message,"error");}finally{btn.disabled=!state.file;}}
+$("upload").addEventListener("click",upload);
+async function refreshJob(id){const data=await request("/v1/intake/jobs/"+encodeURIComponent(id));saveJob(data.job);return data.job;}
+function renderJobs(){const root=$("jobs"),rows=savedJobs();root.replaceChildren();if(!rows.length){root.innerHTML='<div class="hint">Chưa có hồ sơ trên thiết bị này.</div>';return;}for(const row of rows){const box=document.createElement("div");box.className="job";const top=document.createElement("div");top.className="jobtop";const title=document.createElement("strong");title.textContent=row.title||row.id;const status=document.createElement("span");status.className="pill";status.textContent=row.status;top.append(title,status);const meta=document.createElement("small");meta.textContent=row.id+" · "+new Date(row.createdAt).toLocaleString("vi-VN");const actions=document.createElement("div");actions.className="actions";const refresh=document.createElement("button");refresh.textContent="Làm mới";refresh.addEventListener("click",async()=>{refresh.disabled=true;try{await refreshJob(row.id);renderJobs();}catch(e){show("uploadStatus","Không cập nhật được: "+e.message,"error");}finally{refresh.disabled=false;}});const review=document.createElement("button");review.textContent="Mở duyệt";review.addEventListener("click",()=>{$("jobId").value=row.id;loadReport();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});});actions.append(refresh,review);box.append(top,meta,actions);root.append(box);}}
+async function loadReport(){const id=$("jobId").value.trim();if(!id)return;const btn=$("loadReport");btn.disabled=true;state.job=null;state.report=null;state.reportHash="";$("report").classList.add("hidden");$("approve").disabled=$("reject").disabled=true;try{const job=await refreshJob(id);state.job=job;if(job.status!=="NEEDS_REVIEW"){show("reviewStatus","Hồ sơ hiện ở trạng thái "+job.status+". Báo cáo chỉ có khi laptop đã gửi kết quả OCR.","");return;}const res=await fetch(API+"/v1/intake/jobs/"+encodeURIComponent(id)+"/report",{headers:authHeaders(),cache:"no-store"});if(!res.ok)throw new Error("Không tải được báo cáo · HTTP "+res.status);const report=await res.json();const hash=res.headers.get("x-result-sha256")||"";if(!/^[a-f0-9]{64}$/.test(hash))throw new Error("Thiếu mã hash báo cáo hợp lệ");if(report.sourceSha256!==job.sha256||!Array.isArray(report.pages))throw new Error("Báo cáo không khớp tài liệu gốc");state.report=report;state.reportHash=hash;const text=report.pages.map(p=>"TRANG "+p.pageNumber+"\n"+p.text).join("\n\n");$("report").textContent=text;$("report").classList.remove("hidden");show("reviewStatus","Đã tải "+report.pages.length+" trang. Hash nguồn và báo cáo đã được đối chiếu. Hãy kiểm tra trước khi quyết định.","success");$("approve").disabled=$("reject").disabled=false;}catch(e){show("reviewStatus","Không tải được kết quả: "+e.message,"error");}finally{btn.disabled=false;}}
+$("loadReport").addEventListener("click",loadReport);
+async function decide(decision){if(!state.job||!state.report)return;const btn=decision==="APPROVED"?$("approve"):$("reject");btn.disabled=true;try{const data=await request("/v1/intake/jobs/"+encodeURIComponent(state.job.id)+"/review",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({decision,sourceSha256:state.job.sha256,resultSha256:state.reportHash,note:$("reviewNote").value})});saveJob(data.job);show("reviewStatus",(decision==="APPROVED"?"Đã duyệt hồ sơ nguồn. ":"Đã từ chối hồ sơ. ")+data.warning,"success");$("approve").disabled=$("reject").disabled=true;state.job=data.job;}catch(e){show("reviewStatus","Không lưu được quyết định: "+e.message,"error");btn.disabled=false;}}
+$("approve").addEventListener("click",()=>decide("APPROVED"));$("reject").addEventListener("click",()=>decide("REJECTED"));
+verify();renderJobs();
+})();
+</script>
+</body></html>
