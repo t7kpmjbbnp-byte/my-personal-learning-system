@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { createPlan } from "./core-orchestrator.mjs";
-import { runApprovedQueue, loadFixtureWithinRoot } from "./supervisor.mjs";
+import { runApprovedQueue, loadFixtureWithinRoot, attachExternalApprovals } from "./supervisor.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const registry = JSON.parse(await readFile(join(root, "cores.json"), "utf8"));
@@ -58,4 +58,19 @@ test("supervisor fixture loader confines reads to the queue directory", async ()
   await assert.rejects(loadFixtureWithinRoot(root, join(root, "fixture.json")), /safe relative path/);
   await assert.rejects(loadFixtureWithinRoot(root, "C:\\private\\secret.json"), /safe relative path/);
   await assert.rejects(loadFixtureWithinRoot(root, "\\\\server\\share\\secret.json"), /safe relative path/);
+});
+
+
+test("CLI approvals come only from the separate approval document", () => {
+  const planHash = "externally-reviewed-plan-hash";
+  const queue = [
+    { task, approvalHash: planHash, fixture: "fixture.json" },
+    { task: { ...task, id: "unapproved" }, approvalHash: "self-supplied", fixture: "fixture.json" },
+  ];
+  const approved = attachExternalApprovals(queue, { [task.id]: planHash });
+  assert.equal(approved[0].approvalHash, planHash);
+  assert.equal(approved[1].approvalHash, null);
+  assert.equal(Object.hasOwn(approved[0], "fixture"), true);
+  assert.throws(() => attachExternalApprovals(queue, []), /approvals must be an object/);
+  assert.throws(() => attachExternalApprovals([null], {}), /each queue item must be an object/);
 });
