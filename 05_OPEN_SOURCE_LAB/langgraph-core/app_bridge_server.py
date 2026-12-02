@@ -229,13 +229,15 @@ def make_handler(*, checkpointer: Any, source_bundle_dir: Path, hmac_key: str,
                                 task_id=candidate.task_id, topic_id=topic_id,
                                 objective=candidate.objective, sidecar_path=sidecar,
                                 units_path=units, attestation_path=attestation_path)
+                            fresh_refs = [item.source_ref for item in fresh_request.source_evidence]
+                            candidate_refs = [item.source_ref for item in candidate.source_evidence]
+                            source_id = fresh_attestation.get("source_id")
                             return (
                                 candidate.topic_id == topic_id
-                                and candidate.learner_context.topic_id == topic_id
                                 and verify_attestation_signature(fresh_attestation, hmac_key)
-                                and fresh_attestation.get("source_id") == attestation.get("source_id")
-                                and [item.model_dump() for item in fresh_request.source_evidence]
-                                    == [item.model_dump() for item in candidate.source_evidence]
+                                and source_id == attestation.get("source_id")
+                                and candidate_refs == fresh_refs
+                                and all(ref.startswith(str(source_id) + ":") for ref in candidate_refs)
                             )
                         except (OSError, ValueError, KeyError):
                             return False
