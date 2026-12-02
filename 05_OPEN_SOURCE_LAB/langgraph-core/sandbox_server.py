@@ -12,6 +12,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -49,6 +50,35 @@ class SandboxHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _is_local_request(self) -> bool:
+        """Reject DNS-rebinding hosts and cross-origin browser requests."""
+        host_header = self.headers.get("Host", "")
+        try:
+            host = urlsplit("//" + host_header)
+            if host.username or host.password or host.hostname not in {"127.0.0.1", "localhost", "::1"}:
+                return False
+            if host.port != self.server.server_port:
+                return False
+        except ValueError:
+            return False
+
+        origin_header = self.headers.get("Origin")
+        if origin_header is None:
+            return True  # Local command-line clients may omit Origin.
+        try:
+            origin = urlsplit(origin_header)
+            return (
+                origin.scheme == "http"
+                and origin.hostname in {"127.0.0.1", "localhost", "::1"}
+                and origin.port == self.server.server_port
+                and origin.netloc.lower() == host_header.lower()
+                and origin.path == ""
+                and not origin.query
+                and not origin.fragment
+            )
+        except ValueError:
+            return False
+
     def _read_json(self) -> dict[str, Any]:
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -58,12 +88,20 @@ class SandboxHandler(BaseHTTPRequestHandler):
             raise ValueError("Request body must be between 1 and 16384 bytes")
         if self.headers.get_content_type() != "application/json":
             raise ValueError("Content-Type must be application/json")
-        value = json.loads(self.rfile.read(size).decode("utf-8"))
+        if self.headers.get("Transfer-Encoding"):
+            raise ValueError("Transfer-Encoding is not supported")
+        raw = self.rfile.read(size)
+        if len(raw) != size:
+            raise ValueError("Incomplete request body")
+        value = json.loads(raw.decode("utf-8"))
         if not isinstance(value, dict):
             raise ValueError("JSON body must be an object")
         return value
 
     def do_GET(self) -> None:
+        if not self._is_local_request():
+            self._send(403, {"error": "Localhost requests only"})
+            return
         if self.path == "/":
             self._send(200, UI_PATH.read_bytes(), "text/html")
         elif self.path == "/api/health":
@@ -78,6 +116,9 @@ class SandboxHandler(BaseHTTPRequestHandler):
             self._send(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
+        if not self._is_local_request():
+            self._send(403, {"error": "Localhost same-origin requests only"})
+            return
         try:
             payload = self._read_json()
             if self.path == "/api/learning/request":
@@ -129,7 +170,14 @@ class SandboxHandler(BaseHTTPRequestHandler):
                         self._send(404, {"error": "No pending sandbox approval for this request"})
                         return
                     session["status"] = "DECISION_IN_PROGRESS"
-                result = resume_learning_request(GRAPH, thread_id=thread_id, approved=approved)
+                try:
+                    result = resume_learning_request(GRAPH, thread_id=thread_id, approved=approved)
+                except Exception:
+                    # Do not strand a valid approval if the graph fails transiently.
+                    with SESSIONS_LOCK:
+                        if session["status"] == "DECISION_IN_PROGRESS":
+                            session["status"] = "PENDING_APPROVAL"
+                    raise
                 status = result.get("status")
                 if approved and status != "PROPOSED_NOT_WRITTEN":
                     raise RuntimeError("Approved request did not produce the expected proposal")
@@ -151,8 +199,9 @@ class SandboxHandler(BaseHTTPRequestHandler):
                 self._send(404, {"error": "Not found"})
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             self._send(400, {"error": str(exc)})
-        except Exception as exc:
-            self._send(500, {"error": "Sandbox workflow failed", "detail": str(exc)})
+        except Exception:
+            self.log_error("Sandbox workflow failed; internal details withheld from HTTP response")
+            self._send(500, {"error": "Sandbox workflow failed; check the local server log"})
 
     def log_message(self, fmt: str, *args: Any) -> None:
         print("[sandbox] " + fmt % args)
