@@ -162,10 +162,28 @@ The automated report includes the new P0 branch and PR, so its live totals diffe
 
 No branch was classified as a stale candidate in this run. The 166 unlinked branches and 44 closed-PR branches are review queues, not deletion candidates. The audit is deliberately conservative.
 
-The first report found 11 engineering metadata gaps: missing Task-ID on six issues, missing accountable assignee on four issues, and missing acceptance criteria on #205. Existing engineering Issues #204–#205 and #220–#223 have since been given stable Task-IDs; #205 also received explicit acceptance criteria. Four engineering tasks remain unassigned (#205, #220, #221, #222). These are intentionally not assigned to the repository owner or a fictitious AI agent without an explicit ownership decision. A follow-up workflow run must verify the updated issue metadata.
+The initial report exposed a parser gap for Markdown-formatted Task-IDs. The parser and regression test were corrected; the final follow-up report now confirms **zero missing Task-IDs, zero duplicate Task-IDs, zero duplicate open PRs, and four missing-assignee findings only**. Existing engineering Issues #204–#205 and #220–#223 now carry stable Task-IDs; #205 also has explicit acceptance criteria. Four engineering tasks remain unassigned (#205, #220, #221, #222). These are intentionally not assigned to the repository owner or a fictitious AI agent without an explicit ownership decision.
 
 ### Follow-up required
 1. Re-run the audit after the issue metadata updates and confirm duplicate Task-ID count remains zero.
 2. Have the repository owner select an accountable assignee for #205, #220, #221 and #222, or explicitly document why each is blocked.
 3. Obtain independent review of PR #240. No merge or cleanup is implied.
 
+
+
+### Final follow-up CI verification
+
+**Workflow run:** [#46883566862](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46883566862)  
+**Head SHA:** `24e672f35d87f0873502aba6b0417719811a606e`  
+**Generated:** `2026-12-02T12:41:10.326Z`  
+**Artifact:** `sach-troi-project-governance-report`, ID `15604072046`.
+
+- Governance audit: SUCCESS.
+- Governance tests: **9/9 passed**.
+- Core Registry validation: Ubuntu SUCCESS and Windows SUCCESS.
+- Bounded coordinator: SKIPPED by design (schedule/manual-only).
+- Final metadata findings: four missing accountable assignees only — #205, #220, #221, #222.
+- Duplicate Task-IDs: 0.
+- Duplicate open PR head/base pairs: 0.
+- No stale candidates were auto-created; 166 unlinked branches and 44 branches associated with closed unmerged PRs remain manual review queues.
+- Report safety flags confirm read-only operation, no GitHub mutation, no learner-data mutation, no deploy and no branch deletion.
