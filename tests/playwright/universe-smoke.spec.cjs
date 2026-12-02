@@ -40,3 +40,13 @@ test("fullscreen control is operable and has an accessible label", async ({ page
   await fullscreen.click();
   await expect(fullscreen).toHaveAttribute("aria-label", /thoát chế độ toàn màn hình/i);
 });
+
+test("Scene 1 cosmic backdrop helper loads without adding a second graphics engine", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  const helper = await page.evaluate(() => ({
+    available: typeof window.SachTroiCosmicBackdrop?.create === "function",
+    threeVersion: window.THREE?.REV || null,
+  }));
+  expect(helper.available).toBe(true);
+  expect(helper.threeVersion).toBe("149");
+});
