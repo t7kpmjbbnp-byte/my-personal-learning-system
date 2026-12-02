@@ -159,7 +159,8 @@ export class SourceIntakeCoordinator {
     const now = Date.now();
     for (const job of jobs) {
       const queued = job.status === "QUEUED_FOR_LAPTOP";
-      const expired = job.status === "PROCESSING" && Date.parse(job.leaseExpiresAt || "") <= now;
+      const leaseExpiry = Date.parse(job.leaseExpiresAt || "");
+      const expired = job.status === "PROCESSING" && (!Number.isFinite(leaseExpiry) || leaseExpiry <= now);
       if (!queued && !expired) continue;
       job.status = "PROCESSING";
       job.leaseId = crypto.randomUUID();
