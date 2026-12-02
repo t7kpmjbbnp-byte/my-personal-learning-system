@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { auditLegacyNotionPayloadRows } from "../src/legacy-notion-payload-audit.js";
+import { auditLegacyNotionPayloadRows, normalizeLegacyNotionJson } from "../src/legacy-notion-payload-audit.js";
+import { execFileSync } from "node:child_process";
 
 const fixture = JSON.parse(await readFile(
   new URL("./fixtures/legacy-notion-payloads.synthetic.json", import.meta.url),
@@ -11,7 +12,7 @@ const fixture = JSON.parse(await readFile(
 test("dry-run parses synthetic state and representative event payload shapes", () => {
   const report = auditLegacyNotionPayloadRows(fixture.rows);
   assert.deepEqual(report.summary, {
-    total: 5, parsed: 5, invalid: 0, mismatches: 0, normalized: 5
+    total: 6, parsed: 6, invalid: 0, mismatches: 0, normalized: 6
   });
   assert.equal(report.mode, "read_only_dry_run");
   assert.equal(report.recommendation, "manual_review_required");
@@ -19,6 +20,7 @@ test("dry-run parses synthetic state and representative event payload shapes", (
   assert.equal(report.rows[1].shape.hasNestedState, true);
   assert.deepEqual(report.rows[2].embeddedTopicIds, ["cls.demo.topic"]);
   assert.equal(report.rows[4].status, "parsed");
+  assert.equal(report.rows[5].status, "parsed");
 });
 
 test("dry-run preserves row identity and reports before/after hashes without raw payload", () => {
@@ -66,4 +68,24 @@ test("normalization keeps valid JSON string escapes and Unicode intact", () => {
   }]);
   assert.equal(report.summary.parsed, 1);
   assert.equal(report.rows[0].status, "parsed");
+});
+
+test("pure decoder preserves unknown fields and the escaped underscore value", () => {
+  const decoded = normalizeLegacyNotionJson(fixture.rows[0].payloadRaw);
+  assert.equal(decoded.valid, true);
+  assert.equal(decoded.value.appRecord.history[0].result, "learned_and_assessed");
+  assert.equal(decoded.value.appRecord.futureField.keep, true);
+  assert.equal(normalizeLegacyNotionJson(decoded.normalized).normalized, decoded.normalized);
+});
+
+test("offline CLI reads fixture and emits only a dry-run report", () => {
+  const output = execFileSync(process.execPath, [
+    new URL("../scripts/audit-legacy-notion-payloads.mjs", import.meta.url).pathname,
+    new URL("./fixtures/legacy-notion-payloads.synthetic.json", import.meta.url).pathname
+  ], { encoding: "utf8" });
+  const report = JSON.parse(output);
+  assert.deepEqual(report.summary, {
+    total: 6, parsed: 6, invalid: 0, mismatches: 0, normalized: 6
+  });
+  assert.equal(report.recommendation, "manual_review_required");
 });
