@@ -30,7 +30,7 @@ jobs:
         run: |
           node --check 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
           node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
-          node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
+          node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs work-discovery.json
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -39,6 +39,13 @@ jobs:
         run: |
           python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
           PYTHONPATH=05_OPEN_SOURCE_LAB/scripts python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_dropbox_source_watcher.py" -v
+      - name: Upload discovered work proposals
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-registry-work-discovery
+          path: work-discovery.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Validate existing research-lab registry and fixtures when present
         run: |
           if [ -f 05_OPEN_SOURCE_LAB/scripts/validate_lab.py ]; then
