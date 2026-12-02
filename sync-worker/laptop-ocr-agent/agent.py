@@ -326,6 +326,8 @@ def persist_source_engine_artifacts(root: Path, job_id: str, source: Path,
         raise AgentError(f"Refusing to overwrite existing retained artifacts for job {job_id}") from None
 
     try:
+        if source.is_symlink() or not source.is_file() or engine_source.is_symlink() or not engine_source.is_file():
+            raise AgentError("Original upload or Source Engine input is missing or unsafe")
         original_name = "uploaded-original" + source.suffix.lower()
         engine_name = "source-engine-input" + engine_source.suffix.lower()
         shutil.copyfile(source, destination / original_name)
@@ -333,6 +335,13 @@ def persist_source_engine_artifacts(root: Path, job_id: str, source: Path,
             engine_name = original_name
         else:
             shutil.copyfile(engine_source, destination / engine_name)
+        transport_hash = report.get("sourceSha256")
+        manifest_asset = manifest.get("original_asset")
+        engine_hash = manifest_asset.get("sha256") if isinstance(manifest_asset, dict) else None
+        if hashlib.sha256((destination / original_name).read_bytes()).hexdigest() != transport_hash:
+            raise AgentError("Retained original upload SHA-256 mismatch")
+        if hashlib.sha256((destination / engine_name).read_bytes()).hexdigest() != engine_hash:
+            raise AgentError("Retained Source Engine input SHA-256 mismatch")
 
         for name in (
             "source-manifest.json",
