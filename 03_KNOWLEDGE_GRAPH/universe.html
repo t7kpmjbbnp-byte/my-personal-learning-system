@@ -1373,7 +1373,7 @@ function zoomToPlanet(id){
  $("planetSphere").style.setProperty("--planet-color",planetColor);$("planetSphere").style.setProperty("--planet-glow",planetColor+"99");
  $("planetCaption").textContent=t?.name||"Hành tinh tri thức";
  // Force the model into view on iOS after layout has committed.
- requestAnimationFrame(()=>{visual.classList.add("active");visual.style.removeProperty("visibility");resumePlanet3D();canvas.focus({preventScroll:true})});
+ requestAnimationFrame(()=>{visual.classList.add("active");visual.style.removeProperty("visibility");resumePlanet3D();$("planet3d").focus({preventScroll:true})});
  renderPlanetPanel(id);
 }
 function returnToGalaxy(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");const g=curriculum.find(x=>x.id===activeGalaxy);if(!g)return returnToUniverse();pausePlanet3D();mapScene="galaxy";activeTopic=null;$("planetVisual").style.removeProperty("visibility");$("universeView").classList.remove("scene3-active","zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=false;$("planetBack").textContent="← Bản đồ "+g.name;renderMap();renderBranches();renderDetail();$("galaxyHeading").textContent=g.name+" · Hệ hành tinh mẹ 3D";$("galaxyDesc").textContent="Chạm vào một hành tinh để xem nội dung cốt lõi và độ sáng.";$("universeView").classList.add("mother-system-enter");showMotherSystem3D(g.id)}
