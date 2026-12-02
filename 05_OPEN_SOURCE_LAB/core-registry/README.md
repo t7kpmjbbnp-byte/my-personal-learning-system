@@ -18,9 +18,9 @@ node .\core-registry.mjs validate
 node .\core-registry.mjs check rea readLab
 node .\core-registry.mjs check rea network
 node --test
-node .\\core-orchestrator.mjs plan .\\examples\\synthetic-task.json
+node .\core-orchestrator.mjs plan .\examples\synthetic-task.json
 # Review the planHash, then explicitly approve that exact plan:
-node .\\core-orchestrator.mjs run .\\examples\\synthetic-task.json .\\examples\\synthetic-fixture.json <planHash>
+node .\core-orchestrator.mjs run .\examples\synthetic-task.json .\examples\synthetic-fixture.json <planHash>
 ```
 
 The final `check` command must report DENY.
@@ -31,38 +31,27 @@ The final `check` command must report DENY.
 - `rea-adapter.mjs`: reports REA readiness without importing or launching the upstream package. Invocation is deliberately disabled.
 - `core-orchestrator.mjs`: creates a deterministic review plan and SHA-256 fingerprint. External specialist cores remain blocked unless all readiness gates are verified. A separate allowlisted in-process action can inspect a synthetic JSON fixture and write a bounded report only after the exact plan hash is supplied as approval. It cannot execute shell commands, target code, network calls, or arbitrary plugins.
 - `lab-manager.mjs`: creates a temporary synthetic-only fixture workspace. It does not copy the repository, learner data, secrets, or third-party code.
+- `supervisor.mjs`: finite, approval-gated queue runner for synthetic fixture tasks only.
+- `work-discovery.mjs`: derives a deterministic backlog from registry metadata.
+- `work-executor.mjs`: executes exactly one fixed, low-risk regression-test task; no shell, network, arbitrary command, or production write is exposed.
 - `*.test.mjs`: contract and safety tests.
 
+## Bounded work discovery and execution
 
-### Approved queue supervisor
-
-The finite supervisor can process up to 50 fixture-only tasks in order. It does not poll for work, approve tasks, invoke specialist cores, or access the main repository. Every task must carry the exact SHA-256 `planHash` reviewed by a human.
-
-PowerShell example (run from `05_OPEN_SOURCE_LAB`):
+Run from this directory:
 
 ```powershell
-Set-Location .\core-registry
-node .\core-orchestrator.mjs plan .\examples\synthetic-task.json | Set-Content .\examples\plan.json
-$plan = Get-Content .\examples\plan.json -Raw | ConvertFrom-Json
-@{ tasks = @(@{ task = (Get-Content .\examples\synthetic-task.json -Raw | ConvertFrom-Json); fixture = "synthetic-fixture.json" }) } |
-  ConvertTo-Json -Depth 10 | Set-Content .\examples\queue.json
-@{ approvals = @{ "synthetic-repository-review" = $plan.planHash } } |
-  ConvertTo-Json -Depth 5 | Set-Content .\examples\approvals.json
-node .\supervisor.mjs .\examples\queue.json .\examples\approvals.json
+node .\work-discovery.mjs
+node .\work-executor.mjs .\work-execution-report.json
 ```
 
-Review `plan.json` before creating `approvals.json`; creating that approval file is the human approval step. The supervisor writes its event log and execution report under the operating system temporary directory. This example only reads the explicitly synthetic fixture.
-
-
-### Work discovery (proposal-only)
-
-Run `node .\\work-discovery.mjs` from this directory to inspect the Core Registry metadata and produce a deterministic backlog of missing adapter, sandbox, activation-review, and test-evidence work. The discovery process is local and dependency-free. It does not call the network, edit repository files, start processes, approve tasks, or activate a specialist. Every result is a proposal requiring human review; critical/high-risk work is never auto-executable.
+Discovery identifies missing adapter, OS sandbox, and activation evidence for REA, GitNexus, and Graphify. Those tasks remain high/critical risk and require explicit human review. The sole auto-executable task is `run-core-registry-regression-suite`: it invokes the current Node executable with `--test` against only the `*.test.mjs` files in this directory (excluding its own nested-run test), with a fixed 120-second timeout and no shell. It emits a report; it does not edit source files, access the network, approve tasks, or activate a specialist. CI stores discovery and execution reports as artifacts.
 
 ## Current verified boundary
 
 REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
 
-Because no specialist core has a verified adapter + OS sandbox + human approval + active state, specialist execution remains `BLOCKED_NO_VERIFIED_CORE`. The built-in synthetic-fixture action is a real but deliberately narrow local execution path: review the plan hash, then pass that exact hash to `run`. It creates a temporary LAB, reads only the supplied synthetic JSON fixture, and writes an execution report. It is not an OS sandbox and does not make REA/GitNexus/Graphify executable.
+Because no specialist core has a verified adapter + OS sandbox + human approval + active state, specialist execution remains `BLOCKED_NO_VERIFIED_CORE`. The built-in synthetic-fixture action is a narrow local execution path: review the plan hash, then pass that exact hash to `run`. It creates a temporary LAB, reads only the supplied synthetic JSON fixture, and writes an execution report. It is not an OS sandbox and does not make REA/GitNexus/Graphify executable.
 
 ## Permission boundary
 
