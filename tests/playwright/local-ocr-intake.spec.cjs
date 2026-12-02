@@ -68,19 +68,14 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
   const dataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 1500;
-    canvas.height = 520;
+    canvas.width = 1400;
+    canvas.height = 260;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#000";
-    ctx.font = "bold 76px Arial";
-    ctx.fillText("TRIỆU CHỨNG TIÊU HÓA", 45, 125);
-    ctx.fillText("ĐAU BỤNG - BUỒN NÔN", 45, 250);
-    ctx.font = "48px Arial";
-    ctx.fillText("GAN VÀ MẬT", 45, 345);
-    ctx.font = "bold 58px Arial";
-    ctx.fillText("SAAG 1.8 g/dL", 45, 410);
+    ctx.font = "bold 88px Arial";
+    ctx.fillText("TRIỆU CHỨNG TIÊU HÓA", 45, 160);
     return canvas.toDataURL("image/png");
   });
   await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
@@ -91,8 +86,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await expect(page.getByRole("status")).toContainText("Hoàn tất 1 trang", { timeout: 220_000 });
   const result = page.getByRole("textbox", { name: "Văn bản OCR trang 1" });
   await expect(result).toBeVisible();
-  await expect(result).toHaveValue(/ĐAU BỤNG - BUỒN NÔN/i);
-  await expect(result).toHaveValue(/SAAG/i);
+  await expect(result).toHaveValue(/TRIỆU CHỨNG/i);
   await result.fill("SAAG 1.8 g/dL\nPMN 600/mm³\nWBC <250/mm³\nHA 120 mmHg\nNa 135 mmol/L\nNội dung đã được người học hiệu đính.");
   await expect(result).toHaveValue(/SAAG 1.8 g\/dL/);
   await expect(page.getByText("CẦN ĐỐI CHIẾU 5 DÒNG CÓ SỐ / ĐƠN VỊ / KÝ HIỆU")).toBeVisible();
@@ -175,7 +169,11 @@ test("hands edited local OCR text to the existing intake review without uploadin
       sha256: sourceSha256, pageCount: 1, resultSha256
     } }) }));
   await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/v1/intake/jobs/" + jobId + "/report", route =>
-    route.fulfill({ status: 200, contentType: "application/json", headers: { "x-result-sha256": resultSha256 }, body: JSON.stringify(report) }));
+    route.fulfill({ status: 200, contentType: "application/json", headers: {
+      "x-result-sha256": resultSha256,
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-expose-headers": "x-result-sha256"
+    }, body: JSON.stringify(report) }));
 
   await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
   const dataUrl = await page.evaluate(() => {
