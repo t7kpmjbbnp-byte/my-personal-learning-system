@@ -162,3 +162,16 @@ These branches are reference material only until their unique changes are indivi
 - Follow-up decision: evaluate local vendoring versus CDN reliability as a separate dependency decision. Do not silently add a package manager or change the pinned version in this visual prototype.
 
 - After narrowing the assertion to the pinned script URL (rather than requiring a CDN global in this CI environment), the corrected Universe Playwright workflow passed 4/4 tests: desktop viewport, phone viewport, fullscreen operation, and local backdrop-helper loading. This is a UI smoke pass, not a WebGL-rendering pass.
+
+
+## Visual direction update — 2026-12-02
+
+The user explicitly selected the existing mother-system scene (planets orbiting a central star) as the preferred visual reference. Preserve this orbital language as the visual north star for the wider universe map:
+
+- one distinct orbit per mother planet, with restrained depth and spacing;
+- a warm central star with layered, subtle corona rings;
+- cool, low-contrast orbital tracks that become more legible for related/selected planets;
+- slow, readable orbital motion; labels remain clear and selectable;
+- do not add a second graphics engine, external imagery, paid API, or learning-data coupling.
+
+The current prototype makes the central star more dimensional with two lightweight corona toruses and improves orbit-track visibility while retaining the existing per-topic orbit model and selection/related-state interpolation. This is a visual-only change; learning progress, source maps, and sync logic are untouched. WebGL runtime rendering remains an explicit acceptance gate because the CI browser previously did not expose the Three.js global.
