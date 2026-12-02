@@ -4,7 +4,7 @@ This module is read-only. It never invents a missing topic or source locator.
 """
 from __future__ import annotations
 
-from runtime import LearningRequest
+from runtime import LearnerContext, LearningRequest
 from worker_read_adapter import WorkerTopicSnapshot
 
 
@@ -17,4 +17,4 @@ def with_worker_progress(
     context = snapshot.learning_context()
     if context.get("topic_id") != request.topic_id:
         raise ValueError("Worker progress context has an inconsistent topic ID")
-    return request.model_copy(update={"learner_context": context})
+    return request.model_copy(update={"learner_context": LearnerContext.model_validate(context)})
