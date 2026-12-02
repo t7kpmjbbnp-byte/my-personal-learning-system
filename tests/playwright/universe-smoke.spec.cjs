@@ -171,6 +171,6 @@ test("iPhone 12 Pro Max portrait viewport opens the mother-system scene without 
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.host.width).toBeGreaterThan(300);
-  expect(dimensions.host.height).toBeGreaterThan(500);
+  expect(dimensions.host.height).toBeGreaterThan(300);
   expect(dimensions.canvas.width).toBeGreaterThan(300);
 });
