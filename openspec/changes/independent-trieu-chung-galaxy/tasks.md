@@ -6,7 +6,7 @@
 - [ ] T004 Generate an independent 24-satellite symptom coverage report from explicit source-map references.
 - [ ] T005 Refactor runtime catalog lookup to be galaxy-scoped while preserving saved lessons.
 - [ ] T006 Refactor source-note and coverage lookup to per-galaxy maps.
-- [ ] T007 Add legacy source-only aliases for the abdominal-pain topic and satellite IDs.
+- [x] T007 Verify abdominal-pain topic and satellite IDs match under topicId(); no alias or migration is needed.
 - [ ] T008 Add automated tests for catalog/source isolation, failure isolation, alias resolution, and CLS regression.
 - [ ] T009 Run syntax, JSON, contract, and repository CI validation.
 - [ ] T010 Review changed files for learner data, source provenance, secrets, and Worker isolation; open PR for review.
