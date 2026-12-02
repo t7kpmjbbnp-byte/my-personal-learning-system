@@ -135,10 +135,11 @@ test("concurrent startup and pageshow triggers share one in-flight retry", async
   });
   const first = h.retry("app-startup");
   const second = h.retry("pageshow");
-  assert.equal(first, second);
   await Promise.resolve();
+  assert.equal(h.calls.length, 1, "overlapping triggers must start only one underlying sync");
   release();
-  const result = await first;
-  assert.equal(result.sent, 1);
+  const [firstResult, secondResult] = await Promise.all([first, second]);
+  assert.equal(firstResult.sent, 1);
+  assert.equal(secondResult.sent, 1);
   assert.equal(h.calls.length, 1);
 });
