@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/universe-cosmic-backdrop.js"
       - "03_KNOWLEDGE_GRAPH/mobile-dashboard.html"
       - "03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js"
       - "tests/mobile-dashboard-status.test.mjs"
@@ -54,6 +55,8 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+          echo "Checking Scene 1 cosmic backdrop helper"
+          node --check 03_KNOWLEDGE_GRAPH/universe-cosmic-backdrop.js
           echo "Checking 3D lobby ES module"
           node --check --input-type=module < 03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js
           node --check --input-type=module < 03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js

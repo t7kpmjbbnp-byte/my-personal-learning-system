@@ -21,16 +21,21 @@ test("universe scene renders on desktop without horizontal overflow", async ({ p
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
 
-test("universe scene fits a narrow phone viewport", async ({ page }) => {
+test("universe scene fits a narrow phone viewport and initializes its 3D renderer", async ({ page }) => {
   await openUniverse(page, { width: 390, height: 844 });
   await expect(page.locator("#fullscreenToggle")).toBeVisible();
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
     universe: document.querySelector("#universeView").getBoundingClientRect(),
+    canvas: document.querySelector("#universe3DCanvas").getBoundingClientRect(),
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.universe.width).toBeGreaterThan(300);
+  expect(dimensions.canvas.width).toBeGreaterThan(300);
 });
 
 test("fullscreen control is operable and has an accessible label", async ({ page }) => {
@@ -39,4 +44,46 @@ test("fullscreen control is operable and has an accessible label", async ({ page
   await expect(fullscreen).toHaveAttribute("aria-label", /toàn màn hình/i);
   await fullscreen.click();
   await expect(fullscreen).toHaveAttribute("aria-label", /thoát chế độ toàn màn hình/i);
+});
+
+test("Scene 1 loads the pinned local Three.js engine and cosmic backdrop helper", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
+  const runtime = await page.evaluate(() => ({
+    revision: window.THREE?.REVISION || null,
+    available: typeof window.SachTroiCosmicBackdrop?.create === "function",
+    threeScript: [...document.scripts].map((script) => script.getAttribute("src")).find((src) => src?.includes("./vendor/three-r149.min.js")) || null,
+    externalThreeScripts: [...document.scripts].filter((script) => /three(@|\\.min)/i.test(script.src) && /^https?:/.test(script.src)).length,
+    rendererReady: document.querySelector("#universeView")?.classList.contains("universe-3d-ready") || false,
+  }));
+  expect(runtime.revision).toBe("149");
+  expect(runtime.available).toBe(true);
+  expect(runtime.threeScript).toContain("./vendor/three-r149.min.js");
+  expect(runtime.externalThreeScripts).toBe(0);
+  expect(runtime.rendererReady).toBe(true);
+});
+
+test("mother-system scene can be opened and closed repeatedly without retaining its WebGL canvas", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  const backToUniverse = page.locator("#galaxyBack");
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    // The SVG group is visually covered by the WebGL canvas, so trigger its
+    // registered click handler directly instead of relying on pointer hit-testing.
+    await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+    await expect(page.locator("#motherSystem3D")).toBeVisible();
+    await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+
+    await backToUniverse.click();
+    await expect(page.locator("#universeView")).not.toHaveClass(/mother-3d-ready/);
+    await expect(page.locator("#motherSystem3D")).toBeHidden();
+    await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+    await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  }
 });
