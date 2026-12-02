@@ -8,7 +8,7 @@ worker_read_adapter.py is a Python read-only client for the existing authenticat
 - Sends an owner-issued signed session in the Authorization header; it never asks for or stores the owner password.
 - Requires HTTPS except for explicit localhost development endpoints.
 - Rejects malformed pages, missing/repeated cursors, duplicate topic IDs, invalid revisions, invalid mastery values, and invalid/missing complete payloads.
-- Preserves the complete payload.appRecord as opaque data for local application logic.
+- Preserves the complete payload as opaque data for local application logic.
 - Exposes a separate learning_context() containing only stable topic metadata and progress counters. The full payload is deliberately not copied into a model prompt.
 - Has no POST, PATCH, DELETE, Notion, or direct database method.
 
