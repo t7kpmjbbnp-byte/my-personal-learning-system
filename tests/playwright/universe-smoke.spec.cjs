@@ -125,5 +125,6 @@ test("mobile WebGL rendering budget keeps expensive filters and MSAA reduced", a
   expect(source).toContain(".galaxy-disk{filter:none}");
   expect(source).toContain(".spiral-arm{filter:none}");
   expect(source).toContain("antialias:false,premultipliedAlpha:false,powerPreference:\"low-power\"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))");
+  expect((source.match(/powerPreference:"low-power"/g) || []).length).toBe(3);
   expect(source).toContain("@media (prefers-reduced-motion:reduce)");
 });
