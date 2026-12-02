@@ -133,6 +133,18 @@ test("private intake rejects unsupported files and idempotency-key reuse with di
   }));
   assert.equal(invalidType.status, 415);
 
+  const signatureBytes = new TextEncoder().encode("not actually a PDF");
+  const signatureHash = await digest(signatureBytes);
+  const signatureMetadata = {
+    title: "Spoofed PDF", contentType: "application/pdf", sizeBytes: signatureBytes.length,
+    pageCount: 1, sha256: signatureHash, idempotencyKey: "synthetic-upload-key-004"
+  };
+  const signatureCreated = await coordinator.fetch(request("POST", "/v1/intake/uploads", signatureMetadata));
+  const signatureJob = await body(signatureCreated);
+  const signatureRejected = await coordinator.fetch(request("PUT", signatureJob.uploadPath, signatureBytes, { "content-type": "application/pdf" }));
+  assert.equal(signatureRejected.status, 415);
+  assert.equal((await body(signatureRejected)).error, "file_signature_mismatch");
+
   const metadata = {
     title: "Synthetic", contentType: "image/png", sizeBytes: bytes.length, pageCount: 1,
     sha256: sha, idempotencyKey: "synthetic-upload-key-003"
