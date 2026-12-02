@@ -50,8 +50,65 @@ test("planning CLI emits a fail-closed plan from the synthetic example", () => {
   assert.equal(plan.execution, "DISABLED");
 });
 
-test("orchestrator execution remains explicitly disabled", async () => {
-  await assert.rejects(executePlan(), { code: "ORCHESTRATOR_EXECUTION_DISABLED" });
+test("approved allowlisted local action executes only against a synthetic fixture", async () => {
+  const plan = createPlan({
+    task: {
+      id: "synthetic-run-1",
+      goal: "Inspect a synthetic fixture",
+      requiredCapabilities: ["readLab"],
+      operation: "summarizeSyntheticFixture",
+    },
+    registry, policy,
+  });
+  assert.equal(plan.status, "BLOCKED_NO_VERIFIED_CORE");
+  assert.equal(plan.localAction, "AVAILABLE_WITH_EXPLICIT_APPROVAL");
+  await assert.rejects(
+    executePlan({ plan, approvalHash: "not-approved", fixture: { sample: true } }),
+    { code: "PLAN_HASH_MISMATCH" },
+  );
+  const result = await executePlan({
+    plan,
+    approvalHash: plan.planHash,
+    fixture: { synthetic: true, sampleName: "fixture-a" },
+  });
+  assert.equal(result.result, "COMPLETED");
+  assert.equal(result.executionMode, "ALLOWLISTED_IN_PROCESS_SYNTHETIC_ONLY");
+  assert.equal(result.specialistCoreExecuted, false);
+  assert.equal(result.networkUsed, false);
+  assert.equal(result.learnerDataAccess, "DENIED");
+  assert.equal(result.fixtureKeyCount, 2);
+  const { readFile } = await import("node:fs/promises");
+  const report = JSON.parse(await readFile(result.reportPath, "utf8"));
+  assert.equal(report.result, "COMPLETED");
+});
+
+test("local action rejects non-allowlisted operations and oversized fixtures", async () => {
+  const plan = createPlan({
+    task: {
+      id: "synthetic-run-2",
+      goal: "Attempt an unsafe operation",
+      requiredCapabilities: ["readLab", "network"],
+      operation: "executeShell",
+    },
+    registry, policy,
+  });
+  await assert.rejects(
+    executePlan({ plan, approvalHash: plan.planHash, fixture: { synthetic: true } }),
+    { code: "LOCAL_ACTION_NOT_ALLOWED" },
+  );
+  const safePlan = createPlan({
+    task: {
+      id: "synthetic-run-3",
+      goal: "Inspect a synthetic fixture",
+      requiredCapabilities: ["readLab"],
+      operation: "summarizeSyntheticFixture",
+    },
+    registry, policy,
+  });
+  await assert.rejects(
+    executePlan({ plan: safePlan, approvalHash: safePlan.planHash, fixture: { payload: "x".repeat(70000) } }),
+    { code: "FIXTURE_TOO_LARGE" },
+  );
 });
 
 test("LAB manager creates synthetic-only fixture and rejects path traversal", async () => {
