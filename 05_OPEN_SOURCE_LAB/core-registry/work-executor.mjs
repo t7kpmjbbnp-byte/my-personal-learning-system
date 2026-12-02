@@ -17,7 +17,7 @@ const TASKS = [
  * 2) run the fixed local test suite.
  * No shell, network, arbitrary command, task-provided arguments, or production writes.
  */
-export async function executeDiscoveredWork({ registry, policy, root = here, repositoryRoot = resolve(root, "../../..") }) {
+export async function executeDiscoveredWork({ registry, policy, root = here, repositoryRoot = resolve(root, "../..") }) {
   const proposals = await discoverWork({ registry, policy, root });
   const selected = TASKS.map(id => proposals.find(item => item.id === id));
   if (selected.some(task => !task || task.autoExecutable !== true || task.requiredHumanApproval !== false || task.risk !== "low")) {
