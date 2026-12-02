@@ -12,6 +12,11 @@ $resultsDirectory = Join-Path $Root "results"
 if (-not (Test-Path -LiteralPath $python)) { throw "Khong tim thay Python venv: $python" }
 if (-not (Test-Path -LiteralPath $scriptPath)) { throw "Khong tim thay uploader: $scriptPath" }
 if (-not (Test-Path -LiteralPath (Join-Path $resultsDirectory $FileName))) { throw "Khong tim thay tep OCR: $FileName" }
+if ($FileName -like "region_*.txt") { throw "Region OCR fragments trong work khong phai bao cao hoan chinh; khong duoc upload rieng." }
+Write-Host "OCR final reports: $resultsDirectory"
+Write-Host "OCR intermediate work: $(Join-Path $Root 'work') (khong upload region_*.txt)"
+Write-Host "Upload checkpoint: $(Join-Path (Join-Path $Root 'work') 'notion_upload_state.json')"
+if ($DryRun) { Write-Host "DRY RUN: khong goi Notion va khong tao upload checkpoint." }
 $env:SACH_TROI_OCR_RESULTS = $resultsDirectory
 $env:SACH_TROI_OCR_STATE = Join-Path (Join-Path $Root "work") "notion_upload_state.json"
 $env:NOTION_OCR_QUEUE_PAGE_ID = "4295a63d-7bde-81e1-adfe-c5ebb5ae8be9"
