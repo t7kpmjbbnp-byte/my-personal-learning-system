@@ -7,8 +7,8 @@ const SAFE_ID = /^[a-z0-9][a-z0-9-]{0,70}$/;
 
 /**
  * Discover bounded engineering work from repository metadata.
- * The sole auto-executable item is a deterministic regression test command;
- * all integration, sandbox and activation work remains human-gated.
+ * Only a fixed CI syntax-check repair and the deterministic regression suite
+ * are auto-executable; integration, sandbox and activation work stays human-gated.
  */
 export async function discoverWork({ registry, policy, root = here }) {
   if (!registry || !Array.isArray(registry.cores) || !policy?.profiles) {
@@ -53,14 +53,37 @@ export async function discoverWork({ registry, policy, root = here }) {
     risk: "low", autoExecutable: false, requiredHumanApproval: true
   });
 
-  proposals.push({
-    id: "repair-core-registry-ci-syntax-checks",
-    source: "workflow:.github/workflows/core-registry-validation.yml",
-    title: "Repair missing syntax checks for discovery and executor modules",
-    reason: "The Core Registry CI syntax step omits two active modules.",
-    acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the two fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
-    risk: "low", autoExecutable: true, requiredHumanApproval: false
-  });
+  const workflowPath = resolve(root, "../..", ".github/workflows/core-registry-validation.yml");
+  let workflow;
+  try {
+    workflow = await readFile(workflowPath, "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (workflow) {
+    const anchor = "          node --check lab-manager.mjs\\n";
+    const anchorCount = workflow.split(anchor).length - 1;
+    const missingChecks = [
+      "          node --check work-discovery.mjs",
+      "          node --check work-executor.mjs"
+    ].filter(line => !workflow.includes(line));
+    if (anchorCount === 1 && missingChecks.length) proposals.push({
+      id: "repair-core-registry-ci-syntax-checks",
+      source: "workflow:.github/workflows/core-registry-validation.yml",
+      title: "Repair missing syntax checks for discovery and executor modules",
+      reason: "The Core Registry CI syntax step omits one or more active modules.",
+      acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the two fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
+      risk: "low", autoExecutable: true, requiredHumanApproval: false
+    });
+    else if (anchorCount !== 1) proposals.push({
+      id: "review-core-registry-ci-syntax-workflow",
+      source: "workflow:.github/workflows/core-registry-validation.yml",
+      title: "Review unexpected Core Registry CI syntax workflow structure",
+      reason: "The exact self-repair anchor is missing or duplicated; automatic repair is disabled.",
+      acceptance: ["Inspect the workflow manually", "Restore one unambiguous syntax-check anchor", "Do not widen the repair allowlist"],
+      risk: "high", autoExecutable: false, requiredHumanApproval: true
+    });
+  }
 
   proposals.push({
     id: "run-core-registry-regression-suite",
