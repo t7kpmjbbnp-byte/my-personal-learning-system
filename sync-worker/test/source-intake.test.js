@@ -38,7 +38,7 @@ async function digest(bytes) {
 function request(method, path, body, headers = {}) {
   return new Request("https://worker.test" + path, {
     method,
-    headers: { ...(body instanceof Uint8Array ? {} : { "content-type": "application/json" }), ...headers },
+    headers: { "x-sach-troi-owner-session-verified": "1", ...(body instanceof Uint8Array ? {} : { "content-type": "application/json" }), ...headers },
     body: body instanceof Uint8Array ? body : body === undefined ? undefined : JSON.stringify(body)
   });
 }
@@ -190,7 +190,7 @@ test("scoped laptop pairing token can only claim, download, heartbeat and submit
   assert.match(pairing.token, /^[a-f0-9]{64}$/);
   assert.equal(pairing.scope.includes("submit_ocr_result"), true);
 
-  const agentHeaders = { authorization: "Bearer " + pairing.token };
+  const agentHeaders = { "x-sach-troi-owner-session-verified": "", authorization: "Bearer " + pairing.token };
   const claim = await coordinator.fetch(request("GET", "/v1/intake/jobs", undefined, agentHeaders));
   assert.equal(claim.status, 200);
   assert.deepEqual(await body(claim), { job: null });
@@ -221,6 +221,7 @@ test("Worker strips spoofed internal owner marker and accepts only a scoped agen
   const env = {
     APP_ORIGIN: ORIGIN,
     SESSION_SIGNING_SECRET: SECRET,
+    SYNC_WRITE_COORDINATOR: { idFromName: () => "global", get: () => ({ fetch: async () => new Response("{}", { status: 200 }) }) },
     SOURCE_INTAKE_BUCKET: {},
     SOURCE_INTAKE_COORDINATOR: { idFromName: () => "private-source-intake", get: () => coordinator }
   };
