@@ -143,3 +143,15 @@ A separate, pinned offline job has now been added to the existing benchmark work
 **Status at this commit:** implementation and CI workflow are committed to this PR branch; the new Ubuntu/Windows jobs have not yet completed. Do not mark the SDK benchmark passed until both reports show all assertions passing. This test covers in-process approval/resume; it does not establish durable process-restart persistence. It also validates SDK orchestration mechanics, not reasoning quality of a live model.
 
 The SDK's own official test guidance explicitly supports scripted models and approval/rejection of tool calls without a provider request: https://openai.github.io/openai-agents-python/testing/
+
+
+### OpenAI Agents SDK — CI result (2026-12-02)
+
+The isolated CI run completed successfully on both operating systems (workflow run #12, all four jobs green):
+- Windows Server 2025 / Python 3.12.10 / `openai-agents==0.26.2`: **5/5 iterations passed**, p50 10.793 ms per approve+reject pair.
+- Ubuntu / Python 3.12.16 / `openai-agents==0.26.2`: **5/5 iterations passed**, p50 14.071 ms per approve+reject pair.
+- Both reports confirm zero network calls, no live model inference, tracing disabled, no private/learner data, and `all_passed=true`.
+- In every approval case, the side effect occurred exactly once and only after explicit approval. In every rejection case, it occurred zero times.
+- The same CI run also re-ran the existing Python/LangGraph/Pydantic AI baseline successfully on both operating systems.
+
+**Assessment:** OpenAI Agents SDK is now **tested for its in-process tool approval/rejection orchestration path** and is a credible lightweight delegated-agent alternative. Do not compare these p50 values directly with the earlier five-path benchmark: the measured task and included SDK operations differ. The test does not establish durable process-restart persistence, real-model reasoning quality, provider reliability or production concurrency. Keep it as an alternative/specialist runtime; do not install it into the SÁCH TRỜI learner app by default.
