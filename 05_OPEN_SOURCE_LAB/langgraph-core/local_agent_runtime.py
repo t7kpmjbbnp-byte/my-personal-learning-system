@@ -13,6 +13,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from contextlib import closing
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -50,7 +51,7 @@ class TaskQueue:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.lease_seconds = max(30, int(lease_seconds))
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     id TEXT PRIMARY KEY,
@@ -88,7 +89,7 @@ class TaskQueue:
             raise QueueError("max_attempts must be between 1 and 5")
         task_id, now = str(uuid.uuid4()), time.time()
         encoded = json.dumps(payload, ensure_ascii=False)
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute(
                 """INSERT INTO tasks
                    (id,role,payload_json,status,max_attempts,created_at,updated_at)
@@ -103,7 +104,7 @@ class TaskQueue:
         if role is not None and role not in ALLOWED_ROLES:
             raise QueueError("Unsupported role")
         now = time.time()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             expired = db.execute(
                 "SELECT id,attempts,max_attempts FROM tasks "
@@ -146,7 +147,7 @@ class TaskQueue:
 
     def heartbeat(self, task_id: str, worker_id: str) -> bool:
         now = time.time()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             cur = db.execute(
                 "UPDATE tasks SET lease_until=?,heartbeat_at=?,updated_at=? "
                 "WHERE id=? AND status='running' AND lease_owner=?",
@@ -157,7 +158,7 @@ class TaskQueue:
     def complete(self, task_id: str, worker_id: str, result: dict[str, Any]) -> None:
         now = time.time()
         encoded = json.dumps(result, ensure_ascii=False)
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             cur = db.execute(
                 "UPDATE tasks SET status='completed',result_json=?,lease_owner=NULL,"
                 "lease_until=NULL,updated_at=? WHERE id=? AND status='running' AND lease_owner=?",
@@ -168,7 +169,7 @@ class TaskQueue:
 
     def fail(self, task_id: str, worker_id: str, error: str, retry: bool = True) -> None:
         now = time.time()
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute(
                 "SELECT attempts,max_attempts FROM tasks "
                 "WHERE id=? AND status='running' AND lease_owner=?",
@@ -184,14 +185,14 @@ class TaskQueue:
             )
 
     def status(self) -> list[dict[str, Any]]:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             rows = db.execute(
                 "SELECT status,COUNT(*) AS count FROM tasks GROUP BY status ORDER BY status"
             ).fetchall()
             return [{"status": r["status"], "count": r["count"]} for r in rows]
 
     def get(self, task_id: str) -> dict[str, Any] | None:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
             if row is None:
                 return None
