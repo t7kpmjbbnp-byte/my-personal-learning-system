@@ -81,34 +81,47 @@ if (Test-Path -LiteralPath $VenvPath) {
     }
     else {
         $ExistingVenvVersion = & $VenvPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>&1
-        if ($LASTEXITCODE -ne 0 -or $ExistingVenvVersion.Trim() -ne "3.12") { $RebuildVenv = $true }
+        if ($LASTEXITCODE -ne 0 -or $ExistingVenvVersion.Trim() -ne "3.12") {
+            $RebuildVenv = $true
+        }
+        else {
+            # A venv can report the right Python version while ensurepip has left
+            # a partial/corrupt pip package behind. Detect that before installing.
+            & $VenvPython -m pip --version 2>&1 | Out-Null
+            if ($LASTEXITCODE -ne 0) { $RebuildVenv = $true }
+        }
     }
 }
 if ($RebuildVenv) {
-    $RecoveryPath = "$VenvPath.recovery"
-    if (Test-Path -LiteralPath $RecoveryPath) { Fail "A recovery folder already exists at $RecoveryPath. Keep it and ask for help; no files were deleted." }
+    # Preserve every failed environment; never overwrite a previous recovery.
+    $RecoveryPath = "$VenvPath.recovery-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     Move-Item -LiteralPath $VenvPath -Destination $RecoveryPath
     Write-Host "Moved the broken or mismatched virtual environment to $RecoveryPath (not deleted)." -ForegroundColor Yellow
 }
 if (-not (Test-Path -LiteralPath $VenvPython)) {
     Write-Host "[1/4] Creating an isolated Python 3.12 environment..." -ForegroundColor Cyan
-    $VenvOutput = & $PythonCommand @PythonPrefix -m venv $VenvPath 2>&1
+    # Avoid the failing venv ensurepip phase seen on some Windows Python installs.
+    $VenvOutput = & $PythonCommand @PythonPrefix -m venv --without-pip $VenvPath 2>&1
     $VenvExitCode = $LASTEXITCODE
     if ($VenvOutput) { $VenvOutput | ForEach-Object { Write-Host $_ } }
     if ($VenvExitCode -ne 0) {
         Write-Host "Selected interpreter: $PythonCommand $($PythonPrefix -join ' ')" -ForegroundColor Yellow
         & $PythonCommand @PythonPrefix --version
-        Write-Host "Checking ensurepip availability..." -ForegroundColor Yellow
-        & $PythonCommand @PythonPrefix -m ensurepip --version
-        Fail "Could not create the Python virtual environment. The diagnostic output is shown above."
+        Fail "Could not create the isolated Python environment. The diagnostic output is shown above."
     }
 }
 $CreatedVenvVersion = & $VenvPython -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>&1
 if ($LASTEXITCODE -ne 0 -or $CreatedVenvVersion.Trim() -ne "3.12") { Fail "The isolated environment is not running Python 3.12. See diagnostic log." }
 
-Write-Host "[2/4] Installing the pinned, free Python dependencies..." -ForegroundColor Cyan
-& $VenvPython -m pip install --disable-pip-version-check -r (Join-Path $PSScriptRoot "requirements.txt")
-if ($LASTEXITCODE -ne 0) { Fail "Dependency installation failed. Check internet access and try again." }
+Write-Host "[2/4] Preparing pip and installing the pinned, free Python dependencies..." -ForegroundColor Cyan
+# Bootstrap pip in the base Python 3.12 installation, then let that known-good
+# pip target the isolated venv. This avoids invoking the broken venv pip/ensurepip.
+& $PythonCommand @PythonPrefix -m ensurepip --upgrade
+if ($LASTEXITCODE -ne 0) { Fail "Could not prepare pip in the base Python 3.12 installation. See diagnostic log." }
+& $PythonCommand @PythonPrefix -m pip --version
+if ($LASTEXITCODE -ne 0) { Fail "The base Python 3.12 pip is unavailable. See diagnostic log." }
+& $PythonCommand @PythonPrefix -m pip --python $VenvPython install --disable-pip-version-check -r (Join-Path $PSScriptRoot "requirements.txt")
+if ($LASTEXITCODE -ne 0) { Fail "Dependency installation failed after pip was verified. Check the diagnostic log and network access." }
 
 if (-not (Test-Path -LiteralPath $KeyPath)) {
     Write-Host "[3/4] Creating a private local reviewer-signing key..." -ForegroundColor Cyan
