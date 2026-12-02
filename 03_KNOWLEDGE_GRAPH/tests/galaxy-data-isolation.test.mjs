@@ -47,6 +47,8 @@ test("symptom source map and coverage resolve only symptom IDs", () => {
     "the 8 logical source sections intentionally resolve to one Notion index page");
   assert.match(runtime, /note_link_mode==="shared_index"/);
   assert.match(runtime, /new Set\(refs\.map\(n=>n\.note_url\)/);
+  assert.match(runtime, /function renderPlanetPanel\(id\)[\\s\\S]*?note_link_mode==="shared_index"/,
+    "mother-planet source panel must also deduplicate shared Notion index links");
   assert.equal(coverage.summary.topic_count, 8);
   assert.equal(coverage.summary.satellite_count, 24);
   assert.equal(coverage.summary.linked_satellites, 24);
