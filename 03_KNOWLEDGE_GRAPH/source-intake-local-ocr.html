@@ -12,14 +12,14 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script>
 (()=>{"use strict";
-const $=id=>document.getElementById(id);let file=null,pages=[];
+const $=id=>document.getElementById(id);let file=null,pages=[],handoffKey="";
 const MAX=25*1024*1024;
 const API="https://sach-troi-sync.h4grph4ms2.workers.dev";
 const TOKEN_KEY="sach_troi_session";
 const JOBS_KEY="sach_troi_private_intake_jobs";
 function status(msg,kind=""){ $("status").textContent=msg;$("status").className="status "+kind;}
 function typeOf(f){if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return"pdf";if(f.type==="image/jpeg"||/\.jpe?g$/i.test(f.name))return"image/jpeg";if(f.type==="image/png"||/\.png$/i.test(f.name))return"image/png";return"";}
-$("file").addEventListener("change",e=>{file=e.target.files[0]||null;pages=[];$("results").replaceChildren();$("txt").disabled=$("json").disabled=$("send").disabled=true;$("sendStatus").textContent="Sau khi OCR hoàn tất, bạn có thể chuyển phần văn bản đã nhận dạng để duyệt.";const ok=file&&file.size>0&&file.size<=MAX&&typeOf(file);$("run").disabled=!ok;status(!file?"Chưa chọn tài liệu.":!ok?"Định dạng không hỗ trợ hoặc vượt quá 25 MiB.":file.name+" · "+(file.size/1048576).toFixed(2)+" MiB · sẵn sàng OCR.");if(!$("title").value&&file)$("title").value=file.name.replace(/\.[^.]+$/,"");});
+$("file").addEventListener("change",e=>{file=e.target.files[0]||null;pages=[];handoffKey="";$("results").replaceChildren();$("txt").disabled=$("json").disabled=$("send").disabled=true;$("sendStatus").textContent="Sau khi OCR hoàn tất, bạn có thể chuyển phần văn bản đã nhận dạng để duyệt.";const ok=file&&file.size>0&&file.size<=MAX&&typeOf(file);$("run").disabled=!ok;status(!file?"Chưa chọn tài liệu.":!ok?"Định dạng không hỗ trợ hoặc vượt quá 25 MiB.":file.name+" · "+(file.size/1048576).toFixed(2)+" MiB · sẵn sàng OCR.");if(!$("title").value&&file)$("title").value=file.name.replace(/\.[^.]+$/,"");});
 function reviewLines(text){return text.split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&(/[0-9]/.test(line)||/[<>≤≥±%]/.test(line)||/\b(mmHg|mmH2O|mmol\/L|mol\/L|mg\/dL|g\/dL|IU\/L|U\/L|mm(?:\^?3|³)|cm(?:\^?3|³)|mL|µL|mcg|µg)(?![A-Za-z])/i.test(line)));}
 function renderReview(container,text){container.replaceChildren();const lines=reviewLines(text);if(!lines.length)return;const box=document.createElement("div");box.className="review";const label=document.createElement("strong");label.textContent="CẦN ĐỐI CHIẾU "+lines.length+" DÒNG CÓ SỐ / ĐƠN VỊ / KÝ HIỆU";const list=document.createElement("ul");lines.forEach(line=>{const li=document.createElement("li");li.textContent=line;list.append(li);});box.append(label,list);container.append(box);}
 function addPage(n,text,confidence){pages.push({pageNumber:n,text,ocrConfidence:confidence});const wrap=document.createElement("div");wrap.className="page";const heading=document.createElement("strong");heading.textContent="TRANG "+n;const metric=document.createElement("div");metric.className="metric";metric.textContent="Confidence OCR: "+(Number.isFinite(confidence)?Math.round(confidence)+"%":"không có")+" · Không dùng điểm này để tự động duyệt.";const review=document.createElement("div");renderReview(review,text);const area=document.createElement("textarea");area.value=text;area.setAttribute("aria-label","Văn bản OCR trang "+n);area.addEventListener("input",()=>{pages[n-1].text=area.value;renderReview(review,area.value);});wrap.append(heading,metric,review,area);$("results").append(wrap);}
@@ -35,7 +35,7 @@ async function sendToIntake(){
   const bytes=await file.arrayBuffer();
   const digest=await crypto.subtle.digest("SHA-256",bytes);
   const sourceSha256=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");
-  const idempotencyKey=crypto.randomUUID().replaceAll("-","");
+  handoffKey=handoffKey||crypto.randomUUID().replaceAll("-","");const idempotencyKey=handoffKey;
   const payload={title,sourceFileName:file.name,sourceSizeBytes:file.size,sourceSha256,pages,idempotencyKey};
   const encoded=JSON.stringify(payload);
   if(new TextEncoder().encode(encoded).byteLength>2*1024*1024)throw new Error("Bản OCR vượt giới hạn 2 MiB. Hãy chia tài liệu thành các phần nhỏ hơn.");
