@@ -163,4 +163,6 @@ test("mother planets and satellites use screen-space target selection without ov
   assert.match(runtime, /s\.getWorldPosition\(point\)/);
   assert.doesNotMatch(runtime, /hitRadius=Math\.max\(\.92,size\*4\.2\)/);
   assert.doesNotMatch(runtime, /new THREE\.SphereGeometry\(radius\*2\.4,20,16\)/);
+  assert.match(runtime, /\[halo,core\]=s\.children/);
+  assert.doesNotMatch(runtime, /\[hit,halo,core\]=s\.children/);
 });
