@@ -95,7 +95,8 @@
         occurredAt: appEvent.occurredAt || source.occurredAt,
         topicId: appEvent.topicId || topicId || source.topicId });
     }
-    const details = {};
+    const legacyDetails = userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {};
+    const details = { ...legacyDetails };
     if (source.evidence) details.evidence = source.evidence;
     return normalizeEvent({ eventId: source.eventId, occurredAt: source.occurredAt,
       topicId: topicId || source.topicId, type: source.type,
