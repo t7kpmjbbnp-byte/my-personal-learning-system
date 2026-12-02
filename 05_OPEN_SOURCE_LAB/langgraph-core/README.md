@@ -55,12 +55,15 @@ required before any real learner-data mutation.
 
 ## Next integration gates
 
-- Add a source adapter that reads the existing Source Engine bridge report and
-  preserves exact source/page anchors.
-- Add a separate FSRS adapter using synthetic review history, returning only a
-  due-date recommendation.
-- Add a tutor adapter that enforces the existing Socratic Tutor and assessment
-  contracts, with hidden answer-key handling.
+- Connect the Source Engine review bridge to the graph using a separate human
+  attestation that matches the original source hash and canonical unit hash.
+  The attestation's reviewer field is currently self-asserted text, not a
+  cryptographically authenticated identity; production review must add an
+  authenticated approval channel.
+- Connect FSRS recommendations to an explicit review input; the graph attaches
+  the recommendation only after human approval and never persists it.
+- Extend tutor tests to cover hidden answer keys, competency retests and hint
+  quality; the current adapter enforces turn count and reveal threshold only.
 - Add observability only after a privacy-safe redaction test.
 - Benchmark SQLite or another durable checkpoint backend for the actual
   server-side deployment target; in-memory checkpoints are CI/test only.
