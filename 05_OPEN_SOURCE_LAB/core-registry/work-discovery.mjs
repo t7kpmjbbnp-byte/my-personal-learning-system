@@ -116,6 +116,7 @@ async function main() {
     proposals
   };
   const outputPath = process.argv[2];
+  if (outputPath && outputPath !== "work-discovery.json") throw new Error("Only the fixed work-discovery.json report path is allowed");
   if (outputPath) await writeFile(resolve(outputPath), JSON.stringify(report, null, 2) + "\n", { flag: "w" });
   console.log(JSON.stringify(report, null, 2));
 }
