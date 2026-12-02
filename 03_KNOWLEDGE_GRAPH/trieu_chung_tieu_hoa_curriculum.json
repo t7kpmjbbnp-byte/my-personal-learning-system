@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "galaxy_id": "trieuchung",
+  "galaxy_name": "Triệu chứng học tiêu hóa",
+  "group_id": "symptoms",
+  "source_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129",
+  "topic_id_rule": "Use the existing topicId() runtime normalization; do not alter persisted topic IDs.",
+  "topics": [
+    {
+      "topic_id": "trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa",
+      "name": "Triệu chứng cơ năng tiêu hóa",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-1",
+          "title": "Đau bụng, nôn và ợ",
+          "description": "Phân tích triệu chứng cơ năng theo nội dung giáo trình; luyện khai thác bệnh sử qua câu hỏi gợi mở.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-2",
+          "title": "Rối loạn nuốt và trớ",
+          "description": "Phân biệt các biểu hiện rối loạn nuốt theo mô tả trong giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-3",
+          "title": "Rối loạn ngon miệng và đại tiện",
+          "description": "Nhận diện nhóm biểu hiện tiêu hóa và định hướng hỏi bệnh.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.kham-lam-sang-he-tieu-hoa",
+      "name": "Khám lâm sàng hệ tiêu hóa",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-1",
+          "title": "Khám tiêu hóa trên",
+          "description": "Ôn trình tự khám môi, miệng, lưỡi, răng, lợi và họng theo giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-2",
+          "title": "Khám hậu môn – trực tràng",
+          "description": "Ôn quan sát và thăm khám theo nội dung giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-3",
+          "title": "Tiếp cận khám có hệ thống",
+          "description": "Vận dụng trình tự khám vào tình huống lâm sàng mô phỏng.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.phan-khu-o-bung-va-kham-bung",
+      "name": "Phân khu ổ bụng và khám bụng",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-1",
+          "title": "Sơ đồ 9 vùng ổ bụng",
+          "description": "Nhận diện 9 vùng và định vị triệu chứng theo sơ đồ trang sách 76.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-2",
+          "title": "Nhìn – nghe – gõ – sờ",
+          "description": "Sắp xếp và giải thích các bước khám bụng theo giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-3",
+          "title": "Định vị dấu hiệu lâm sàng",
+          "description": "Liên hệ vị trí đau và dấu hiệu khám trong tình huống lâm sàng.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.kham-gan-mat-lach-va-phan",
+      "name": "Khám gan mật lách và phân",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-1",
+          "title": "Khám gan và túi mật",
+          "description": "Ôn cách khám gan, túi mật và nghiệm pháp được trình bày trong sách.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-2",
+          "title": "Khám lách và ruột",
+          "description": "Ôn khám lách, ruột non và ruột già theo giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-3",
+          "title": "Khám và mô tả phân",
+          "description": "Nhận diện các đặc điểm phân được mô tả trong tài liệu.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.vang-da",
+      "name": "Vàng da",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-1",
+          "title": "Nhận diện vàng da",
+          "description": "Mô tả biểu hiện và khai thác bệnh sử vàng da theo giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-2",
+          "title": "Phân loại bilirubin",
+          "description": "Ôn phân biệt các nhóm vàng da theo nội dung nguồn.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-3",
+          "title": "Định hướng nguyên nhân",
+          "description": "Phân tích nhóm nguyên nhân trước gan, tại gan và sau gan theo sách.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.xuat-huyet-tieu-hoa",
+      "name": "Xuất huyết tiêu hóa",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-1",
+          "title": "Nôn ra máu và tiêu phân đen",
+          "description": "Phân tích biểu hiện xuất huyết tiêu hóa trên theo nội dung giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-2",
+          "title": "Xuất huyết tiêu hóa dưới",
+          "description": "Nhận diện biểu hiện tiêu ra máu và các điểm cần hỏi.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-3",
+          "title": "Đánh giá biểu hiện mất máu",
+          "description": "Vận dụng triệu chứng gián tiếp trong tình huống lâm sàng.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.au-bung",
+      "name": "Đau bụng",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-1",
+          "title": "Khai thác bệnh sử đau bụng",
+          "description": "Hỏi vị trí, khởi phát, diễn tiến, tính chất và yếu tố liên quan.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-2",
+          "title": "Khám người bệnh đau bụng",
+          "description": "Vận dụng trình tự khám và ghi nhận dấu hiệu theo giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-3",
+          "title": "Phân biệt các nhóm đau bụng",
+          "description": "Phân tích tình huống phân biệt đau bụng ngoại khoa, nội khoa và mạn tính.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly",
+      "name": "Tiêu chảy táo bón và hội chứng lỵ",
+      "satellites": [
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-1",
+          "title": "Tiếp cận tiêu chảy",
+          "description": "Khai thác số lần, tính chất phân, thời gian và triệu chứng đi kèm.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-2",
+          "title": "Táo bón",
+          "description": "Phân tích biểu hiện và nhóm nguyên nhân được nêu trong giáo trình.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        },
+        {
+          "id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-3",
+          "title": "Hội chứng lỵ",
+          "description": "Nhận diện biểu hiện hội chứng lỵ và vận dụng vào ca lâm sàng.",
+          "source_ref": "SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"
+        }
+      ]
+    }
+  ]
+}
