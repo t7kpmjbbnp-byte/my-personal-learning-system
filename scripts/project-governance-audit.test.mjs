@@ -32,7 +32,9 @@ test("duplicate open PR head/base pair is detected", () => {
 
 test("learning update issues are excluded from engineering metadata checks", () => {
   const result = inspectEngineeringIssues([
-    { number: 1, title: "[LEARNING UPDATE] Study record", body: "progress", assignees: [] }
+    { number: 1, title: "[LEARNING UPDATE] Study record", body: "progress", assignees: [] },
+    { number: 2, title: "Kiểm thử parser lần 3", body: "CURRENT_STATE\nMISTAKES\nREVIEW_HISTORY\nCLINICAL_CASES", assignees: [] },
+    { number: 3, title: "Kiểm tra hệ thống", body: "Đây là bản ghi thử nghiệm.", assignees: [] }
   ]);
   assert.equal(result.engineeringIssueCount, 0);
   assert.deepEqual(result.findings, []);
