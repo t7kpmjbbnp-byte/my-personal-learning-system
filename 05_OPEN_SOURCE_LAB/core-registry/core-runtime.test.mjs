@@ -37,6 +37,8 @@ test("orchestrator creates a blocked review plan without executing a core", () =
   assert.equal(plan.learnerDataAccess, "DENIED");
   assert.equal(assertPlanUnchanged(plan, plan.planHash), true);
   assert.throws(() => assertPlanUnchanged(plan, "wrong-hash"), { code: "PLAN_HASH_MISMATCH" });
+  const tampered = { ...plan, task: { ...plan.task, goal: "changed after review" } };
+  assert.throws(() => assertPlanUnchanged(tampered, plan.planHash), { code: "PLAN_CONTENT_TAMPERED" });
 });
 
 test("planning CLI emits a fail-closed plan from the synthetic example", () => {
