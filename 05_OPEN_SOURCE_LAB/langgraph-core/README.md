@@ -33,13 +33,13 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The tests use synthetic identifiers and Pydantic AI TestModel. They make no
+The tests use synthetic identifiers, an explicitly test-only source verifier, and Pydantic AI TestModel. They make no
 network calls and do not need API keys.
 
 ## Workflow contract
 
-1. Validate the request and source evidence.
-2. Block any source that is PENDING_HUMAN or REJECTED.
+1. Validate the request and source evidence using a mandatory trusted server-side verifier.
+2. Block any source that is PENDING_HUMAN, REJECTED, unverifiable, or lacks the verifier.
 3. Ask Pydantic AI for a typed plan; verify every source reference belongs to
    the approved request.
 4. Apply the Socratic Tutor contract: one MCQ per turn, hints before answers, and direct explanation after three failed attempts.
@@ -55,11 +55,12 @@ required before any real learner-data mutation.
 
 ## Next integration gates
 
-- Connect the Source Engine review bridge to the graph using a separate human
-  attestation that matches the original source hash and canonical unit hash.
-  The attestation's reviewer field is currently self-asserted text, not a
-  cryptographically authenticated identity; production review must add an
-  authenticated approval channel.
+- The graph now requires an injected `source_attestation_verifier` and fails
+  closed if it is absent, raises, or returns anything other than literal `True`.
+  CI/sandbox verifiers accept only synthetic fixtures. They are not production
+  identity providers. The Source Engine JSON attestation's reviewer field is
+  self-asserted text; a production verifier must validate a server-authenticated
+  reviewer capability and bind it to source version + canonical unit hashes.
 - Connect FSRS recommendations to an explicit review input; the graph attaches
   the recommendation only after human approval and never persists it.
 - Extend tutor tests to cover hidden answer keys, competency retests and hint
