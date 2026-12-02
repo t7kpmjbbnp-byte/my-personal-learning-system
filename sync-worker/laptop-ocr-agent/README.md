@@ -106,5 +106,5 @@ Tests use synthetic data only and do not connect to the Worker or access persona
 
 - The private Cloudflare R2 bucket and Durable Object binding must be provisioned after checking current costs/quotas and retention policy.
 - The Worker must be deployed manually after review; this agent does not deploy anything.
-- A safe one-time scoped credential-pairing UI and Worker authorization path must be implemented before the agent can run.
+- PR #191 adds the scoped pairing UI and Worker authorization path; production use still requires the private R2 bucket and manual Worker deployment.
 - End-to-end test with a synthetic Vietnamese PDF/image, confirm the report appears on iPhone, then manually review OCR before any future content-import feature.
