@@ -8,7 +8,7 @@ def snapshot(topic_id="cls-tieu-hoa", **overrides):
         "topicId": topic_id, "title": "CLS Tiêu hóa", "map": "Nội cơ sở",
         "lightLevel": 2, "forgetCount": 1, "learned": True,
         "status": "Đang học", "revision": 7, "updatedAt": "2026-12-02T04:00:00Z",
-        "payload": {"level": 2, "studied": True, "customFutureField": {"keep": True}},
+        "payload": {"appRecord": {"level": 2, "studied": True, "customFutureField": {"keep": True}}},
         "payloadValid": True,
     }
     value.update(overrides)
