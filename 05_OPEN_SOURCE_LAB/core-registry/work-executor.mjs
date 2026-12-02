@@ -3,21 +3,28 @@ import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { discoverWork } from "./work-discovery.mjs";
+import { repairRegistryWorkflow } from "./work-repair.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const ALLOWED_TASK = "run-core-registry-regression-suite";
+const TASKS = [
+  "repair-core-registry-ci-syntax-checks",
+  "run-core-registry-regression-suite"
+];
 
 /**
- * Executes exactly one hard-coded, read-only validation task.
- * No shell, network, arbitrary command, task-provided arguments, or repository writes.
+ * Executes two fixed, low-risk tasks only:
+ * 1) repair two exact syntax-check lines in one allowlisted CI workflow;
+ * 2) run the fixed local test suite.
+ * No shell, network, arbitrary command, task-provided arguments, or production writes.
  */
-export async function executeDiscoveredWork({ registry, policy, root = here }) {
+export async function executeDiscoveredWork({ registry, policy, root = here, repositoryRoot = resolve(root, "../../..") }) {
   const proposals = await discoverWork({ registry, policy, root });
-  const task = proposals.find(item => item.id === ALLOWED_TASK);
-  if (!task || task.autoExecutable !== true || task.requiredHumanApproval !== false || task.risk !== "low") {
-    throw new Error("No eligible bounded task was discovered");
+  const selected = TASKS.map(id => proposals.find(item => item.id === id));
+  if (selected.some(task => !task || task.autoExecutable !== true || task.requiredHumanApproval !== false || task.risk !== "low")) {
+    throw new Error("Required bounded tasks were not safely discovered");
   }
 
+  const repair = await repairRegistryWorkflow({ root: repositoryRoot });
   const testFiles = (await readdir(root))
     .filter(name => name.endsWith(".test.mjs") && name !== "work-executor.test.mjs")
     .sort();
@@ -38,10 +45,11 @@ export async function executeDiscoveredWork({ registry, policy, root = here }) {
     }
   });
 
-  const report = {
+  return {
     schemaVersion: 1,
-    taskId: task.id,
-    mode: "BOUNDED_LOCAL_VALIDATION",
+    taskIds: TASKS,
+    mode: "BOUNDED_REPAIR_AND_VALIDATION",
+    repair,
     command: "node --test <allowlisted Core Registry test files>",
     testFiles,
     status: result.error ? "ERROR" : result.status === 0 ? "PASS" : "FAIL",
@@ -50,7 +58,6 @@ export async function executeDiscoveredWork({ registry, policy, root = here }) {
     stdout: (result.stdout ?? "").slice(-100_000),
     stderr: (result.stderr ?? "").slice(-100_000)
   };
-  return report;
 }
 
 async function main() {
