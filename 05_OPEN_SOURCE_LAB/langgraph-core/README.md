@@ -121,14 +121,25 @@ python app_bridge_server.py
 
 Keep the terminal running, open SÁCH TRỜI on that same laptop, sign in to Cloud, open a topic and select **LangGraph · Laptop**. On iPhone the address `127.0.0.1` refers to the iPhone itself, so this local bridge is intentionally laptop-only; the existing iPhone learning/sync flow remains unchanged.
 
-### Preparing a source bundle
+### Preparing a source bundle — now automated
 
-Place the Source Engine review artifacts in the configured folder using one common bundle ID:
-- `<id>.sidecar.json`
-- `<id>.units.jsonl`
-- `<id>.attestation.json`
+After running the existing Source Engine locally, package its outputs into the configured bundle folder. The packager verifies the original PDF/image SHA-256 against the manifest, checks every unit's source ID/version and evidence locator, rejects duplicate unit IDs, and refuses to overwrite an existing bundle.
 
-The sidecar remains `PENDING_HUMAN`; the attestation must contain `decision: APPROVED`, the matching source/version/unit hashes, reviewer and timestamp. Only after manually checking the original source and extracted units, sign the attestation locally:
+```powershell
+python package_source_bundle.py \
+  --manifest "C:\\path\\to\\source-manifest.json" \
+  --units "C:\\path\\to\\source-units.jsonl" \
+  --source "C:\\path\\to\\original.pdf" \
+  --out-dir ".\\approved-source-bundles" \
+  --bundle-id "SRC-EXAMPLE-01"
+```
+
+The command creates:
+- `<id>.sidecar.json` with `approval_status: PENDING_HUMAN`
+- `<id>.units.jsonl` with the validated Source Engine units
+- `<id>.attestation.json` with `decision: PENDING_REVIEW` and no signature
+
+**The packager does not approve or sign anything.** Inspect the original source and the extracted units/locators yourself. Only after review, edit the attestation: set `decision` to `APPROVED`, fill your reviewer identity and review timestamp, and keep all three hashes unchanged. Then sign it locally:
 
 ```powershell
 python sign_source_attestation.py .\\approved-source-bundles\\<id>.attestation.json
