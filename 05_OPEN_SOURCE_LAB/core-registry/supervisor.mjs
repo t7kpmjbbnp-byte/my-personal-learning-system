@@ -187,11 +187,20 @@ export async function runApprovedQueue({ queue, registry, policy, loadFixture, c
 
 async function main() {
   const [queuePath, approvalsPath, ledgerPath] = process.argv.slice(2);
-  if (!queuePath || !approvalsPath) {
-    console.error("Usage: node supervisor.mjs <queue.json> <approvals.json>");
+  if (!queuePath || !approvalsPath || !ledgerPath) {
+    console.error("Usage: node supervisor.mjs <queue.json> <approvals.json> <execution-ledger.jsonl>");
     process.exitCode = 2;
     return;
   }
+  const resolvedLedgerPath = resolve(ledgerPath);
+  const repositoryRoot = resolve(here, "../..");
+  const ledgerRelative = relative(repositoryRoot, resolvedLedgerPath);
+  const ledgerInsideRepository = ledgerRelative === "" ||
+    (ledgerRelative !== ".." && !ledgerRelative.startsWith(".." + sep) && !isAbsolute(ledgerRelative));
+  if (ledgerInsideRepository) {
+    throw new Error("Execution ledger must be stored outside the repository and version control");
+  }
+  const claimExecution = createFileExecutionLedger(resolvedLedgerPath);
   const [queueFile, approvalsFile, registry, policy] = await Promise.all([
     readFile(resolve(queuePath), "utf8").then(JSON.parse),
     readFile(resolve(approvalsPath), "utf8").then(JSON.parse),
@@ -202,7 +211,7 @@ async function main() {
   const logDirectory = await mkdtemp(join(tmpdir(), "sach-troi-supervisor-"));
   const logPath = join(logDirectory, "events.jsonl");
   const result = await runApprovedQueue({
-    queue, registry, policy,
+    queue, registry, policy, claimExecution,
     loadFixture: async relativePath => loadFixtureWithinRoot(dirname(resolve(queuePath)), relativePath),
     onEvent: async event => writeFile(logPath, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n", { flag: "a" }),
   });
