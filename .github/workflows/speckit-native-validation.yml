@@ -1,0 +1,97 @@
+name: Validate native GitHub Spec Kit integration
+
+on:
+  pull_request:
+    paths:
+      - ".specify/**"
+      - ".agents/skills/**"
+      - "docs/engineering/SPECKIT_NATIVE_INTEGRATION.md"
+      - ".github/workflows/speckit-native-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-validate-codex-scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install pinned Spec Kit CLI
+        run: uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.4.6
+
+      - name: Verify CLI version
+        run: |
+          specify version
+          specify --version
+
+      - name: Prepare isolated SÁCH TRỜI fixture
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/sach-troi-speckit/.specify/memory"
+          cp .specify/memory/constitution.md "$RUNNER_TEMP/sach-troi-speckit/.specify/memory/constitution.md"
+          sha256sum "$RUNNER_TEMP/sach-troi-speckit/.specify/memory/constitution.md" | cut -d " " -f1 > "$RUNNER_TEMP/constitution.before"
+
+      - name: Initialize native Codex skills and Windows scripts
+        working-directory: ${{ runner.temp }}/sach-troi-speckit
+        run: specify init --here --force --non-interactive --ignore-agent-tools --integration codex --script ps
+
+      - name: Validate generated Spec Kit integration
+        working-directory: ${{ runner.temp }}/sach-troi-speckit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .specify/memory/constitution.md
+          sha256sum .specify/memory/constitution.md | cut -d " " -f1 > "$RUNNER_TEMP/constitution.after"
+          diff -u "$RUNNER_TEMP/constitution.before" "$RUNNER_TEMP/constitution.after"
+          for skill in constitution specify clarify plan checklist tasks analyze implement converge; do
+            test -s ".agents/skills/speckit-$skill/SKILL.md"
+          done
+          test -d .specify/templates
+          test -d .specify/scripts/powershell
+          find .agents/skills .specify/templates .specify/scripts/powershell -type f | sort
+          specify integration status
+
+      - name: Install validated native scaffold on the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/complete-speckit-native-bridge-20261202'
+        working-directory: ${{ github.workspace }}
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          mkdir -p .agents/skills .specify/templates .specify/scripts/powershell
+          cp -a "$RUNNER_TEMP/sach-troi-speckit/.agents/skills/." .agents/skills/
+          cp -a "$RUNNER_TEMP/sach-troi-speckit/.specify/templates/." .specify/templates/
+          cp -a "$RUNNER_TEMP/sach-troi-speckit/.specify/scripts/powershell/." .specify/scripts/powershell/
+          cp "$RUNNER_TEMP/sach-troi-speckit/.specify/integration.json" .specify/integration.json
+          cp "$RUNNER_TEMP/sach-troi-speckit/.specify/.gitignore" .specify/.gitignore
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .agents/skills .specify/templates .specify/scripts/powershell .specify/integration.json .specify/.gitignore
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: add native Spec Kit Codex integration"
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          fi
+
+      - name: Upload generated native scaffold for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: speckit-v1.4.6-codex-scaffold
+          path: |
+            ${{ runner.temp }}/sach-troi-speckit/.agents/skills/
+            ${{ runner.temp }}/sach-troi-speckit/.specify/templates/
+            ${{ runner.temp }}/sach-troi-speckit/.specify/scripts/powershell/
+            ${{ runner.temp }}/sach-troi-speckit/.specify/integration.json
+            ${{ runner.temp }}/sach-troi-speckit/.specify/.gitignore
+          if-no-files-found: error
+          retention-days: 14
