@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "registryId": "sach-troi-engineering-core-registry",
+  "generatedAt": "2026-12-02",
+  "cores": [
+    {
+      "id": "rea",
+      "name": "REA Agents",
+      "version": "7.0.0",
+      "role": "specialist-reverse-engineering",
+      "status": "evaluated",
+      "permissionProfile": "lab-read-report-only",
+      "license": {
+        "declared": "MIT",
+        "verification": "package metadata inspected; third-party notices remain applicable"
+      },
+      "cost": {
+        "software": "open-source-package",
+        "api": "not-required-for-basic-local-static-analysis; workflow-dependent",
+        "externalTools": "Ghidra BYO; commercial tools require separate legal licenses"
+      },
+      "platform": {
+        "windows": "package contains Windows x64 native addon; full runtime not yet tested",
+        "node": "26.14.0 observed compatible with declared engine range"
+      },
+      "evidence": [
+        "uploaded rea-agents-7.0.0.tgz static inspection",
+        "274 MCP tools catalogued",
+        "9 tools annotated readOnlyHint=true; annotations are not sandbox enforcement"
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "Do not enable HTTP listener; no authentication was confirmed in inspected code path.",
+        "Some tools launch processes, write files, or access network.",
+        "Do not treat package MIT as blanket license for bundled components."
+      ]
+    },
+    {
+      "id": "gitnexus",
+      "name": "GitNexus",
+      "version": null,
+      "role": "specialist-code-graph-analysis",
+      "status": "candidate",
+      "permissionProfile": "lab-read-report-only",
+      "license": {
+        "declared": "unverified",
+        "verification": "must recheck exact upstream repository and version"
+      },
+      "cost": {
+        "software": "open-source-candidate",
+        "api": "unknown-until-workflow-reviewed"
+      },
+      "platform": {
+        "windows": "not verified in this registry"
+      },
+      "evidence": [
+        "prior project evaluation; current local installation not verified"
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "No access to main repository by default.",
+        "Do not assume a license or runtime installation from prior mention alone."
+      ]
+    },
+    {
+      "id": "graphify",
+      "name": "Graphify",
+      "version": null,
+      "role": "specialist-repository-graph-analysis",
+      "status": "candidate",
+      "permissionProfile": "lab-read-report-only",
+      "license": {
+        "declared": "unverified",
+        "verification": "must recheck exact upstream repository and version"
+      },
+      "cost": {
+        "software": "open-source-candidate",
+        "api": "unknown-until-workflow-reviewed"
+      },
+      "platform": {
+        "windows": "prior evaluation context; current local installation not verified"
+      },
+      "evidence": [
+        "prior project evaluation; current local installation not verified"
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "Keep independent from GitNexus; compare capabilities before selecting.",
+        "Do not assume a license or runtime installation from prior mention alone."
+      ]
+    }
+  ]
+}
