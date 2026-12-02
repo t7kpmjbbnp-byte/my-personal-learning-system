@@ -344,19 +344,19 @@ def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
             pages, engine_metadata = build_page_report(manifest, units, page_count, source_hash)
             engine_metadata["reviewBridge"] = bridge_summary
             heartbeat.ensure_valid()
-        report = {
-            "schemaVersion": 1,
-            "sourceSha256": source_hash,
-            "engine": "sach-troi-source-engine",
-            "engineVersion": engine_version,
-            "languages": args.language,
-            "renderDpi": args.dpi if content_type == "application/pdf" else None,
-            "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "sourceEngine": engine_metadata,
-            "preprocessing": preprocessing,
-            "pages": pages,
-        }
-        result = client.submit(job_id, lease_id, report)
+            report = {
+                "schemaVersion": 1,
+                "sourceSha256": source_hash,
+                "engine": "sach-troi-source-engine",
+                "engineVersion": engine_version,
+                "languages": args.language,
+                "renderDpi": args.dpi if content_type == "application/pdf" else None,
+                "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "sourceEngine": engine_metadata,
+                "preprocessing": preprocessing,
+                "pages": pages,
+            }
+            result = client.submit(job_id, lease_id, report)
         LOG.info("Job %s submitted; status=%s resultSha256=%s",
                  job_id, result.get("status"), result.get("resultSha256", ""))
 
