@@ -63,7 +63,7 @@ export function createFileExecutionLedger(ledgerPath) {
         if (error?.code !== "ENOENT") throw error;
       }
       const records = [];
-      for (const line of content.split("\\n")) {
+      for (const line of content.split("\n")) {
         if (!line) continue;
         let record;
         try { record = JSON.parse(line); } catch {
@@ -82,7 +82,7 @@ export function createFileExecutionLedger(ledgerPath) {
       if (records.some(record => record.taskId === taskId)) return false;
       await writeFile(target, JSON.stringify({
         schemaVersion: 1, taskId, planHash, claimedAt: new Date().toISOString(),
-      }) + "\\n", { flag: "a", mode: 0o600 });
+      }) + "\n", { flag: "a", mode: 0o600 });
       return true;
     } finally {
       await lock.close();
