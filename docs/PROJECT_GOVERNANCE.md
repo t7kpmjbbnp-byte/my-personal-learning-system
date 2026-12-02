@@ -187,3 +187,12 @@ The initial report exposed a parser gap for Markdown-formatted Task-IDs. The par
 - Duplicate open PR head/base pairs: 0.
 - No stale candidates were auto-created; 166 unlinked branches and 44 branches associated with closed unmerged PRs remain manual review queues.
 - Report safety flags confirm read-only operation, no GitHub mutation, no learner-data mutation, no deploy and no branch deletion.
+
+
+## 8. Follow-up status after Visual Lab integration — 2026-12-02 12:49 UTC
+
+- PR #239 (isolated Visual Lab prototype) was merged to `main` at `d78af7d860db52cdb328c5d8bd555715aae418c0` after all required CI checks passed: 18/18 Chromium tests, 10/10 iPhone 13 WebKit-emulation tests, Galaxy Data Isolation Validation and Open Source Lab validation.
+- GitHub Pages deployment for that merge completed successfully: [run #46884887053](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46884887053). This deploy publishes only the isolated prototype path; no Worker or learner-data deployment/write was performed.
+- The prototype is not yet accepted as the replacement for the production universe UI and has not been physically tested on an iPhone.
+- P0 audit run #46884448481 (12:46 UTC, before #239 merged) found 221 branches, 2 open PRs, 18 open issues, no duplicate Task-IDs/open PR pairs, and one remaining engineering metadata gap: Issue #222 lacks an accountable assignee. A fresh audit after the #239 merge is still required to update the live PR/branch inventory.
+- PR #240 is ready for review. Its latest verified CI at 12:46 UTC passed 10/10 governance tests plus Ubuntu and Windows validation. Independent review remains the only explicit PR acceptance gate; no review or agent session is fabricated.
