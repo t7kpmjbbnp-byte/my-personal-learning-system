@@ -227,7 +227,7 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /localEvents\.every\(event=>event\?\.eventId&&cloudEventIds\.has\(event\.eventId\)\)/);
   assert.match(html, /cloudIsAuthoritative\?Math\.max\(0,Math\.min\(5,Number\(rp\.level\)\|\|0\)\)/);
   assert.match(html, /renderMap\(\);if\(typeof mapScene!==\"undefined\"&&mapScene===\"galaxy\"&&activeGalaxy===topicId\.split\(\"\.\"\)\[0\]\)/);
-  assert.match(html, /eventId:row\.eventId/);
+  assert.match(eventScopeSource, /eventId: source\.eventId \|\| appEvent\.eventId/);
 });
 
 
