@@ -12,7 +12,7 @@ const TASKS = [
 ];
 
 /**
- * Executes two fixed, low-risk tasks only:
+ * Executes up to two fixed, low-risk tasks only:
  * 1) repair two exact syntax-check lines in one allowlisted CI workflow;
  * 2) run the fixed local test suite.
  * No shell, network, arbitrary command, task-provided arguments, or production writes.
