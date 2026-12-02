@@ -1,4 +1,4 @@
-import { readFile, writeFile, realpath, stat } from "node:fs/promises";
+import { readFile, writeFile, realpath, stat, mkdir, open, unlink } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve, relative, isAbsolute, sep, win32 } from "node:path";
 import { tmpdir } from "node:os";
@@ -26,6 +26,70 @@ export async function loadFixtureWithinRoot(rootDirectory, relativePath) {
   return JSON.parse(await readFile(candidate, "utf8"));
 }
 
+
+/** Create a fail-closed, cross-process execution ledger.
+ * Claims are written before fixture loading/execution: a crash may require
+ * manual review, but the same task ID can never silently execute twice.
+ * A held lock is never auto-stolen; an operator must inspect and resolve it.
+ */
+export function createFileExecutionLedger(ledgerPath) {
+  if (typeof ledgerPath !== "string" || !ledgerPath.trim()) {
+    throw new TypeError("A durable execution ledger path is required");
+  }
+  const target = resolve(ledgerPath);
+  const lockPath = target + ".lock";
+  return async ({ taskId, planHash }) => {
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(taskId) ||
+        typeof planHash !== "string" || !/^[a-f0-9]{64}$/.test(planHash)) {
+      throw new TypeError("Execution ledger claim requires a valid task ID and SHA-256 plan hash");
+    }
+    await mkdir(dirname(target), { recursive: true });
+    let lock;
+    try {
+      lock = await open(lockPath, "wx", 0o600);
+    } catch (error) {
+      if (error?.code === "EEXIST") {
+        const locked = new Error("Execution ledger is locked; refusing concurrent or uncertain execution");
+        locked.code = "EXECUTION_LEDGER_LOCKED";
+        throw locked;
+      }
+      throw error;
+    }
+    try {
+      let content = "";
+      try {
+        content = await readFile(target, "utf8");
+      } catch (error) {
+        if (error?.code !== "ENOENT") throw error;
+      }
+      const records = [];
+      for (const line of content.split("\\n")) {
+        if (!line) continue;
+        let record;
+        try { record = JSON.parse(line); } catch {
+          const error = new Error("Execution ledger is malformed; refusing execution");
+          error.code = "EXECUTION_LEDGER_CORRUPT";
+          throw error;
+        }
+        if (record?.schemaVersion !== 1 || typeof record.taskId !== "string" ||
+            typeof record.planHash !== "string" || !/^[a-f0-9]{64}$/.test(record.planHash)) {
+          const error = new Error("Execution ledger contains an invalid record; refusing execution");
+          error.code = "EXECUTION_LEDGER_CORRUPT";
+          throw error;
+        }
+        records.push(record);
+      }
+      if (records.some(record => record.taskId === taskId)) return false;
+      await writeFile(target, JSON.stringify({
+        schemaVersion: 1, taskId, planHash, claimedAt: new Date().toISOString(),
+      }) + "\\n", { flag: "a", mode: 0o600 });
+      return true;
+    } finally {
+      await lock.close();
+      await unlink(lockPath);
+    }
+  };
+}
 
 /** Attach approvals only from the separate approval document.
  * Any approvalHash embedded in a queue item is deliberately discarded.
@@ -82,7 +146,7 @@ export function validateQueueBatch(queue) {
  * No polling, network, shell, plugin discovery, or implicit approval.
  * Each item must carry the exact planHash reviewed by a human.
  */
-export async function runApprovedQueue({ queue, registry, policy, loadFixture, onEvent = async () => {} }) {
+export async function runApprovedQueue({ queue, registry, policy, loadFixture, claimExecution, onEvent = async () => {} }) {
   validateQueueBatch(queue);
   const results = [];
   for (const item of queue) {
@@ -99,17 +163,30 @@ export async function runApprovedQueue({ queue, registry, policy, loadFixture, o
       await onEvent({ type: "task_blocked", ...result });
       continue;
     }
+    if (typeof claimExecution !== "function") {
+      const result = { taskId: item.task.id, status: "BLOCKED", reason: "Durable execution ledger is not configured" };
+      results.push(result);
+      await onEvent({ type: "task_blocked", ...result });
+      continue;
+    }
+    const claimed = await claimExecution({ taskId: item.task.id, planHash: plan.planHash });
+    if (claimed !== true) {
+      const result = { taskId: item.task.id, status: "ALREADY_CLAIMED" };
+      results.push(result);
+      await onEvent({ type: "task_already_claimed", ...result });
+      continue;
+    }
     const fixture = await loadFixture(item.fixture);
     const execution = await executePlan({ plan, approvalHash: item.approvalHash, fixture });
     const result = { taskId: item.task.id, status: "COMPLETED", reportPath: execution.reportPath };
     results.push(result);
     await onEvent({ type: "task_completed", ...result });
   }
-  return { processed: results.length, completed: results.filter(x => x.status === "COMPLETED").length, waiting: results.filter(x => x.status === "WAITING_FOR_APPROVAL").length, blocked: results.filter(x => x.status === "BLOCKED").length, results };
+  return { processed: results.length, completed: results.filter(x => x.status === "COMPLETED").length, waiting: results.filter(x => x.status === "WAITING_FOR_APPROVAL").length, blocked: results.filter(x => x.status === "BLOCKED").length, alreadyClaimed: results.filter(x => x.status === "ALREADY_CLAIMED").length, results };
 }
 
 async function main() {
-  const [queuePath, approvalsPath] = process.argv.slice(2);
+  const [queuePath, approvalsPath, ledgerPath] = process.argv.slice(2);
   if (!queuePath || !approvalsPath) {
     console.error("Usage: node supervisor.mjs <queue.json> <approvals.json>");
     process.exitCode = 2;
