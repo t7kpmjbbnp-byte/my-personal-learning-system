@@ -84,6 +84,7 @@ function corsHeaders(origin, env) {
     "access-control-allow-origin": allowed.includes(origin) ? origin : "null",
     "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
     "access-control-allow-headers": "authorization,content-type",
+    "access-control-expose-headers": "x-result-sha256",
     "access-control-max-age": "86400",
     "vary": "Origin"
   };
