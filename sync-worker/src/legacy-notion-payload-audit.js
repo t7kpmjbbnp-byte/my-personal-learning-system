@@ -3,23 +3,25 @@ import { createHash } from "node:crypto";
 function normalizeLegacyEscapes(raw) {
   let output = "";
   for (let index = 0; index < raw.length;) {
-    if (raw[index] !== "\\\\") {
+    if (raw[index] !== "\\") {
       output += raw[index];
       index += 1;
       continue;
     }
     let end = index;
-    while (raw[end] === "\\\\") end += 1;
+    while (raw[end] === "\\") end += 1;
     const slashCount = end - index;
     const next = raw[end];
     if ("{}[]_".includes(next) && slashCount % 2 === 1) {
-      output += "\\\\".repeat(slashCount - 1) + next;
+      output += "\\".repeat(slashCount - 1) + next;
       index = end + 1;
     } else {
-      output += "\\\\".repeat(slashCount);
+      output += "\\".repeat(slashCount);
       index = end;
     }
   }
+  return output;
+}
   return output;
 }
 
