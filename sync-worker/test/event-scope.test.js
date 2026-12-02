@@ -36,7 +36,7 @@ test("reads the alternate legacy Schilling lesson level field names", () => {
     topicId: "cls.function.ruot-non",
     beforeLevel: 0,
     afterLevel: 0,
-    details: {
+    cloudUserPayload: {
       lessonId: "schilling-test",
       lessonBeforeLevel: 1,
       lessonAfterLevel: 2
