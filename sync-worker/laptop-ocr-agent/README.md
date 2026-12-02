@@ -6,7 +6,7 @@ This worker reuses the repository's existing **04_SOURCE_ENGINE/reader.py** and 
 
 - No paid API, hosted OCR, telemetry, auto-publication, or learning-progress writes.
 - The agent reads its bearer credential only from local environment variable \`SACH_TROI_AGENT_TOKEN\`; it never writes or logs the token.
-- Source files and temporary extraction artifacts are kept in a temporary directory and removed when the job finishes or errors.
+- By default, source files and temporary extraction artifacts are removed when the job finishes or errors. An explicit --artifact-dir opt-in preserves a private local handoff after a successful Worker submission; existing handoffs are never overwritten.
 - The agent does not approve OCR reports. The owner reviews the report in the iPhone intake page.
 - It refuses to submit if the lease is lost, the downloaded source hash differs, the page count differs, source-unit provenance is inconsistent, or report limits are exceeded.
 - The Worker currently accepts 25 MiB source files, 1–50 pages and a 2 MiB OCR JSON report. It refuses to truncate oversized results.
@@ -36,9 +36,9 @@ The language list must include \`vie\`. PDF parsing/rendering is handled by the 
 
 ## Credential pairing
 
-The worker requires a **scoped local agent credential**. The iPhone intake page now has a one-time scoped pairing flow in PR #191. It becomes usable only after PR #191 is merged, the Worker is manually deployed, and the private R2 bucket is configured. Do not copy browser storage, paste owner sessions into ChatGPT, or put any token in source code. Until those release gates are complete, do not run the polling agent against production.
+The worker requires a **scoped local agent credential**. The iPhone intake page has a one-time scoped pairing flow (PR #191 is merged). It becomes usable only after the Worker is manually deployed and the private R2 bucket is configured. Do not copy browser storage, paste owner sessions into ChatGPT, or put any token in source code. Until those release gates are complete, do not run the polling agent against production.
 
-When pairing is available, the credential will be stored only in the current PowerShell process as \`SACH_TROI_OWNER_TOKEN\`. It will not be saved to a file.
+When pairing is available, the credential will be stored only in the current PowerShell process as \`SACH_TROI_AGENT_TOKEN\`. It will not be saved to a file.
 
 ## Run
 
@@ -63,6 +63,35 @@ Optional executable override:
 $env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"
 $env:MAGICK_CMD = "C:\Program Files\ImageMagick-7.1.1-Q16-HDRI\magick.exe"
 \`\`\`
+
+### Optional local handoff for LangGraph
+
+To keep the Source Engine outputs after a successful OCR submission, opt in to a private folder under the current Windows user profile:
+
+```powershell
+python .\\sync-worker\\laptop-ocr-agent\\agent.py --once --artifact-dir "$env:LOCALAPPDATA\\SACH_TROI\\SourceArtifacts"
+```
+
+Each successful job gets a create-only folder named by its intake job ID. It contains the original upload, the exact Source Engine input (also records the converted PNG for HEIC), manifest, JSONL units, OCR review report, review summary, Worker result and langgraph-import.json. The index gives the bundle ID and filenames needed by 05_OPEN_SOURCE_LAB/langgraph-core/package_source_bundle.py (available on the separate LangGraph PR branch).
+
+The retained folder is NOT approved: its state remains PENDING_HUMAN, with no clinical validation, publication or learner-progress write. Review the original and every extracted unit first. The packager must then create a separate pending bundle; only an authorized human may approve and sign it locally. Do not place this folder in a public repository or shared/synced folder. If --artifact-dir is omitted, the previous temporary-cleanup behavior is unchanged. Retained files are not auto-deleted; manage them deliberately after review and backup.
+When both PR #197 and the LangGraph packager PR #195 are merged, the handoff can be packaged with the exact filenames from its index:
+
+```powershell
+$handoff = "$env:LOCALAPPDATA\\SACH_TROI\\SourceArtifacts\\<intake-job-id>"
+$index = Get-Content "$handoff\\langgraph-import.json" -Raw | ConvertFrom-Json
+$bundleDir = ".\\05_OPEN_SOURCE_LAB\\langgraph-core\\approved-source-bundles"
+New-Item -ItemType Directory -Force $bundleDir | Out-Null
+python .\\05_OPEN_SOURCE_LAB\\langgraph-core\\package_source_bundle.py `
+  --manifest "$handoff\\$($index.manifest)" `
+  --units "$handoff\\$($index.units)" `
+  --source "$handoff\\$($index.source_engine_input)" `
+  --out-dir $bundleDir `
+  --bundle-id $index.langgraph_bundle_id
+```
+
+This creates a separate unsigned PENDING_HUMAN bundle. It does not import the OCR text as approved learning content.
+
 
 ## Processing contract
 
@@ -94,5 +123,5 @@ Tests use synthetic data only and do not connect to the Worker or access persona
 
 - The private Cloudflare R2 bucket and Durable Object binding must be provisioned after checking current costs/quotas and retention policy.
 - The Worker must be deployed manually after review; this agent does not deploy anything.
-- A safe one-time scoped credential-pairing UI and Worker authorization path must be implemented before the agent can run.
+- PR #191 adds the scoped pairing UI and Worker authorization path; production use still requires the private R2 bucket and manual Worker deployment.
 - End-to-end test with a synthetic Vietnamese PDF/image, confirm the report appears on iPhone, then manually review OCR before any future content-import feature.
