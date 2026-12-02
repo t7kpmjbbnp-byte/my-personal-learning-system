@@ -1,11 +1,31 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, realpath, stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, relative, isAbsolute, sep, win32 } from "node:path";
 import { tmpdir } from "node:os";
 import { mkdtemp } from "node:fs/promises";
 import { createPlan, executePlan } from "./core-orchestrator.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+/** Read a fixture only when its canonical path remains inside the queue directory. */
+export async function loadFixtureWithinRoot(rootDirectory, relativePath) {
+  if (typeof relativePath !== "string" || !relativePath.trim() ||
+      relativePath.includes("\0") || relativePath.split(/[\\/]/).includes("..") ||
+      isAbsolute(relativePath) || win32.isAbsolute(relativePath) ||
+      /^[A-Za-z]:/.test(relativePath) || relativePath.startsWith("\\")) {
+    throw new Error("Fixture path must be a safe relative path inside the queue directory");
+  }
+  const root = await realpath(rootDirectory);
+  const candidate = await realpath(resolve(root, relativePath));
+  const fromRoot = relative(root, candidate);
+  if (!fromRoot || fromRoot === ".." || fromRoot.startsWith(".." + sep) || isAbsolute(fromRoot)) {
+    throw new Error("Fixture path escapes the queue directory");
+  }
+  const metadata = await stat(candidate);
+  if (!metadata.isFile()) throw new Error("Fixture path must identify a regular file");
+  return JSON.parse(await readFile(candidate, "utf8"));
+}
+
 
 /**
  * Process a finite, explicitly approved queue.
@@ -57,10 +77,7 @@ async function main() {
   const logPath = join(logDirectory, "events.jsonl");
   const result = await runApprovedQueue({
     queue, registry, policy,
-    loadFixture: async relative => {
-      if (typeof relative !== "string" || relative.includes("..") || relative.startsWith("/") || relative.startsWith("\\\\")) throw new Error("Fixture path must be a safe relative path");
-      return JSON.parse(await readFile(resolve(dirname(resolve(queuePath)), relative), "utf8"));
-    },
+    loadFixture: async relativePath => loadFixtureWithinRoot(dirname(resolve(queuePath)), relativePath),
     onEvent: async event => writeFile(logPath, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n", { flag: "a" }),
   });
   console.log(JSON.stringify({ ...result, eventLog: logPath }, null, 2));
