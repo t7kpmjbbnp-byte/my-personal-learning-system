@@ -6,7 +6,7 @@
 - [x] T004 Verify the existing constitution is preserved byte-for-byte.
 - [x] T005 Commit the generated native scaffold only to the dedicated feature branch.
 - [x] T006 Document the native skill inventory, Windows setup, and OpenSpec single-ledger mapping.
-- [ ] T007 Run final OpenSpec schema and strict validation after all change artifacts are committed.
+- [x] T007 Run final OpenSpec schema and strict validation after all change artifacts are committed (CI run #46793385572 passed).
 - [ ] T008 Verify local Spec Kit CLI and Codex skill discovery on the user's Windows laptop when available.
 
 ## Verification evidence
