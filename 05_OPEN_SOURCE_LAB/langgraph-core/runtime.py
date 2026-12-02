@@ -24,7 +24,7 @@ class SourceEvidence(BaseModel):
 
 class LearnerContext(BaseModel):
     """Strict allowlist for minimal progress metadata; never accept opaque payloads."""
-    model_config = {"extra": "forbid", "populate_by_name": True}
+    model_config = {"extra": "forbid", "populate_by_name": True, "strict": True}
 
     topic_id: str | None = Field(default=None, min_length=1, max_length=160)
     title: str | None = Field(default=None, max_length=300)
