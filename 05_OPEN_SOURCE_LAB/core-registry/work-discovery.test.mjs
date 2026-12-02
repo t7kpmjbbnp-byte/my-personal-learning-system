@@ -46,6 +46,8 @@ test("discovers repair only while the allowlisted workflow has missing checks", 
     "name: Core Registry Validation",
     "        run: |",
     "          node --check lab-manager.mjs",
+    "          node --check supervisor.mjs",
+    "          node --check supervisor.mjs",
     "          node --check work-discovery.mjs",
     "          node --check work-executor.mjs",
     ""
