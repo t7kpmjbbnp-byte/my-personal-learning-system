@@ -33,7 +33,8 @@ The final `check` command must report DENY.
 - `lab-manager.mjs`: creates a temporary synthetic-only fixture workspace. It does not copy the repository, learner data, secrets, or third-party code.
 - `supervisor.mjs`: finite, approval-gated queue runner for synthetic fixture tasks only.
 - `work-discovery.mjs`: derives a deterministic backlog from registry metadata.
-- `work-executor.mjs`: executes exactly one fixed, low-risk regression-test task; no shell, network, arbitrary command, or production write is exposed.
+- `work-repair.mjs`: applies one exact, idempotent repair to `.github/workflows/core-registry-validation.yml`: it adds only the missing syntax checks for `work-discovery.mjs` and `work-executor.mjs`. It fails closed if the expected anchor is absent or duplicated.
+- `work-executor.mjs`: automatically runs the allowlisted CI repair and then the fixed local regression suite. It uses no shell, network, arbitrary command, or production data access.
 - `*.test.mjs`: contract and safety tests.
 
 ## Bounded work discovery and execution
@@ -45,7 +46,7 @@ node .\work-discovery.mjs
 node .\work-executor.mjs .\work-execution-report.json
 ```
 
-Discovery identifies missing adapter, OS sandbox, and activation evidence for REA, GitNexus, and Graphify. Those tasks remain high/critical risk and require explicit human review. The sole auto-executable task is `run-core-registry-regression-suite`: it invokes the current Node executable with `--test` against only the `*.test.mjs` files in this directory (excluding its own nested-run test), with a fixed 120-second timeout and no shell. It emits a report; it does not edit source files, access the network, approve tasks, or activate a specialist. CI stores discovery and execution reports as artifacts.
+Discovery identifies missing adapter, OS sandbox, and activation evidence for REA, GitNexus, and Graphify. Those tasks remain high/critical risk and require explicit human review. Two auto-executable tasks are allowlisted: `repair-core-registry-ci-syntax-checks` and `run-core-registry-regression-suite`. The repair may touch only the named workflow and inserts two fixed `node --check` lines after one exact anchor; it is idempotent and fails closed if the anchor is missing or duplicated. The test task invokes the current Node executable with `--test` against only the `*.test.mjs` files in this directory (excluding its own nested-run test), with a fixed 120-second timeout and no shell. CI runs the repair in its disposable checkout, validates the result, and stores the generated patch plus discovery/execution reports as artifacts. It does not alter a user's persistent checkout, access the network, approve tasks, or activate a specialist.
 
 ## Current verified boundary
 
