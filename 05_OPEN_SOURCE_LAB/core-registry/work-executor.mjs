@@ -70,6 +70,7 @@ async function main() {
   ]);
   const report = await executeDiscoveredWork({ registry, policy, root: here });
   const outputPath = process.argv[2];
+  if (outputPath && outputPath !== "work-execution-report.json") throw new Error("Only the fixed work-execution-report.json report path is allowed");
   if (outputPath) await writeFile(resolve(outputPath), JSON.stringify(report, null, 2) + "\n", { flag: "w" });
   console.log(JSON.stringify(report, null, 2));
   if (report.status !== "PASS") process.exitCode = 1;
