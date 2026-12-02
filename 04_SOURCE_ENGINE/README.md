@@ -25,8 +25,9 @@ Tiếp nhận nguồn tri thức đa định dạng, trích xuất nội dung, g
 - Không tự động ghi đè hoặc xóa tri thức đã duyệt.
 - Hỗ trợ quyền sử dụng, nguồn truy cập và ngày truy xuất.
 
-## Chuẩn Source Unit
-Xem `source-record.schema.json`.
+## Chuẩn dữ liệu
+- Source Manifest: `source-manifest.schema.json`.
+- Source Unit: `source-unit.schema.json`.
 
 ## Mốc triển khai
 - A: ảnh, PDF text, PDF scan; giữ page locator và báo cáo coverage.
@@ -36,7 +37,10 @@ Xem `source-record.schema.json`.
 - E: kiểm duyệt và publish vào Notion.
 
 ## Trạng thái
-Đây là nền tảng hợp đồng dữ liệu và kiến trúc. Chưa có adapter OCR/parser hoặc giao diện upload được triển khai chỉ bằng việc thêm hai tệp này.
+- Đã có local reader `reader.py` cho PDF có text, PDF scan (OCR fallback tùy chọn bằng Tesseract) và ảnh raster.
+- Reader tạo manifest, Source Units, page-level coverage report và giữ ảnh nhúng thành asset có locator.
+- Các đầu ra mặc định ở trạng thái `needs_review`/`unreviewed`; không tự xác minh y khoa và không ghi Notion.
+- Chưa có giao diện upload, vector index, đồng bộ Notion, hỏi đáp đa nguồn hoặc kết nối trực tiếp manifest với giao diện vũ trụ.
 
 
 ## Knowledge map / Universe mapping
