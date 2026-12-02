@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "fixtureName": "demo-repository",
+  "files": [
+    "README.md",
+    "src/example.mjs"
+  ],
+  "note": "All data in this fixture is invented for testing."
+}
