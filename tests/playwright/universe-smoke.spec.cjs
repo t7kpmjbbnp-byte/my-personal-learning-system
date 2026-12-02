@@ -115,3 +115,15 @@ test("planet scene has resize observers and WebGL context recovery hooks", async
   expect(source).toContain('canvas.addEventListener("webglcontextrestored",onContextRestored,false)');
   expect(source).toContain('planet3dState.onResize?.()');
 });
+
+
+test("mobile WebGL rendering budget keeps expensive filters and MSAA reduced", async ({ request }) => {
+  const response = await request.get("/03_KNOWLEDGE_GRAPH/universe.html");
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+  expect(source).toContain(".nebula-region{filter:blur(12px)}");
+  expect(source).toContain(".galaxy-disk{filter:none}");
+  expect(source).toContain(".spiral-arm{filter:none}");
+  expect(source).toContain("antialias:false,premultipliedAlpha:false,powerPreference:\"low-power\"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))");
+  expect(source).toContain("@media (prefers-reduced-motion:reduce)");
+});
