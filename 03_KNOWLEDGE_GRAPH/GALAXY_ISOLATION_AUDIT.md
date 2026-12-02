@@ -39,13 +39,15 @@ loadGalaxySourceData(galaxyId, sourceFile, coverageFile, expectedSourceId, count
 - Runtime topic IDs include galaxy ID and group ID; learner topic records are read through `state.topics[id]`.
 - Catalog, source-map and coverage registries are keyed by galaxy ID.
 - The two source-data loaders validate distinct source IDs and expected record/satellite counts.
+- App snapshot writes pass the full topic ID as `topicId`; Event Log reads query by that same ID. The Worker queries Topic State by exact Topic ID and Event Log by exact Topic ID.
+- Existing Worker test `sync-worker/test/topic-state-ambiguity.test.js` proves duplicate Topic State IDs block reads, snapshot writes, and event writes with HTTP 409 and zero Notion writes.
 - Existing tests verify catalog separation, source/coverage namespace prefixes, and symmetric fetch-failure isolation.
 - PR #241 fixes a confirmed presentation defect: the eight symptom source records share one Notion index destination and should not be rendered as eight distinct pages.
 - PR #242 aligns stale CLS curriculum visual-review metadata with its separate source audit; visual page review is not clinical validation.
 
 ## Remaining risks / not yet proven
 
-- This audit does not prove every sync/Event Log consumer preserves the galaxy namespace in every read/write path.
+- The new runtime contract test checks the map's snapshot-write and Event Log-read paths; other sync clients and historical records still need a broader audit.
 - It does not prove historical production records contain no legacy aliases or collisions.
 - No production migration, Worker write, or live learner-state mutation was performed.
 - Automated tests do not replace manual inspection on the physical iPhone and Windows laptop.
