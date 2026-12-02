@@ -1,0 +1,30 @@
+name: Galaxy Data Isolation Validation
+
+on:
+  pull_request:
+    paths:
+      - "03_KNOWLEDGE_GRAPH/**"
+      - "openspec/changes/independent-trieu-chung-galaxy/**"
+      - ".github/workflows/galaxy-data-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "03_KNOWLEDGE_GRAPH/**"
+      - ".github/workflows/galaxy-data-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate independent galaxy data contracts
+        run: node --test 03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs

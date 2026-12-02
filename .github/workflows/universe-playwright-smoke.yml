@@ -1,0 +1,45 @@
+name: Universe Playwright UI smoke
+
+on:
+  pull_request:
+    paths:
+      - "03_KNOWLEDGE_GRAPH/**"
+      - "tests/playwright/**"
+      - "playwright.config.cjs"
+      - ".github/workflows/universe-playwright-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  universe-browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright test dependencies
+        run: |
+          npm init -y
+          npm install --no-save @playwright/test
+          npx playwright install --with-deps chromium
+      - name: Run desktop and mobile universe smoke tests
+        run: npx playwright test --config=playwright.config.cjs
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: universe-playwright-smoke-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

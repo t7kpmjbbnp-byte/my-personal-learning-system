@@ -1,0 +1,511 @@
+{
+  "schema_version": "1.0.0",
+  "source_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129",
+  "generated_from": "trieu_chung_tieu_hoa_curriculum.json + trieu_chung_tieu_hoa_source_map.json",
+  "generated_at": "2026-12-02",
+  "coverage_semantics": {
+    "linked": "Có ít nhất một ghi chú Notion gắn trực tiếp; không đồng nghĩa đã kiểm chứng nội dung.",
+    "no_direct_source": "Chưa có ghi chú nguồn gắn trực tiếp; cần rà soát, không kết luận tài liệu hoàn toàn thiếu.",
+    "in_progress": "Ghi chú đang đối chiếu với PDF; chưa thẩm định y khoa độc lập.",
+    "not_assessed": "Chưa đánh giá mức độ bằng chứng."
+  },
+  "summary": {
+    "topic_count": 8,
+    "satellite_count": 24,
+    "linked_satellites": 24,
+    "unlinked_satellites": 0,
+    "source_link_count": 24,
+    "notes_in_progress": 8,
+    "note_records": 8
+  },
+  "topics": [
+    {
+      "topic_id": "trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa",
+      "topic_name": "Triệu chứng cơ năng tiêu hóa",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-1",
+          "title": "Đau bụng, nôn và ợ",
+          "description": "Phân tích triệu chứng cơ năng theo nội dung giáo trình; luyện khai thác bệnh sử qua câu hỏi gợi mở.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N01",
+              "title": "Triệu chứng cơ năng tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.1–2 · sách tr.72–74",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-2",
+          "title": "Rối loạn nuốt và trớ",
+          "description": "Phân biệt các biểu hiện rối loạn nuốt theo mô tả trong giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N01",
+              "title": "Triệu chứng cơ năng tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.1–2 · sách tr.72–74",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.trieu-chung-co-nang-tieu-hoa-3",
+          "title": "Rối loạn ngon miệng và đại tiện",
+          "description": "Nhận diện nhóm biểu hiện tiêu hóa và định hướng hỏi bệnh.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N01",
+              "title": "Triệu chứng cơ năng tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.1–2 · sách tr.72–74",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.kham-lam-sang-he-tieu-hoa",
+      "topic_name": "Khám lâm sàng hệ tiêu hóa",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-1",
+          "title": "Khám tiêu hóa trên",
+          "description": "Ôn trình tự khám môi, miệng, lưỡi, răng, lợi và họng theo giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N02",
+              "title": "Khám lâm sàng hệ tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–4 · sách tr.74–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-2",
+          "title": "Khám hậu môn – trực tràng",
+          "description": "Ôn quan sát và thăm khám theo nội dung giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N02",
+              "title": "Khám lâm sàng hệ tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–4 · sách tr.74–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-lam-sang-he-tieu-hoa-3",
+          "title": "Tiếp cận khám có hệ thống",
+          "description": "Vận dụng trình tự khám vào tình huống lâm sàng mô phỏng.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N02",
+              "title": "Khám lâm sàng hệ tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–4 · sách tr.74–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.phan-khu-o-bung-va-kham-bung",
+      "topic_name": "Phân khu ổ bụng và khám bụng",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-1",
+          "title": "Sơ đồ 9 vùng ổ bụng",
+          "description": "Nhận diện 9 vùng và định vị triệu chứng theo sơ đồ trang sách 76.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N03",
+              "title": "Phân khu ổ bụng và khám bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–3 · sách tr.75–77",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-2",
+          "title": "Nhìn – nghe – gõ – sờ",
+          "description": "Sắp xếp và giải thích các bước khám bụng theo giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N03",
+              "title": "Phân khu ổ bụng và khám bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–3 · sách tr.75–77",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.phan-khu-o-bung-va-kham-bung-3",
+          "title": "Định vị dấu hiệu lâm sàng",
+          "description": "Liên hệ vị trí đau và dấu hiệu khám trong tình huống lâm sàng.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N03",
+              "title": "Phân khu ổ bụng và khám bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.2–3 · sách tr.75–77",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.kham-gan-mat-lach-va-phan",
+      "topic_name": "Khám gan mật lách và phân",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-1",
+          "title": "Khám gan và túi mật",
+          "description": "Ôn cách khám gan, túi mật và nghiệm pháp được trình bày trong sách.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N04",
+              "title": "Khám gan mật lách và phân",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4 · sách tr.78–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-2",
+          "title": "Khám lách và ruột",
+          "description": "Ôn khám lách, ruột non và ruột già theo giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N04",
+              "title": "Khám gan mật lách và phân",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4 · sách tr.78–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.kham-gan-mat-lach-va-phan-3",
+          "title": "Khám và mô tả phân",
+          "description": "Nhận diện các đặc điểm phân được mô tả trong tài liệu.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N04",
+              "title": "Khám gan mật lách và phân",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4 · sách tr.78–79",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.vang-da",
+      "topic_name": "Vàng da",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-1",
+          "title": "Nhận diện vàng da",
+          "description": "Mô tả biểu hiện và khai thác bệnh sử vàng da theo giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N05",
+              "title": "Vàng da",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4–5 · sách tr.79–80",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-2",
+          "title": "Phân loại bilirubin",
+          "description": "Ôn phân biệt các nhóm vàng da theo nội dung nguồn.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N05",
+              "title": "Vàng da",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4–5 · sách tr.79–80",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.vang-da-3",
+          "title": "Định hướng nguyên nhân",
+          "description": "Phân tích nhóm nguyên nhân trước gan, tại gan và sau gan theo sách.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N05",
+              "title": "Vàng da",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.4–5 · sách tr.79–80",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.xuat-huyet-tieu-hoa",
+      "topic_name": "Xuất huyết tiêu hóa",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-1",
+          "title": "Nôn ra máu và tiêu phân đen",
+          "description": "Phân tích biểu hiện xuất huyết tiêu hóa trên theo nội dung giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N06",
+              "title": "Xuất huyết tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.5–6 · sách tr.80–83",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-2",
+          "title": "Xuất huyết tiêu hóa dưới",
+          "description": "Nhận diện biểu hiện tiêu ra máu và các điểm cần hỏi.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N06",
+              "title": "Xuất huyết tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.5–6 · sách tr.80–83",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.xuat-huyet-tieu-hoa-3",
+          "title": "Đánh giá biểu hiện mất máu",
+          "description": "Vận dụng triệu chứng gián tiếp trong tình huống lâm sàng.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N06",
+              "title": "Xuất huyết tiêu hóa",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.5–6 · sách tr.80–83",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.au-bung",
+      "topic_name": "Đau bụng",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-1",
+          "title": "Khai thác bệnh sử đau bụng",
+          "description": "Hỏi vị trí, khởi phát, diễn tiến, tính chất và yếu tố liên quan.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N07",
+              "title": "Đau bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.6–7 · sách tr.83–85",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-2",
+          "title": "Khám người bệnh đau bụng",
+          "description": "Vận dụng trình tự khám và ghi nhận dấu hiệu theo giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N07",
+              "title": "Đau bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.6–7 · sách tr.83–85",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.au-bung-3",
+          "title": "Phân biệt các nhóm đau bụng",
+          "description": "Phân tích tình huống phân biệt đau bụng ngoại khoa, nội khoa và mạn tính.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N07",
+              "title": "Đau bụng",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.6–7 · sách tr.83–85",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    },
+    {
+      "topic_id": "trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly",
+      "topic_name": "Tiêu chảy táo bón và hội chứng lỵ",
+      "branch_id": "symptoms",
+      "satellite_count": 3,
+      "linked_satellites": 3,
+      "unlinked_satellites": 0,
+      "satellites": [
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-1",
+          "title": "Tiếp cận tiêu chảy",
+          "description": "Khai thác số lần, tính chất phân, thời gian và triệu chứng đi kèm.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N08",
+              "title": "Tiêu chảy táo bón và hội chứng lỵ",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.7–9 · sách tr.85–89",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-2",
+          "title": "Táo bón",
+          "description": "Phân tích biểu hiện và nhóm nguyên nhân được nêu trong giáo trình.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N08",
+              "title": "Tiêu chảy táo bón và hội chứng lỵ",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.7–9 · sách tr.85–89",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        },
+        {
+          "satellite_id": "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-3",
+          "title": "Hội chứng lỵ",
+          "description": "Nhận diện biểu hiện hội chứng lỵ và vận dụng vào ca lâm sàng.",
+          "source_status": "linked",
+          "source_refs": [
+            {
+              "note_id": "SRC-TRIEUCHUNG-TIEUHOA-20261129-N08",
+              "title": "Tiêu chảy táo bón và hội chứng lỵ",
+              "note_url": "https://app.notion.com/p/4275a63d7bde81c3b2d7c4a0f752f640",
+              "page_locator": "PDF p.7–9 · sách tr.85–89",
+              "evidence_type": "text",
+              "verification_status": "in_progress"
+            }
+          ],
+          "verification_status": "in_progress"
+        }
+      ]
+    }
+  ]
+}
