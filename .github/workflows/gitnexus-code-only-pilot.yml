@@ -2,15 +2,12 @@ name: GitNexus code-only maintenance check
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"
   pull_request:
     paths:
       - .github/workflows/gitnexus-code-only-pilot.yml
       - 05_OPEN_SOURCE_LAB/scripts/run_gitnexus_code_only_pilot.py
-      - 03_KNOWLEDGE_GRAPH/*.js
-      - 04_SOURCE_ENGINE/*.py
-      - sync-worker/src/*.js
-      - sync-worker/test/*.js
-      - sync-worker/package.json
 
 permissions:
   contents: read
