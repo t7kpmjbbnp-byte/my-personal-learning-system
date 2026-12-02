@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from fsrs import Card
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 
 from runtime import (
     LearningPlan,
@@ -118,3 +119,24 @@ def test_graph_rejects_incomplete_fsrs_input():
         assert "exactly" in str(exc)
     else:
         raise AssertionError("Incomplete FSRS input was accepted")
+
+
+
+def test_sqlite_checkpoint_resumes_after_reopening_database(tmp_path):
+    database = tmp_path / "learning-checkpoints.sqlite"
+    with SqliteSaver.from_conn_string(str(database)) as saver:
+        app = build_learning_graph(pydantic_ai_test_planner, checkpointer=saver)
+        paused = start_learning_request(app, request(), thread_id="sqlite-restart-task")
+        assert paused["status"] == "AWAITING_HUMAN_APPROVAL"
+        assert "__interrupt__" in paused
+
+    # Reopen the same on-disk checkpoint store with a fresh saver/graph instance.
+    with SqliteSaver.from_conn_string(str(database)) as reopened_saver:
+        reopened_app = build_learning_graph(pydantic_ai_test_planner, checkpointer=reopened_saver)
+        resumed = resume_learning_request(
+            reopened_app, thread_id="sqlite-restart-task", approved=True
+        )
+
+    assert resumed["status"] == "PROPOSED_NOT_WRITTEN"
+    assert resumed["event_proposal"]["persistence"] == "NOT_WRITTEN"
+    assert resumed["event_proposal"]["requires_separate_authorized_commit"] is True
