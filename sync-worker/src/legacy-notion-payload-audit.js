@@ -1,6 +1,27 @@
 import { createHash } from "node:crypto";
 
-const ESCAPED_JSON_CHARACTERS = /\\([{}\[\]_])/g;
+function normalizeLegacyEscapes(raw) {
+  let output = "";
+  for (let index = 0; index < raw.length;) {
+    if (raw[index] !== "\\\\") {
+      output += raw[index];
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (raw[end] === "\\\\") end += 1;
+    const slashCount = end - index;
+    const next = raw[end];
+    if ("{}[]_".includes(next) && slashCount % 2 === 1) {
+      output += "\\\\".repeat(slashCount - 1) + next;
+      index = end + 1;
+    } else {
+      output += "\\\\".repeat(slashCount);
+      index = end;
+    }
+  }
+  return output;
+}
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -8,7 +29,7 @@ function sha256(value) {
 
 export function normalizeLegacyNotionJson(rawValue) {
   const raw = String(rawValue ?? "");
-  const normalized = raw.replace(ESCAPED_JSON_CHARACTERS, "$1");
+  const normalized = normalizeLegacyEscapes(raw);
   let value;
   try {
     value = JSON.parse(normalized);
