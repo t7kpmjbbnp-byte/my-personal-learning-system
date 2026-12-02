@@ -58,16 +58,12 @@ class ApprovalGate(Executor):
         await ctx.yield_output(output)
 
 
-def build_workflow(storage: FileCheckpointStorage, effects: list[str]):
+def build_workflow(effects: list[str]):
     gate = ApprovalGate(effects)
-    return (
-        WorkflowBuilder(
-            start_executor=gate,
-            name="sach-troi-ms-agent-offline-approval",
-        )
-        .with_checkpointing(storage)
-        .build()
-    )
+    return WorkflowBuilder(
+        start_executor=gate,
+        name="sach-troi-ms-agent-offline-approval",
+    ).build()
 
 
 async def run_case(decision: bool) -> dict:
@@ -75,7 +71,7 @@ async def run_case(decision: bool) -> dict:
     events: list[str] = []
     with tempfile.TemporaryDirectory(prefix="sach-troi-ms-agent-") as tmp:
         storage = FileCheckpointStorage(Path(tmp) / "checkpoints")
-        first_workflow = build_workflow(storage, effects)
+        first_workflow = build_workflow(effects)
 
         events.append("request_received")
         first_events = [
@@ -103,7 +99,7 @@ async def run_case(decision: bool) -> dict:
 
         # Simulate a process restart: create a fresh workflow/executor instance,
         # then restore the pending request from the same checkpoint directory.
-        second_workflow = build_workflow(storage, effects)
+        second_workflow = build_workflow(effects)
         events.append("process_restarted")
         events.append("human_approve" if decision else "human_reject")
         response_events = [
