@@ -105,6 +105,7 @@ async def run_case(decision: bool) -> dict:
         # then restore the pending request from the same checkpoint directory.
         second_workflow = build_workflow(storage, effects)
         events.append("process_restarted")
+        events.append("human_approve" if decision else "human_reject")
         response_events = [
             event
             async for event in second_workflow.run(
@@ -114,7 +115,6 @@ async def run_case(decision: bool) -> dict:
                 stream=True,
             )
         ]
-        events.append("human_approve" if decision else "human_reject")
         outputs = [
             event.data
             for event in response_events
