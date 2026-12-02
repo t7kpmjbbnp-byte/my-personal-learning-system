@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "defaultEffect": "deny",
+  "profiles": {
+    "lab-read-report-only": {
+      "readLab": true,
+      "writeLabReports": true,
+      "readMainRepo": false,
+      "writeMainRepo": false,
+      "network": false,
+      "executeTargetCode": false,
+      "installDependencies": false,
+      "modifyLearningRecords": false,
+      "modifyTopicState": false,
+      "modifyEventLog": false,
+      "modifyQuestionBank": false,
+      "writeNotion": false,
+      "writeCloudflareWorker": false,
+      "deployProduction": false,
+      "readSecrets": false
+    }
+  },
+  "protectedResources": [
+    "Topic State",
+    "Event Log",
+    "question bank",
+    "learner progress",
+    "Notion learning records",
+    "Cloudflare Worker",
+    "production secrets"
+  ],
+  "notes": [
+    "This JSON is declarative policy, not an OS sandbox or enforcement boundary.",
+    "All capabilities absent from a profile are denied.",
+    "Changing a permission requires human review and a new commit."
+  ]
+}
