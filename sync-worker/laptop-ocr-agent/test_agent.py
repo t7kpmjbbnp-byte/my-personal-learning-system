@@ -46,7 +46,7 @@ class AgentContractTests(unittest.TestCase):
         self.assertEqual([page["pageNumber"] for page in pages], [1, 2])
         self.assertIn("Thượng vị", pages[0]["text"])
         self.assertIn("NEEDS VISUAL REVIEW", pages[0]["text"])
-        self.assertEqual(pages[1]["text"], "[P2]\\nTrang hai")
+        self.assertEqual(pages[1]["text"], "[P2]\nTrang hai")
         self.assertEqual(metadata["transportSourceSha256"], "b" * 64)
         self.assertEqual(metadata["coverage"]["verified_units"], 0)
 
