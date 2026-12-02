@@ -25,6 +25,16 @@
     "SyncWriteCoordinator": {
       "type": "durable-object",
       "storage": "sqlite"
+    },
+    "SourceIntakeCoordinator": {
+      "type": "durable-object",
+      "storage": "sqlite"
     }
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "SOURCE_INTAKE_BUCKET",
+      "bucket_name": "sach-troi-private-source-intake"
+    }
+  ]
 }
