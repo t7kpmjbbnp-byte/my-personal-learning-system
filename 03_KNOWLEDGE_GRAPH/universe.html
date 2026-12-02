@@ -322,7 +322,7 @@ body:has(#universeView.scene3-active){
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
-<div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><button class="btn" id="questionPracticeOpen" type="button">Luyện đề Nội cơ sở</button><button class="btn" id="cloudConflictReview" type="button" hidden>Đối chiếu xung đột</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
+<div class="toolbar"><a class="btn" href="./index.html">← Bản đồ CLS / sơ đồ kiến thức</a><span id="storageStatus" role="status" aria-live="polite" style="font-size:12px;color:#a9d7f2">Tự lưu trên thiết bị này</span><button class="btn" id="export">Sao lưu tiến trình</button><button class="btn" id="import">Khôi phục</button><button class="btn" id="cloudSyncCheck" type="button">Đăng nhập Cloud</button><button class="btn" id="cloudSyncRun" type="button" disabled>Đồng bộ tiến trình</button><button class="btn" id="questionPracticeOpen" type="button">Luyện đề Nội cơ sở</button><a class="btn" href="./source-intake.html">Nguồn tài liệu</a><button class="btn" id="cloudConflictReview" type="button" hidden>Đối chiếu xung đột</button><span id="cloudSyncStatus" role="status" aria-live="polite" style="font-size:11px;color:#a9d7f2;max-width:100%">Cloud: chưa kết nối</span><input id="file" type="file" accept="application/json,.json" hidden></div>
 <div id="questionPracticeModal" hidden role="dialog" aria-modal="true" aria-labelledby="questionPracticeTitle" style="position:fixed;inset:0;z-index:10000;background:rgba(2,8,20,.88);backdrop-filter:blur(10px);padding:16px;overflow:auto">
  <div style="max-width:760px;margin:5vh auto;background:#101c31;border:1px solid rgba(135,190,255,.35);border-radius:18px;padding:20px;color:#eaf3ff;box-shadow:0 20px 80px #0009">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="font-size:11px;letter-spacing:.14em;color:#8ecfff">SÁCH TRỜI · LUYỆN ĐỀ</div><h2 id="questionPracticeTitle" style="margin:6px 0 0;font-size:22px">Nội cơ sở · Mã đề 01</h2></div><button class="btn" id="questionPracticeClose" type="button" aria-label="Đóng luyện đề">Đóng ✕</button></div>
@@ -346,6 +346,9 @@ const curriculum=[
 ];
 const KEY="sach_troi_universe_v1",BACKUP_PREFIX=KEY+"_local_backup_";let state={version:1,topics:{}};let activeGalaxy=null,activeTopic=null,mapScene="universe";
 const SYNC_API="https://sach-troi-sync.h4grph4ms2.workers.dev";
+let galaxyCatalogs={cls:null,trieuchung:null};
+let sourceMapsByGalaxy={cls:null,trieuchung:null};
+let coverageMapsByGalaxy={cls:null,trieuchung:null};
 const SYNC_META_KEY="sach_troi_sync_meta_v1",SYNC_QUEUE_KEY="sach_troi_sync_queue_v1",ACTIVITY_QUEUE_KEY="sach_troi_activity_queue_v1",DEVICE_KEY="sach_troi_device_id_v1";
 function readSyncJson(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch{return fallback}}
 function writeSyncJson(key,value){localStorage.setItem(key,JSON.stringify(value))}
@@ -809,15 +812,23 @@ async function checkCloudState(){
   button.textContent="Đăng nhập Cloud";
  }finally{button.disabled=false}
 }
-let questionPractice={questions:[],index:0,answered:false,loading:false};
+let questionPractice={questions:[],index:0,answered:false,loading:false,answeredTotal:0,ocrMatches:0};
 function questionPracticeText(tag,text,style){
  const node=document.createElement(tag);node.textContent=text;if(style)node.style.cssText=style;return node;
 }
 function closeQuestionPractice(){const modal=$("questionPracticeModal");if(modal)modal.hidden=true}
 function renderQuestionPractice(){
  const body=$("questionPracticeBody");if(!body)return;body.replaceChildren();
+ body.append(questionPracticeText("div","⚠️ CẢNH BÁO CHẤT LƯỢNG: Đây là câu hỏi TẠM TRÍCH XUẤT OCR, chưa được kiểm chứng trực quan. Đáp án chỉ phản ánh dữ liệu OCR, có thể sai; chỉ dùng để luyện tham khảo, không dùng đánh giá năng lực hoặc thi chính thức.","padding:12px 14px;margin:0 0 14px;border:1px solid #9b7435;border-radius:10px;background:#392b16;color:#ffe0a3;font-size:13px;line-height:1.55"));
  const q=questionPractice.questions[questionPractice.index];
- if(!q){body.append(questionPracticeText("p","Không còn câu đủ điều kiện luyện trong lượt này."));return}
+ if(!q){
+  body.append(questionPracticeText("h3","Hoàn thành lượt luyện","font-size:20px;margin:8px 0"));
+  body.append(questionPracticeText("p","Đã trả lời "+questionPractice.answeredTotal+" / "+questionPractice.questions.length+" câu. Có "+questionPractice.ocrMatches+" câu trùng đáp án OCR.","font-size:16px;line-height:1.6"));
+  body.append(questionPracticeText("p","Đây chỉ là thống kê của lượt hiện tại, không phải điểm năng lực đã xác minh và chưa được lưu vào lịch sử học tập.","font-size:13px;color:#ffd28a;line-height:1.5"));
+  const restart=questionPracticeText("button","Luyện lại lượt này","padding:12px 18px;border:0;border-radius:10px;background:#d9b75b;color:#172033;font-weight:700;cursor:pointer");
+  restart.type="button";restart.addEventListener("click",()=>{questionPractice.index=0;questionPractice.answered=false;questionPractice.result=null;questionPractice.answeredTotal=0;questionPractice.ocrMatches=0;questionPractice.answeredTotal=0;questionPractice.ocrMatches=0;renderQuestionPractice()});body.append(restart);
+  return
+ }
  const heading=questionPracticeText("div","Câu "+(questionPractice.index+1)+" / "+questionPractice.questions.length+" · "+(q.subject||"Nội cơ sở"),"font-size:12px;color:#8ecfff;margin-bottom:12px");
  body.append(heading,questionPracticeText("p",q.question,"font-size:18px;line-height:1.6;font-weight:650;margin:0 0 16px"));
  const options=document.createElement("div");options.style.cssText="display:grid;gap:10px";
@@ -828,7 +839,7 @@ function renderQuestionPractice(){
  });
  body.append(options);
  if(questionPractice.answered){
-  body.append(questionPracticeText("p",questionPractice.result.isCorrect?"Chính xác!":"Chưa chính xác. Đáp án: "+questionPractice.result.correctOption,"margin-top:16px;font-weight:700;color:"+(questionPractice.result.isCorrect?"#8ce0b1":"#ffd28a")));
+  body.append(questionPracticeText("p",questionPractice.result.isCorrect?"Bạn chọn trùng đáp án OCR.":"Bạn chọn khác đáp án OCR. Đáp án OCR: "+questionPractice.result.correctOption,"margin-top:16px;font-weight:700;color:"+(questionPractice.result.isCorrect?"#8ce0b1":"#ffd28a")));
   const next=questionPracticeText("button",questionPractice.index+1<questionPractice.questions.length?"Câu tiếp theo →":"Kết thúc lượt luyện","margin-top:12px;padding:12px 18px;border:0;border-radius:10px;background:#d9b75b;color:#172033;font-weight:700;cursor:pointer");
   next.type="button";next.addEventListener("click",()=>{questionPractice.index++;questionPractice.answered=false;questionPractice.result=null;renderQuestionPractice()});body.append(next);
  }
@@ -841,7 +852,7 @@ async function submitQuestionPracticeAnswer(option){
   const data=await response.json().catch(()=>({}));
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn. Hãy đăng nhập Cloud lại.");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  questionPractice.result=data;questionPractice.answered=true;renderQuestionPractice();
+  questionPractice.result=data;questionPractice.answered=true;questionPractice.answeredTotal++;if(data.isCorrect)questionPractice.ocrMatches++;renderQuestionPractice();
  }catch(error){body.append(questionPracticeText("p","Không chấm được câu này: "+String(error.message||error),"color:#ffbdad"));buttons.forEach(button=>button.disabled=false)}
 }
 async function openQuestionPractice(){
@@ -861,7 +872,7 @@ async function openQuestionPractice(){
   }while(cursor);
   questionPractice.questions=all.filter(q=>!q.reviewRequired&&Array.isArray(q.options)&&q.options.length===4&&["A","B","C","D"].every(key=>q.options.some(option=>option.key===key)));
   questionPractice.index=0;questionPractice.answered=false;questionPractice.result=null;
-  if(!questionPractice.questions.length){body.replaceChildren(questionPracticeText("p","Chưa có câu nào đủ điều kiện luyện: cần trạng thái OCR được duyệt và đủ bốn phương án A–D."));return}
+  if(!questionPractice.questions.length){body.replaceChildren(questionPracticeText("p","Chưa có câu nào đủ điều kiện luyện tham khảo: cần trạng thái Tạm trích xuất và đủ bốn phương án A–D."));return}
   renderQuestionPractice();
  }catch(error){body.replaceChildren(questionPracticeText("p","Không tải được ngân hàng đề: "+String(error.message||error),"color:#ffbdad"))}
 }
@@ -920,7 +931,7 @@ function prioritySatelliteIndex(id){
   const chosen=lessons.findIndex(lesson=>lesson?.progress?.priority===true&&!lessonCompletedForPriority(lesson));
   return chosen>=0?chosen:lessons.findIndex(lesson=>!lessonCompletedForPriority(lesson));
  }
- const topic=allTopics().find(x=>x.id===id),source=topic?CLS_SOURCE_SATELLITES[topic.name]:null;
+ const topic=allTopics().find(x=>x.id===id),source=catalogForTopic(topic);
  return Array.isArray(source)&&source.length?0:-1;
 }
 function priorityTopicForGalaxy(g){
@@ -933,7 +944,7 @@ function priorityTopicForGalaxy(g){
  }
  for(const group of g.groups)for(const name of group.topics){
   const id=topicId(g,group,name),r=rec(id),lessons=Array.isArray(r.lessons)?r.lessons:[];
-  const topic=allTopics().find(x=>x.id===id),source=topic?CLS_SOURCE_SATELLITES[topic.name]:null;
+  const topic=allTopics().find(x=>x.id===id),source=catalogForTopic(topic);
   const hasSatellites=lessons.length>0||(Array.isArray(source)&&source.length>0);
   const satellite=prioritySatelliteIndex(id);
   // Lesson satellites drive priority once a topic has them; a legacy parent
@@ -985,15 +996,21 @@ const REVIEW_DAYS=[1,3,7,14,30];
 function scheduleReview(r,days){r.nextReviewAt=new Date(Date.now()+days*86400000).toISOString()}
 function renderReviewQueue(){const now=Date.now(),items=allTopics().map(t=>({...t,r:rec(t.id)})).filter(x=>x.r.studied&&x.r.nextReviewAt).sort((a,b)=>new Date(a.r.nextReviewAt)-new Date(b.r.nextReviewAt));const due=items.filter(x=>new Date(x.r.nextReviewAt).getTime()<=now);$("reviewSummary").textContent=due.length?due.length+" chủ đề đến hạn ôn tập.":items.length?"Chưa có chủ đề đến hạn. Chủ đề gần nhất: "+items[0].name+" · "+new Date(items[0].r.nextReviewAt).toLocaleString("vi-VN"):"Chưa có lịch ôn. Hãy đánh dấu đã học một chủ đề để bắt đầu.";const show=due.length?due:items.slice(0,3);$("reviewQueue").innerHTML=show.length?show.map(x=>`<div class="review-item"><span><strong>${x.name}</strong><br><small class="muted">${x.g.name} · ${new Date(x.r.nextReviewAt).toLocaleString("vi-VN")}</small></span><button data-review="${x.id}">${new Date(x.r.nextReviewAt).getTime()<=now?"Ôn ngay":"Xem chủ đề"}</button></div>`).join(""):"";$("reviewQueue").querySelectorAll("[data-review]").forEach(b=>b.addEventListener("click",()=>{selectTopic(b.dataset.review);$("detail").scrollIntoView({behavior:"smooth",block:"start"})}))}
 function allTopics(){return curriculum.flatMap(g=>g.groups.flatMap(gr=>gr.topics.map(t=>({id:topicId(g,gr,t),name:t,g,gr}))))}
-function galaxyContent(g){const topics=g.groups.flatMap(gr=>gr.topics.map(name=>({id:topicId(g,gr,name),name}))),lessonCount=topics.reduce((sum,t)=>{const saved=rec(t.id).lessons;return sum+Math.max(Array.isArray(saved)?saved.length:0,(CLS_SOURCE_SATELLITES[t.name]||[]).length)},0);return{topicCount:topics.length,lessonCount,total:topics.length+lessonCount}}
-let sourceNoteMap=null,trieuChungSourceMap=null,sourceCoverageMap=null;
-function sourceNotesForTopic(id){const topic=allTopics().find(x=>x.id===id);if(!topic||!sourceNoteMap?.notes)return [];return sourceNoteMap.notes.filter(n=>n.universe_topic_id===id||(!n.universe_topic_id&&n.universe_group_id===topic.gr.id));}
-function coverageForSatellite(id,index){const lesson=(rec(id).lessons||[])[index];if(!lesson||!sourceCoverageMap?.topics)return null;for(const topic of sourceCoverageMap.topics){const item=topic.satellites.find(x=>x.satellite_id===lesson.id);if(item)return item;}return null;}
+function catalogForTopic(topic){if(!topic)return [];const catalog=galaxyCatalogs[topic.g.id];if(!catalog)return [];if(topic.g.id==="cls")return catalog.topics?.[topic.name]||[];return catalog.topics?.find(item=>item.topic_id===topic.id)?.satellites||[];}
+function catalogForTopicId(id){return catalogForTopic(allTopics().find(topic=>topic.id===id));}
+function sourceMapForTopic(id){const topic=allTopics().find(item=>item.id===id);return topic?sourceMapsByGalaxy[topic.g.id]||null:null;}
+function coverageMapForTopic(id){const topic=allTopics().find(item=>item.id===id);return topic?coverageMapsByGalaxy[topic.g.id]||null:null;}
+function galaxyContent(g){const topics=g.groups.flatMap(gr=>gr.topics.map(name=>({id:topicId(g,gr,name),name}))),lessonCount=topics.reduce((sum,t)=>{const saved=rec(t.id).lessons;return sum+Math.max(Array.isArray(saved)?saved.length:0,catalogForTopicId(t.id).length)},0);return{topicCount:topics.length,lessonCount,total:topics.length+lessonCount}}
+function sourceNotesForTopic(id){const topic=allTopics().find(x=>x.id===id),map=sourceMapForTopic(id);if(!topic||!Array.isArray(map?.notes))return [];return map.notes.filter(n=>n.universe_topic_id===id||(!n.universe_topic_id&&n.universe_group_id===topic.gr.id));}
+function coverageForSatellite(id,index){const lesson=(rec(id).lessons||[])[index],map=coverageMapForTopic(id);if(!lesson||!Array.isArray(map?.topics))return null;for(const topic of map.topics){const item=(topic.satellites||[]).find(x=>x.satellite_id===lesson.id);if(item)return item;}return null;}
 function coverageMarkup(id,index){const item=coverageForSatellite(id,index);if(!item)return "<div class='source-notes'><h4>ĐỘ PHỦ NGUỒN</h4><p class='muted'>Chưa tải được báo cáo độ phủ.</p></div>";const linked=item.source_status==="linked";return "<div class='source-notes'><h4>ĐỘ PHỦ NGUỒN · "+(linked?"CÓ GHI CHÚ GẮN TRỰC TIẾP":"CHƯA CÓ NGUỒN RIÊNG")+"</h4><p>"+(linked?"Có "+item.source_refs.length+" ghi chú nguồn được liên kết.":"Chưa tìm thấy ghi chú gắn trực tiếp cho vệ tinh này; cần rà soát, không kết luận tài liệu hoàn toàn thiếu.")+"</p><div class='source-state'>Trạng thái kiểm chứng: "+(item.verification_status==="in_progress"?"đang đối chiếu với tài liệu gốc":"chưa đánh giá")+". Liên kết nguồn không đồng nghĩa nội dung đã được thẩm định y khoa.</div></div>";}
-function sourceNotesForSatellite(id,index){const lesson=(rec(id).lessons||[])[index];if(!lesson||!sourceNoteMap?.notes)return [];return sourceNoteMap.notes.filter(n=>Array.isArray(n.universe_satellite_ids)&&n.universe_satellite_ids.includes(lesson.id));}
+function sourceNotesForSatellite(id,index){const lesson=(rec(id).lessons||[])[index],map=sourceMapForTopic(id);if(!lesson||!Array.isArray(map?.notes))return [];return map.notes.filter(n=>Array.isArray(n.universe_satellite_ids)&&n.universe_satellite_ids.includes(lesson.id));}
 function sourceVerificationLabel(status){if(status==="verified")return "Đã đối chiếu nguồn/hình ảnh";if(status==="in_progress")return "Đang đối chiếu nguồn/hình ảnh";if(status==="not_assessed")return "Chưa kiểm chứng";return "Chưa có trạng thái kiểm chứng";}
-function sourceLinksMarkup(id,index){const satellite=Number.isInteger(index),refs=satellite?sourceNotesForSatellite(id,index):sourceNotesForTopic(id);const assessmentUrl=allTopics().find(t=>t.id===id)?.g.id==="trieuchung"?trieuChungSourceMap?.assessment_url:sourceNoteMap?.assessment_url,sourceUrls=[...new Set(refs.map(n=>n.source_url).filter(Boolean))],pdfLinks=sourceUrls.length?sourceUrls.map(url=>"<a class='source-pdf-link' href='"+escapeHTML(url)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ HỒ SƠ NGUỒN</a>").join(""):(sourceNoteMap?.pdf_record_url?"<a class='source-pdf-link' href='"+escapeHTML(sourceNoteMap.pdf_record_url)+"' target='_blank' rel='noopener noreferrer' title='Mở hồ sơ Notion đang lưu PDF gốc'>↗ MỞ PDF GỐC TRONG NOTION</a>":"");if(!refs.length)return "<div class='source-notes'><h4>"+(satellite?"NGUỒN RIÊNG CỦA VỆ TINH":"Nguồn gốc tài liệu")+"</h4><p class='muted'>"+(satellite?"Chưa có ghi chú nguồn được gắn trực tiếp cho bài học này. Có thể xem danh mục nguồn ở hành tinh mẹ.":"Chưa tải được danh mục ghi chú nguồn.")+"</p>" +pdfLinks+(assessmentUrl?"<a class='source-pdf-link' href='"+escapeHTML(assessmentUrl)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ NGÂN HÀNG 28 CÂU A/B/C/D</a>":"")+"<div class='source-state'>PDF gốc mở qua hồ sơ Notion; số trang cần đối chiếu theo tài liệu gốc.</div></div>";return "<div class='source-notes'><h4>↗ "+(satellite?"NGUỒN CỦA BÀI HỌC":"GHI CHÚ NGUỒN · NOTION")+" ("+refs.length+")</h4><div class='source-note-list'>"+refs.map(n=>"<a href='"+escapeHTML(n.note_url)+"' target='_blank' rel='noopener noreferrer' title='"+escapeHTML(n.title+" · "+n.page_locator)+"'>"+escapeHTML(n.title)+" <small>· "+escapeHTML(n.page_locator)+" · "+escapeHTML(sourceVerificationLabel(n.verification_status))+"</small> ↗</a>").join("")+"</div>" +pdfLinks+(assessmentUrl?"<a class='source-pdf-link' href='"+escapeHTML(assessmentUrl)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ NGÂN HÀNG 28 CÂU A/B/C/D</a>":"")+"<div class='source-state'>Số trang là vị trí trong PDF gốc. Liên kết mở hồ sơ Notion chứa PDF, không mở trực tiếp đến trang PDF. Trạng thái bên trên chỉ phản ánh mức độ đối chiếu nguồn/hình ảnh, không đồng nghĩa nội dung đã được thẩm định y khoa.</div></div>";}
-async function loadSourceNoteMap(){try{const response=await fetch("./cls_tieu_hoa_source_map.json");if(!response.ok)throw new Error("HTTP "+response.status);const data=await response.json();if(data.source_id!=="SRC-CLS-TIEUHOA-20261128"||!Array.isArray(data.notes)||data.notes.length!==38||data.notes.some(n=>!Array.isArray(n.universe_satellite_ids)))throw new Error("Danh mục nguồn CLS không đúng cấu trúc mong đợi.");const symptomResponse=await fetch("./trieu_chung_tieu_hoa_source_map.json");if(!symptomResponse.ok)throw new Error("HTTP "+symptomResponse.status);const symptomData=await symptomResponse.json();if(symptomData.source_id!=="SRC-TRIEUCHUNG-TIEUHOA-20261129"||!Array.isArray(symptomData.notes)||symptomData.notes.length!==8||symptomData.notes.some(n=>!Array.isArray(n.universe_satellite_ids)))throw new Error("Danh mục nguồn Triệu chứng học tiêu hóa không đúng cấu trúc mong đợi.");sourceNoteMap=data;trieuChungSourceMap=symptomData;sourceNoteMap.notes=[...data.notes,...symptomData.notes];const coverageResponse=await fetch("./cls_tieu_hoa_coverage.json");if(!coverageResponse.ok)throw new Error("Không tải được báo cáo độ phủ: HTTP "+coverageResponse.status);const coverage=await coverageResponse.json();if(coverage.source_id!==data.source_id||!Array.isArray(coverage.topics)||coverage.summary?.satellite_count!==57)throw new Error("Báo cáo độ phủ không khớp nguồn hoặc số vệ tinh.");sourceCoverageMap=coverage;if(activeTopic)renderPlanetPanel(activeTopic);}catch(error){console.warn("Không tải được ánh xạ ghi chú Notion:",error);}}
+function sourceLinksMarkup(id,index){const satellite=Number.isInteger(index),refs=satellite?sourceNotesForSatellite(id,index):sourceNotesForTopic(id),sourceMap=sourceMapForTopic(id),assessmentUrl=sourceMap?.assessment_url,sourceUrls=[...new Set(refs.map(n=>n.source_url).filter(Boolean))],pdfLinks=sourceUrls.length?sourceUrls.map(url=>"<a class='source-pdf-link' href='"+escapeHTML(url)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ HỒ SƠ NGUỒN</a>").join(""):(sourceMap?.pdf_record_url?"<a class='source-pdf-link' href='"+escapeHTML(sourceMap.pdf_record_url)+"' target='_blank' rel='noopener noreferrer' title='Mở hồ sơ Notion đang lưu PDF gốc'>↗ MỞ PDF GỐC TRONG NOTION</a>":"");if(!refs.length)return "<div class='source-notes'><h4>"+(satellite?"NGUỒN RIÊNG CỦA VỆ TINH":"Nguồn gốc tài liệu")+"</h4><p class='muted'>"+(satellite?"Chưa có ghi chú nguồn được gắn trực tiếp cho bài học này. Có thể xem danh mục nguồn ở hành tinh mẹ.":"Chưa tải được danh mục ghi chú nguồn.")+"</p>"+pdfLinks+(assessmentUrl?"<a class='source-pdf-link' href='"+escapeHTML(assessmentUrl)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ NGÂN HÀNG 28 CÂU A/B/C/D</a>":"")+"<div class='source-state'>PDF gốc mở qua hồ sơ Notion; số trang cần đối chiếu theo tài liệu gốc.</div></div>";return "<div class='source-notes'><h4>↗ "+(satellite?"NGUỒN CỦA BÀI HỌC":"GHI CHÚ NGUỒN · NOTION")+" ("+refs.length+")</h4><div class='source-note-list'>"+refs.map(n=>"<a href='"+escapeHTML(n.note_url)+"' target='_blank' rel='noopener noreferrer' title='"+escapeHTML(n.title+" · "+n.page_locator)+"'>"+escapeHTML(n.title)+" <small>· "+escapeHTML(n.page_locator)+" · "+escapeHTML(sourceVerificationLabel(n.verification_status))+"</small> ↗</a>").join("")+"</div>"+pdfLinks+(assessmentUrl?"<a class='source-pdf-link' href='"+escapeHTML(assessmentUrl)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ NGÂN HÀNG 28 CÂU A/B/C/D</a>":"")+"<div class='source-state'>Số trang là vị trí trong PDF gốc. Liên kết mở hồ sơ Notion chứa PDF, không mở trực tiếp đến trang PDF. Trạng thái bên trên chỉ phản ánh mức độ đối chiếu nguồn/hình ảnh, không đồng nghĩa nội dung đã được thẩm định y khoa.</div></div>";}
+async function fetchGalaxyJson(path){const response=await fetch("./"+path);if(!response.ok)throw new Error(path+" HTTP "+response.status);return response.json();}
+async function loadGalaxyCatalog(galaxyId,path,validate){try{const data=await fetchGalaxyJson(path);if(!validate(data))throw new Error("Cấu trúc catalog không hợp lệ");galaxyCatalogs[galaxyId]=data;return true;}catch(error){galaxyCatalogs[galaxyId]=null;console.warn("SÁCH TRỜI catalog ["+galaxyId+"] unavailable:",error);return false;}}
+async function loadGalaxySourceData(galaxyId,sourcePath,coveragePath,sourceId,noteCount,satelliteCount){const sourceTask=(async()=>{try{const data=await fetchGalaxyJson(sourcePath);if(data.source_id!==sourceId||!Array.isArray(data.notes)||data.notes.length!==noteCount||data.notes.some(n=>!Array.isArray(n.universe_satellite_ids)))throw new Error("Source map schema/count mismatch");sourceMapsByGalaxy[galaxyId]=data;}catch(error){sourceMapsByGalaxy[galaxyId]=null;console.warn("SÁCH TRỜI source map ["+galaxyId+"] unavailable:",error);}})();const coverageTask=(async()=>{try{const data=await fetchGalaxyJson(coveragePath);if(data.source_id!==sourceId||!Array.isArray(data.topics)||data.summary?.satellite_count!==satelliteCount)throw new Error("Coverage schema/count mismatch");coverageMapsByGalaxy[galaxyId]=data;}catch(error){coverageMapsByGalaxy[galaxyId]=null;console.warn("SÁCH TRỜI coverage ["+galaxyId+"] unavailable:",error);}})();await Promise.all([sourceTask,coverageTask]);}
+async function loadSourceNoteMap(){const tasks=[loadGalaxyCatalog("cls","cls_tieu_hoa_satellites.json",data=>data.galaxy_id==="cls"&&data.source_id==="SRC-CLS-TIEUHOA-20261128"&&data.topics&&Object.keys(data.topics).length===17),loadGalaxyCatalog("trieuchung","trieu_chung_tieu_hoa_curriculum.json",data=>data.galaxy_id==="trieuchung"&&data.source_id==="SRC-TRIEUCHUNG-TIEUHOA-20261129"&&Array.isArray(data.topics)&&data.topics.length===8&&data.topics.every(t=>Array.isArray(t.satellites)&&t.satellites.length===3)),loadGalaxySourceData("cls","cls_tieu_hoa_source_map.json","cls_tieu_hoa_coverage.json","SRC-CLS-TIEUHOA-20261128",38,57),loadGalaxySourceData("trieuchung","trieu_chung_tieu_hoa_source_map.json","trieu_chung_tieu_hoa_coverage.json","SRC-TRIEUCHUNG-TIEUHOA-20261129",8,24)];await Promise.all(tasks);if(activeTopic){renderPlanetPanel(activeTopic);if(mapScene==="planet"){const lessons=rec(activeTopic).lessons||[];if(lessons.length)initPlanet3D(levelColor(Math.round(satelliteBrightness(lessons)/20)),lessons,Math.max(0,prioritySatelliteIndex(activeTopic)));}}renderMap();}
 
 let motherSystem3D=null,selectedMotherTopic=null;
 function disposeThreeObject(root){if(!root?.traverse)return;root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){const materials=Array.isArray(obj.material)?obj.material:[obj.material];materials.forEach(material=>{Object.values(material).forEach(value=>{if(value?.isTexture)value.dispose()});material.dispose()})}})}
@@ -1349,115 +1366,14 @@ function zoomToPlanet(id){
 function returnToGalaxy(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");const g=curriculum.find(x=>x.id===activeGalaxy);if(!g)return returnToUniverse();pausePlanet3D();mapScene="galaxy";activeTopic=null;$("planetVisual").style.removeProperty("visibility");$("universeView").classList.remove("scene3-active","zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=false;$("planetBack").textContent="← Bản đồ "+g.name;renderMap();renderBranches();renderDetail();$("galaxyHeading").textContent=g.name+" · Hệ hành tinh mẹ 3D";$("galaxyDesc").textContent="Chạm vào một hành tinh để xem nội dung cốt lõi và độ sáng.";$("universeView").classList.add("mother-system-enter");showMotherSystem3D(g.id)}
 function returnToUniverse(){sceneTransitionToken++;$("motherSystem3D").classList.remove("scene-transition-out");pausePlanet3D();$("planetVisual").style.removeProperty("visibility");disposeMotherSystem3D();$("universeView").classList.remove("mother-system-enter");$("motherSystem3D").classList.remove("mother-system-enter");$("motherSystem3D").style.display="none";selectedMotherTopic=null;mapScene="universe";activeGalaxy=null;activeTopic=null;animateCamera([0,0,1000,560]);$("universeView").classList.remove("zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";$("satelliteDetail").hidden=true;$("galaxyBack").hidden=true;renderMap();renderBranches();renderDetail();initUniverse3D();resumeUniverse3D()}
 
-const CLS_SOURCE_SATELLITES={
-"X-quang bụng không chuẩn bị":[
-["Liềm hơi dưới cơ hoành","Nhận diện dấu hiệu liềm hơi dưới cơ hoành và liên hệ thủng tạng rỗng như dạ dày hoặc ruột."],
-["Mức nước – hơi trong ruột","Nhận diện mức nước – hơi trên phim bụng và liên hệ tình huống nghi tắc ruột."],
-["Sỏi mật và sỏi tụy trên X-quang","Tìm hiểu khả năng phát hiện sỏi mật, sỏi tụy trên phim bụng không chuẩn bị và giới hạn của phương pháp."]
-],
-"X-quang ống tiêu hóa có cản quang":[
-["Khảo sát thực quản có cản quang","Tìm hiểu cách thuốc cản quang baryte khảo sát lòng thực quản và nhận diện hẹp thực quản."],
-["Khảo sát dạ dày – hành tá tràng","Tìm hiểu dấu hiệu X-quang có thể gợi ý viêm, loét hoặc khối bất thường dạ dày – hành tá tràng."],
-["Khảo sát đại tràng có cản quang","Tìm hiểu khảo sát đại tràng và các bất thường như hẹp, túi thừa hoặc polyp."],
-["Giới hạn và tổn thương tạng rỗng","Phân biệt thông tin gián tiếp của X-quang cản quang với quan sát trực tiếp bằng nội soi."]
-],
-"Chụp đường mật":[
-["Chụp đường mật đường uống và tĩnh mạch","Tìm hiểu nguyên lý các phương pháp chụp đường mật dùng thuốc cản quang qua đường uống hoặc tiêm tĩnh mạch."],
-["ERCP – chụp mật tụy ngược dòng","Nắm nguyên lý tiếp cận đường mật qua nội soi và vai trò chẩn đoán – can thiệp."],
-["PTC – chụp đường mật xuyên gan qua da","Tìm hiểu đường tiếp cận xuyên gan qua da và thông tin hình ảnh thu được."],
-["Phát hiện tắc nghẽn đường mật","Liên hệ hình ảnh đường mật với nguyên nhân tắc nghẽn như sỏi hoặc u."]
-],
-"Nội soi tiêu hóa":[
-["Quan sát trực tiếp niêm mạc tiêu hóa","Nhận diện vai trò nội soi trong phát hiện viêm, loét, xuất huyết, polyp và u."],
-["Nội soi trong xuất huyết tiêu hóa","Tìm hiểu vai trò chẩn đoán và cầm máu qua nội soi trong xuất huyết tiêu hóa."],
-["Can thiệp qua nội soi","Phân biệt gắp dị vật, cắt polyp và cắt niêm mạc trong điều trị tổn thương sớm."],
-["Kỹ thuật nội soi tăng cường hình ảnh","Làm quen nội soi siêu âm, nhuộm màu, phóng đại và ánh sáng chọn lọc theo nội dung bài giảng."]
-],
-"Siêu âm bụng":[
-["Khảo sát gan – mật – tụy – lách","Tìm hiểu vai trò siêu âm trong khảo sát các tạng đặc vùng bụng."],
-["Đánh giá khối trong ổ bụng","Tìm hiểu cách siêu âm mô tả vị trí, kích thước và tính chất dịch hay mô của khối."],
-["Ưu điểm và giới hạn của siêu âm","Phân biệt khả năng khảo sát của siêu âm và tình huống cần phương tiện hình ảnh khác."]
-],
-"Siêu âm nội soi (EUS)":[
-["Năm lớp thành dạ dày","Nhận diện năm lớp thành dạ dày trên siêu âm nội soi và ý nghĩa xác định độ sâu tổn thương."],
-["Hạch và cơ quan lân cận","Tìm hiểu cách EUS khảo sát hạch, tụy và đường mật ở vị trí gần đầu dò."],
-["EUS hỗ trợ can thiệp","Tìm hiểu các ví dụ can thiệp dưới hướng dẫn siêu âm nội soi được nêu trong bài."]
-],
-"CT-scan ổ bụng":[
-["Khảo sát tạng đặc","Tìm hiểu vai trò CT trong đánh giá gan, mật, tụy và các tạng đặc."],
-["Phát hiện tổn thương nhỏ","Phân tích khi nào CT có thể phát hiện tổn thương khó thấy trên siêu âm."],
-["Khối ổ bụng chưa rõ nguồn gốc","Tìm hiểu vai trò CT trong định vị và đánh giá khối bất thường trong ổ bụng."]
-],
-"Sinh thiết":[
-["Sinh thiết qua nội soi tiêu hóa","Tìm hiểu lấy mẫu mô qua nội soi và các tình huống như tổn thương nghi ung thư, loét hoặc polyp."],
-["Sinh thiết qua nội soi ổ bụng","Tìm hiểu lấy mẫu các khối/u trong ổ bụng qua nội soi ổ bụng."],
-["Sinh thiết gan xuyên da","Nắm đường tiếp cận xuyên gan qua da và mục tiêu khảo sát mô gan."]
-],
-"Tế bào học":[
-["Chải tế bào","Tìm hiểu cách dùng bàn chải lấy tế bào bong từ bề mặt tổn thương."],
-["Chọc hút tế bào","Tìm hiểu cách dùng kim hút dịch hoặc tế bào để phết lam khảo sát."],
-["Phân biệt tế bào học và sinh thiết","So sánh khảo sát tế bào rời với khảo sát cấu trúc mô."]
-],
-"Xét nghiệm vi sinh":[
-["Nhuộm Gram và soi tươi","Tìm hiểu cách khảo sát nhanh bệnh phẩm để tìm vi khuẩn hoặc tác nhân có thể quan sát trực tiếp."],
-["Nuôi cấy và kháng sinh đồ","Phân biệt mục tiêu định danh tác nhân với đánh giá độ nhạy kháng sinh."],
-["Lựa chọn bệnh phẩm","Nhận diện các loại bệnh phẩm được nêu trong bài như phân, máu, mủ và mô."]
-],
-"Xét nghiệm dịch màng bụng":[
-["Đếm tế bào và bạch cầu đa nhân","Tìm hiểu vai trò đếm tế bào, đặc biệt PMN, khi đánh giá dịch cổ trướng."],
-["Albumin, protein và SAAG","Tính SAAG từ albumin huyết thanh trừ albumin dịch báng và giải thích ý nghĩa phân nhóm tăng áp cửa."],
-["Nhuộm Gram và nuôi cấy dịch báng","Tìm hiểu cách khảo sát vi sinh khi nghi nhiễm trùng dịch báng."],
-["Xét nghiệm bổ sung dịch báng","Phân tích glucose, LDH, amylase, bilirubin, creatinin hoặc tế bào học theo câu hỏi lâm sàng."]
-],
-"Xét nghiệm miễn dịch":[
-["Dấu ấn huyết thanh viêm gan B","Phân biệt HBsAg, anti-HBs, HBeAg, anti-HBe và anti-HBc theo nội dung bài."],
-["Kháng thể viêm gan C","Hiểu ý nghĩa anti-HCV và vì sao cần xét nghiệm phù hợp để xác định nhiễm hiện tại."],
-["H. pylori và ký sinh trùng","Tìm hiểu các xét nghiệm huyết thanh được liệt kê trong bài giảng và giới hạn diễn giải."]
-],
-"Chức năng dạ dày":[
-["Đo pH thực quản và dạ dày","Tìm hiểu mục tiêu đo độ acid ở thực quản hoặc dịch dạ dày."],
-["Gastrin máu","Nắm vai trò gastrin trong điều hòa tiết acid và các tình huống có thể tăng."],
-["Pepsinogen máu","Tìm hiểu pepsinogen liên quan hoạt động niêm mạc vùng thân vị theo nội dung bài."]
-],
-"Chức năng ruột non":[
-["Khảo sát phân","Tìm hiểu các phép thử Lugol, soi sợi thịt và Sudan III được nêu trong bài giảng."],
-["Nghiệm pháp D-xylose","Giải thích D-xylose đánh giá hấp thu ở đoạn đầu ruột non và ý nghĩa khi giảm."],
-["Nghiệm pháp Schilling","Nắm mục tiêu lịch sử của nghiệm pháp trong đánh giá hấp thu vitamin B12 và yếu tố nội tại."]
-],
-"Chức năng ruột già":[
-["Hấp thu nước và tạo khuôn phân","Giải thích vai trò hấp thu nước của đại tràng và liên hệ tính chất phân."],
-["Vận động đại tràng","Tìm hiểu chức năng vận động đại tràng và mối liên hệ với táo bón hoặc tiêu chảy."]
-],
-"Xét nghiệm gan – mật":[
-["Bilirubin toàn phần và phân suất","Phân biệt bilirubin trực tiếp, gián tiếp và các nhóm nguyên nhân làm tăng."],
-["Albumin và protein huyết tương","Tìm hiểu vai trò tổng hợp albumin của gan và các yếu tố ngoài gan ảnh hưởng nồng độ."],
-["Tỷ lệ prothrombin và đông máu","Giải thích PT/tỷ lệ prothrombin phản ánh một phần chức năng tổng hợp và các yếu tố gây nhiễu."],
-["AST và ALT","Phân biệt hai men gan và ý nghĩa khi tăng trong tổn thương tế bào gan."],
-["GGT và phosphatase kiềm","Nhận diện kiểu tăng men gợi ý ứ mật và vai trò phối hợp GGT với ALP."],
-["Ammoniac máu","Tìm hiểu chuyển hóa ammoniac và giới hạn của xét nghiệm khi đánh giá bệnh não gan."]
-],
-"Dấu ấn u":[
-["CEA","Nắm vai trò và giới hạn của CEA trong hỗ trợ theo dõi một số ung thư tiêu hóa."],
-["CA 19-9","Tìm hiểu ý nghĩa CA 19-9 và các nguyên nhân lành tính có thể làm tăng."],
-["AFP","Tìm hiểu vai trò AFP trong bối cảnh đánh giá ung thư biểu mô tế bào gan và giới hạn khi dùng đơn độc."]
-]
-,
-"Triệu chứng cơ năng tiêu hóa":[["Đau bụng, nôn và ợ","Phân tích triệu chứng cơ năng theo nội dung giáo trình; luyện khai thác bệnh sử qua câu hỏi gợi mở."],["Rối loạn nuốt và trớ","Phân biệt các biểu hiện rối loạn nuốt theo mô tả trong giáo trình."],["Rối loạn ngon miệng và đại tiện","Nhận diện nhóm biểu hiện tiêu hóa và định hướng hỏi bệnh."]],
-"Khám lâm sàng hệ tiêu hóa":[["Khám tiêu hóa trên","Ôn trình tự khám môi, miệng, lưỡi, răng, lợi và họng theo giáo trình."],["Khám hậu môn – trực tràng","Ôn quan sát và thăm khám theo nội dung giáo trình."],["Tiếp cận khám có hệ thống","Vận dụng trình tự khám vào tình huống lâm sàng mô phỏng."]],
-"Phân khu ổ bụng và khám bụng":[["Sơ đồ 9 vùng ổ bụng","Nhận diện 9 vùng và định vị triệu chứng theo sơ đồ trang sách 76."],["Nhìn – nghe – gõ – sờ","Sắp xếp và giải thích các bước khám bụng theo giáo trình."],["Định vị dấu hiệu lâm sàng","Liên hệ vị trí đau và dấu hiệu khám trong tình huống lâm sàng."]],
-"Khám gan mật lách và phân":[["Khám gan và túi mật","Ôn cách khám gan, túi mật và nghiệm pháp được trình bày trong sách."],["Khám lách và ruột","Ôn khám lách, ruột non và ruột già theo giáo trình."],["Khám và mô tả phân","Nhận diện các đặc điểm phân được mô tả trong tài liệu."]],
-"Vàng da":[["Nhận diện vàng da","Mô tả biểu hiện và khai thác bệnh sử vàng da theo giáo trình."],["Phân loại bilirubin","Ôn phân biệt các nhóm vàng da theo nội dung nguồn."],["Định hướng nguyên nhân","Phân tích nhóm nguyên nhân trước gan, tại gan và sau gan theo sách."]],
-"Xuất huyết tiêu hóa":[["Nôn ra máu và tiêu phân đen","Phân tích biểu hiện xuất huyết tiêu hóa trên theo nội dung giáo trình."],["Xuất huyết tiêu hóa dưới","Nhận diện biểu hiện tiêu ra máu và các điểm cần hỏi."],["Đánh giá biểu hiện mất máu","Vận dụng triệu chứng gián tiếp trong tình huống lâm sàng."]],
-"Đau bụng":[["Khai thác bệnh sử đau bụng","Hỏi vị trí, khởi phát, diễn tiến, tính chất và yếu tố liên quan."],["Khám người bệnh đau bụng","Vận dụng trình tự khám và ghi nhận dấu hiệu theo giáo trình."],["Phân biệt các nhóm đau bụng","Phân tích tình huống phân biệt đau bụng ngoại khoa, nội khoa và mạn tính."]],
-"Tiêu chảy táo bón và hội chứng lỵ":[["Tiếp cận tiêu chảy","Khai thác số lần, tính chất phân, thời gian và triệu chứng đi kèm."],["Táo bón","Phân tích biểu hiện và nhóm nguyên nhân được nêu trong giáo trình."],["Hội chứng lỵ","Nhận diện biểu hiện hội chứng lỵ và vận dụng vào ca lâm sàng."]]};
 function ensureSourceSatellites(id){
  const topic=allTopics().find(x=>x.id===id);
  if(!topic)return rec(id);
  const r=rec(id);
  if(Array.isArray(r.lessons)&&r.lessons.length)return r;
- const sourceItems=CLS_SOURCE_SATELLITES[topic.name];
- if(!sourceItems||!sourceItems.length)return r;
- r.lessons=sourceItems.map((item,index)=>({id:(topic.g.id==="cls"?"SRC-001-":"SRC-TRIEUCHUNG-")+topicId(topic.g,topic.gr,topic.name)+"-"+(index+1),title:item[0],description:item[1],sourceRef:topic.g.id==="cls"?"SRC-001 · văn bản trích xuất tự động; trang chưa đối chiếu trực quan":"SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion",progress:{level:0,completed:false,history:[]}}));
+ const sourceItems=catalogForTopic(topic);
+ if(!sourceItems.length)return r;
+ r.lessons=sourceItems.map((item,index)=>{const data=Array.isArray(item)?{title:item[0],description:item[1]}:item;return{id:data.id||(topic.g.id==="cls"?"SRC-001-":"SRC-TRIEUCHUNG-")+topicId(topic.g,topic.gr,topic.name)+"-"+(index+1),title:data.title,description:data.description,sourceRef:data.source_ref||(topic.g.id==="cls"?"SRC-001 · văn bản trích xuất tự động; trang chưa đối chiếu trực quan":"SRC-TRIEUCHUNG · giáo trình CTUMP; vị trí trang theo chỉ mục Notion"),progress:{level:0,completed:false,history:[]}};});
  state.topics[id]=r;save();
  return r;
 }
@@ -1474,7 +1390,7 @@ function renderPlanetPanel(id){
  $("planetLevel").textContent="Độ sáng hành tinh mẹ · "+brightnessPct+"% · "+motherLevel+"/5"+(lessonsForGlow.length?" (tổng hợp "+lessonsForGlow.length+" vệ tinh)":" (chưa có dữ liệu vệ tinh)");
  $("planetProgress").style.width=brightnessPct+"%";
  const sourceBox=$("planetSources");
- const assessmentUrl=t.g.id==="trieuchung"?trieuChungSourceMap?.assessment_url:sourceNoteMap?.assessment_url;
+ const assessmentUrl=sourceMapForTopic(id)?.assessment_url;
  if(sourceBox){const refs=sourceNotesForTopic(id);sourceBox.hidden=!refs.length;sourceBox.innerHTML=refs.length?"<h4>↗ NGUỒN TRI THỨC · "+refs.length+" GHI CHÚ</h4><div class='source-note-list'>"+refs.map(n=>"<a href='"+escapeHTML(n.note_url)+"' target='_blank' rel='noopener noreferrer' title='"+escapeHTML(n.title+" · "+n.page_locator)+"'>"+escapeHTML(n.title)+" <small>· "+escapeHTML(n.page_locator)+"</small> ↗</a>").join("")+"</div>"+(assessmentUrl?"<a class='source-pdf-link' href='"+escapeHTML(assessmentUrl)+"' target='_blank' rel='noopener noreferrer'>↗ MỞ NGÂN HÀNG 28 CÂU A/B/C/D</a>":"")+"<div class='source-state'>Ghi chú Notion · trạng thái đang đối chiếu · chưa xác nhận y khoa.</div>":"";}
  const historyBody=$("planetHistory")?.querySelector(".planet-history-body");
  if(historyBody){
