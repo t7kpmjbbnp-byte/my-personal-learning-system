@@ -43,7 +43,7 @@ Because no specialist core has a verified adapter + OS sandbox + human approval 
 
 Allowed in the initial policy:
 - Read an isolated LAB workspace.
-- Write reports under an isolated LAB reports directory (policy declaration only; no general file writer is enabled).
+- Write one fixed execution report inside the temporary synthetic LAB, through the allowlisted local action only; no general file writer is exposed.
 
 Denied by default:
 - Read or write the main repository through an automated core.
