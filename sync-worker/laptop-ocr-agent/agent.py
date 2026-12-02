@@ -375,9 +375,9 @@ def main() -> int:
     args = parse_args()
     logging.basicConfig(level=getattr(logging, args.log_level),
                         format="%(asctime)s %(levelname)s %(message)s")
-    token = os.environ.get("SACH_TROI_OWNER_TOKEN", "").strip()
+    token = os.environ.get("SACH_TROI_AGENT_TOKEN", "").strip()
     if not token:
-        LOG.error("Set SACH_TROI_OWNER_TOKEN locally; never paste it into chat or commit it.")
+        LOG.error("Set SACH_TROI_AGENT_TOKEN locally using the one-time iPhone pairing flow; never paste it into chat or commit it.")
         return 2
     if not args.base_url.startswith("https://"):
         LOG.error("Worker URL must use HTTPS.")
