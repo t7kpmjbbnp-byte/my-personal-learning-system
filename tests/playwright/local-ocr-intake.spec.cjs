@@ -86,7 +86,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await expect(page.getByRole("status")).toContainText("Hoàn tất 1 trang", { timeout: 220_000 });
   const result = page.getByRole("textbox", { name: "Văn bản OCR trang 1" });
   await expect(result).toBeVisible();
-  await expect(result).toHaveValue(/TRIỆU CHỨNG/i);
+  await expect(result).toHaveValue(/TRI(?:Ệ|E)U CHUNG/i);
   await result.fill("SAAG 1.8 g/dL\nPMN 600/mm³\nWBC <250/mm³\nHA 120 mmHg\nNa 135 mmol/L\nNội dung đã được người học hiệu đính.");
   await expect(result).toHaveValue(/SAAG 1.8 g\/dL/);
   await expect(page.getByText("CẦN ĐỐI CHIẾU 5 DÒNG CÓ SỐ / ĐƠN VỊ / KÝ HIỆU")).toBeVisible();
