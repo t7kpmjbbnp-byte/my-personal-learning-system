@@ -3,6 +3,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from contextlib import closing
 
 from local_agent_runtime import (
     LocalAgentWorker, OllamaAgent, QueueError, TaskQueue, read_repo_file,
@@ -32,7 +33,7 @@ class QueueTests(unittest.TestCase):
         task_id = self.queue.enqueue("qa_reviewer", {"goal": "check tests"}, max_attempts=1)
         claimed = self.queue.claim("worker-a")
         self.assertEqual(claimed["id"], task_id)
-        with self.queue._connect() as db:
+        with closing(self.queue._connect()) as db:
             db.execute("UPDATE tasks SET lease_until=? WHERE id=?", (time.time() - 1, task_id))
         self.assertIsNone(self.queue.claim("worker-b"))
         self.assertEqual(self.queue.get(task_id)["status"], "failed")
