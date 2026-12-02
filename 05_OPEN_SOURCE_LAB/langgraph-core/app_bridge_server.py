@@ -45,9 +45,12 @@ def _bundle_paths(root: Path, bundle_id: str) -> tuple[Path, Path, Path]:
     if not BUNDLE_ID.fullmatch(bundle_id):
         raise ValueError("Invalid source bundle ID")
     resolved_root = root.resolve(strict=True)
-    sidecar = (resolved_root / f"{bundle_id}.sidecar.json").resolve(strict=True)
-    units = (resolved_root / f"{bundle_id}.units.jsonl").resolve(strict=True)
-    attestation = (resolved_root / f"{bundle_id}.attestation.json").resolve(strict=True)
+    raw_paths = [resolved_root / f"{bundle_id}.sidecar.json",
+                 resolved_root / f"{bundle_id}.units.jsonl",
+                 resolved_root / f"{bundle_id}.attestation.json"]
+    if any(path.is_symlink() for path in raw_paths):
+        raise ValueError("Source bundle symlinks are not allowed")
+    sidecar, units, attestation = [path.resolve(strict=True) for path in raw_paths]
     for candidate in (sidecar, units, attestation):
         if candidate.parent != resolved_root or not candidate.is_file():
             raise ValueError("Source bundle path is outside the configured source directory")
@@ -208,6 +211,7 @@ def make_handler(*, checkpointer: Any, source_bundle_dir: Path, hmac_key: str,
                         raise ValueError("objective is required (maximum 500 characters)")
                     if not isinstance(bundle_id, str):
                         raise ValueError("A human-approved source bundle is required")
+                    snapshot = self._client().get_topic_snapshot(topic_id)
                     sidecar, units, attestation_path = _bundle_paths(source_bundle_dir, bundle_id)
                     attestation = _read_attestation(attestation_path, hmac_key)
                     request = build_learning_request_from_source_artifacts(
@@ -216,15 +220,25 @@ def make_handler(*, checkpointer: Any, source_bundle_dir: Path, hmac_key: str,
                         sidecar_path=sidecar, units_path=units, attestation_path=attestation_path)
                     if not verify_attestation_signature(attestation, hmac_key):
                         raise ValueError("Source reviewer signature is invalid")
-                    snapshot = self._client().get_topic_snapshot(topic_id)
                     request = with_worker_progress(request, snapshot)
                     thread_id = uuid.uuid4().hex
-                    verifier = lambda candidate: (
-                        candidate.topic_id == topic_id
-                        and candidate.learner_context.topic_id == topic_id
-                        and verify_attestation_signature(_read_attestation(attestation_path, hmac_key), hmac_key)
-                        and _read_attestation(attestation_path, hmac_key).get("source_id") == attestation.get("source_id")
-                    )
+                    def verifier(candidate: LearningRequest) -> bool:
+                        try:
+                            fresh_attestation = _read_attestation(attestation_path, hmac_key)
+                            fresh_request = build_learning_request_from_source_artifacts(
+                                task_id=candidate.task_id, topic_id=topic_id,
+                                objective=candidate.objective, sidecar_path=sidecar,
+                                units_path=units, attestation_path=attestation_path)
+                            return (
+                                candidate.topic_id == topic_id
+                                and candidate.learner_context.topic_id == topic_id
+                                and verify_attestation_signature(fresh_attestation, hmac_key)
+                                and fresh_attestation.get("source_id") == attestation.get("source_id")
+                                and [item.model_dump() for item in fresh_request.source_evidence]
+                                    == [item.model_dump() for item in candidate.source_evidence]
+                            )
+                        except (OSError, ValueError, KeyError):
+                            return False
                     app = build_learning_graph(deterministic_plan_provider,
                                                source_attestation_verifier=verifier,
                                                checkpointer=checkpointer)
@@ -296,7 +310,6 @@ def make_server(*, host: str = "127.0.0.1", port: int = 8766, checkpointer: Any,
 
 
 def run_server() -> None:
-    from contextlib import ExitStack
     from langgraph.checkpoint.sqlite import SqliteSaver
 
     root = Path(os.environ.get("SACH_TROI_SOURCE_BUNDLE_DIR", "./approved-source-bundles")).resolve()
