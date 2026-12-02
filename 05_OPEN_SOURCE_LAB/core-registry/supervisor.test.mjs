@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, mkdtemp, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { createPlan } from "./core-orchestrator.mjs";
 import { runApprovedQueue, loadFixtureWithinRoot, attachExternalApprovals, createFileExecutionLedger } from "./supervisor.mjs";
@@ -136,6 +137,44 @@ test("file execution ledger prevents replay across separate runs", async () => {
   const records = (await readFile(ledgerPath, "utf8")).trim().split("\n");
   assert.equal(records.length, 1);
   assert.equal(JSON.parse(records[0]).taskId, task.id);
+});
+
+test("supervisor CLI requires and uses the durable ledger across process runs", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "sach-troi-supervisor-cli-"));
+  const queuePath = join(directory, "queue.json");
+  const approvalsPath = join(directory, "approvals.json");
+  const fixturePath = join(directory, "fixture.json");
+  const ledgerPath = join(directory, "execution-ledger.jsonl");
+  const plan = createPlan({ task, registry, policy });
+  await writeFile(queuePath, JSON.stringify({ tasks: [{ task, fixture: "fixture.json" }] }), "utf8");
+  await writeFile(approvalsPath, JSON.stringify({ approvals: { [task.id]: plan.planHash } }), "utf8");
+  await writeFile(fixturePath, JSON.stringify({ synthetic: true, sample: "CLI integration" }), "utf8");
+
+  const script = join(root, "supervisor.mjs");
+  const missingLedger = spawnSync(process.execPath, [script, queuePath, approvalsPath], {
+    cwd: directory, encoding: "utf8", timeout: 10_000
+  });
+  assert.equal(missingLedger.status, 2);
+  assert.match(missingLedger.stderr, /execution-ledger\.jsonl/);
+
+  const first = spawnSync(process.execPath, [script, queuePath, approvalsPath, ledgerPath], {
+    cwd: directory, encoding: "utf8", timeout: 10_000
+  });
+  assert.equal(first.status, 0, first.stderr);
+  const firstResult = JSON.parse(first.stdout);
+  assert.equal(firstResult.completed, 1);
+  assert.equal(firstResult.results[0].status, "COMPLETED");
+  const claim = JSON.parse((await readFile(ledgerPath, "utf8")).trim());
+  assert.equal(claim.taskId, task.id);
+  assert.equal(claim.planHash, plan.planHash);
+
+  const second = spawnSync(process.execPath, [script, queuePath, approvalsPath, ledgerPath], {
+    cwd: directory, encoding: "utf8", timeout: 10_000
+  });
+  assert.equal(second.status, 0, second.stderr);
+  const secondResult = JSON.parse(second.stdout);
+  assert.equal(secondResult.alreadyClaimed, 1);
+  assert.equal(secondResult.results[0].status, "ALREADY_CLAIMED");
 });
 
 test("file execution ledger fails closed on corrupt data and held locks", async () => {
