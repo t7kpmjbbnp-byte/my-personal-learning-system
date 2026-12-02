@@ -25,8 +25,8 @@ Do not create a second editable task database.
 |---|---|
 | Main HEAD | `c1ba4b967fc73cc88b6ded2794abcbeaf7b047dd` |
 | Main latest commit | `2026-12-02T12:22:40Z`, “fix: bound local Source Engine resource usage” |
-| Branches | 220 across 3 API pages |
-| Open pull requests | 1: [#239](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/239) |
+| Branches | 220 across 3 API pages at the initial 12:26 UTC snapshot |
+| Open pull requests | 1: [#239](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/239) at the initial 12:26 UTC snapshot |
 | Open issues | 18 total: 6 engineering/co-ordination records and 12 learning-update/test records |
 | P0–P3 issues | #220, #221, #222, #223 already exist |
 | Cross-workstream hub | #205 exists; no assignee |
@@ -126,8 +126,45 @@ The scheduled/manual GitHub Actions workflow performs the same read-only invento
 - [x] Branch, issue, PR and recent workflow state inspected against live GitHub API.
 - [x] Stale PR status in #205 identified for correction.
 - [x] Agent ownership/execution is not fabricated.
-- [ ] Repeatable audit script passes its unit tests and workflow on this PR.
-- [ ] Generated audit artifact confirms branch classifications against fetched refs.
+- [x] Repeatable audit script passes its unit tests and workflow on this PR: 9/9 tests passed.
+- [x] Generated audit artifact confirms branch classifications against fetched refs.
 - [ ] Independent review confirms no destructive or production-data paths were added.
 
-P0 remains **in review** until the final three checks are satisfied. Do not report it as fully accepted before then.
+P0 remains **in review** until independent review and owner/assignee decision are complete. Do not report it as fully accepted before then.
+
+## 7. First automated CI audit evidence
+
+**Workflow run:** [#46882650914](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46882650914)  
+**Head SHA:** `75f42fc067fcc8ec914ac5d670b31c25673a010e`  
+**Generated:** `2026-12-02T12:35:54.180Z`  
+**Artifact:** `sach-troi-project-governance-report`, ID `15604166046`, 30-day retention.
+
+All relevant jobs passed:
+- `project-governance-audit`: SUCCESS; all 9 governance tests passed; JSON report uploaded.
+- `validate (ubuntu-latest)`: SUCCESS.
+- `validate (windows-latest)`: SUCCESS.
+- `bounded-coordinator`: SKIPPED by its existing schedule/manual-only condition; this is expected and no specialist agent was launched.
+
+The automated report includes the new P0 branch and PR, so its live totals differ from the earlier pre-PR snapshot:
+
+| Automated observation | Result |
+|---|---:|
+| Branches | 221 |
+| Open PRs | 2 (#239 and #240) |
+| Open issues | 18 |
+| Branches with open PRs | 2 |
+| Branches associated with closed, unmerged PRs | 44 |
+| Branches contained in main | 8 |
+| Unlinked branches requiring review | 166 |
+| Default branch | 1 |
+| Duplicate open PR head/base pairs | 0 |
+
+No branch was classified as a stale candidate in this run. The 166 unlinked branches and 44 closed-PR branches are review queues, not deletion candidates. The audit is deliberately conservative.
+
+The first report found 11 engineering metadata gaps: missing Task-ID on six issues, missing accountable assignee on four issues, and missing acceptance criteria on #205. Existing engineering Issues #204–#205 and #220–#223 have since been given stable Task-IDs; #205 also received explicit acceptance criteria. Four engineering tasks remain unassigned (#205, #220, #221, #222). These are intentionally not assigned to the repository owner or a fictitious AI agent without an explicit ownership decision. A follow-up workflow run must verify the updated issue metadata.
+
+### Follow-up required
+1. Re-run the audit after the issue metadata updates and confirm duplicate Task-ID count remains zero.
+2. Have the repository owner select an accountable assignee for #205, #220, #221 and #222, or explicitly document why each is blocked.
+3. Obtain independent review of PR #240. No merge or cleanup is implied.
+
