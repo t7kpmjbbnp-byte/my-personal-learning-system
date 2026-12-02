@@ -154,7 +154,7 @@ The signing key is local and must never be committed, sent in chat or placed in 
 
 For the local bridge only, extract the complete source ZIP for this PR branch and open
 `05_OPEN_SOURCE_LAB/langgraph-core`. Double-click
-`run-sach-troi-langgraph.ps1` (or right-click → Run with PowerShell). The launcher:
+`START-SACH-TROI-LANGGRAPH.bat` (it invokes the companion PowerShell script with a process-scoped execution-policy bypass). The launcher:
 
 - Requires Python 3.11+ (Python 3.12 preferred) and internet access for the first dependency install.
 - Creates an isolated `.venv` beside the source code and installs only the pinned free requirements.
