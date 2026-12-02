@@ -30,15 +30,18 @@ foreach ($File in $RequiredFiles) {
 $PythonCommand = $null
 $PythonPrefix = @()
 if (Get-Command py -ErrorAction SilentlyContinue) {
-    try {
-        & $env:ComSpec /d /c "py -3.12 --version >nul 2>&1"
-        if ($LASTEXITCODE -eq 0) {
-            $PythonCommand = "py"
-            $PythonPrefix = @("-3.12")
+    foreach ($Version in @("3.14", "3.12", "3.13", "3.11")) {
+        try {
+            & $env:ComSpec /d /c "py -$Version --version >nul 2>&1"
+            if ($LASTEXITCODE -eq 0) {
+                $PythonCommand = "py"
+                $PythonPrefix = @("-$Version")
+                break
+            }
         }
-    }
-    catch {
-        # No Python 3.12 runtime registered with the Python Launcher.
+        catch {
+            # Try the next supported Python runtime.
+        }
     }
 }
 if (-not $PythonCommand -and (Get-Command python -ErrorAction SilentlyContinue)) {
@@ -53,7 +56,7 @@ if (-not $PythonCommand -and (Get-Command python -ErrorAction SilentlyContinue))
     }
 }
 if (-not $PythonCommand) {
-    Fail "Python 3.11+ is required. Install Python 3.12 from https://www.python.org/downloads/windows/ and run this file again."
+    Fail "Python 3.11+ is required. Python 3.14 is preferred; Python 3.12 is a supported fallback. Install one from https://www.python.org/downloads/windows/ and run this file again."
 }
 
 $DataRoot = Join-Path $env:LOCALAPPDATA "SACH_TROI\LangGraph"
