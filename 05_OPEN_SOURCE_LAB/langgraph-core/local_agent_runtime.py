@@ -36,6 +36,8 @@ ROLE_PROMPTS = {
     ),
 }
 MAX_FILE_BYTES = 48_000
+MAX_TASK_PAYLOAD_BYTES = 16_000
+MAX_TOOL_CALLS_PER_ROUND = 3
 MAX_TOOL_ROUNDS = 4
 MAX_RESPONSE_BYTES = 1_000_000
 
@@ -89,6 +91,8 @@ class TaskQueue:
             raise QueueError("max_attempts must be between 1 and 5")
         task_id, now = str(uuid.uuid4()), time.time()
         encoded = json.dumps(payload, ensure_ascii=False)
+        if len(encoded.encode("utf-8")) > MAX_TASK_PAYLOAD_BYTES:
+            raise QueueError("Task payload exceeds the 16 KB limit")
         with closing(self._connect()) as db:
             db.execute(
                 """INSERT INTO tasks
@@ -290,6 +294,8 @@ class OllamaAgent:
         for _ in range(MAX_TOOL_ROUNDS + 1):
             message = self._chat(messages)
             calls = message.get("tool_calls") or []
+            if not isinstance(calls, list) or len(calls) > MAX_TOOL_CALLS_PER_ROUND:
+                raise RuntimeError("Agent requested an invalid or excessive number of tool calls")
             if not calls:
                 return {
                     "role": role, "model": self.model,
