@@ -53,7 +53,7 @@ test("reduced motion stays off and the layout fits an iPhone-sized viewport", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(path);
-  await expect(page.getByRole("button", { name: "Chuyển động: tắt" })).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#motionBtn")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#universe")).toBeVisible();
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
