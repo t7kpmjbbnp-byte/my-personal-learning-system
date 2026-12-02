@@ -4,6 +4,7 @@
  * Node.js standard-library only. Metadata/policy checker; never executes a core.
  */
 import { readFile } from "node:fs/promises";
+import { authorizeCapabilities } from "./permission-gate.mjs";
 
 const here = new URL(".", import.meta.url);
 const readJson = async (name) => JSON.parse(await readFile(new URL(name, here), "utf8"));
@@ -80,8 +81,8 @@ async function main() {
       process.exitCode = 2;
       return;
     }
-    const profile = policy.profiles[core.permissionProfile];
-    const allowed = profile?.[capability] === true;
+    const decision = authorizeCapabilities({ core, policy, requested: [capability] });
+    const allowed = decision.allowed;
     console.log(`${allowed ? "ALLOW" : "DENY"} ${coreId} ${capability}`);
     if (!allowed) process.exitCode = 3;
     return;
