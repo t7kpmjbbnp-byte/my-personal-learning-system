@@ -34,5 +34,12 @@ jobs:
         run: python -m pip check
       - name: Check learner-facing browser bridge syntax
         run: node --check ../../03_KNOWLEDGE_GRAPH/langgraph-app-bridge.js
+      - name: Parse Windows laptop launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $launcher = Get-Content -Raw .\\run-sach-troi-langgraph.ps1
+          [scriptblock]::Create($launcher) | Out-Null
+          if (-not (Test-Path .\\START-SACH-TROI-LANGGRAPH.bat)) { throw 'Missing BAT launcher' }
       - name: Run isolated and app-bridge integration tests
         run: python -m pytest -q
