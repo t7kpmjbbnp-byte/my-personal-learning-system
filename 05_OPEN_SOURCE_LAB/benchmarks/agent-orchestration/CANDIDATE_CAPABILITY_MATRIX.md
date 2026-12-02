@@ -167,3 +167,16 @@ A separate CI job has been added for the Microsoft runtime:
 - No model client, provider, Azure resource, network call, private data or learner data. Checkpoint files live only in a temporary runner directory.
 
 **Status at this commit:** benchmark implementation and Windows/Ubuntu CI jobs are queued/running; no pass is claimed yet. The file checkpoint path uses local temporary storage and the framework's checkpoint serializer, so this is a single-runner restart test—not proof of cross-host durability, concurrency, production checkpoint security or mobile sync. The SDK documentation warns that checkpoint files are a trusted-storage boundary; this experiment uses only synthetic, locally generated values.
+
+
+## 10. CrewAI Flow benchmark implementation
+
+A third isolated CI job now probes CrewAI without creating any agent or invoking an LLM:
+- Package pin: `crewai==1.15.47`; Python 3.12; Ubuntu + Windows; separate dependency environment.
+- Exercises a linear `Flow` with `@human_feedback`, a custom provider that pauses, SQLiteFlowPersistence, `from_pending()`, and resume for both approve and reject.
+- Adds a second regression probe for concurrent listeners plus an `and_()` join across a human-feedback pause. This specifically checks the class of bug reported in CrewAI issues #8439 and #9290.
+- Five repetitions per OS; the JSON report distinguishes `benchmark_completed`, `linear_approval_passed`, `parallel_pause_join_passed`, and `candidate_passed_all_checks`.
+- A green CI job means the probe ran and produced evidence. It does **not** imply the candidate passed: the report's per-capability fields must be reviewed, because a known regression should be recorded rather than hidden by failing to upload the artifact.
+- No CrewAI agent, live model, provider API, network, private data or learner data is used.
+
+**Status at this commit:** benchmark implementation and Windows/Ubuntu CI jobs are queued/running; no pass is claimed yet. The parallel pause/join probe is a bounded regression test, not proof that all concurrent schedules are race-free. Keep CrewAI as a candidate for role-based Flow orchestration, but require a clean report on both platforms before any adoption.
