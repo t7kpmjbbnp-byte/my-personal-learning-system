@@ -115,7 +115,9 @@ def build_learning_graph(
             "plan": state["plan"],
             "warning": "Approval permits creating a proposal only; it does not write learner progress.",
         })
-        return {"approved": bool(decision.get("approved", False))}
+        if not isinstance(decision, dict) or type(decision.get("approved")) is not bool:
+            raise ValueError("Human approval decision must contain a boolean approved value.")
+        return {"approved": decision["approved"]}
 
     def route_after_approval(state: WorkflowState) -> str:
         return "propose" if state.get("approved") else "reject"
@@ -196,6 +198,8 @@ def start_learning_request(
 
 def resume_learning_request(app: Any, *, thread_id: str, approved: bool) -> dict[str, Any]:
     """Resume a paused request. Approval creates a proposal, never a data write."""
+    if type(approved) is not bool:
+        raise ValueError("approved must be a boolean.")
     return app.invoke(
         Command(resume={"approved": approved}),
         {"configurable": {"thread_id": thread_id}},
