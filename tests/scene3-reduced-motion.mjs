@@ -22,10 +22,14 @@ try {
     window.cancelAnimationFrame=id=>{if(stats.pending.delete(id))stats.cancelled++;nativeCancel(id)};
   });
   await page.goto("http://127.0.0.1:4173/universe.html",{waitUntil:"networkidle",timeout:45000});
-  await page.locator("#galaxies [data-galaxy]").first().waitFor({state:"attached",timeout:15000});
-  await page.locator("[data-galaxy]").first().click({force:true});
-  await page.locator(".mother-planet-node[data-topic]").first().waitFor({state:"attached",timeout:15000});
-  await page.locator(".mother-planet-node[data-topic]").first().click({force:true});
+  await page.waitForFunction(()=>window.THREE?.REVISION==="149",{timeout:15000});
+  const galaxy=page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.waitFor({state:"attached",timeout:15000});
+  // The WebGL canvas overlays the SVG hit area; dispatch the registered click handler directly.
+  await galaxy.evaluate(element=>element.dispatchEvent(new MouseEvent("click",{bubbles:true})));
+  const mother=page.locator("#galaxies .mother-planet-node[data-topic]").first();
+  await mother.waitFor({state:"attached",timeout:15000});
+  await mother.evaluate(element=>element.dispatchEvent(new MouseEvent("click",{bubbles:true})));
   await page.waitForFunction(()=>{
     const host=document.querySelector("#planetVisual"),canvas=document.querySelector("#planet3d");
     return host?.classList.contains("active")&&host.classList.contains("webgl-ready")&&canvas?.width>100&&canvas?.height>100;
@@ -40,5 +44,9 @@ try {
   await fs.mkdir("artifacts",{recursive:true});
   await page.screenshot({path:"artifacts/scene3-reduced-motion.png",fullPage:true});
   console.log("PASS Scene 3 mobile reduced-motion: WebGL initialized, RAF became idle, no browser errors.");
-} catch(error) { console.error("FAIL Scene 3 reduced-motion",error); throw error; }
+} catch(error) {
+  const state=await page.evaluate(()=>({url:location.href,title:document.title,mapScene:typeof mapScene!=="undefined"?mapScene:null,topic:typeof activeTopic!=="undefined"?activeTopic:null,planetHost:document.querySelector("#planetVisual")?.className,canvas:[document.querySelector("#planet3d")?.width,document.querySelector("#planet3d")?.height],galaxies:document.querySelectorAll("#galaxies [data-galaxy]").length,mothers:document.querySelectorAll("#galaxies .mother-planet-node[data-topic]").length})).catch(()=>({url:page.url()}));
+  console.error("FAIL Scene 3 reduced-motion",error,{state,browserErrors:errors});
+  throw error;
+}
 finally { await browser.close(); }
