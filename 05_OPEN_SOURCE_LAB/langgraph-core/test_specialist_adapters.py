@@ -6,7 +6,9 @@ import pytest
 from fsrs import Card
 
 from fsrs_adapter import recommend_next_review, validate_recommendation_payload
-from source_adapter import load_approved_source_evidence
+from source_adapter import build_learning_request_from_source_artifacts, load_approved_source_evidence
+from runtime import build_learning_graph, pydantic_ai_test_planner, resume_learning_request, start_learning_request
+from langgraph.checkpoint.memory import InMemorySaver
 from tutor_policy import TutorTurnInput, decide_tutor_turn
 
 
@@ -87,3 +89,74 @@ def test_source_adapter_requires_matching_explicit_human_approval(tmp_path):
     attestation_path.write_text(json.dumps(attestation), encoding="utf-8")
     with pytest.raises(ValueError, match="fingerprint"):
         load_approved_source_evidence(sidecar_path, units_path, attestation_path)
+
+
+
+def _write_source_fixture(tmp_path, *, decision="APPROVED"):
+    units = [{
+        "source_id": "SRC-E2E-001",
+        "source_version": "b" * 64,
+        "unit_id": "PAGE-001",
+        "content_type": "text",
+        "content": "Synthetic source content for a learning workflow test.",
+        "locator": {"kind": "page", "page": 1},
+    }]
+    units_path = tmp_path / "source-units.jsonl"
+    units_path.write_text(json.dumps(units[0]) + "\\n", encoding="utf-8")
+    units_hash = hashlib.sha256(
+        json.dumps(units, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    sidecar = {
+        "format": "SACH_TROI_SOURCE_ENGINE_REVIEW_BRIDGE_V1",
+        "source_id": "SRC-E2E-001",
+        "source_version_sha256": "b" * 64,
+        "source_units_sha256": units_hash,
+        "approval_status": "PENDING_HUMAN",
+    }
+    sidecar_path = tmp_path / "source.review.json"
+    sidecar_path.write_text(json.dumps(sidecar), encoding="utf-8")
+    attestation_path = tmp_path / "human-attestation.json"
+    attestation_path.write_text(json.dumps({
+        "decision": decision,
+        "source_id": "SRC-E2E-001",
+        "source_version_sha256": "b" * 64,
+        "source_units_sha256": units_hash,
+        "reviewer": "synthetic-human-reviewer",
+        "reviewed_at": "2026-12-02T01:00:00Z",
+    }), encoding="utf-8")
+    return sidecar_path, units_path, attestation_path
+
+
+def test_source_engine_to_graph_human_approval_end_to_end(tmp_path):
+    sidecar, units, attestation = _write_source_fixture(tmp_path)
+    learning_request = build_learning_request_from_source_artifacts(
+        task_id="e2e-source-task",
+        topic_id="synthetic-topic",
+        objective="Create one source-grounded practice MCQ.",
+        sidecar_path=sidecar,
+        units_path=units,
+        attestation_path=attestation,
+    )
+    app = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+    paused = start_learning_request(app, learning_request, thread_id="source-e2e-approved")
+    assert paused["status"] == "AWAITING_HUMAN_APPROVAL"
+    assert paused["plan"]["source_refs"] == ["SRC-E2E-001:PAGE-001"]
+    assert "event_proposal" not in paused
+
+    resumed = resume_learning_request(app, thread_id="source-e2e-approved", approved=True)
+    assert resumed["status"] == "PROPOSED_NOT_WRITTEN"
+    assert resumed["event_proposal"]["persistence"] == "NOT_WRITTEN"
+    assert resumed["event_proposal"]["source_evidence"][0]["source_ref"] == "SRC-E2E-001:PAGE-001"
+
+
+def test_source_engine_rejected_attestation_never_enters_graph(tmp_path):
+    sidecar, units, attestation = _write_source_fixture(tmp_path, decision="REJECTED")
+    with pytest.raises(ValueError, match="explicit human approval"):
+        build_learning_request_from_source_artifacts(
+            task_id="e2e-rejected-task",
+            topic_id="synthetic-topic",
+            objective="This must never reach the planner.",
+            sidecar_path=sidecar,
+            units_path=units,
+            attestation_path=attestation,
+        )
