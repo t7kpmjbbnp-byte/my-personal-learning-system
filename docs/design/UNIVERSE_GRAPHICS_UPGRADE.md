@@ -1,0 +1,125 @@
+# SÁCH TRỜI — Universe Graphics Upgrade Audit
+
+Date: 2026-12-02
+Status: Phase 1 audit and design baseline
+Target: existing GitHub Pages application; no production deployment in this phase.
+
+## Goals
+
+Upgrade the visual quality of the existing knowledge-universe map while preserving its learning behavior, data contracts, navigation, authentication, progress history, and iPhone/laptop usability.
+
+The work is an incremental graphics-engine improvement, not a rewrite of the learning application.
+
+## Verified repository baseline
+
+Inspected on `main`:
+
+- `03_KNOWLEDGE_GRAPH/universe.html` is the current knowledge-map entry point. It contains the existing SVG/CSS map, scene/navigation logic, and multiple Three.js/WebGL render paths for universe and mother-planet views.
+- The current main branch already creates WebGL renderers in the map. The code applies device-pixel-ratio caps (observed values include 1.35) and contains animation lifecycle logic that stops/restarts rendering based on scene visibility and document visibility.
+- `03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js` imports Three.js 0.170.0 from jsDelivr and creates the separate 3D login lobby. It includes a WebGL initialization fallback that leaves login usable.
+- The repository root does not expose a `package.json` at the inspected path. Do not assume a Node package installation/build pipeline exists.
+- `README.md` identifies the Pages app and its existing architecture/learning layers. The current work must preserve those layers.
+
+## Existing graphics branches: audit result
+
+The following branches were compared with `main`; they are significantly diverged and must not be merged or cherry-picked wholesale without reviewing their diffs and tests:
+
+| Branch | Ahead | Behind | Changed files |
+|---|---:|---:|---|
+| `feat/cinematic-cosmos-and-usable-orbits-20261129` | 2 | 118 | `03_KNOWLEDGE_GRAPH/universe.html` |
+| `feat/3d-cinematic-blackhole-ship-lobby-20261130` | 35 | 94 | lobby JS, index, workflows, smoke test |
+| `feat/godview-blackhole-forceful-infall-preview-20261130` | 17 | 83 | lobby JS, index, smoke test |
+| `feat/cinematic-spacetime-rift-warship-20261130` | 5 | 86 | lobby JS |
+| `feat/blackhole-ship-interaction-20261130` | 2 | 105 | index |
+
+These branches are reference material only until their unique changes are individually inspected and proven compatible with current main.
+
+## Architecture decision
+
+1. Keep the current application entry point and existing learning/data layer.
+2. Keep Three.js as the single 3D rendering engine; do not add Babylon.js or a second engine.
+3. Do not install a new repository or add dependencies during the audit phase.
+4. Separate visual scene/rendering concerns from topic IDs, satellite IDs, mastery state, source maps, and Event Log contracts.
+5. Prefer small, isolated modules only after confirming the Pages deployment can load them without a bundler.
+6. Preserve WebGL fallback, reduced-motion behavior, visibility-aware animation, and mobile pixel-ratio limits.
+7. Do not introduce remote paid APIs, external AI calls, or paid assets.
+
+## Proposed scene direction
+
+### Scene 1 — cosmic overview
+
+- Deep-space background, layered stars and restrained nebulae.
+- Existing subject/system labels remain readable and selectable.
+- No relationship diagram overlay.
+- Optional cinematic black-hole/ship set piece must not obstruct navigation or reduce map legibility.
+
+### Scene 2 — mother-planet systems
+
+- Top-down/god-view composition.
+- One clear orbit per mother planet/system.
+- Related systems may be spatially grouped without overlap.
+- Selected planet uses a gold selection indicator that does not cover its label.
+- Planet materials/lighting may improve, but topic identity and click targets remain unchanged.
+
+### Scene 3 — satellite learning tasks
+
+- Distinct, adequately spaced satellite orbits.
+- Tap targets sized for iPhone.
+- Slower orbital movement to support laptop pointer selection.
+- No satellite overlap or hidden targets.
+- Planet brightness continues to reflect existing learning progress only.
+
+### Scene 4 — learning task experience
+
+- Preserve the current learn/explain/recall/apply workflow and all existing task navigation.
+- Visual polish must not change question, assessment, or progress semantics.
+
+## Performance and accessibility requirements
+
+- Honor `prefers-reduced-motion`.
+- Pause animation when the document is hidden or the scene is inactive.
+- Avoid multiple active render loops for the same canvas.
+- Dispose renderer, geometries, materials, textures, observers, and event listeners when a scene is destroyed/replaced.
+- Cap pixel ratio on mobile; provide a lower-cost quality mode.
+- Keep labels high-contrast and readable without glow/shadow obscuring text.
+- Preserve keyboard focus and pointer/touch interaction.
+- If WebGL is unavailable, core map navigation and login must remain usable.
+
+## Safety and data invariants
+
+- No edits to learner data, topic/source maps, progress, mastery, Event Log, sync Worker, or authentication in the graphics-only workstream.
+- No production Worker deployment.
+- No merge to `main` until the draft PR has passing static checks, browser smoke tests, and manual iPhone/laptop acceptance evidence.
+- Keep each implementation stage on an isolated branch/PR and make rollback straightforward.
+
+## Implementation sequence
+
+1. **Audit (this phase):** inspect current main, renderer lifecycle, old graphics branches, existing workflows and tests.
+2. **Graphics architecture:** document renderer ownership, scene lifecycle, visual/data boundary, and dependency loading strategy.
+3. **Scene 1 prototype:** upgrade only the cosmic overview background/visual layer; preserve navigation and map semantics.
+4. **Scene 2:** improve mother-planet materials, orbit composition, selection and labels.
+5. **Scene 3:** improve satellite spacing, hit targets, motion speed and progress lighting.
+6. **Performance/accessibility:** test mobile/desktop, reduced motion, WebGL fallback, resize/fullscreen and cleanup.
+7. **Acceptance:** automated checks plus real-device evidence; then request review. Do not deploy automatically.
+
+## Acceptance checklist
+
+- [ ] Existing login and session gate unchanged.
+- [ ] Existing topic and satellite IDs unchanged.
+- [ ] Existing learning progress and history unchanged.
+- [ ] Scene transitions and back navigation work.
+- [ ] No duplicate render loops or WebGL context leaks.
+- [ ] No overlapping planet/satellite hit targets.
+- [ ] iPhone touch targets and text remain usable.
+- [ ] Laptop pointer and keyboard navigation remain usable.
+- [ ] Reduced-motion and WebGL fallback work.
+- [ ] Static/browser tests pass.
+- [ ] No Worker deploy or learner-data write occurred.
+
+## Current limitations / next audit tasks
+
+- The root `package.json` lookup returned 404; inspect existing workflow files to establish how tests are actually run before adding tooling.
+- The old graphics branches are diverged; inspect their unique commits and tests selectively, not by bulk merge.
+- Verify the exact Three.js loading mechanism used by each map scene and whether import maps/CDN modules are duplicated.
+- Inspect scene teardown paths for renderer/context/resource leaks before changing visuals.
+- Determine whether existing Playwright/browser smoke tests cover the map scenes or only the login lobby.
