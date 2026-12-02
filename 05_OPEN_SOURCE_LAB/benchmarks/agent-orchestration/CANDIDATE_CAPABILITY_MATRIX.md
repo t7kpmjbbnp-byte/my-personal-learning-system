@@ -102,3 +102,29 @@ No framework may autonomously:
 - merge its own code changes.
 
 All experiments use synthetic fixtures and isolated CI runners with read-only repository permissions. Integration requires a separate reviewed PR, rollback plan and explicit approval.
+
+## 6. Additional capability evidence checked on 2026-12-02
+
+This is capability/documentation evidence, not a claim that the three untested runtimes have passed our benchmark.
+
+- **OpenAI Agents SDK:** current documentation describes agents, tools, handoffs, guardrails, sessions and tracing. Its testing utilities include scripted deterministic model behavior for exercising SDK-owned tool workflows without a live model/API key. The Python package metadata currently identifies version 0.24.0 and MIT licensing. This makes it a strong next offline benchmark candidate, especially for lightweight delegation and tool/MCP handoffs. Disable tracing/exporters in CI to avoid unintended telemetry.
+- **Microsoft Agent Framework:** current Python package metadata identifies version 1.21.0, Python 3.10+, and MIT licensing. Its workflow documentation describes request/response human approval, pause/resume, and checkpoints that preserve pending approval requests. This is a meaningful candidate for Windows-centric workflow automation, but dependency footprint and Windows runtime behavior must be measured in our isolated runner.
+- **CrewAI:** current documentation describes Flows, persistent state, event-driven routing, human feedback, and checkpoint/restart support. Its package release was 1.15.47 on 2026-11-30 and its repository declares MIT licensing. However, a recent public issue groups multiple reported Flow checkpoint restore, pending-resume, human-feedback and concurrent-listener bugs (issue #9290, opened 2026-11-09). Treat it as a worthwhile but higher-validation-risk candidate; pin versions and write regression tests for every resume/parallel path before any adoption. Do not use the model-graded `crewai test` CLI as a deterministic CI substitute.
+
+Official references:
+- OpenAI SDK testing: https://openai.github.io/openai-agents-python/testing/
+- OpenAI SDK package metadata/license: https://github.com/openai/openai-agents-python/blob/main/pyproject.toml
+- Microsoft Agent Framework HITL/checkpoint: https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop
+- Microsoft Python package metadata: https://github.com/microsoft/agent-framework/blob/main/python/pyproject.toml
+- CrewAI Flow/checkpoint: https://docs.crewai.com/en/concepts/checkpointing
+- CrewAI release: https://pypi.org/project/crewai/
+- CrewAI reported Flow issues: https://github.com/crewAIInc/crewAI/issues/9290
+
+## 7. Execution order for the next benchmark batch
+
+1. **OpenAI Agents SDK first:** it has deterministic scripted testing support and directly tests agent handoff/tool/guardrail behavior. Isolate its dependency environment and tracing.
+2. **Microsoft Agent Framework second:** test a no-model workflow graph with a request/response approval and checkpoint restore; record Python package footprint and Windows compatibility.
+3. **CrewAI third:** test Flow routing/state and persistence with deterministic stub dependencies; include regression cases for restore, pending feedback and concurrent listeners. Stop if the framework cannot run the same workflow safely without a live provider.
+4. Compare all three with the already-tested Python and LangGraph baselines. Keep each as an alternative role; do not stack all runtimes together.
+
+The user asked that no candidate's capabilities be wasted. This matrix therefore records each candidate's unique potential and the exact evidence still needed. A candidate can remain useful as a specialist or optional alternative even if it is not selected as the main coordinator.
