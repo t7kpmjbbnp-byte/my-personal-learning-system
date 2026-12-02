@@ -48,6 +48,23 @@ node .\work-executor.mjs .\work-execution-report.json
 
 Discovery identifies missing adapter, OS sandbox, and activation evidence for REA, GitNexus, and Graphify. Those tasks remain high/critical risk and require explicit human review. Two auto-executable tasks are allowlisted: `repair-core-registry-ci-syntax-checks` and `run-core-registry-regression-suite`. The repair may touch only the named workflow and inserts three fixed `node --check` lines after one exact anchor; it is idempotent and fails closed if the anchor is missing or duplicated. The test task invokes the current Node executable with `--test` against only the `*.test.mjs` files in this directory (excluding its own nested-run test), with a fixed 120-second timeout and no shell. CI runs the repair in its disposable checkout, validates the result, and stores the generated patch plus discovery/execution reports as artifacts. In CI, changes occur only in the disposable Actions checkout. If run locally, the repair updates that one allowlisted workflow in the current checkout; inspect the resulting diff before committing. It does not access the network, approve tasks, or activate a specialist.
 
+## Supervisor queue: independent approvals and durable replay guard
+
+The supervisor CLI requires three explicit files:
+
+```powershell
+node .\\supervisor.mjs .\\queue.json .\\approvals.json .\\execution-ledger.jsonl
+```
+
+- `queue.json` contains a `tasks` array. Each task has a stable unique `task.id` and a fixture path relative to the queue file's directory.
+- `approvals.json` contains an `approvals` object keyed by task ID. The supervisor ignores any `approvalHash` embedded in the queue; only the separate approval file can supply the reviewed plan hash.
+- `execution-ledger.jsonl` is a persistent local append-only claim ledger. A task ID is claimed before fixture loading and cannot execute again on later runs, even if a different plan hash is supplied.
+- The ledger uses an exclusive lock file. Concurrent access, a stale/uncertain lock, or malformed ledger content fails closed. Do not delete a lock or ledger entry without inspecting whether a process may have crashed after claiming work.
+- A crash after claim but before completion requires manual review; the design intentionally prefers at-most-once behavior to silent automatic retry. Use a new task ID only for a genuinely new task, not to bypass a prior claim.
+- Keep the ledger in a private local directory outside version control. This is single-host file protection, not a distributed database or multi-host coordination service.
+
+An approved queue without a configured durable claim function is blocked. This guard is mandatory for execution, not an optional warning.
+
 ## Current verified boundary
 
 REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
