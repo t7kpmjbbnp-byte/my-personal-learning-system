@@ -318,6 +318,16 @@ body:has(#universeView.scene3-active){
   background:#050b16!important;
   background-image:none!important;
 }
+/* Mobile GPU budget: retain the layered cosmic look with cheaper filters on narrow screens. */
+@media (max-width:720px){
+ .nebula-region{filter:blur(12px)}
+ .galaxy-disk{filter:none}
+ .spiral-arm{filter:none}
+ .planet-panel,.mother-system-card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+}
+@media (prefers-reduced-motion:reduce){
+ .planet-sphere,.planet-sphere:before,.planet-visual.webgl-fallback .planet-sphere:before{animation:none!important}
+}
 </style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
