@@ -132,7 +132,7 @@ test("file execution ledger prevents replay across separate runs", async () => {
   assert.equal(await claim({ taskId: task.id, planHash: plan.planHash }), true);
   assert.equal(await claim({ taskId: task.id, planHash: plan.planHash }), false);
   assert.equal(await claim({ taskId: task.id, planHash: "a".repeat(64) }), false);
-  const records = (await readFile(ledgerPath, "utf8")).trim().split("\\n");
+  const records = (await readFile(ledgerPath, "utf8")).trim().split("\n");
   assert.equal(records.length, 1);
   assert.equal(JSON.parse(records[0]).taskId, task.id);
 });
@@ -141,7 +141,7 @@ test("file execution ledger fails closed on corrupt data and held locks", async 
   const directory = await mkdtemp(join(tmpdir(), "sach-troi-ledger-fail-"));
   const ledgerPath = join(directory, "claims.jsonl");
   const claim = createFileExecutionLedger(ledgerPath);
-  await writeFile(ledgerPath, "{broken-json\\n", "utf8");
+  await writeFile(ledgerPath, "{broken-json\n", "utf8");
   await assert.rejects(claim({ taskId: task.id, planHash: "a".repeat(64) }), error => error.code === "EXECUTION_LEDGER_CORRUPT");
   await writeFile(ledgerPath, "", "utf8");
   await writeFile(ledgerPath + ".lock", "held", "utf8");
