@@ -1,5 +1,5 @@
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const MAX_JSON_BYTES = 512 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const LEASE_MS = 5 * 60 * 1000;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic"]);
 const encoder = new TextEncoder();
@@ -48,7 +48,7 @@ async function sha256(bytes) {
 }
 function validHash(value) { return typeof value === "string" && /^[a-f0-9]{64}$/.test(value); }
 function publicJob(job) {
-  const { objectKey, leaseId, ...safe } = job;
+  const { objectKey, reportObjectKey, leaseId, ...safe } = job;
   return safe;
 }
 function validLease(job, leaseId) {
@@ -73,11 +73,11 @@ export class SourceIntakeCoordinator {
       const uploadMatch = path.match(/^\/v1\/intake\/uploads\/([0-9a-f-]{36})\/content$/i);
       if (request.method === "PUT" && uploadMatch) return await this.uploadContent(request, uploadMatch[1]);
       if (request.method === "GET" && path === "/v1/intake/jobs") return await this.claimNextJob();
-      const jobMatch = path.match(/^\/v1\/intake\/jobs\/([0-9a-f-]{36})(?:\/(source|heartbeat|result|review))?$/i);
+      const jobMatch = path.match(/^\/v1\/intake\/jobs\/([0-9a-f-]{36})(?:\/(source|report|heartbeat|result|review))?$/i);
       if (jobMatch) {
         const [, jobId, action] = jobMatch;
         if (request.method === "GET" && !action) return await this.getJob(jobId);
-        if (request.method === "GET" && action === "source") return await this.getSource(url, jobId);
+        if (request.method === "GET" && action === "source") return await this.getSource(url, jobId);\n        if (request.method === "GET" && action === "report") return await this.getReport(jobId);
         if (request.method === "POST" && action === "heartbeat") return await this.heartbeat(request, jobId);
         if (request.method === "POST" && action === "result") return await this.submitResult(request, jobId);
         if (request.method === "POST" && action === "review") return await this.review(request, jobId);
@@ -173,7 +173,7 @@ export class SourceIntakeCoordinator {
       "content-disposition": "attachment"
     }});
   }
-  async heartbeat(request, jobId) {
+  async getReport(jobId) {\n    const job = await this.storage.get("job:" + jobId);\n    if (!job || !job.reportObjectKey) return error("report_not_found", 404);\n    const object = await this.env.SOURCE_INTAKE_BUCKET.get(job.reportObjectKey);\n    if (!object) return error("report_not_found", 404);\n    return new Response(object.body, { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-result-sha256": job.resultSha256 } });\n  }\n  async heartbeat(request, jobId) {
     const input = await readJson(request), job = await this.storage.get("job:" + jobId);
     if (!job) return error("job_not_found", 404);
     if (!validLease(job, input.leaseId)) return error("invalid_or_expired_lease", 409);
