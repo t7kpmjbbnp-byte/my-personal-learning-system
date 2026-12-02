@@ -2,6 +2,7 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 // Reserve headroom below the 10 GB-month account free allowance; this is an app-level cap, not an account-wide billing ceiling.
 const MAX_RESERVED_R2_BYTES = 8_000_000_000;
+const MAX_LOCAL_REPORT_STORAGE_BYTES = 64 * 1024 * 1024;
 const LEASE_MS = 5 * 60 * 1000;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic"]);
 const encoder = new TextEncoder();
@@ -208,13 +209,17 @@ export class SourceIntakeCoordinator {
       }
       return json({ job: publicJob(existing), duplicate: true });
     }
+    const reportBytes = encoder.encode(serialized).byteLength;
+    const existingJobs = await this.storage.list({ prefix: "job:" });
+    const reservedLocalBytes = [...existingJobs.values()].reduce((sum, existingJob) => sum + Number(existingJob.localReportBytes || 0), 0);
+    if (reservedLocalBytes + reportBytes > MAX_LOCAL_REPORT_STORAGE_BYTES) return error("local_ocr_storage_quota_reached", 507);
     const id = crypto.randomUUID(), now = new Date().toISOString();
     const job = {
       id, title, sourceFileName, sourceStorage: "DEVICE_ONLY", sourceHashOrigin: "CLIENT_DECLARED",
       contentType: "application/x-local-ocr", sizeBytes: input.sourceSizeBytes,
       pageCount, sha256: input.sourceSha256, status: "NEEDS_REVIEW",
       createdAt: now, updatedAt: now, resultReceivedAt: now,
-      reportStorage: "DURABLE_OBJECT", resultSha256, review: null
+      reportStorage: "DURABLE_OBJECT", localReportBytes: reportBytes, resultSha256, review: null
     };
     for (const page of report.pages) {
       const codePoints = Array.from(page.text);
