@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { executeDiscoveredWork } from "./work-executor.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
-const repositoryRoot = dirname(dirname(dirname(root)));
+const repositoryRoot = dirname(dirname(root));
 const registry = JSON.parse(await readFile(new URL("./cores.json", import.meta.url), "utf8"));
 const policy = JSON.parse(await readFile(new URL("./permissions.json", import.meta.url), "utf8"));
 
