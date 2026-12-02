@@ -269,5 +269,103 @@ test("private source upload CORS preflight permits PUT from the app origin", asy
   }), { APP_ORIGIN: ORIGIN });
   assert.equal(response.status, 204);
   assert.match(response.headers.get("access-control-allow-methods") || "", /\bPUT\b/);
+  assert.match(response.headers.get("access-control-expose-headers") || "", /x-result-sha256/i);
   assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
+});
+
+
+test("local browser OCR creates a reviewable intake job without an R2 bucket or source upload", async () => {
+  const storage = new MemoryStorage();
+  const coordinator = new SourceIntakeCoordinator({ storage }, {});
+  const source = new TextEncoder().encode("%PDF-1.4 local-only synthetic");
+  const sourceSha256 = await digest(source);
+  const longText = "a".repeat(16001) + "🙂";
+  const pages = [
+    { pageNumber: 1, text: longText, ocrConfidence: 92.5 },
+    { pageNumber: 2, text: "Trang 2: Không tải file gốc lên máy chủ", ocrConfidence: 88 }
+  ];
+  const payload = {
+    title: "Local OCR synthetic",
+    sourceFileName: "sample.pdf",
+    sourceSizeBytes: source.byteLength,
+    sourceSha256,
+    pages,
+    idempotencyKey: "local-ocr-synthetic-key-001"
+  };
+
+  const created = await coordinator.fetch(request("POST", "/v1/intake/local-results", payload));
+  assert.equal(created.status, 201);
+  const createdBody = await body(created);
+  const job = createdBody.job;
+  assert.equal(job.status, "NEEDS_REVIEW");
+  assert.equal(job.sourceStorage, "DEVICE_ONLY");
+  assert.equal(job.reportStorage, "DURABLE_OBJECT");
+  assert.equal(job.pageCount, 2);
+  assert.equal(job.sourceFileName, "sample.pdf");
+  assert.equal(job.sha256, sourceSha256);
+
+  const reportResponse = await coordinator.fetch(request("GET", "/v1/intake/jobs/" + job.id + "/report"));
+  assert.equal(reportResponse.status, 200);
+  assert.deepEqual(await body(reportResponse), { sourceSha256, pages });
+  assert.match(reportResponse.headers.get("x-result-sha256") || "", /^[a-f0-9]{64}$/);
+
+  const reviewed = await coordinator.fetch(request("POST", "/v1/intake/jobs/" + job.id + "/review", {
+    decision: "APPROVED", sourceSha256, resultSha256: job.resultSha256,
+    note: "Synthetic local OCR review"
+  }));
+  assert.equal(reviewed.status, 200);
+  assert.equal((await body(reviewed)).job.status, "APPROVED");
+
+  const duplicate = await coordinator.fetch(request("POST", "/v1/intake/local-results", payload));
+  assert.equal(duplicate.status, 200);
+  assert.equal((await body(duplicate)).duplicate, true);
+  assert.equal((await storage.list({ prefix: "job:" })).size, 1);
+});
+
+test("local OCR intake is owner-only and Worker forwarding does not require an R2 binding", async () => {
+  const storage = new MemoryStorage();
+  const coordinator = new SourceIntakeCoordinator({ storage }, {});
+  const env = {
+    APP_ORIGIN: ORIGIN,
+    SESSION_SIGNING_SECRET: SECRET,
+    SYNC_WRITE_COORDINATOR: { idFromName: () => "global", get: () => ({ fetch: async () => new Response("{}", { status: 200 }) }) },
+    SOURCE_INTAKE_COORDINATOR: { idFromName: () => "private-source-intake", get: () => coordinator }
+  };
+  const denied = await coordinator.fetch(request("POST", "/v1/intake/local-results", {
+    title: "Denied", sourceFileName: "x.pdf", sourceSizeBytes: 1,
+    sourceSha256: "a".repeat(64), pages: [{ pageNumber: 1, text: "x" }],
+    idempotencyKey: "local-ocr-denied-key-001"
+  }, { "x-sach-troi-owner-session-verified": "" }));
+  assert.equal(denied.status, 401);
+
+  const token = await createSessionToken(SECRET);
+  const source = new TextEncoder().encode("%PDF-1.4");
+  const response = await worker.fetch(new Request("https://worker.test/v1/intake/local-results", {
+    method: "POST",
+    headers: { origin: ORIGIN, authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({
+      title: "Worker local OCR", sourceFileName: "worker.pdf",
+      sourceSizeBytes: source.byteLength, sourceSha256: await digest(source),
+      pages: [{ pageNumber: 1, text: "Synthetic" }],
+      idempotencyKey: "local-ocr-worker-key-001"
+    })
+  }), env);
+  assert.equal(response.status, 201);
+  assert.equal((await response.json()).job.sourceStorage, "DEVICE_ONLY");
+});
+
+
+test("local OCR intake enforces its retained Durable Object storage cap", async () => {
+  const storage = new MemoryStorage();
+  await storage.put("job:filled", { id: "filled", localReportBytes: 64 * 1024 * 1024 });
+  const coordinator = new SourceIntakeCoordinator({ storage }, {});
+  const source = new TextEncoder().encode("%PDF-1.4");
+  const response = await coordinator.fetch(request("POST", "/v1/intake/local-results", {
+    title: "Over local quota", sourceFileName: "quota.pdf", sourceSizeBytes: source.byteLength,
+    sourceSha256: await digest(source), pages: [{ pageNumber: 1, text: "tiny report" }],
+    idempotencyKey: "local-ocr-quota-key-001"
+  }));
+  assert.equal(response.status, 507);
+  assert.equal((await body(response)).error, "local_ocr_storage_quota_reached");
+  assert.equal((await storage.list({ prefix: "job:" })).size, 1);
 });

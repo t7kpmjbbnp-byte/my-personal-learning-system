@@ -2,6 +2,7 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 // Reserve headroom below the 10 GB-month account free allowance; this is an app-level cap, not an account-wide billing ceiling.
 const MAX_RESERVED_R2_BYTES = 8_000_000_000;
+const MAX_LOCAL_REPORT_STORAGE_BYTES = 64 * 1024 * 1024;
 const LEASE_MS = 5 * 60 * 1000;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic"]);
 const encoder = new TextEncoder();
@@ -91,7 +92,6 @@ export class SourceIntakeCoordinator {
     return operation;
   }
   async handle(request) {
-    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const url = new URL(request.url), path = url.pathname;
     try {
       const ownerVerified = request.headers.get("x-sach-troi-owner-session-verified") === "1";
@@ -107,6 +107,10 @@ export class SourceIntakeCoordinator {
       }
       if (agentAuthorized && !this.agentRouteAllowed(request.method, path)) {
         return error("agent_scope_forbidden", 403);
+      }
+      if (request.method === "POST" && path === "/v1/intake/local-results") {
+        if (!ownerVerified) return error("owner_session_required", 403);
+        return await this.createLocalResult(request);
       }
       if (request.method === "POST" && path === "/v1/intake/uploads") return await this.createUpload(request);
       const uploadMatch = path.match(/^\/v1\/intake\/uploads\/([0-9a-f-]{36})\/content$/i);
@@ -168,7 +172,74 @@ export class SourceIntakeCoordinator {
     if (active) await this.storage.delete("agent-token:active");
     return json({ ok: true, revoked: Boolean(active) });
   }
+  async createLocalResult(request) {
+    const input = await readJson(request, MAX_JSON_BYTES);
+    const title = typeof input.title === "string" ? input.title.trim() : "";
+    const sourceFileName = typeof input.sourceFileName === "string"
+      ? input.sourceFileName.split(/[\\/]/).pop().trim().slice(0, 180) : "";
+    const pageCount = Array.isArray(input.pages) ? input.pages.length : 0;
+    const idempotencyKey = input.idempotencyKey;
+    if (!title || title.length > 180) return error("invalid_title");
+    if (!sourceFileName || /[\u0000-\u001f]/.test(sourceFileName)) return error("invalid_source_file_name");
+    if (!validHash(input.sourceSha256)) return error("invalid_sha256");
+    if (!Number.isInteger(input.sourceSizeBytes) || input.sourceSizeBytes < 1 || input.sourceSizeBytes > MAX_FILE_BYTES) return error("invalid_file_size");
+    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 50) return error("invalid_page_count");
+    if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,100}$/.test(idempotencyKey)) return error("invalid_idempotency_key");
+    const report = { sourceSha256: input.sourceSha256, pages: input.pages };
+    for (let i = 0; i < report.pages.length; i++) {
+      const page = report.pages[i];
+      if (!page || page.pageNumber !== i + 1 || typeof page.text !== "string" || page.text.length > 100000) {
+        return error("invalid_page_content", 422);
+      }
+      if (page.ocrConfidence !== undefined &&
+          (typeof page.ocrConfidence !== "number" || !Number.isFinite(page.ocrConfidence) ||
+           page.ocrConfidence < 0 || page.ocrConfidence > 100)) return error("invalid_ocr_confidence", 422);
+    }
+    const serialized = JSON.stringify(report);
+    if (encoder.encode(serialized).byteLength > MAX_JSON_BYTES) return error("report_too_large", 413);
+    const resultSha256 = await sha256(encoder.encode(serialized));
+    const idemKey = "local-idempotency:" + idempotencyKey;
+    const existingId = await this.storage.get(idemKey);
+    if (existingId) {
+      const existing = await this.storage.get("job:" + existingId);
+      if (!existing) return error("idempotency_record_inconsistent", 409);
+      if (existing.sha256 !== input.sourceSha256 || existing.resultSha256 !== resultSha256 ||
+          existing.title !== title || existing.sourceFileName !== sourceFileName) {
+        return error("idempotency_key_conflict", 409);
+      }
+      return json({ job: publicJob(existing), duplicate: true });
+    }
+    const reportBytes = encoder.encode(serialized).byteLength;
+    const existingJobs = await this.storage.list({ prefix: "job:" });
+    const reservedLocalBytes = [...existingJobs.values()].reduce((sum, existingJob) => sum + Number(existingJob.localReportBytes || 0), 0);
+    if (reservedLocalBytes + reportBytes > MAX_LOCAL_REPORT_STORAGE_BYTES) return error("local_ocr_storage_quota_reached", 507);
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    const job = {
+      id, title, sourceFileName, sourceStorage: "DEVICE_ONLY", sourceHashOrigin: "CLIENT_DECLARED",
+      contentType: "application/x-local-ocr", sizeBytes: input.sourceSizeBytes,
+      pageCount, sha256: input.sourceSha256, status: "NEEDS_REVIEW",
+      createdAt: now, updatedAt: now, resultReceivedAt: now,
+      reportStorage: "DURABLE_OBJECT", localReportBytes: reportBytes, resultSha256, review: null
+    };
+    for (const page of report.pages) {
+      const codePoints = Array.from(page.text);
+      const chunkSize = 16000;
+      const chunkCount = Math.ceil(codePoints.length / chunkSize);
+      await this.storage.put("local-report:" + id + ":" + page.pageNumber, {
+        chunkCount,
+        ...(page.ocrConfidence === undefined ? {} : { ocrConfidence: page.ocrConfidence })
+      });
+      for (let chunkNumber = 0; chunkNumber < chunkCount; chunkNumber++) {
+        const chunk = codePoints.slice(chunkNumber * chunkSize, (chunkNumber + 1) * chunkSize).join("");
+        await this.storage.put("local-report-text:" + id + ":" + page.pageNumber + ":" + chunkNumber, chunk);
+      }
+    }
+    await this.storage.put("job:" + id, job);
+    await this.storage.put(idemKey, id);
+    return json({ job: publicJob(job), duplicate: false }, 201);
+  }
   async createUpload(request) {
+    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const input = await readJson(request);
     const title = typeof input.title === "string" ? input.title.trim() : "";
     const contentType = typeof input.contentType === "string" ? input.contentType.toLowerCase() : "";
@@ -208,6 +279,7 @@ export class SourceIntakeCoordinator {
     return json({ job: publicJob(job), duplicate: false, uploadPath: "/v1/intake/uploads/" + id + "/content" }, 201);
   }
   async uploadContent(request, jobId) {
+    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const job = await this.storage.get("job:" + jobId);
     if (!job) return error("job_not_found", 404);
     const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -255,6 +327,7 @@ export class SourceIntakeCoordinator {
     return job ? json({ job: publicJob(job) }) : error("job_not_found", 404);
   }
   async getSource(url, jobId) {
+    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const job = await this.storage.get("job:" + jobId);
     if (!job) return error("job_not_found", 404);
     if (!validLease(job, url.searchParams.get("leaseId"))) return error("invalid_or_expired_lease", 409);
@@ -268,7 +341,27 @@ export class SourceIntakeCoordinator {
   }
   async getReport(jobId) {
     const job = await this.storage.get("job:" + jobId);
-    if (!job || !job.reportObjectKey) return error("report_not_found", 404);
+    if (!job) return error("report_not_found", 404);
+    if (job.reportStorage === "DURABLE_OBJECT") {
+      const pages = [];
+      for (let pageNumber = 1; pageNumber <= job.pageCount; pageNumber++) {
+        const stored = await this.storage.get("local-report:" + jobId + ":" + pageNumber);
+        if (!stored) return error("report_incomplete", 500);
+        const chunks = [];
+        for (let chunkNumber = 0; chunkNumber < stored.chunkCount; chunkNumber++) {
+          const chunk = await this.storage.get("local-report-text:" + jobId + ":" + pageNumber + ":" + chunkNumber);
+          if (typeof chunk !== "string") return error("report_incomplete", 500);
+          chunks.push(chunk);
+        }
+        pages.push({
+          pageNumber,
+          text: chunks.join(""),
+          ...(stored.ocrConfidence === undefined ? {} : { ocrConfidence: stored.ocrConfidence })
+        });
+      }
+      return json({ sourceSha256: job.sha256, pages }, 200, { "x-result-sha256": job.resultSha256 });
+    }
+    if (!job.reportObjectKey || !this.env.SOURCE_INTAKE_BUCKET) return error("report_not_found", 404);
     const object = await this.env.SOURCE_INTAKE_BUCKET.get(job.reportObjectKey);
     if (!object) return error("report_not_found", 404);
     return new Response(object.body, { status: 200, headers: {
@@ -287,6 +380,7 @@ export class SourceIntakeCoordinator {
     return json({ ok: true, leaseExpiresAt: job.leaseExpiresAt });
   }
   async submitResult(request, jobId) {
+    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const input = await readJson(request, MAX_JSON_BYTES), job = await this.storage.get("job:" + jobId);
     if (!job) return error("job_not_found", 404);
     if (!validLease(job, input.leaseId)) return error("invalid_or_expired_lease", 409);
