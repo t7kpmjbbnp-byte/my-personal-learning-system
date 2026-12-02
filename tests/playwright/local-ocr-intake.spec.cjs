@@ -86,8 +86,10 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   const result = page.getByRole("textbox", { name: "Văn bản OCR trang 1" });
   await expect(result).toBeVisible();
   await expect(result).toHaveValue(/ĐAU BỤNG - BUỒN NÔN/i);
-  await result.fill("Nội dung đã được người học hiệu đính.");
-  await expect(result).toHaveValue("Nội dung đã được người học hiệu đính.");
+  await result.fill("SAAG 1.8 g/dL\\nPMN 600/mm3\\nNội dung đã được người học hiệu đính.");
+  await expect(result).toHaveValue(/SAAG 1.8 g\\/dL/);
+  await expect(page.getByText("CẦN ĐỐI CHIẾU 2 DÒNG CÓ SỐ / ĐƠN VỊ / KÝ HIỆU")).toBeVisible();
+  await expect(page.getByText("SAAG 1.8 g/dL")).toBeVisible();
   await expect(page.getByRole("button", { name: "Tải TXT" })).toBeEnabled();
 });
 
