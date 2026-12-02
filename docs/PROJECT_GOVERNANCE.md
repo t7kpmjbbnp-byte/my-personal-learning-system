@@ -173,16 +173,16 @@ The initial report exposed a parser gap for Markdown-formatted Task-IDs. The par
 
 ### Final follow-up CI verification
 
-**Workflow run:** [#46883926537](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46883926537)  
-**Head SHA:** `d264860d204de5f980718f6ac9ef0f3b0acf9a09`  
-**Generated:** `2026-12-02T12:43:21.303Z`  
-**Artifact:** `sach-troi-project-governance-report`, ID `15603874179`.
+**Workflow run:** [#46884130262](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46884130262)  
+**Head SHA:** `fab4d347d21be30c7a32324514414cae6744bc79`  
+**Generated:** `2026-12-02T12:44:34.785Z`  
+**Artifact:** `sach-troi-project-governance-report`, ID `15605050284`.
 
 - Governance audit: SUCCESS.
 - Governance tests: **10/10 passed**, including a portable Windows CLI entrypoint regression.
 - Core Registry validation: Ubuntu SUCCESS and Windows SUCCESS.
 - Bounded coordinator: SKIPPED by design (schedule/manual-only).
-- Final metadata findings: four missing accountable assignees only — #205, #220, #221, #222.
+- Final metadata finding: one missing accountable assignee only — #222. Issues #205, #220 and #221 now have the repository owner as their GitHub assignee; #222 remains queued and unassigned.
 - Duplicate Task-IDs: 0.
 - Duplicate open PR head/base pairs: 0.
 - No stale candidates were auto-created; 166 unlinked branches and 44 branches associated with closed unmerged PRs remain manual review queues.
