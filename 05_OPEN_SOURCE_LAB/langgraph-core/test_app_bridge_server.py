@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from langgraph.checkpoint.memory import InMemorySaver
 
 from app_bridge_server import (
@@ -105,7 +106,7 @@ def test_learner_context_is_a_strict_progress_allowlist():
         "status": "active", "revision": 9,
     })
     assert valid.topic_id == "topic-1"
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         LearnerContext.model_validate({"topic_id": "topic-1", "opaque_payload": {"answer": "secret"}})
     with pytest.raises(Exception):
         LearnerContext.model_validate({"topic_id": "topic-1", "light_level": 6})
