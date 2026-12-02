@@ -127,7 +127,7 @@ The scheduled/manual GitHub Actions workflow performs the same read-only invento
 - [x] Branch, issue, PR and recent workflow state inspected against live GitHub API.
 - [x] Stale PR status in #205 identified for correction.
 - [x] Agent ownership/execution is not fabricated.
-- [x] Repeatable audit script passes its unit tests and workflow on this PR: 9/9 tests passed.
+- [x] Repeatable audit script passes its unit tests and workflow on this PR: 10/10 tests passed.
 - [x] Generated audit artifact confirms branch classifications against fetched refs.
 - [ ] Independent review confirms no destructive or production-data paths were added.
 
@@ -141,7 +141,7 @@ P0 remains **in review** until independent review and owner/assignee decision ar
 **Artifact:** `sach-troi-project-governance-report`, ID `15604166046`, 30-day retention.
 
 All relevant jobs passed:
-- `project-governance-audit`: SUCCESS; all 9 governance tests passed; JSON report uploaded.
+- `project-governance-audit`: SUCCESS; all 10 governance tests passed; JSON report uploaded.
 - `validate (ubuntu-latest)`: SUCCESS.
 - `validate (windows-latest)`: SUCCESS.
 - `bounded-coordinator`: SKIPPED by its existing schedule/manual-only condition; this is expected and no specialist agent was launched.
@@ -173,13 +173,13 @@ The initial report exposed a parser gap for Markdown-formatted Task-IDs. The par
 
 ### Final follow-up CI verification
 
-**Workflow run:** [#46883566862](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46883566862)  
-**Head SHA:** `24e672f35d87f0873502aba6b0417719811a606e`  
-**Generated:** `2026-12-02T12:41:10.326Z`  
-**Artifact:** `sach-troi-project-governance-report`, ID `15604072046`.
+**Workflow run:** [#46883926537](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46883926537)  
+**Head SHA:** `d264860d204de5f980718f6ac9ef0f3b0acf9a09`  
+**Generated:** `2026-12-02T12:43:21.303Z`  
+**Artifact:** `sach-troi-project-governance-report`, ID `15603874179`.
 
 - Governance audit: SUCCESS.
-- Governance tests: **9/9 passed**.
+- Governance tests: **10/10 passed**, including a portable Windows CLI entrypoint regression.
 - Core Registry validation: Ubuntu SUCCESS and Windows SUCCESS.
 - Bounded coordinator: SKIPPED by design (schedule/manual-only).
 - Final metadata findings: four missing accountable assignees only — #205, #220, #221, #222.
