@@ -43,8 +43,8 @@ Use --once for a single task. The qwen3:4b-lite command above uses 2048 context 
 ## Safety and limits
 
 - Ollama endpoint is hard-coded to 127.0.0.1:11434; no cloud fallback.
-- SQLite queue supports atomic claims, owner-bound leases, heartbeats, expired-lease recovery, bounded retries and persistent results.
-- Repository access is read-only: one UTF-8 file per tool call, maximum 48 KB. Secret-like files, generated/vendor folders, traversal and symlink escapes are denied.
+- SQLite queue supports atomic claims, owner-bound unexpired leases, heartbeat/complete/fail fencing, expired-lease recovery, bounded retries and persistent results. A worker whose lease expires cannot heartbeat or commit/fail a task, even before another worker reclaims it.
+- Repository access is read-only: one UTF-8 file per tool call, maximum 48 KB. Common credential directories/files, generated/vendor folders, parent traversal and any symlink component are denied. This is a path-based denylist, not a guarantee that arbitrary repository text contains no secrets.
 - No shell, arbitrary HTTP, Git write, PR creation, merge, deployment, Worker/Notion access or learner-data write is available.
 - Task payloads are untrusted input and cannot override the specialist role.
 - Reports are proposals, not trusted reviews; independent human review and CI remain mandatory.
