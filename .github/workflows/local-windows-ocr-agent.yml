@@ -1,0 +1,26 @@
+name: Local Windows OCR Agent Tests
+
+on:
+  pull_request:
+    paths:
+      - "sync-worker/laptop-ocr-agent/**"
+      - "04_SOURCE_ENGINE/**"
+      - "05_OPEN_SOURCE_LAB/scripts/source_engine_review_bridge.py"
+      - ".github/workflows/local-windows-ocr-agent.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile local agent and tests
+        run: python -m compileall -q sync-worker/laptop-ocr-agent
+      - name: Run synthetic contract tests
+        run: python -m unittest discover -s sync-worker/laptop-ocr-agent -v
