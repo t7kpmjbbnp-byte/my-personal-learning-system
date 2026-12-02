@@ -1,11 +1,10 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { authorizeCapabilities } from "./permission-gate.mjs";
 import { inspectRea } from "./rea-adapter.mjs";
 import { createSyntheticLab } from "./lab-manager.mjs";
-import { writeFile } from "node:fs/promises";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -40,7 +39,7 @@ export function createPlan({ task, registry, policy }) {
     humanApprovalRequired: true,
     explanation: eligible.length
       ? "A verified core is eligible, but this planner never executes tasks."
-      : "No core has a verified adapter, sandbox, approval and active status. No task can be executed.",
+      : "No specialist core has a verified adapter, sandbox, approval and active status. Only the separately allowlisted synthetic-fixture action may run after explicit plan-hash approval.",
   };
   return { ...plan, planHash: hash(plan) };
 }
