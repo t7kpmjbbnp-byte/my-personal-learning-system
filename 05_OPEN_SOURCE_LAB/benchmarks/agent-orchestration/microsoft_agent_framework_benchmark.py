@@ -161,8 +161,8 @@ async def main() -> int:
         "checkpoint_backend": "local FileCheckpointStorage in temporary directory",
         "platform": platform.platform(),
         "python": sys.version.split()[0],
-        "package": "agent-framework",
-        "package_version": version("agent-framework"),
+        "package": "agent-framework-core",
+        "package_version": version("agent-framework-core"),
         "iterations": iterations,
         "p50_ms_approve_plus_reject": round(statistics.median(durations), 3),
         "all_passed": all(
