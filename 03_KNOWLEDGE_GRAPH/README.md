@@ -72,7 +72,7 @@ The site root is the graph viewer because the workflow uploads only this folder.
 
 - `cls_tieu_hoa_curriculum.json` stores the four-group curriculum outline for the 35-page CLS Tiêu hóa source.
 - It is an additive, structured outline; the existing interactive case graph remains preserved.
-- The outline records the source verification limitation explicitly: text extraction has been reviewed, but all 35 original pages have not yet been visually verified.
+- The curriculum metadata is aligned with `cls_tieu_hoa_source_audit.json`: all 35/35 original PDF pages received visual review on 2026-11-29. This confirms page-level visual coverage, not independent medical validation or redistribution permission.
 - The next viewer phase is to render the curriculum hierarchy (subject → four groups → topics → subtopics) while retaining the existing case graph and evidence navigation.
 - Do not mark topics as mastered based only on their presence in this outline.
 
