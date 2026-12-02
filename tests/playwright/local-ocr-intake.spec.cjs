@@ -114,3 +114,28 @@ test("renders and OCRs every page of a two-page PDF locally", async ({ page }) =
   await expect(page.getByRole("textbox", { name: "Văn bản OCR trang 2" })).toHaveValue(/LIVER AND BILIARY/i);
   await expect(page.getByRole("button", { name: "Tải JSON" })).toBeEnabled();
 });
+
+test("rejects files over 25 MiB before OCR starts", async ({ page }) => {
+  await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
+  await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
+    name: "oversized.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(25 * 1024 * 1024 + 1, 0),
+  });
+  await expect(page.getByRole("button", { name: "Bắt đầu OCR trên thiết bị" })).toBeDisabled();
+  await expect(page.getByRole("status")).toContainText("vượt quá 25 MiB");
+});
+
+test("shows a recoverable error for a corrupt PDF without locking the OCR button", async ({ page }) => {
+  await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
+  await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
+    name: "corrupt.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 this is not a valid PDF document"),
+  });
+  const runButton = page.getByRole("button", { name: "Bắt đầu OCR trên thiết bị" });
+  await expect(runButton).toBeEnabled();
+  await runButton.click();
+  await expect(page.getByRole("status")).toContainText("OCR chưa hoàn tất", { timeout: 30_000 });
+  await expect(runButton).toBeEnabled();
+});
