@@ -214,8 +214,7 @@ test("activity queue is not deleted when acknowledged revision cannot be persist
 test("cloud Event Log is hydrated into local history and satellite progress", () => {
   assert.match(html, /async function hydrateCloudTopic\(topicId\)/);
   assert.match(html, /getCloudActivityEvents\(topicId\)/);
-  assert.match(html, /userPayload\.appEvent\|\|payload\.appEvent/);
-  assert.match(html, /payload\.userPayload&&typeof payload\.userPayload===\"object\"/);
+  assert.match(html, /SachTroiEventScope\.restoreCloudEvent\(\{\.\.\.row,payload\},topicId\)/);
   assert.match(html, /row\.payloadValid===false/);
   assert.match(html, /current\.events=\[\.\.\.byId\.values\(\)\]/);
   assert.match(html, /hydrateCloudTopic\(id\)/);
