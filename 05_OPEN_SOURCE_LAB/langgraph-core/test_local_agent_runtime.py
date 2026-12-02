@@ -103,7 +103,18 @@ class ReadOnlyToolTests(unittest.TestCase):
         (self.root / "secrets" / "service.json").write_text("private", encoding="utf-8")
         (self.root / "credentials.json").write_text("private", encoding="utf-8")
         (self.root / "id_rsa").write_text("private", encoding="utf-8")
-        for secret_path in (".ssh/id_ed25519", "secrets/service.json", "credentials.json", "id_rsa"):
+        (self.root / ".git-credentials").write_text("private", encoding="utf-8")
+        (self.root / ".vault-token").write_text("private", encoding="utf-8")
+        (self.root / ".config").mkdir()
+        (self.root / ".config" / "gh").mkdir()
+        (self.root / ".config" / "gh" / "hosts.yml").write_text("oauth_token: private", encoding="utf-8")
+        (self.root / ".config" / "gcloud").mkdir()
+        (self.root / ".config" / "gcloud" / "application_default_credentials.json").write_text("private", encoding="utf-8")
+        for secret_path in (
+            ".ssh/id_ed25519", "secrets/service.json", "credentials.json", "id_rsa",
+            ".git-credentials", ".vault-token", ".config/gh/hosts.yml",
+            ".config/gcloud/application_default_credentials.json"
+        ):
             with self.subTest(path=secret_path), self.assertRaises(ValueError):
                 read_repo_file(self.root, secret_path)
         outside = self.root.parent / "outside-secret.txt"
