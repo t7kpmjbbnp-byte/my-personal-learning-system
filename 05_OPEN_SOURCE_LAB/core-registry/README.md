@@ -1,21 +1,14 @@
 # SÁCH TRỜI Core Registry v1
 
-A dependency-free, Node.js standard-library registry for engineering tools and specialist cores. This is separate from the existing Repository Registry dashboard: that dashboard inventories repositories and tools; this module describes runtime eligibility, capabilities, and permission boundaries.
+A dependency-free, Node.js standard-library registry and safety-first planning prototype for engineering tools and specialist cores. This remains separate from the learner-facing application and the existing Repository Registry dashboard.
 
-## Scope
-
-- Inventory REA, GitNexus, Graphify, and future specialist cores.
-- Validate unique IDs, versions, roles, and permission profiles.
-- List current integration states.
-- Check whether a capability is allowed for a core.
-- Default deny. This registry does **not** execute tools, install packages, start servers, access the network, or write to the learner data store.
-
-## Requirements
+## Requirements and cost
 
 - Node.js 22 or newer.
-- No npm install, external package, API key, or paid service.
+- No npm install, external package, model/API key, hosted service, or paid dependency.
+- Tests run in free GitHub Actions on Windows and Ubuntu.
 
-## Run
+## Registry commands
 
 From this directory:
 
@@ -24,39 +17,44 @@ node .\core-registry.mjs list
 node .\core-registry.mjs validate
 node .\core-registry.mjs check rea readLab
 node .\core-registry.mjs check rea network
+node --test
 ```
 
-The final command must report DENY.
+The final `check` command must report DENY.
 
-## Initial records
+## Runtime prototype
 
-- REA Agents 7.0.0: package inspected; adapter and sandbox not verified; not integrated.
-- GitNexus: candidate specialist for repository/code relationship analysis; current machine installation/runtime not verified here.
-- Graphify: candidate specialist for graph-based repository analysis; current machine installation/runtime not verified here.
+- `permission-gate.mjs`: default-deny capability evaluation; protected capabilities are always denied.
+- `rea-adapter.mjs`: reports REA readiness without importing or launching the upstream package. Invocation is deliberately disabled.
+- `core-orchestrator.mjs`: creates a deterministic review plan and SHA-256 plan fingerprint. It selects only cores whose adapter, sandbox, approval, and active flags are all verified. It never executes a plan.
+- `lab-manager.mjs`: creates a temporary synthetic-only fixture workspace. It does not copy the repository, learner data, secrets, or third-party code.
+- `*.test.mjs`: contract and safety tests.
 
-Licenses, exact versions, platform compatibility, and benchmark evidence must be revalidated against each upstream release before installation. REA's package-level MIT declaration does not relicense bundled third-party components or commercial reverse-engineering products.
+## Current verified boundary
+
+REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
+
+Because no core has a verified adapter + OS sandbox + human approval + active state, the orchestrator must currently return `BLOCKED_NO_VERIFIED_CORE`. This is expected fail-closed behavior, not a successful autonomous execution.
 
 ## Permission boundary
 
 Allowed in the initial policy:
-- Read an isolated LAB copy.
-- Write reports under the isolated LAB reports directory.
+- Read an isolated LAB workspace.
+- Write reports under an isolated LAB reports directory (policy declaration only; no general file writer is enabled).
 
 Denied by default:
 - Read or write the main repository through an automated core.
-- Network access.
-- Execute target code.
-- Install dependencies.
+- Network access, target-code execution, dependency installation.
 - Modify learning records, Topic State, Event Log, question bank, Notion, Worker, secrets, or production deployment.
 
-A `check` result is a policy decision only. It is not an OS sandbox, process isolation, authentication system, or enforcement hook for external tools. Do not connect a tool executor until those controls are implemented and independently tested.
+**Important:** policy evaluation is not an OS sandbox, process isolation, authentication system, or enforcement hook. The synthetic LAB manager creates a fresh temporary fixture area; it does not clone the repository. No tool executor is connected.
 
 ## State lifecycle
 
 `discovered → evaluated → lab_pending → testing → verified → approved → active`
 
-No automatic transition to `approved` or `active`. `disabled` and `rejected` are terminal until a human-reviewed registry change.
+No automatic transition to `approved` or `active`. Do not activate REA, GitNexus, or Graphify until upstream license review, platform tests, an independently verified sandbox, and human approval are complete.
 
-## Safety
+## Explicit exclusions
 
-This module is engineering metadata only. It must never import, read, update, or infer learner progress. No Worker deployment, Notion write, or production integration is part of this pilot.
+No changes to the learner-facing app, Topic State, Event Log, question bank, Notion, Cloudflare Worker, secrets, authentication, or production deployment. No paid API or third-party runtime dependency was added.
