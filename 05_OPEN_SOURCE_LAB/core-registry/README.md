@@ -33,6 +33,26 @@ The final `check` command must report DENY.
 - `lab-manager.mjs`: creates a temporary synthetic-only fixture workspace. It does not copy the repository, learner data, secrets, or third-party code.
 - `*.test.mjs`: contract and safety tests.
 
+
+### Approved queue supervisor
+
+The finite supervisor can process up to 50 fixture-only tasks in order. It does not poll for work, approve tasks, invoke specialist cores, or access the main repository. Every task must carry the exact SHA-256 `planHash` reviewed by a human.
+
+PowerShell example (run from `05_OPEN_SOURCE_LAB`):
+
+```powershell
+Set-Location .\core-registry
+node .\core-orchestrator.mjs plan .\examples\synthetic-task.json | Set-Content .\examples\plan.json
+$plan = Get-Content .\examples\plan.json -Raw | ConvertFrom-Json
+@{ tasks = @(@{ task = (Get-Content .\examples\synthetic-task.json -Raw | ConvertFrom-Json); fixture = "synthetic-fixture.json" }) } |
+  ConvertTo-Json -Depth 10 | Set-Content .\examples\queue.json
+@{ approvals = @{ "synthetic-repository-review" = $plan.planHash } } |
+  ConvertTo-Json -Depth 5 | Set-Content .\examples\approvals.json
+node .\supervisor.mjs .\examples\queue.json .\examples\approvals.json
+```
+
+Review `plan.json` before creating `approvals.json`; creating that approval file is the human approval step. The supervisor writes its event log and execution report under the operating system temporary directory. This example only reads the explicitly synthetic fixture.
+
 ## Current verified boundary
 
 REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
