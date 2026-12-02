@@ -168,6 +168,7 @@ test("mother planets and satellites use screen-space target selection without ov
   assert.match(runtime, /function fitMotherOrbitCameraDistance\(maxOrbit,aspect,fovDegrees=48\)/);
   assert.match(runtime, /distance=fitMotherOrbitCameraDistance\(3\+\(topics\.length-1\)\*\.52,host\.clientWidth\/Math\.max\(1,host\.clientHeight\)\)/);
   assert.match(runtime, /distance=Math\.max\(13,Math\.min\(84,distance\)\)/);
+  assert.match(runtime, /function resize\(\).*fitMotherOrbitCameraDistance/s);
 });
 
 test("responsive mother-system camera fits the outer CLS orbit on narrow phone viewports", () => {
