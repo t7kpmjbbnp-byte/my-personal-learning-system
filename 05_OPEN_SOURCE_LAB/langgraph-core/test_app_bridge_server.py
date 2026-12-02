@@ -16,6 +16,7 @@ from app_bridge_server import (
     DEFAULT_ORIGIN, SIGNED_FIELDS, canonical_attestation, make_server,
     verify_attestation_signature,
 )
+from runtime import LearnerContext
 from worker_read_adapter import WorkerTopicSnapshot
 
 
@@ -95,6 +96,19 @@ def stop_server(server, thread):
     server.shutdown()
     server.server_close()
     thread.join(timeout=2)
+
+
+def test_learner_context_is_a_strict_progress_allowlist():
+    valid = LearnerContext.model_validate({
+        "topic_id": "topic-1", "title": "Topic", "map": "CLS",
+        "light_level": 5, "forget_count": 3, "learned": True,
+        "status": "active", "revision": 9,
+    })
+    assert valid.topic_id == "topic-1"
+    with pytest.raises(Exception):
+        LearnerContext.model_validate({"topic_id": "topic-1", "opaque_payload": {"answer": "secret"}})
+    with pytest.raises(Exception):
+        LearnerContext.model_validate({"topic_id": "topic-1", "light_level": 6})
 
 
 def test_attestation_signature_is_bound_to_signed_fields():
