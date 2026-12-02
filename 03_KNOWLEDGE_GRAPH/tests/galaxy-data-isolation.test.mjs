@@ -41,6 +41,12 @@ test("symptom source map and coverage resolve only symptom IDs", () => {
   const coverage = readJson("trieu_chung_tieu_hoa_coverage.json");
   const satelliteIds = new Set(curriculum.topics.flatMap(topic => topic.satellites.map(item => item.id)));
   assert.equal(source.notes.length, 8);
+  assert.equal(source.note_link_mode, "shared_index");
+  assert.equal(source.note_index_title, "Chỉ mục tri thức theo trang – Triệu chứng học tiêu hóa");
+  assert.equal(new Set(source.notes.map(note => note.note_url)).size, 1,
+    "the 8 logical source sections intentionally resolve to one Notion index page");
+  assert.match(runtime, /note_link_mode==="shared_index"/);
+  assert.match(runtime, /new Set\(refs\.map\(n=>n\.note_url\)/);
   assert.equal(coverage.summary.topic_count, 8);
   assert.equal(coverage.summary.satellite_count, 24);
   assert.equal(coverage.summary.linked_satellites, 24);
