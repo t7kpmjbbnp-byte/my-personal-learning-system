@@ -40,6 +40,25 @@ try {
     };
   });
 
+  await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/**", async route => {
+    const headers = {
+      "access-control-allow-origin": "http://127.0.0.1:4173",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "authorization, content-type",
+      "access-control-max-age": "86400",
+      "content-type": "application/json"
+    };
+    if (route.request().method() === "OPTIONS") {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers,
+      body: JSON.stringify({ ok: true, state: null, states: [], events: [], topics: [] })
+    });
+  });
+
   await page.goto("http://127.0.0.1:4173/universe.html", { waitUntil: "networkidle", timeout: 45000 });
   await page.locator("#universeView").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => window.THREE?.REVISION === "149", undefined, { timeout: 15000 });
