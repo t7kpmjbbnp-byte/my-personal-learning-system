@@ -1,0 +1,7 @@
+# Local LangGraph service state and private source review artifacts
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+approved-source-bundles/
+__pycache__/
+.pytest_cache/
