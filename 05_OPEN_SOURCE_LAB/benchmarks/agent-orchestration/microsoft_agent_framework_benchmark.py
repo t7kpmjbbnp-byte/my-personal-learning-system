@@ -93,7 +93,9 @@ async def run_case(decision: bool) -> dict:
         events.append("approval_requested")
         assert effects == [], "side effect occurred before human decision"
 
-        checkpoint_ids = await storage.list_checkpoint_ids()
+        checkpoint_ids = await storage.list_checkpoint_ids(
+            workflow_name="sach-troi-ms-agent-offline-approval"
+        )
         assert checkpoint_ids, "no checkpoint persisted while approval was pending"
         checkpoint_id = checkpoint_ids[-1]
 
