@@ -5,7 +5,7 @@ This worker reuses the repository's existing **04_SOURCE_ENGINE/reader.py** and 
 ## Safety boundaries
 
 - No paid API, hosted OCR, telemetry, auto-publication, or learning-progress writes.
-- The agent reads its bearer credential only from local environment variable \`SACH_TROI_OWNER_TOKEN\`; it never writes or logs the token.
+- The agent reads its bearer credential only from local environment variable \`SACH_TROI_AGENT_TOKEN\`; it never writes or logs the token.
 - Source files and temporary extraction artifacts are kept in a temporary directory and removed when the job finishes or errors.
 - The agent does not approve OCR reports. The owner reviews the report in the iPhone intake page.
 - It refuses to submit if the lease is lost, the downloaded source hash differs, the page count differs, source-unit provenance is inconsistent, or report limits are exceeded.
@@ -36,7 +36,7 @@ The language list must include \`vie\`. PDF parsing/rendering is handled by the 
 
 ## Credential pairing
 
-The worker requires a **scoped local agent credential**. The current iPhone intake page does not yet expose a safe one-time pairing flow. Do not copy browser storage, paste owner sessions into ChatGPT, or put any token in source code. Until the pairing UI is implemented and the Worker has been deployed with the matching authorization support, do not run the polling agent against production.
+The worker requires a **scoped local agent credential**. The iPhone intake page now has a one-time scoped pairing flow in PR #191. It becomes usable only after PR #191 is merged, the Worker is manually deployed, and the private R2 bucket is configured. Do not copy browser storage, paste owner sessions into ChatGPT, or put any token in source code. Until those release gates are complete, do not run the polling agent against production.
 
 When pairing is available, the credential will be stored only in the current PowerShell process as \`SACH_TROI_OWNER_TOKEN\`. It will not be saved to a file.
 
