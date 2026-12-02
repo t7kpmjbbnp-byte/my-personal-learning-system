@@ -64,8 +64,18 @@ export function findDuplicateOpenPRs(pulls) {
   return duplicates;
 }
 
+function isLearningRecord(issue) {
+  const title = issue.title ?? "";
+  const body = issue.body ?? "";
+  if (/^\[?LEARNING UPDATE\]?/i.test(title)) return true;
+  if (/UPDATE_TYPE\s*:/i.test(body)) return true;
+  if (/(bản ghi thử nghiệm|dữ liệu kiểm thử|kiểm thử workflow)/i.test(body)) return true;
+  return /(kiểm|test|parser|dịch báng)/i.test(title)
+    && /(CURRENT_STATE|MISTAKES|REVIEW_HISTORY|CLINICAL_CASES)/i.test(body);
+}
+
 export function inspectEngineeringIssues(issues) {
-  const engineering = issues.filter(issue => !/^\[?LEARNING UPDATE\]?/i.test(issue.title ?? ""));
+  const engineering = issues.filter(issue => !isLearningRecord(issue));
   const taskIds = new Map();
   const findings = [];
   for (const issue of engineering) {
@@ -130,12 +140,20 @@ export async function runAudit({ repo, token, now = new Date() }) {
   });
   const issueAudit = inspectEngineeringIssues(issues);
   const duplicateOpenPRs = findDuplicateOpenPRs(openPulls);
+  const prefixCounts = {};
+  for (const branch of branchRows) {
+    const prefix = branch.name.includes("/") ? branch.name.split("/")[0] : "(root)";
+    prefixCounts[prefix] = (prefixCounts[prefix] ?? 0) + 1;
+  }
+  const mainRow = branchRows.find(row => row.name === meta.default_branch);
   const report = {
     schemaVersion: 1,
     generatedAt: now.toISOString(),
     repository: repo,
     defaultBranch: meta.default_branch,
+    defaultBranchSha: mainRow?.sha ?? null,
     branchCount: branches.length,
+    branchPrefixCounts: prefixCounts,
     branchStatusCounts: Object.fromEntries([...new Set(branchRows.map(row => row.status))].map(status => [status, branchRows.filter(row => row.status === status).length])),
     branches: branchRows,
     pullRequests: pulls.map(pr => ({
