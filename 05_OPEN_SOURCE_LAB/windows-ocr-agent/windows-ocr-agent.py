@@ -1,4 +1,5 @@
 import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request
+import keyring
 from getpass import getpass
 from pathlib import Path
 
@@ -9,22 +10,53 @@ LIMIT = 2 * 1024 * 1024
 
 class AgentError(Exception): pass
 
+CREDENTIAL_SERVICE = "sach-troi-windows-ocr-agent"
+CREDENTIAL_USER = "laptop-pairing-token"
+
+def _credential_backend():
+    backend = keyring.get_keyring()
+    backend_name = backend.__class__.__module__ + "." + backend.__class__.__name__
+    if sys.platform != "win32" or "Windows" not in backend_name or getattr(backend, "priority", 0) <= 0:
+        raise AgentError("Không tìm thấy Windows Credential Manager; dừng để tránh lưu mã ghép dạng văn bản.")
+    return backend
+
+def _write_config(data):
+    temporary = CFG.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    temporary.replace(CFG)
+
 def config():
     CFG_DIR.mkdir(parents=True, exist_ok=True)
-    if CFG.exists():
-        data = json.loads(CFG.read_text(encoding="utf-8"))
-    else:
+    data = json.loads(CFG.read_text(encoding="utf-8")) if CFG.exists() else {}
+    if not isinstance(data, dict):
+        raise AgentError("Tệp cấu hình không hợp lệ.")
+    data.setdefault("api", API)
+    data.setdefault("language", "vie+eng")
+    if data["api"] != API:
+        raise AgentError("API Worker không nằm trong danh sách được phép.")
+    _credential_backend()
+    token = keyring.get_password(CREDENTIAL_SERVICE, CREDENTIAL_USER)
+    legacy_token = data.pop("token", None)
+    if legacy_token:
+        if not isinstance(legacy_token, str) or len(legacy_token) != 64 or any(c not in "0123456789abcdef" for c in legacy_token):
+            raise AgentError("Mã ghép cũ trong config không hợp lệ.")
+        if token and token != legacy_token:
+            raise AgentError("Mã trong Credential Manager khác mã cũ; không tự ghi đè.")
+        keyring.set_password(CREDENTIAL_SERVICE, CREDENTIAL_USER, legacy_token)
+        token = legacy_token
+        _write_config(data)
+        print("Đã chuyển mã ghép cũ vào Windows Credential Manager và xóa khỏi config.")
+    if not token:
         print("Dán mã ghép một lần từ mục Nguồn tài liệu trên iPhone.")
         token = getpass("Mã ghép (ẩn): ").strip()
         if len(token) != 64 or any(c not in "0123456789abcdef" for c in token):
             raise AgentError("Mã ghép không hợp lệ.")
-        data = {"token": token, "api": API, "language": "vie+eng"}
-        CFG.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        try: os.chmod(CFG, 0o600)
-        except OSError: pass
-        print("Đã lưu mã ghép riêng trên máy tại", CFG)
-    if len(data.get("token", "")) != 64: raise AgentError("Mã ghép trong config không hợp lệ.")
-    return data
+        keyring.set_password(CREDENTIAL_SERVICE, CREDENTIAL_USER, token)
+        print("Đã lưu mã ghép trong Windows Credential Manager.")
+    if len(token) != 64 or any(c not in "0123456789abcdef" for c in token):
+        raise AgentError("Mã ghép trong Credential Manager không hợp lệ.")
+    _write_config(data)
+    return {"token": token, **data}
 
 class Client:
     def __init__(self, cfg): self.api, self.token = cfg.get("api", API).rstrip("/"), cfg["token"]
