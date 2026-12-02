@@ -1,8 +1,10 @@
 """Process-level SQLite safety probes (stdlib only; synthetic data).
 
-These tests exercise SQLite's locking and crash-recovery behavior directly.
-They do not claim that concurrent LangGraph graph invocations are safe, nor
-that SQLite is suitable for multi-host production deployment.
+These tests exercise SQLite locking/crash recovery and one narrow LangGraph
+checkpoint concurrency scenario: two independent processes writing distinct
+thread IDs to one database. They do not establish same-thread concurrent update
+semantics, high-contention safety, or SQLite suitability for multi-host
+production deployment.
 """
 from __future__ import annotations
 
