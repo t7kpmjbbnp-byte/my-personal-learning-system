@@ -22,8 +22,6 @@ function normalizeLegacyEscapes(raw) {
   }
   return output;
 }
-  return output;
-}
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
