@@ -20,9 +20,15 @@
     const userPayload = source.userPayload && typeof source.userPayload === "object"
       ? source.userPayload
       : (source.cloudUserPayload && typeof source.cloudUserPayload === "object" ? source.cloudUserPayload : {});
-    const details = source.details && typeof source.details === "object"
+    const payloadDetails = userPayload.details && typeof userPayload.details === "object"
+      ? userPayload.details
+      : {};
+    const sourceDetails = source.details && typeof source.details === "object"
       ? source.details
-      : (userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {});
+      : {};
+    // Merge instead of choosing one layer: reconstructed legacy rows may carry
+    // an empty outer details object while the original lesson fields remain nested.
+    const details = { ...payloadDetails, ...sourceDetails };
     const lessonId = details.lessonId || userPayload.lessonId || source.lessonId || null;
     const lessonBefore = firstLevel([
       source.lessonLevelBefore,
