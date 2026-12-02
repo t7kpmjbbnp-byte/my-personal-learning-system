@@ -1,0 +1,71 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtemp } from "node:fs/promises";
+import { createPlan, executePlan } from "./core-orchestrator.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Process a finite, explicitly approved queue.
+ * No polling, network, shell, plugin discovery, or implicit approval.
+ * Each item must carry the exact planHash reviewed by a human.
+ */
+export async function runApprovedQueue({ queue, registry, policy, loadFixture, onEvent = async () => {} }) {
+  if (!Array.isArray(queue) || queue.length > 50) throw new TypeError("queue must be an array of at most 50 tasks");
+  const results = [];
+  for (const item of queue) {
+    const plan = createPlan({ task: item.task, registry, policy });
+    if (typeof item.approvalHash !== "string" || item.approvalHash !== plan.planHash) {
+      const result = { taskId: item.task?.id ?? null, status: "WAITING_FOR_APPROVAL", planHash: plan.planHash };
+      results.push(result);
+      await onEvent({ type: "task_waiting_for_approval", ...result });
+      continue;
+    }
+    if (plan.localAction !== "AVAILABLE_WITH_EXPLICIT_APPROVAL") {
+      const result = { taskId: item.task.id, status: "BLOCKED", reason: "No allowlisted action" };
+      results.push(result);
+      await onEvent({ type: "task_blocked", ...result });
+      continue;
+    }
+    const fixture = await loadFixture(item.fixture);
+    const execution = await executePlan({ plan, approvalHash: item.approvalHash, fixture });
+    const result = { taskId: item.task.id, status: "COMPLETED", reportPath: execution.reportPath };
+    results.push(result);
+    await onEvent({ type: "task_completed", ...result });
+  }
+  return { processed: results.length, completed: results.filter(x => x.status === "COMPLETED").length, waiting: results.filter(x => x.status === "WAITING_FOR_APPROVAL").length, blocked: results.filter(x => x.status === "BLOCKED").length, results };
+}
+
+async function main() {
+  const [queuePath, approvalsPath] = process.argv.slice(2);
+  if (!queuePath || !approvalsPath) {
+    console.error("Usage: node supervisor.mjs <queue.json> <approvals.json>");
+    process.exitCode = 2;
+    return;
+  }
+  const [queueFile, approvalsFile, registry, policy] = await Promise.all([
+    readFile(resolve(queuePath), "utf8").then(JSON.parse),
+    readFile(resolve(approvalsPath), "utf8").then(JSON.parse),
+    readFile(join(here, "cores.json"), "utf8").then(JSON.parse),
+    readFile(join(here, "permissions.json"), "utf8").then(JSON.parse),
+  ]);
+  const approvals = new Map(Object.entries(approvalsFile.approvals ?? {}));
+  const queue = (queueFile.tasks ?? []).map(item => ({ ...item, approvalHash: approvals.get(item.task.id) ?? item.approvalHash }));
+  const logDirectory = await mkdtemp(join(tmpdir(), "sach-troi-supervisor-"));
+  const logPath = join(logDirectory, "events.jsonl");
+  const result = await runApprovedQueue({
+    queue, registry, policy,
+    loadFixture: async relative => {
+      if (typeof relative !== "string" || relative.includes("..") || relative.startsWith("/") || relative.startsWith("\\\\")) throw new Error("Fixture path must be a safe relative path");
+      return JSON.parse(await readFile(resolve(dirname(resolve(queuePath)), relative), "utf8"));
+    },
+    onEvent: async event => writeFile(logPath, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\\n", { flag: "a" }),
+  });
+  console.log(JSON.stringify({ ...result, eventLog: logPath }, null, 2));
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error.message); process.exitCode = 1; });
+}
