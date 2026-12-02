@@ -54,6 +54,15 @@ export async function discoverWork({ registry, policy, root = here }) {
   });
 
   proposals.push({
+    id: "repair-core-registry-ci-syntax-checks",
+    source: "workflow:.github/workflows/core-registry-validation.yml",
+    title: "Repair missing syntax checks for discovery and executor modules",
+    reason: "The Core Registry CI syntax step omits two active modules.",
+    acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the two fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
+    risk: "low", autoExecutable: true, requiredHumanApproval: false
+  });
+
+  proposals.push({
     id: "run-core-registry-regression-suite",
     source: "filesystem:core-registry",
     title: "Run the bounded Core Registry regression suite",
