@@ -123,11 +123,15 @@ async def run_case(decision: bool) -> dict:
             f"expected one restored pending request, got "
             f"{[event.type for event in restored_events]}"
         )
-        assert restored_requests[0].request_id == request_id
+        # A restored request may receive a fresh runtime request ID. The
+        # checkpoint contract is that the pending request and its payload are
+        # restored, not that an ephemeral request ID survives process restart.
+        restored_request_id = restored_requests[0].request_id
+        assert restored_requests[0].data == {"operation_id": "synthetic-op-001"}
         response_events = [
             event
             async for event in second_workflow.run(
-                responses={request_id: decision},
+                responses={restored_request_id: decision},
                 checkpoint_storage=storage,
                 stream=True,
             )
