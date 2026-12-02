@@ -1,0 +1,52 @@
+# Reviewer authentication and approval gate
+
+Status: design gate only. This document does not implement authentication and does not authorize production use.
+
+## Current evidence
+
+The LangGraph pilot's local HTTP sandbox accepts an `approved: boolean` decision after loopback Host/Origin checks. Those checks reduce browser-origin and DNS-rebinding exposure; they do **not** identify the human making the decision.
+
+The `reviewer` text in source-review metadata is self-asserted in the current pilot. It is not a verified account, role, device identity, or cryptographic attestation. A local process with access to the loopback endpoint can submit an approval. The sandbox therefore remains synthetic-only and must not approve real source material or write real learner data.
+
+## Required production contract
+
+A future approval bridge must reject by default unless all of the following are verified server-side:
+
+1. **Authenticated principal** — an identity issued by a trusted authentication provider, not a client-supplied name, email, GitHub handle, or free-text reviewer field.
+2. **Authorization** — an explicit reviewer role and scope for the requested action (for example, source review versus learning-event publication). Authentication alone is insufficient.
+3. **Session/device binding** — the assertion is bound to the active authenticated session/device and protected against CSRF and token substitution. Do not put long-lived signing secrets in browser code or a PWA bundle.
+4. **Request binding** — the approval covers the exact immutable review payload: source ID, source version/hash, canonical unit ID/hash, evidence locator, requested action, and task ID. A changed payload requires a new review.
+5. **Freshness and replay protection** — short expiry, unique nonce/decision ID, one-time consumption, and durable duplicate detection. Replaying the same approval must not create a second event.
+6. **Auditability** — record verified principal ID, role, decision, timestamp, payload hashes, authentication method, and correlation ID in an append-only audit trail. Never log bearer tokens or secrets.
+7. **Separation of duties** — source approval, learning-plan approval, and persistence authorization are distinct capabilities. An approval to review content must not implicitly authorize Topic State/Event Log writes.
+8. **Fail-closed behavior** — missing identity, unknown role, expired assertion, hash mismatch, duplicate nonce, unavailable identity provider, or audit-write failure means no approval and no downstream proposal/commit.
+
+## Preferred integration direction
+
+- Reuse the existing SÁCH TRỜI authentication/session boundary only after its claims, device revocation, expiry, and server-side verification behavior have been audited. Do not invent a second user directory or trust a client-provided identity.
+- Add a narrowly scoped reviewer capability/role to a server-verified session. Keep reviewer authorization separate from ordinary learner login.
+- Verify the assertion in a server-side adapter behind the existing Worker boundary. The browser sends a decision reference/assertion; it never gets a signing key.
+- Keep LangGraph as an orchestration candidate. It may pause and produce a proposal, but the existing authorized persistence path remains the only writer.
+- If the current Worker cannot provide the required identity and authorization guarantees, stop at proposal-only and evaluate a free/open-source identity provider or a carefully scoped server-side extension before implementation. Any new service must be assessed for hosting, maintenance, and operational cost first.
+
+## Required security tests before any real-source pilot
+
+- No identity / missing bearer session -> denied.
+- Forged or client-invented reviewer identity -> denied.
+- Valid learner session without reviewer role -> denied.
+- Reviewer role outside its scope -> denied.
+- Expired, revoked, or wrong-device session -> denied.
+- Source hash, unit hash, task ID, or action mismatch -> denied.
+- Expired assertion and replayed nonce -> denied.
+- Two concurrent submissions of the same decision -> at most one accepted.
+- Audit sink unavailable -> fail closed; no proposal or persistence.
+- Approval for source review cannot authorize a learning event or data commit.
+- Successful review records the verified principal and exact reviewed hashes, not a user-supplied display name.
+
+## SQLite / concurrency boundary
+
+SQLite checkpoint recovery after closing and reopening a saver is evidence of same-host checkpoint persistence only. The separate orchestration benchmark must be inspected for its process-level SQLite tests before claiming concurrency support. Production acceptance still requires a deployment-target-specific test covering simultaneous writers, lock contention, crash recovery, backup/restore, and the intended single-host or multi-host topology.
+
+## Release decision
+
+**Not production-ready.** Do not connect real sources, Notion, Topic State, Event Log, the question bank, or Cloudflare writes to this pilot until the identity, authorization, replay, audit, concurrency, and operational gates above are implemented and independently tested. No Worker deployment or learner-data migration is part of this document.
