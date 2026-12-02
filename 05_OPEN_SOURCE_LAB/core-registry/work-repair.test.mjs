@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { repairRegistryWorkflow } from "./work-repair.mjs";
@@ -66,4 +66,54 @@ test("preserves Windows CRLF line endings", async (t) => {
   assert.match(updated, /node --check supervisor\.mjs\r\n/);
   assert.match(updated, /node --check work-discovery\.mjs\r\n/);
   assert.match(updated, /node --check work-executor\.mjs\r\n/);
+});
+
+test("refuses to repair when the workflow directory is a symlink outside the repository", async (t) => {
+  const root = await fixture(t);
+  const outside = await mkdtemp(join(tmpdir(), "sach-troi-outside-workflow-"));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  const outsideWorkflow = join(outside, "core-registry-validation.yml");
+  await writeFile(outsideWorkflow, base, "utf8");
+  const workflowDirectory = join(root, ".github", "workflows");
+  await rm(workflowDirectory, { recursive: true, force: true });
+  try {
+    await symlink(outside, workflowDirectory, "junction");
+  } catch (error) {
+    if (["EPERM", "EACCES", "ENOTSUP", "UNKNOWN"].includes(error.code)) {
+      t.skip("This runner does not permit creating directory symlinks");
+      return;
+    }
+    throw error;
+  }
+
+  await assert.rejects(
+    () => repairRegistryWorkflow({ root }),
+    /workflow directory resolves outside/,
+  );
+  assert.equal(await readFile(outsideWorkflow, "utf8"), base);
+});
+
+test("refuses to repair when the allowlisted workflow file itself is a symlink", async (t) => {
+  const root = await fixture(t);
+  const outside = await mkdtemp(join(tmpdir(), "sach-troi-outside-file-"));
+  t.after(() => rm(outside, { recursive: true, force: true }));
+  const outsideWorkflow = join(outside, "core-registry-validation.yml");
+  await writeFile(outsideWorkflow, base, "utf8");
+  const target = join(root, ".github", "workflows", "core-registry-validation.yml");
+  await rm(target);
+  try {
+    await symlink(outsideWorkflow, target, "file");
+  } catch (error) {
+    if (["EPERM", "EACCES", "ENOTSUP", "UNKNOWN"].includes(error.code)) {
+      t.skip("This runner does not permit creating file symlinks");
+      return;
+    }
+    throw error;
+  }
+
+  await assert.rejects(
+    () => repairRegistryWorkflow({ root }),
+    /regular, non-symlink file/,
+  );
+  assert.equal(await readFile(outsideWorkflow, "utf8"), base);
 });
