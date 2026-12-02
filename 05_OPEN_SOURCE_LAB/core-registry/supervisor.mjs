@@ -61,7 +61,7 @@ async function main() {
       if (typeof relative !== "string" || relative.includes("..") || relative.startsWith("/") || relative.startsWith("\\\\")) throw new Error("Fixture path must be a safe relative path");
       return JSON.parse(await readFile(resolve(dirname(resolve(queuePath)), relative), "utf8"));
     },
-    onEvent: async event => writeFile(logPath, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\\n", { flag: "a" }),
+    onEvent: async event => writeFile(logPath, JSON.stringify({ at: new Date().toISOString(), ...event }) + "\n", { flag: "a" }),
   });
   console.log(JSON.stringify({ ...result, eventLog: logPath }, null, 2));
 }
