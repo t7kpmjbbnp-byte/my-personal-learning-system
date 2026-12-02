@@ -11,7 +11,7 @@ Keep one shared Universe Engine and 3D navigation while making Triệu chứng h
 - CLS and symptom source maps and coverage reports are loaded, validated, and stored independently.
 - Failure to fetch or validate one galaxy's source files does not block the other galaxy.
 - Each galaxy's source-note and coverage lookup is scoped to that galaxy.
-- The existing eight symptom mother-topic IDs remain stable; the known source-map alias for "Đau bụng" is reconciled without changing learner progress IDs.
+- The existing eight symptom mother-topic IDs remain stable; the current runtime ID and source-map ID for "Đau bụng" are confirmed to match.
 - The 24 existing symptom satellite source mappings remain traceable; no new learning or mastery events are fabricated.
 - Existing CLS topic catalog, source map, coverage, satellite IDs, and progress behavior remain unchanged.
 - The shared Universe Engine, navigation, visual rendering, and assessment behavior remain shared.
