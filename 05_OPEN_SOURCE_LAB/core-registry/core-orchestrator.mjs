@@ -46,6 +46,12 @@ export function assertPlanUnchanged(plan, expectedHash) {
     error.code = "PLAN_HASH_MISMATCH";
     throw error;
   }
+  const { planHash, ...unsignedPlan } = plan;
+  if (hash(unsignedPlan) !== expectedHash) {
+    const error = new Error("Plan content changed after the approval fingerprint was created.");
+    error.code = "PLAN_CONTENT_TAMPERED";
+    throw error;
+  }
   return true;
 }
 
