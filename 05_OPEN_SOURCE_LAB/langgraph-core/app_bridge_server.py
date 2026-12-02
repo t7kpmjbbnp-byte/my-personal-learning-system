@@ -76,7 +76,7 @@ def deterministic_plan_provider(request: LearningRequest) -> LearningPlan:
     )
 
 
-def make_handler(*, graph: Any, source_bundle_dir: Path, hmac_key: str,
+def make_handler(*, checkpointer: Any, source_bundle_dir: Path, hmac_key: str,
                  worker_client_factory: Callable[[str], Any], allowed_origin: str = DEFAULT_ORIGIN):
     class AppBridgeHandler(BaseHTTPRequestHandler):
         server_version = "SachTroiLangGraphAppBridge/1.0"
@@ -227,7 +227,7 @@ def make_handler(*, graph: Any, source_bundle_dir: Path, hmac_key: str,
                     )
                     app = build_learning_graph(deterministic_plan_provider,
                                                source_attestation_verifier=verifier,
-                                               checkpointer=graph.checkpointer)
+                                               checkpointer=checkpointer)
                     result = start_learning_request(app, request, thread_id=thread_id)
                     if result.get("status") != "AWAITING_HUMAN_APPROVAL":
                         self._send(409, {"error": result.get("blocked_reason", "Source review blocked"),
@@ -245,6 +245,9 @@ def make_handler(*, graph: Any, source_bundle_dir: Path, hmac_key: str,
                         raise ValueError("Invalid thread_id")
                     if type(approved) is not bool:
                         raise ValueError("approved must be a boolean")
+                    graph = build_learning_graph(deterministic_plan_provider,
+                                                 source_attestation_verifier=lambda _request: False,
+                                                 checkpointer=checkpointer)
                     snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
                     if not snapshot or not any(getattr(task, "interrupts", ()) for task in snapshot.tasks):
                         self._send(404, {"error": "No pending approval for this workflow"})
@@ -276,7 +279,7 @@ def make_handler(*, graph: Any, source_bundle_dir: Path, hmac_key: str,
     return AppBridgeHandler
 
 
-def make_server(*, host: str = "127.0.0.1", port: int = 8766, graph: Any,
+def make_server(*, host: str = "127.0.0.1", port: int = 8766, checkpointer: Any,
                 source_bundle_dir: Path, hmac_key: str,
                 worker_client_factory: Callable[[str], Any] | None = None,
                 allowed_origin: str = DEFAULT_ORIGIN) -> ThreadingHTTPServer:
@@ -284,8 +287,9 @@ def make_server(*, host: str = "127.0.0.1", port: int = 8766, graph: Any,
         raise ValueError("LangGraph app bridge must bind to loopback only")
     if len(hmac_key.encode("utf-8")) < 32:
         raise ValueError("SACH_TROI_REVIEWER_HMAC_KEY must contain at least 32 UTF-8 bytes")
-    factory = worker_client_factory or (lambda token: WorkerReadClient.from_environment_with_token(token))
-    handler = make_handler(graph=graph, source_bundle_dir=source_bundle_dir,
+    factory = worker_client_factory or (lambda token: WorkerReadClient(
+        os.environ.get("SACH_TROI_WORKER_URL", "https://sach-troi-sync.h4grph4ms2.workers.dev"), token))
+    handler = make_handler(checkpointer=checkpointer, source_bundle_dir=source_bundle_dir,
                            hmac_key=hmac_key, worker_client_factory=factory,
                            allowed_origin=allowed_origin)
     return ThreadingHTTPServer((host, port), handler)
@@ -302,10 +306,7 @@ def run_server() -> None:
         raise SystemExit("Set SACH_TROI_REVIEWER_HMAC_KEY locally (at least 32 UTF-8 bytes); never commit or share it.")
     database = Path(os.environ.get("SACH_TROI_LANGGRAPH_DB", "./sach-troi-langgraph.sqlite3")).resolve()
     with SqliteSaver.from_conn_string(str(database)) as saver:
-        graph = build_learning_graph(deterministic_plan_provider,
-                                     source_attestation_verifier=lambda _request: False,
-                                     checkpointer=saver)
-        server = make_server(graph=graph, source_bundle_dir=root, hmac_key=key)
+        server = make_server(checkpointer=saver, source_bundle_dir=root, hmac_key=key)
         print("SÁCH TRỜI LangGraph app bridge: http://127.0.0.1:8766")
         print("Loopback only · SQLite checkpoints · Worker read-only · no learner-data writes.")
         try:
