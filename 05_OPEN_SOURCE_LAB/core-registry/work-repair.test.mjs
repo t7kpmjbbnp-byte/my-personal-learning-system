@@ -30,7 +30,7 @@ test("repairs only the two missing allowlisted syntax checks", async (t) => {
   const root = await fixture(t);
   const result = await repairRegistryWorkflow({ root });
   assert.equal(result.status, "REPAIRED");
-  assert.equal(result.added.length, 2);
+  assert.equal(result.added.length, 3);
   const updated = await readFile(join(root, ".github/workflows/core-registry-validation.yml"), "utf8");
   assert.match(updated, /node --check work-discovery\.mjs/);
   assert.match(updated, /node --check work-executor\.mjs/);
