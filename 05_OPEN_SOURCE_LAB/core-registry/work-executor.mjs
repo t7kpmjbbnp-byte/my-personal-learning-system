@@ -19,12 +19,15 @@ const TASKS = [
  */
 export async function executeDiscoveredWork({ registry, policy, root = here, repositoryRoot = resolve(root, "../..") }) {
   const proposals = await discoverWork({ registry, policy, root });
-  const selected = TASKS.map(id => proposals.find(item => item.id === id));
-  if (selected.some(task => !task || task.autoExecutable !== true || task.requiredHumanApproval !== false || task.risk !== "low")) {
-    throw new Error("Required bounded tasks were not safely discovered");
-  }
+  const repairTask = proposals.find(item => item.id === TASKS[0]);
+  const testTask = proposals.find(item => item.id === TASKS[1]);
+  const isSafe = task => task && task.autoExecutable === true && task.requiredHumanApproval === false && task.risk === "low";
+  if (repairTask && !isSafe(repairTask)) throw new Error("Discovered repair task failed the safety gate");
+  if (!isSafe(testTask)) throw new Error("Required regression task was not safely discovered");
 
-  const repair = await repairRegistryWorkflow({ root: repositoryRoot });
+  const repair = repairTask
+    ? await repairRegistryWorkflow({ root: repositoryRoot })
+    : { target: ".github/workflows/core-registry-validation.yml", status: "NOT_NEEDED", added: [] };
   const testFiles = (await readdir(root))
     .filter(name => name.endsWith(".test.mjs") && name !== "work-executor.test.mjs")
     .sort();
@@ -47,7 +50,7 @@ export async function executeDiscoveredWork({ registry, policy, root = here, rep
 
   return {
     schemaVersion: 1,
-    taskIds: TASKS,
+    taskIds: [...(repairTask ? [TASKS[0]] : []), TASKS[1]],
     mode: "BOUNDED_REPAIR_AND_VALIDATION",
     repair,
     command: "node --test <allowlisted Core Registry test files>",
