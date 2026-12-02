@@ -182,3 +182,17 @@ The agent token cannot upload source files, list/read review reports, approve/re
 The local Windows agent reads SACH_TROI_AGENT_TOKEN from the current process environment. Do not store the token in source code, a committed .env, chat, screenshots, or logs. Treat it like a password and revoke it after use.
 
 Pairing does not make the pipeline live by itself: the R2 bucket must exist, the Worker must be manually deployed, and a synthetic end-to-end test must pass before real sources are uploaded.
+
+### Local browser OCR handoff without R2
+
+The browser OCR pilot can hand its edited page text directly to the private intake review queue:
+
+- `POST /v1/intake/local-results` — owner-session-only; accepts a title, source filename/size, client-computed source SHA-256, idempotency key, and 1–50 ordered OCR pages.
+- The original PDF/image remains on the device. The endpoint receives extracted text and metadata only; it does not upload the original file or call R2.
+- The report is stored in the existing `SourceIntakeCoordinator` Durable Object, split into bounded text chunks, and the job starts in `NEEDS_REVIEW`.
+- The iPhone page stores the returned job ID in its local intake list and opens the existing review screen. The owner must compare the OCR text with the original file and explicitly approve or reject.
+- The client-provided source hash is a reference identifier, not proof that the server received or independently verified the original file. Keep the original available during review.
+- The scoped laptop agent cannot call this route, read the report, or approve/reject the job.
+- Approval only records a source-review decision. It does not validate medical accuracy, publish learning content, or write Topic State/Event Log.
+
+This route requires the existing `SOURCE_INTAKE_COORDINATOR` Durable Object binding and owner session. It does not require `SOURCE_INTAKE_BUCKET`; the separate original-file upload and laptop-queue routes still require that R2 binding.
