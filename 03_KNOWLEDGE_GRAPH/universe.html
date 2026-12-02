@@ -819,6 +819,7 @@ function questionPracticeText(tag,text,style){
 function closeQuestionPractice(){const modal=$("questionPracticeModal");if(modal)modal.hidden=true}
 function renderQuestionPractice(){
  const body=$("questionPracticeBody");if(!body)return;body.replaceChildren();
+ body.append(questionPracticeText("div","⚠️ CẢNH BÁO CHẤT LƯỢNG: Đây là câu hỏi TẠM TRÍCH XUẤT OCR, chưa được kiểm chứng trực quan. Đáp án chỉ phản ánh dữ liệu OCR, có thể sai; chỉ dùng để luyện tham khảo, không dùng đánh giá năng lực hoặc thi chính thức.","padding:12px 14px;margin:0 0 14px;border:1px solid #9b7435;border-radius:10px;background:#392b16;color:#ffe0a3;font-size:13px;line-height:1.55"));
  const q=questionPractice.questions[questionPractice.index];
  if(!q){body.append(questionPracticeText("p","Không còn câu đủ điều kiện luyện trong lượt này."));return}
  const heading=questionPracticeText("div","Câu "+(questionPractice.index+1)+" / "+questionPractice.questions.length+" · "+(q.subject||"Nội cơ sở"),"font-size:12px;color:#8ecfff;margin-bottom:12px");
@@ -831,7 +832,7 @@ function renderQuestionPractice(){
  });
  body.append(options);
  if(questionPractice.answered){
-  body.append(questionPracticeText("p",questionPractice.result.isCorrect?"Chính xác!":"Chưa chính xác. Đáp án: "+questionPractice.result.correctOption,"margin-top:16px;font-weight:700;color:"+(questionPractice.result.isCorrect?"#8ce0b1":"#ffd28a")));
+  body.append(questionPracticeText("p",questionPractice.result.isCorrect?"Bạn chọn trùng đáp án OCR.":"Bạn chọn khác đáp án OCR. Đáp án OCR: "+questionPractice.result.correctOption,"margin-top:16px;font-weight:700;color:"+(questionPractice.result.isCorrect?"#8ce0b1":"#ffd28a")));
   const next=questionPracticeText("button",questionPractice.index+1<questionPractice.questions.length?"Câu tiếp theo →":"Kết thúc lượt luyện","margin-top:12px;padding:12px 18px;border:0;border-radius:10px;background:#d9b75b;color:#172033;font-weight:700;cursor:pointer");
   next.type="button";next.addEventListener("click",()=>{questionPractice.index++;questionPractice.answered=false;questionPractice.result=null;renderQuestionPractice()});body.append(next);
  }
@@ -864,7 +865,7 @@ async function openQuestionPractice(){
   }while(cursor);
   questionPractice.questions=all.filter(q=>!q.reviewRequired&&Array.isArray(q.options)&&q.options.length===4&&["A","B","C","D"].every(key=>q.options.some(option=>option.key===key)));
   questionPractice.index=0;questionPractice.answered=false;questionPractice.result=null;
-  if(!questionPractice.questions.length){body.replaceChildren(questionPracticeText("p","Chưa có câu nào đủ điều kiện luyện: cần trạng thái OCR được duyệt và đủ bốn phương án A–D."));return}
+  if(!questionPractice.questions.length){body.replaceChildren(questionPracticeText("p","Chưa có câu nào đủ điều kiện luyện tham khảo: cần trạng thái Tạm trích xuất và đủ bốn phương án A–D."));return}
   renderQuestionPractice();
  }catch(error){body.replaceChildren(questionPracticeText("p","Không tải được ngân hàng đề: "+String(error.message||error),"color:#ffbdad"))}
 }
