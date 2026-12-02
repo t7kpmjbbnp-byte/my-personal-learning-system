@@ -355,7 +355,7 @@ def persist_source_engine_artifacts(root: Path, job_id: str, source: Path,
             shutil.copyfile(artifact, destination / name)
 
         (destination / "worker-result.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         source_id = manifest.get("source_id")
         if not isinstance(source_id, str) or not source_id.startswith("SRC-"):
@@ -379,7 +379,7 @@ def persist_source_engine_artifacts(root: Path, job_id: str, source: Path,
             "next_step": "Run package_source_bundle.py against this manifest, units and source_engine_input; inspect every evidence unit before human approval and local signing.",
         }
         (destination / "langgraph-import.json").write_text(
-            json.dumps(index, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         return destination
     except Exception:
