@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from runtime import SourceEvidence
+from runtime import LearningRequest, SourceEvidence
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -79,3 +79,23 @@ def load_approved_source_evidence(
     if not evidence:
         raise ValueError("No approved text evidence units found")
     return evidence
+
+
+
+def build_learning_request_from_source_artifacts(
+    *,
+    task_id: str,
+    topic_id: str,
+    objective: str,
+    sidecar_path: Path,
+    units_path: Path,
+    attestation_path: Path,
+) -> LearningRequest:
+    """Build a graph request only from source artifacts with matching human approval."""
+    evidence = load_approved_source_evidence(sidecar_path, units_path, attestation_path)
+    return LearningRequest(
+        task_id=task_id,
+        topic_id=topic_id,
+        objective=objective,
+        source_evidence=evidence,
+    )
