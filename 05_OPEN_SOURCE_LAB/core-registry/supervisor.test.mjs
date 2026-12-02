@@ -74,3 +74,39 @@ test("CLI approvals come only from the separate approval document", () => {
   assert.throws(() => attachExternalApprovals(queue, []), /approvals must be an object/);
   assert.throws(() => attachExternalApprovals([null], {}), /each queue item must be an object/);
 });
+
+
+test("supervisor rejects duplicate task ids before any fixture is loaded", async () => {
+  let fixtureLoads = 0;
+  const plan = createPlan({ task, registry, policy });
+  await assert.rejects(
+    runApprovedQueue({
+      queue: [
+        { task, approvalHash: plan.planHash, fixture: "one.json" },
+        { task: { ...task }, approvalHash: plan.planHash, fixture: "two.json" },
+      ],
+      registry,
+      policy,
+      loadFixture: async () => { fixtureLoads += 1; return { synthetic: true }; },
+    }),
+    error => error.code === "DUPLICATE_TASK_ID",
+  );
+  assert.equal(fixtureLoads, 0);
+});
+
+test("supervisor validates every queue entry before starting the batch", async () => {
+  let fixtureLoads = 0;
+  await assert.rejects(
+    runApprovedQueue({
+      queue: [
+        { task, approvalHash: "not-approved", fixture: "one.json" },
+        { task: null, fixture: "two.json" },
+      ],
+      registry,
+      policy,
+      loadFixture: async () => { fixtureLoads += 1; return { synthetic: true }; },
+    }),
+    /each queue item must contain a task object/,
+  );
+  assert.equal(fixtureLoads, 0);
+});
