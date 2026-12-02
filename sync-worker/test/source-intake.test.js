@@ -269,6 +269,7 @@ test("private source upload CORS preflight permits PUT from the app origin", asy
   }), { APP_ORIGIN: ORIGIN });
   assert.equal(response.status, 204);
   assert.match(response.headers.get("access-control-allow-methods") || "", /\bPUT\b/);
+  assert.match(response.headers.get("access-control-expose-headers") || "", /x-result-sha256/i);
   assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
 });
 
