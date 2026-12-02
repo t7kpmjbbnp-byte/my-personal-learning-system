@@ -19,10 +19,13 @@ test("discovers missing integration gates as human-gated proposals", async () =>
   assert.equal(new Set(proposals.map(item => item.id)).size, proposals.length);
 });
 
-test("exposes exactly one low-risk allowlisted automatic check", async () => {
+test("exposes only the two exact low-risk allowlisted tasks for automatic execution", async () => {
   const automatic = (await discoverWork({ registry, policy, root })).filter(item => item.autoExecutable);
-  assert.deepEqual(automatic.map(item => item.id), ["run-core-registry-regression-suite"]);
-  assert.equal(automatic[0].requiredHumanApproval, false);
+  assert.deepEqual(automatic.map(item => item.id), [
+    "repair-core-registry-ci-syntax-checks",
+    "run-core-registry-regression-suite"
+  ]);
+  assert.ok(automatic.every(item => item.requiredHumanApproval === false && item.risk === "low"));
 });
 
 test("rejects malformed registry input", async () => {
