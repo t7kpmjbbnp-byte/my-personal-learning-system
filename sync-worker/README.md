@@ -163,3 +163,22 @@ Implemented routes:
 - Worker deployment remains manual-only and has **not** been run. Do not paste owner tokens or secrets into chat.
 
 All intake records and files are isolated from Topic State, Event Log, mastery, forgetting counts, question bank and learning history. Tests use an in-memory R2/storage mock and synthetic bytes only.
+
+
+## Scoped laptop OCR pairing
+
+The private intake Durable Object supports a separate seven-day laptop credential. On the authenticated iPhone intake page, choose **Tạo mã ghép laptop** and copy the one-time token to the owner's PowerShell session. The token is shown only once in the page and is never persisted by the browser UI.
+
+The pairing token is a random 256-bit value; only its SHA-256 digest and expiry are stored in Durable Object storage. A new pairing replaces the previous active token. The owner can revoke it from the iPhone intake page.
+
+Agent-only permissions are restricted to:
+- GET /v1/intake/jobs — claim one queued job.
+- GET /v1/intake/jobs/{id}/source?leaseId=... — download the leased original.
+- POST /v1/intake/jobs/{id}/heartbeat — renew the lease.
+- POST /v1/intake/jobs/{id}/result — submit OCR output.
+
+The agent token cannot upload source files, list/read review reports, approve/reject a report, access the question bank, or read/write Topic State/Event Log. The Worker strips any client-supplied internal owner-verification header and sets it only after validating the normal owner session. All other intake endpoints remain owner-session-only.
+
+The local Windows agent reads SACH_TROI_AGENT_TOKEN from the current process environment. Do not store the token in source code, a committed .env, chat, screenshots, or logs. Treat it like a password and revoke it after use.
+
+Pairing does not make the pipeline live by itself: the R2 bucket must exist, the Worker must be manually deployed, and a synthetic end-to-end test must pass before real sources are uploaded.
