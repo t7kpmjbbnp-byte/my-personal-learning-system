@@ -96,3 +96,49 @@ write Topic State, Event Log, mastery, brightness, forgetting counts or history.
 The loopback sandbox is **not authenticated reviewer approval**: Host/Origin checks do not identify a person, and the source-attestation `reviewer` field is self-asserted. See [REVIEWER_AUTHENTICATION_GATE.md](REVIEWER_AUTHENTICATION_GATE.md) for the required server-verified identity, scoped role, request-hash binding, freshness, replay protection, audit trail and fail-closed contract. Until those controls exist, keep real-source approval and all production writes disabled.
 
 The process-level SQLite tests exercise lock contention, crash recovery and two independent LangGraph checkpoint writers using distinct thread IDs. This is narrow local evidence only; it does not prove same-thread concurrent updates, high-contention behavior, backup/restore, multi-host durability, Cloudflare Durable Object behavior, Notion consistency or production suitability.
+
+## Learner-facing app bridge — laptop-local integration
+
+The feature branch `feat/langgraph-real-app-bridge-20261202` adds a real browser-to-LangGraph bridge for the existing `03_KNOWLEDGE_GRAPH/universe.html` app.
+
+- The app adds **LangGraph · Laptop** to the toolbar. It calls only `http://127.0.0.1:8766`; the Python service refuses non-loopback binding and accepts browser requests only from the configured GitHub Pages origin.
+- `GET /api/learner/context` validates the current owner session by reading the exact topic from the existing Worker and returns only the strict allowlisted progress context. No complete Notion payload is passed to the graph.
+- `POST /api/learning/request` requires a source bundle with sidecar, units and a separate human attestation. The attestation must carry a local HMAC signature bound to decision, source ID/version hash, unit hash, reviewer and review time. Source units and fingerprints are revalidated at the graph boundary.
+- LangGraph runs with SQLite checkpoints. The plan provider is deterministic and offline; no paid API, hosted model or external inference is called.
+- The app pauses for explicit owner approval. Approval creates only a `PROPOSED_NOT_WRITTEN` proposal. There is no route or adapter to write Topic State, Event Log, mastery, brightness, forget counts, question bank or Notion.
+- The service never logs request headers or bearer tokens. The signed Worker session is sent from the app to loopback only, then used for authenticated read-only Worker GET calls.
+
+### Local setup (Windows laptop)
+
+From `05_OPEN_SOURCE_LAB/langgraph-core` after Python 3.12 and the pinned requirements are installed:
+
+```powershell
+python -m pip install -r requirements.txt
+$env:SACH_TROI_REVIEWER_HMAC_KEY = "<generate and keep a private random key of at least 32 bytes>"
+$env:SACH_TROI_SOURCE_BUNDLE_DIR = "$PWD\\approved-source-bundles"
+python app_bridge_server.py
+```
+
+Keep the terminal running, open SÁCH TRỜI on that same laptop, sign in to Cloud, open a topic and select **LangGraph · Laptop**. On iPhone the address `127.0.0.1` refers to the iPhone itself, so this local bridge is intentionally laptop-only; the existing iPhone learning/sync flow remains unchanged.
+
+### Preparing a source bundle
+
+Place the Source Engine review artifacts in the configured folder using one common bundle ID:
+- `<id>.sidecar.json`
+- `<id>.units.jsonl`
+- `<id>.attestation.json`
+
+The sidecar remains `PENDING_HUMAN`; the attestation must contain `decision: APPROVED`, the matching source/version/unit hashes, reviewer and timestamp. Only after manually checking the original source and extracted units, sign the attestation locally:
+
+```powershell
+python sign_source_attestation.py .\\approved-source-bundles\\<id>.attestation.json
+```
+
+The signing key is local and must never be committed, sent in chat or placed in the browser. A signature proves possession of the local key, not independent clinical validation. OCR status such as `Tam trich xuat` is not sufficient evidence for medical teaching.
+
+### Current integration limits
+
+- This is a laptop-local bridge, not a public or always-on service. It does not make Python/LangGraph run inside Cloudflare Workers or GitHub Pages.
+- The graph currently orchestrates a typed learning-plan proposal; it does not generate the actual medical MCQ content. The plan must be followed by the existing tutor/question workflow and clinical source checks.
+- Approval remains proposal-only. No production learning write, Worker deployment, Notion mutation or secret change is included.
+- The HMAC reviewer key is a local single-owner attestation control, not a multi-user identity provider. Multi-user reviewer roles and mobile access need a separately reviewed service-hosting/auth design.
