@@ -1,5 +1,7 @@
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
+// Reserve headroom below the 10 GB-month account free allowance; this is an app-level cap, not an account-wide billing ceiling.
+const MAX_RESERVED_R2_BYTES = 8_000_000_000;
 const LEASE_MS = 5 * 60 * 1000;
 const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic"]);
 const encoder = new TextEncoder();
@@ -186,6 +188,13 @@ export class SourceIntakeCoordinator {
         existing.contentType === contentType && existing.pageCount === pageCount;
       if (!same) return error("idempotency_key_conflict", 409);
       return json({ job: publicJob(existing), duplicate: true, uploadPath: "/v1/intake/uploads/" + existing.id + "/content" });
+    }
+    // Reserve both original and maximum report size for every job. Originals/reports are retained,
+    // so the reservation is intentionally conservative and never depends on deletion.
+    const rows = await this.storage.list({ prefix: "job:" });
+    const reserved = [...rows.values()].reduce((sum, job) => sum + Number(job.sizeBytes || 0) + MAX_JSON_BYTES, 0);
+    if (reserved + sizeBytes + MAX_JSON_BYTES > MAX_RESERVED_R2_BYTES) {
+      return error("source_intake_storage_quota_reached", 507);
     }
     const id = crypto.randomUUID(), now = new Date().toISOString();
     const job = {
