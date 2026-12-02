@@ -39,6 +39,9 @@ def test_approval_resumes_and_only_creates_non_persistent_proposal():
     paused = start_learning_request(app, request(), thread_id="approved-task")
     assert paused["status"] == "AWAITING_HUMAN_APPROVAL"
     assert paused["plan"]["action"] == "teach_one_mcq"
+    assert paused["plan"]["questions_per_turn"] == 1
+    assert paused["plan"]["initial_tutor_turn"]["action"] == "ask_one_mcq"
+    assert paused["plan"]["initial_tutor_turn"]["reveal_answer"] is False
     assert "__interrupt__" in paused
     assert "event_proposal" not in paused
 
