@@ -61,12 +61,13 @@ export async function discoverWork({ registry, policy, root = here }) {
     if (error.code !== "ENOENT") throw error;
   }
   if (workflow) {
-    const anchor = "          node --check lab-manager.mjs\n";
-    const anchorCount = workflow.split(anchor).length - 1;
+    const workflowLines = workflow.split(/\r?\n/);
+    const anchor = "          node --check lab-manager.mjs";
+    const anchorCount = workflowLines.filter(line => line === anchor).length;
     const missingChecks = [
       "          node --check work-discovery.mjs",
       "          node --check work-executor.mjs"
-    ].filter(line => !workflow.includes(line));
+    ].filter(line => !workflowLines.includes(line));
     if (anchorCount === 1 && missingChecks.length) proposals.push({
       id: "repair-core-registry-ci-syntax-checks",
       source: "workflow:.github/workflows/core-registry-validation.yml",
