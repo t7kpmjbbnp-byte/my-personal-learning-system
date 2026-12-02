@@ -1444,7 +1444,7 @@ $("file").addEventListener("change",async e=>{
   if(file.size>10*1024*1024)throw new Error("Tệp lớn hơn giới hạn 10 MB.");
   const imported=normalizeBackup(JSON.parse(await file.text()));
   if(JSON.stringify(state)!==JSON.stringify(imported)&&!confirm("Khôi phục sẽ thay thế tiến trình hiện tại trên thiết bị này. Bạn nên sao lưu tiến trình hiện tại trước. Tiếp tục?"))return;
-  state=imported;if(!save())throw new Error("Thiết bị không lưu được dữ liệu sau khi khôi phục.");
+  const previousState=state;state=imported;if(!save()){state=previousState;throw new Error("Thiết bị không lưu được dữ liệu sau khi khôi phục; tiến trình đang mở đã được giữ nguyên.");}
   renderMap();renderBranches();renderDetail();renderReviewQueue();renderJourney();
   alert("Đã khôi phục "+Object.keys(state.topics).length+" nhánh tiến trình trên thiết bị này.");
  }catch(err){alert("Không thể khôi phục: "+err.message)}
