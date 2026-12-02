@@ -64,12 +64,14 @@ export async function discoverWork({ registry, policy, root = here }) {
     const workflowLines = workflow.split(/\r?\n/);
     const anchor = "          node --check lab-manager.mjs";
     const anchorCount = workflowLines.filter(line => line === anchor).length;
-    const missingChecks = [
+    const expectedChecks = [
       "          node --check supervisor.mjs",
       "          node --check work-discovery.mjs",
       "          node --check work-executor.mjs"
-    ].filter(line => !workflowLines.includes(line));
-    if (anchorCount === 1 && missingChecks.length) proposals.push({
+    ];
+    const missingChecks = expectedChecks.filter(line => !workflowLines.includes(line));
+    const duplicateChecks = expectedChecks.filter(line => workflowLines.filter(existing => existing === line).length > 1);
+    if (anchorCount === 1 && missingChecks.length && duplicateChecks.length === 0) proposals.push({
       id: "repair-core-registry-ci-syntax-checks",
       source: "workflow:.github/workflows/core-registry-validation.yml",
       title: "Repair missing syntax checks for discovery and executor modules",
@@ -77,7 +79,7 @@ export async function discoverWork({ registry, policy, root = here }) {
       acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the two fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
       risk: "low", autoExecutable: true, requiredHumanApproval: false
     });
-    else if (anchorCount !== 1) proposals.push({
+    else if (anchorCount !== 1 || duplicateChecks.length) proposals.push({
       id: "review-core-registry-ci-syntax-workflow",
       source: "workflow:.github/workflows/core-registry-validation.yml",
       title: "Review unexpected Core Registry CI syntax workflow structure",
