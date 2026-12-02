@@ -1,0 +1,231 @@
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_JSON_BYTES = 512 * 1024;
+const LEASE_MS = 5 * 60 * 1000;
+const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/heic"]);
+const encoder = new TextEncoder();
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+}
+function error(message, status = 400) { return json({ error: message }, status); }
+async function readBounded(request, limit) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared > limit) throw Object.assign(new Error("request_too_large"), { status: 413 });
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader(), chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw Object.assign(new Error("request_too_large"), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+async function readJson(request, limit = 8192) {
+  const bytes = await readBounded(request, limit);
+  try {
+    const value = JSON.parse(new TextDecoder().decode(bytes));
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+    return value;
+  } catch { throw Object.assign(new Error("invalid_json"), { status: 400 }); }
+}
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+function validHash(value) { return typeof value === "string" && /^[a-f0-9]{64}$/.test(value); }
+function publicJob(job) {
+  const { objectKey, leaseId, ...safe } = job;
+  return safe;
+}
+function validLease(job, leaseId) {
+  return job && job.status === "PROCESSING" && typeof leaseId === "string" &&
+    leaseId === job.leaseId && Number.isFinite(Date.parse(job.leaseExpiresAt)) &&
+    Date.parse(job.leaseExpiresAt) > Date.now();
+}
+
+/** Separate Durable Object for private source intake; original files are immutable R2 objects. */
+export class SourceIntakeCoordinator {
+  constructor(ctx, env) { this.storage = ctx.storage; this.env = env; this.tail = Promise.resolve(); }
+  fetch(request) {
+    const operation = this.tail.then(() => this.handle(request));
+    this.tail = operation.then(() => undefined, () => undefined);
+    return operation;
+  }
+  async handle(request) {
+    if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
+    const url = new URL(request.url), path = url.pathname;
+    try {
+      if (request.method === "POST" && path === "/v1/intake/uploads") return await this.createUpload(request);
+      const uploadMatch = path.match(/^\/v1\/intake\/uploads\/([0-9a-f-]{36})\/content$/i);
+      if (request.method === "PUT" && uploadMatch) return await this.uploadContent(request, uploadMatch[1]);
+      if (request.method === "GET" && path === "/v1/intake/jobs") return await this.claimNextJob();
+      const jobMatch = path.match(/^\/v1\/intake\/jobs\/([0-9a-f-]{36})(?:\/(source|heartbeat|result|review))?$/i);
+      if (jobMatch) {
+        const [, jobId, action] = jobMatch;
+        if (request.method === "GET" && !action) return await this.getJob(jobId);
+        if (request.method === "GET" && action === "source") return await this.getSource(url, jobId);
+        if (request.method === "POST" && action === "heartbeat") return await this.heartbeat(request, jobId);
+        if (request.method === "POST" && action === "result") return await this.submitResult(request, jobId);
+        if (request.method === "POST" && action === "review") return await this.review(request, jobId);
+      }
+      return error("not_found", 404);
+    } catch (cause) { return error(cause?.message || "intake_error", cause?.status || 500); }
+  }
+  async createUpload(request) {
+    const input = await readJson(request);
+    const title = typeof input.title === "string" ? input.title.trim() : "";
+    const contentType = typeof input.contentType === "string" ? input.contentType.toLowerCase() : "";
+    const sizeBytes = input.sizeBytes, pageCount = input.pageCount ?? 1, idempotencyKey = input.idempotencyKey;
+    if (!title || title.length > 180) return error("invalid_title");
+    if (!ALLOWED_TYPES.has(contentType)) return error("unsupported_content_type", 415);
+    if (!Number.isInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_FILE_BYTES) return error("invalid_file_size", sizeBytes > MAX_FILE_BYTES ? 413 : 400);
+    if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 50) return error("invalid_page_count");
+    if (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,100}$/.test(idempotencyKey)) return error("invalid_idempotency_key");
+    if (!validHash(input.sha256)) return error("invalid_sha256");
+    const idemKey = "idempotency:" + idempotencyKey;
+    const existingId = await this.storage.get(idemKey);
+    if (existingId) {
+      const existing = await this.storage.get("job:" + existingId);
+      if (!existing) return error("idempotency_record_inconsistent", 409);
+      const same = existing.sha256 === input.sha256 && existing.sizeBytes === sizeBytes &&
+        existing.contentType === contentType && existing.pageCount === pageCount;
+      if (!same) return error("idempotency_key_conflict", 409);
+      return json({ job: publicJob(existing), duplicate: true, uploadPath: "/v1/intake/uploads/" + existing.id + "/content" });
+    }
+    const id = crypto.randomUUID(), now = new Date().toISOString();
+    const job = {
+      id, title, contentType, sizeBytes, pageCount, sha256: input.sha256,
+      status: "LOCAL_DRAFT", createdAt: now, updatedAt: now,
+      objectKey: "originals/" + id + "/" + input.sha256,
+      report: null, resultSha256: null, review: null
+    };
+    await this.storage.put("job:" + id, job);
+    await this.storage.put(idemKey, id);
+    return json({ job: publicJob(job), duplicate: false, uploadPath: "/v1/intake/uploads/" + id + "/content" }, 201);
+  }
+  async uploadContent(request, jobId) {
+    const job = await this.storage.get("job:" + jobId);
+    if (!job) return error("job_not_found", 404);
+    const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (contentType && contentType !== job.contentType) return error("content_type_mismatch", 415);
+    const bytes = await readBounded(request, MAX_FILE_BYTES);
+    if (bytes.byteLength !== job.sizeBytes) return error("file_size_mismatch", 422);
+    const actualHash = await sha256(bytes);
+    if (actualHash !== job.sha256) return error("sha256_mismatch", 422);
+    if (job.status !== "LOCAL_DRAFT") {
+      if (job.status === "QUEUED_FOR_LAPTOP") return json({ ok: true, duplicate: true, job: publicJob(job) });
+      return error("invalid_job_state", 409);
+    }
+    await this.env.SOURCE_INTAKE_BUCKET.put(job.objectKey, bytes, {
+      httpMetadata: { contentType: job.contentType },
+      customMetadata: { jobId: job.id, sha256: job.sha256 }
+    });
+    job.status = "QUEUED_FOR_LAPTOP";
+    job.uploadedAt = new Date().toISOString();
+    job.updatedAt = job.uploadedAt;
+    await this.storage.put("job:" + jobId, job);
+    return json({ ok: true, duplicate: false, job: publicJob(job) });
+  }
+  async claimNextJob() {
+    const rows = await this.storage.list({ prefix: "job:" });
+    const jobs = [...rows.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const now = Date.now();
+    for (const job of jobs) {
+      const queued = job.status === "QUEUED_FOR_LAPTOP";
+      const expired = job.status === "PROCESSING" && Date.parse(job.leaseExpiresAt || "") <= now;
+      if (!queued && !expired) continue;
+      job.status = "PROCESSING";
+      job.leaseId = crypto.randomUUID();
+      job.leaseExpiresAt = new Date(now + LEASE_MS).toISOString();
+      job.updatedAt = new Date(now).toISOString();
+      await this.storage.put("job:" + job.id, job);
+      return json({ job: publicJob(job), leaseId: job.leaseId, leaseExpiresAt: job.leaseExpiresAt });
+    }
+    return json({ job: null });
+  }
+  async getJob(jobId) {
+    const job = await this.storage.get("job:" + jobId);
+    return job ? json({ job: publicJob(job) }) : error("job_not_found", 404);
+  }
+  async getSource(url, jobId) {
+    const job = await this.storage.get("job:" + jobId);
+    if (!job) return error("job_not_found", 404);
+    if (!validLease(job, url.searchParams.get("leaseId"))) return error("invalid_or_expired_lease", 409);
+    const object = await this.env.SOURCE_INTAKE_BUCKET.get(job.objectKey);
+    if (!object) return error("source_object_not_found", 404);
+    return new Response(object.body, { status: 200, headers: {
+      "content-type": job.contentType, "content-length": String(job.sizeBytes),
+      "cache-control": "no-store", "x-source-sha256": job.sha256,
+      "content-disposition": "attachment"
+    }});
+  }
+  async heartbeat(request, jobId) {
+    const input = await readJson(request), job = await this.storage.get("job:" + jobId);
+    if (!job) return error("job_not_found", 404);
+    if (!validLease(job, input.leaseId)) return error("invalid_or_expired_lease", 409);
+    job.leaseExpiresAt = new Date(Date.now() + LEASE_MS).toISOString();
+    job.updatedAt = new Date().toISOString();
+    await this.storage.put("job:" + jobId, job);
+    return json({ ok: true, leaseExpiresAt: job.leaseExpiresAt });
+  }
+  async submitResult(request, jobId) {
+    const input = await readJson(request, MAX_JSON_BYTES), job = await this.storage.get("job:" + jobId);
+    if (!job) return error("job_not_found", 404);
+    if (!validLease(job, input.leaseId)) return error("invalid_or_expired_lease", 409);
+    const report = input.report;
+    if (!report || typeof report !== "object" || Array.isArray(report) ||
+        report.sourceSha256 !== job.sha256 || !Array.isArray(report.pages) ||
+        report.pages.length !== job.pageCount) return error("invalid_report_manifest", 422);
+    const pageNumbers = report.pages.map(page => page?.pageNumber);
+    if (pageNumbers.some((n, i) => !Number.isInteger(n) || n !== i + 1)) return error("invalid_page_order", 422);
+    for (const page of report.pages) {
+      if (typeof page.text !== "string" || page.text.length > 100000) return error("invalid_page_text", 422);
+    }
+    const serialized = JSON.stringify(report);
+    if (encoder.encode(serialized).byteLength > MAX_JSON_BYTES) return error("report_too_large", 413);
+    job.report = report;
+    job.resultSha256 = await sha256(encoder.encode(serialized));
+    job.status = "NEEDS_REVIEW";
+    job.resultReceivedAt = new Date().toISOString();
+    job.updatedAt = job.resultReceivedAt;
+    delete job.leaseId;
+    delete job.leaseExpiresAt;
+    await this.storage.put("job:" + jobId, job);
+    return json({ ok: true, status: job.status, resultSha256: job.resultSha256 });
+  }
+  async review(request, jobId) {
+    const input = await readJson(request), job = await this.storage.get("job:" + jobId);
+    if (!job) return error("job_not_found", 404);
+    if (!["APPROVED", "REJECTED"].includes(input.decision)) return error("invalid_review_decision");
+    if (job.status !== "NEEDS_REVIEW") {
+      if (job.review?.decision === input.decision && input.sourceSha256 === job.sha256 &&
+          input.resultSha256 === job.resultSha256) return json({ ok: true, duplicate: true, job: publicJob(job) });
+      return error("job_not_awaiting_review", 409);
+    }
+    if (input.sourceSha256 !== job.sha256 || input.resultSha256 !== job.resultSha256) return error("review_hash_mismatch", 409);
+    job.status = input.decision;
+    job.review = {
+      decision: input.decision, reviewer: "sach-troi-owner",
+      reviewedAt: new Date().toISOString(), sourceSha256: job.sha256,
+      resultSha256: job.resultSha256,
+      note: typeof input.note === "string" ? input.note.slice(0, 1000) : ""
+    };
+    job.updatedAt = job.review.reviewedAt;
+    await this.storage.put("job:" + jobId, job);
+    return json({ ok: true, job: publicJob(job), warning: "Source review approval is not clinical validation and does not publish learning content." });
+  }
+}
