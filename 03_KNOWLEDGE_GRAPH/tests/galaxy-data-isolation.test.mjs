@@ -165,4 +165,24 @@ test("mother planets and satellites use screen-space target selection without ov
   assert.doesNotMatch(runtime, /new THREE\.SphereGeometry\(radius\*2\.4,20,16\)/);
   assert.match(runtime, /\[halo,core\]=s\.children/);
   assert.doesNotMatch(runtime, /\[hit,halo,core\]=s\.children/);
+  assert.match(runtime, /function fitMotherOrbitCameraDistance\(maxOrbit,aspect,fovDegrees=48\)/);
+  assert.match(runtime, /distance=fitMotherOrbitCameraDistance\(3\+\(topics\.length-1\)\*\.52,host\.clientWidth\/Math\.max\(1,host\.clientHeight\)\)/);
+  assert.match(runtime, /distance=Math\.max\(13,Math\.min\(84,distance\)\)/);
+});
+
+test("responsive mother-system camera fits the outer CLS orbit on narrow phone viewports", () => {
+  const start = runtime.indexOf("function fitMotherOrbitCameraDistance(");
+  const end = runtime.indexOf("function showMotherSystem3D(", start);
+  assert.ok(start >= 0 && end > start, "responsive camera fit helper must exist");
+  const context = vm.createContext({});
+  vm.runInContext(runtime.slice(start, end), context);
+  const fit = vm.runInContext("fitMotherOrbitCameraDistance", context);
+  const outerOrbit = 3 + (17 - 1) * 0.52;
+  for (const aspect of [390 / 844, 320 / 844, 844 / 390, 1280 / 800]) {
+    const distance = fit(outerOrbit, aspect);
+    const nearDepth = distance - outerOrbit * Math.cos(1.42);
+    const horizontalHalfView = nearDepth * Math.tan(48 * Math.PI / 360) * aspect;
+    assert.ok(outerOrbit / horizontalHalfView < 0.92, "outer orbit should retain screen margin at aspect " + aspect);
+    assert.ok(distance <= 84, "camera fit must stay within the supported zoom range");
+  }
 });
