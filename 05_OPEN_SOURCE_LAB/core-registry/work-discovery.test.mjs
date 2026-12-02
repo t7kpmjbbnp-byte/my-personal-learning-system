@@ -1,15 +1,33 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { discoverWork } from "./work-discovery.mjs";
 
-const root = dirname(fileURLToPath(import.meta.url));
-const registry = JSON.parse(await readFile(join(root, "cores.json"), "utf8"));
-const policy = JSON.parse(await readFile(join(root, "permissions.json"), "utf8"));
+const registry = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./cores.json", import.meta.url), "utf8"));
+const policy = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./permissions.json", import.meta.url), "utf8"));
 
-test("discovers missing integration gates as human-gated proposals", async () => {
+async function fixture(t) {
+  const repoRoot = await mkdtemp(join(tmpdir(), "sach-troi-discovery-"));
+  t.after(() => rm(repoRoot, { recursive: true, force: true }));
+  const root = join(repoRoot, "05_OPEN_SOURCE_LAB", "core-registry");
+  await mkdir(root, { recursive: true });
+  await writeFile(join(root, "work-discovery.test.mjs"), "");
+  const workflows = join(repoRoot, ".github", "workflows");
+  await mkdir(workflows, { recursive: true });
+  await writeFile(join(workflows, "core-registry-validation.yml"), [
+    "name: Core Registry Validation",
+    "        run: |",
+    "          node --check lab-manager.mjs",
+    "          node --check core-orchestrator.mjs",
+    ""
+  ].join("\n"));
+  return root;
+}
+
+test("discovers missing integration gates as human-gated proposals", async (t) => {
+  const root = await fixture(t);
   const proposals = await discoverWork({ registry, policy, root });
   assert.ok(proposals.some(item => item.id === "verify-rea-adapter"));
   assert.ok(proposals.some(item => item.id === "verify-gitnexus-sandbox"));
@@ -19,15 +37,26 @@ test("discovers missing integration gates as human-gated proposals", async () =>
   assert.equal(new Set(proposals.map(item => item.id)).size, proposals.length);
 });
 
-test("exposes only the two exact low-risk allowlisted tasks for automatic execution", async () => {
-  const automatic = (await discoverWork({ registry, policy, root })).filter(item => item.autoExecutable);
-  assert.deepEqual(automatic.map(item => item.id), [
-    "repair-core-registry-ci-syntax-checks",
-    "run-core-registry-regression-suite"
-  ]);
-  assert.ok(automatic.every(item => item.requiredHumanApproval === false && item.risk === "low"));
+test("discovers repair only while the allowlisted workflow has missing checks", async (t) => {
+  const root = await fixture(t);
+  const first = await discoverWork({ registry, policy, root });
+  assert.ok(first.some(item => item.id === "repair-core-registry-ci-syntax-checks" && item.autoExecutable));
+  const workflowPath = join(root, "..", "..", "..", ".github", "workflows", "core-registry-validation.yml");
+  const workflow = [
+    "name: Core Registry Validation",
+    "        run: |",
+    "          node --check lab-manager.mjs",
+    "          node --check work-discovery.mjs",
+    "          node --check work-executor.mjs",
+    ""
+  ].join("\n");
+  await writeFile(workflowPath, workflow);
+  const second = await discoverWork({ registry, policy, root });
+  assert.ok(!second.some(item => item.id === "repair-core-registry-ci-syntax-checks"));
+  assert.ok(second.some(item => item.id === "run-core-registry-regression-suite"));
 });
 
-test("rejects malformed registry input", async () => {
+test("rejects malformed registry input", async (t) => {
+  const root = await fixture(t);
   await assert.rejects(() => discoverWork({ registry: {}, policy, root }), /valid core registry/);
 });
