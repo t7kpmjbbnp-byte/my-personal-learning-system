@@ -8,8 +8,9 @@ const browser = await chromium.launch({
 const context = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,reducedMotion:"reduce"});
 const page = await context.newPage();
 const errors = [];
-page.on("pageerror", error => errors.push(error.message));
+page.on("pageerror", error => errors.push(error.stack || error.message));
 page.on("console", message => { if(message.type()==="error") errors.push(message.text()); });
+await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/**", route => route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({ok:true,state:null,events:[],states:[],hasMore:false})}));
 
 try {
   await page.addInitScript(() => {
