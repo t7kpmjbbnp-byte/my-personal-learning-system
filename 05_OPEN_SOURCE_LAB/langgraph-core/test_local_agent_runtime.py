@@ -89,6 +89,8 @@ class ReadOnlyToolTests(unittest.TestCase):
         (self.root / ".env").write_text("SECRET=value", encoding="utf-8")
         (self.root / "nested").mkdir()
         (self.root / "nested" / "code.py").write_text("print('safe')", encoding="utf-8")
+        (self.root / "gh").mkdir()
+        (self.root / "gh" / "README.md").write_text("ordinary project docs", encoding="utf-8")
 
     def test_reads_repo_file(self):
         self.assertEqual(read_repo_file(self.root, "nested/code.py"), "print('safe')")
