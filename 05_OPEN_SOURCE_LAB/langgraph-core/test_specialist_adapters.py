@@ -102,7 +102,7 @@ def _write_source_fixture(tmp_path, *, decision="APPROVED"):
         "locator": {"kind": "page", "page": 1},
     }]
     units_path = tmp_path / "source-units.jsonl"
-    units_path.write_text(json.dumps(units[0]) + "\\n", encoding="utf-8")
+    units_path.write_text(json.dumps(units[0]) + "\n", encoding="utf-8")
     units_hash = hashlib.sha256(
         json.dumps(units, ensure_ascii=False, sort_keys=True).encode("utf-8")
     ).hexdigest()
