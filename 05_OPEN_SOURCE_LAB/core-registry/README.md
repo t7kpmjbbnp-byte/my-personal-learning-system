@@ -93,3 +93,14 @@ No automatic transition to `approved` or `active`. Do not activate REA, GitNexus
 ## Explicit exclusions
 
 No changes to the learner-facing app, Topic State, Event Log, question bank, Notion, Cloudflare Worker, secrets, authentication, or production deployment. No paid API or third-party runtime dependency was added.
+
+## Scheduled bounded coordinator
+
+After this branch is reviewed and merged to the default branch, the Core Registry workflow is scheduled daily at 08:00 Vietnam time and can also be started manually from GitHub Actions. It runs on a disposable Ubuntu runner and uploads a 14-day discovery/execution evidence artifact.
+
+The scheduled job may only:
+- Recompute the registry-derived proposal backlog.
+- Apply the exact allowlisted CI syntax repair inside the disposable checkout if it is still needed.
+- Run the fixed Core Registry regression suite.
+
+It cannot create or approve tasks, open/merge pull requests, modify the default branch, call external models, install specialists, access learner records, or deploy the Worker. Adapter, OS sandbox, reviewer identity, integration and activation tasks remain blocked for explicit human review. This is a scheduled batch check, not a continuously running daemon or general autonomous coding agent.
