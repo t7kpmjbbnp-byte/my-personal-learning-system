@@ -98,10 +98,19 @@
     const legacyDetails = userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {};
     const details = { ...legacyDetails };
     if (source.evidence) details.evidence = source.evidence;
+    // Keep only event-relevant legacy fields. The envelope also contains the
+    // full Topic State snapshot; copying it into every local event bloats history.
+    const legacyUserPayload = {
+      lessonId: userPayload.lessonId,
+      lessonLevelBefore: userPayload.lessonLevelBefore,
+      lessonLevelAfter: userPayload.lessonLevelAfter,
+      lessonBeforeLevel: userPayload.lessonBeforeLevel,
+      lessonAfterLevel: userPayload.lessonAfterLevel
+    };
     return normalizeEvent({ eventId: source.eventId, occurredAt: source.occurredAt,
       topicId: topicId || source.topicId, type: source.type,
-      beforeLevel: source.beforeLevel, afterLevel: source.afterLevel, details,
-      cloudPayload: payload, cloudUserPayload: userPayload });
+      beforeLevel: source.beforeLevel, afterLevel: source.afterLevel,
+      userPayload: legacyUserPayload, details });
   }
 
   const api = Object.freeze({ normalizeEvent, createEvent, restoreCloudEvent });
