@@ -32,5 +32,7 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Verify dependency consistency
         run: python -m pip check
-      - name: Run isolated synthetic tests
+      - name: Check learner-facing browser bridge syntax
+        run: node --check ../../03_KNOWLEDGE_GRAPH/langgraph-app-bridge.js
+      - name: Run isolated and app-bridge integration tests
         run: python -m pytest -q
