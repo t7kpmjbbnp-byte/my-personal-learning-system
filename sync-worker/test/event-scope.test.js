@@ -114,7 +114,10 @@ test("hydrates legacy rows without appEvent while preserving event identity and 
   const restored = scope.restoreCloudEvent({ eventId: "legacy-row-42",
     occurredAt: "2026-11-29T06:00:00.000Z", type: "Đánh giá đạt",
     beforeLevel: 0, afterLevel: 0, evidence: "Legacy satellite evidence",
-    payload: { userPayload: { lessonId: "schilling-test", lessonBeforeLevel: 1, lessonAfterLevel: 2 } }
+    payload: { userPayload: {
+      lessonId: "schilling-test", lessonBeforeLevel: 1, lessonAfterLevel: 2,
+      details: { result: "review", evidence: "payload evidence", customLegacyField: "preserve-me" }
+    } }
   }, "cls.function.ruot-non");
   assert.equal(restored.eventId, "legacy-row-42");
   assert.equal(restored.topicId, "cls.function.ruot-non");
@@ -122,4 +125,7 @@ test("hydrates legacy rows without appEvent while preserving event identity and 
   assert.equal(restored.lessonId, "schilling-test");
   assert.equal(restored.lessonLevelBefore, 1);
   assert.equal(restored.lessonLevelAfter, 2);
+  assert.equal(restored.details.result, "review");
+  assert.equal(restored.details.evidence, "Legacy satellite evidence");
+  assert.equal(restored.details.customLegacyField, "preserve-me");
 });
