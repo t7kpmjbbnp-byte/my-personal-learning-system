@@ -104,7 +104,7 @@ test("source and coverage fetch failures are isolated symmetrically", async () =
       coverageMapsByGalaxy: { cls: null, trieuchung: null },
       console: { warn() {} },
       fetch: async (url) => {
-        const path = String(url).replace(/^\\.\\//, "");
+        const path = String(url).replace("./", "");
         if (path.startsWith(failedPrefix)) return { ok: false, status: 503 };
         const files = {
           "cls_tieu_hoa_source_map.json": clsSource,
