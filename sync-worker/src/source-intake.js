@@ -179,7 +179,7 @@ export class SourceIntakeCoordinator {
     const pageCount = Array.isArray(input.pages) ? input.pages.length : 0;
     const idempotencyKey = input.idempotencyKey;
     if (!title || title.length > 180) return error("invalid_title");
-    if (!sourceFileName || /[\\0-\\x1f]/.test(sourceFileName)) return error("invalid_source_file_name");
+    if (!sourceFileName || /[\u0000-\u001f]/.test(sourceFileName)) return error("invalid_source_file_name");
     if (!validHash(input.sourceSha256)) return error("invalid_sha256");
     if (!Number.isInteger(input.sourceSizeBytes) || input.sourceSizeBytes < 1 || input.sourceSizeBytes > MAX_FILE_BYTES) return error("invalid_file_size");
     if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 50) return error("invalid_page_count");
