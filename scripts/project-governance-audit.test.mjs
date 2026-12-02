@@ -51,8 +51,8 @@ test("engineering issue reports missing task ID, owner and acceptance criteria",
 
 test("duplicate Task-ID is reported", () => {
   const result = inspectEngineeringIssues([
-    { number: 1, title: "A", body: "Task-ID: ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] },
-    { number: 2, title: "B", body: "Task-ID: ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] }
+    { number: 1, title: "A", body: "- **Task-ID:** ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] },
+    { number: 2, title: "B", body: "- **Task-ID:** ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] }
   ]);
   assert.equal(result.findings.filter(item => item.code === "duplicate-task-id").length, 1);
 });
