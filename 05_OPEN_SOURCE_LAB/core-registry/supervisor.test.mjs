@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { createPlan } from "./core-orchestrator.mjs";
-import { runApprovedQueue, loadFixtureWithinRoot, attachExternalApprovals } from "./supervisor.mjs";
+import { runApprovedQueue, loadFixtureWithinRoot, attachExternalApprovals, createFileExecutionLedger } from "./supervisor.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const registry = JSON.parse(await readFile(join(root, "cores.json"), "utf8"));
@@ -109,4 +109,41 @@ test("supervisor validates every queue entry before starting the batch", async (
     /each queue item must contain a task object/,
   );
   assert.equal(fixtureLoads, 0);
+});
+
+
+test("supervisor blocks approved work when durable replay protection is absent", async () => {
+  let fixtureLoaded = false;
+  const plan = createPlan({ task, registry, policy });
+  const result = await runApprovedQueue({
+    queue: [{ task, approvalHash: plan.planHash, fixture: "fixture.json" }],
+    registry, policy,
+    loadFixture: async () => { fixtureLoaded = true; return { synthetic: true }; },
+  });
+  assert.equal(result.blocked, 1);
+  assert.equal(fixtureLoaded, false);
+});
+
+test("file execution ledger prevents replay across separate runs", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "sach-troi-ledger-"));
+  const ledgerPath = join(directory, "claims.jsonl");
+  const claim = createFileExecutionLedger(ledgerPath);
+  const plan = createPlan({ task, registry, policy });
+  assert.equal(await claim({ taskId: task.id, planHash: plan.planHash }), true);
+  assert.equal(await claim({ taskId: task.id, planHash: plan.planHash }), false);
+  assert.equal(await claim({ taskId: task.id, planHash: "a".repeat(64) }), false);
+  const records = (await readFile(ledgerPath, "utf8")).trim().split("\\n");
+  assert.equal(records.length, 1);
+  assert.equal(JSON.parse(records[0]).taskId, task.id);
+});
+
+test("file execution ledger fails closed on corrupt data and held locks", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "sach-troi-ledger-fail-"));
+  const ledgerPath = join(directory, "claims.jsonl");
+  const claim = createFileExecutionLedger(ledgerPath);
+  await writeFile(ledgerPath, "{broken-json\\n", "utf8");
+  await assert.rejects(claim({ taskId: task.id, planHash: "a".repeat(64) }), error => error.code === "EXECUTION_LEDGER_CORRUPT");
+  await writeFile(ledgerPath, "", "utf8");
+  await writeFile(ledgerPath + ".lock", "held", "utf8");
+  await assert.rejects(claim({ taskId: task.id, planHash: "a".repeat(64) }), error => error.code === "EXECUTION_LEDGER_LOCKED");
 });
