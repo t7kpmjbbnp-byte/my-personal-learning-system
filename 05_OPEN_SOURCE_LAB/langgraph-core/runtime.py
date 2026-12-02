@@ -46,6 +46,7 @@ class WorkflowState(TypedDict, total=False):
     blocked_reason: str
     status: str
     event_proposal: dict[str, Any]
+    review_schedule: dict[str, Any]
 
 
 PlanProvider = Callable[[LearningRequest], LearningPlan]
@@ -131,6 +132,21 @@ def build_learning_graph(
             "persistence": "NOT_WRITTEN",
             "requires_separate_authorized_commit": True,
         }
+        review_schedule = state.get("review_schedule")
+        if review_schedule is not None:
+            from datetime import datetime
+            from fsrs_adapter import recommend_next_review, validate_recommendation_payload
+
+            reviewed_at = datetime.fromisoformat(
+                review_schedule["reviewed_at"].replace("Z", "+00:00")
+            )
+            recommendation = recommend_next_review(
+                review_schedule.get("card_json"),
+                int(review_schedule["rating"]),
+                reviewed_at=reviewed_at,
+            )
+            validate_recommendation_payload(recommendation)
+            proposal["review_schedule_recommendation"] = recommendation
         return {"event_proposal": proposal, "status": "PROPOSED_NOT_WRITTEN"}
 
     def reject(state: WorkflowState) -> dict[str, Any]:
@@ -159,10 +175,21 @@ def build_learning_graph(
     return graph.compile(checkpointer=checkpointer or InMemorySaver())
 
 
-def start_learning_request(app: Any, request: LearningRequest, *, thread_id: str) -> dict[str, Any]:
-    """Start a request; graph pauses at the explicit human approval interrupt."""
+def start_learning_request(
+    app: Any,
+    request: LearningRequest,
+    *,
+    thread_id: str,
+    review_schedule: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Start a request; optional explicit FSRS input is only a recommendation request."""
+    state: dict[str, Any] = {"request": request.model_dump()}
+    if review_schedule is not None:
+        if set(review_schedule) != {"card_json", "rating", "reviewed_at"}:
+            raise ValueError("review_schedule requires exactly card_json, rating and reviewed_at")
+        state["review_schedule"] = review_schedule
     return app.invoke(
-        {"request": request.model_dump()},
+        state,
         {"configurable": {"thread_id": thread_id}},
     )
 
