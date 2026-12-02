@@ -22,17 +22,39 @@ jobs:
         with:
           ref: main
 
-      - name: Verify Cloudflare deployment credentials are configured
+      - name: Preflight all secrets and private Standard R2 bucket before any deployment
         shell: bash
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_LOGIN_PASSWORD: ${{ secrets.OWNER_LOGIN_PASSWORD }}
+          SESSION_SIGNING_SECRET: ${{ secrets.SESSION_SIGNING_SECRET }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "$CF_API_TOKEN" || -z "$CF_ACCOUNT_ID" ]]; then
-            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as GitHub Actions repository secrets before deployment."
+          for name in CF_API_TOKEN CF_ACCOUNT_ID OWNER_LOGIN_PASSWORD SESSION_SIGNING_SECRET NOTION_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required GitHub Actions secret: $name. No deployment was attempted."
+              exit 1
+            fi
+          done
+          if [[ ${#SESSION_SIGNING_SECRET} -lt 29 ]]; then
+            echo "::error::SESSION_SIGNING_SECRET must contain at least 29 characters. No deployment was attempted."
             exit 1
           fi
+
+          bucket_file="$(mktemp)"
+          bucket_status="$(curl --silent --show-error --output "$bucket_file" --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/r2/buckets/sach-troi-private-source-intake")"
+          if [[ "$bucket_status" != "200" ]] || ! jq -e '.success == true and .result.storage_class == "Standard"' "$bucket_file" >/dev/null; then
+            rm -f "$bucket_file"
+            echo "::error::Private R2 bucket sach-troi-private-source-intake is missing, inaccessible, or not Standard. Create/check it manually first; no deployment was attempted."
+            exit 1
+          fi
+          rm -f "$bucket_file"
+          echo "Preflight passed: all secrets exist and the target R2 bucket is Standard."
+          echo "Note: this does not guarantee account-wide R2 usage remains within the free allowance."
 
       - name: Deploy Worker with Wrangler
         uses: cloudflare/wrangler-action@v4

@@ -124,6 +124,22 @@ test("private intake validates, uploads immutably, leases to laptop, and require
   assert.equal((await body(repeated)).duplicate, true);
 });
 
+test("private intake enforces an 8 GB reserved-storage ceiling before creating another job", async () => {
+  const { coordinator, storage } = makeCoordinator();
+  await storage.put("job:existing", {
+    id: "existing", sizeBytes: 8_000_000_000 - (2 * 1024 * 1024),
+    createdAt: new Date().toISOString(), status: "QUEUED_FOR_LAPTOP"
+  });
+  const bytes = new TextEncoder().encode("%PDF-1.4 synthetic");
+  const response = await coordinator.fetch(request("POST", "/v1/intake/uploads", {
+    title: "Over quota", contentType: "application/pdf", sizeBytes: bytes.length,
+    pageCount: 1, sha256: await digest(bytes), idempotencyKey: "synthetic-quota-key-001"
+  }));
+  assert.equal(response.status, 507);
+  assert.equal((await body(response)).error, "source_intake_storage_quota_reached");
+  assert.equal((await storage.list({ prefix: "job:" })).size, 1);
+});
+
 test("private intake rejects unsupported files and idempotency-key reuse with different content", async () => {
   const { coordinator } = makeCoordinator();
   const bytes = new TextEncoder().encode("synthetic");
