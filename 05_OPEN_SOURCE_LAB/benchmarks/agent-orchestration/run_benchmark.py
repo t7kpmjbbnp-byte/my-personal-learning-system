@@ -137,19 +137,53 @@ def main():
         parser.error("--iterations must be between 1 and 30")
     from langgraph.graph import StateGraph  # noqa: F401
     from pydantic_ai import Agent  # noqa: F401
-    import tempfile\n    with tempfile.TemporaryDirectory(prefix="sach-troi-agent-benchmark-") as temp_dir:\n        sqlite_runner = make_sqlite_restart_runner(expected_plan, Path(temp_dir) / "checkpoints.sqlite")\n        results = [\n        measure("python-baseline", run_python_baseline, args.iterations),
-        measure("pydantic-ai-testmodel", run_pydantic_ai, args.iterations),
-        measure("langgraph-checkpoint-human-approval", make_langgraph_runner(expected_plan), args.iterations),
-        measure("langgraph-plus-pydantic-ai", make_langgraph_runner(run_pydantic_ai), args.iterations),\n        measure("langgraph-sqlite-persist-close-reopen-resume", sqlite_runner, args.iterations),\n    ]
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="sach-troi-agent-benchmark-") as temp_dir:
+        sqlite_runner = make_sqlite_restart_runner(
+            expected_plan, Path(temp_dir) / "checkpoints.sqlite"
+        )
+        results = [
+            measure("python-baseline", run_python_baseline, args.iterations),
+            measure("pydantic-ai-testmodel", run_pydantic_ai, args.iterations),
+            measure(
+                "langgraph-checkpoint-human-approval",
+                make_langgraph_runner(expected_plan),
+                args.iterations,
+            ),
+            measure(
+                "langgraph-plus-pydantic-ai",
+                make_langgraph_runner(run_pydantic_ai),
+                args.iterations,
+            ),
+            measure(
+                "langgraph-sqlite-persist-close-reopen-resume",
+                sqlite_runner,
+                args.iterations,
+            ),
+        ]
     report = {
         "format": "SACH_TROI_AGENT_ORCHESTRATION_BENCHMARK_V1",
-        "synthetic_only": True, "network_calls": 0, "real_model_inference": False,
-        "provider_test_model": True, "private_or_learner_data": False,
-        "platform": platform.platform(), "python": sys.version.split()[0], "os": os.name,
-        "packages": {"langgraph": version("langgraph"), "pydantic-ai": version("pydantic-ai"),
-                     "pydantic": version("pydantic"),\n                     "langgraph-checkpoint-sqlite": version("langgraph-checkpoint-sqlite")},
+        "synthetic_only": True,
+        "network_calls": 0,
+        "real_model_inference": False,
+        "provider_test_model": True,
+        "private_or_learner_data": False,
+        "platform": platform.platform(),
+        "python": sys.version.split()[0],
+        "os": os.name,
+        "packages": {
+            "langgraph": version("langgraph"),
+            "pydantic-ai": version("pydantic-ai"),
+            "pydantic": version("pydantic"),
+            "langgraph-checkpoint-sqlite": version("langgraph-checkpoint-sqlite"),
+        },
         "results": results,
-        "decision_rule": "No adoption on latency alone; require correctness, measurable workflow value, acceptable dependency footprint, Windows/Linux compatibility and human review."
+        "decision_rule": (
+            "No adoption on latency alone; require correctness, measurable workflow "
+            "value, acceptable dependency footprint, Windows/Linux compatibility "
+            "and human review."
+        ),
     }
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     print(rendered)
@@ -157,6 +191,7 @@ def main():
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered + "\n", encoding="utf-8")
     return 0 if all(row["passed"] for row in results) else 1
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
