@@ -154,8 +154,8 @@ class TaskQueue:
         with closing(self._connect()) as db:
             cur = db.execute(
                 "UPDATE tasks SET lease_until=?,heartbeat_at=?,updated_at=? "
-                "WHERE id=? AND status='running' AND lease_owner=?",
-                (now + self.lease_seconds, now, now, task_id, worker_id),
+                "WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
+                (now + self.lease_seconds, now, now, task_id, worker_id, now),
             )
             return cur.rowcount == 1
 
@@ -165,8 +165,8 @@ class TaskQueue:
         with closing(self._connect()) as db:
             cur = db.execute(
                 "UPDATE tasks SET status='completed',result_json=?,lease_owner=NULL,"
-                "lease_until=NULL,updated_at=? WHERE id=? AND status='running' AND lease_owner=?",
-                (encoded, now, task_id, worker_id),
+                "lease_until=NULL,updated_at=? WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
+                (encoded, now, task_id, worker_id, now),
             )
             if cur.rowcount != 1:
                 raise QueueError("Task lease lost; refusing to commit result")
@@ -174,19 +174,27 @@ class TaskQueue:
     def fail(self, task_id: str, worker_id: str, error: str, retry: bool = True) -> None:
         now = time.time()
         with closing(self._connect()) as db:
-            row = db.execute(
-                "SELECT attempts,max_attempts FROM tasks "
-                "WHERE id=? AND status='running' AND lease_owner=?",
-                (task_id, worker_id),
-            ).fetchone()
-            if row is None:
-                raise QueueError("Task lease lost; refusing to update task")
-            status = "pending" if retry and row["attempts"] < row["max_attempts"] else "failed"
-            db.execute(
-                "UPDATE tasks SET status=?,error=?,lease_owner=NULL,lease_until=NULL,"
-                "updated_at=? WHERE id=?",
-                (status, str(error)[:2000], now, task_id),
-            )
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute(
+                    "SELECT attempts,max_attempts FROM tasks "
+                    "WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
+                    (task_id, worker_id, now),
+                ).fetchone()
+                if row is None:
+                    raise QueueError("Task lease lost; refusing to update task")
+                status = "pending" if retry and row["attempts"] < row["max_attempts"] else "failed"
+                cur = db.execute(
+                    "UPDATE tasks SET status=?,error=?,lease_owner=NULL,lease_until=NULL,"
+                    "updated_at=? WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
+                    (status, str(error)[:2000], now, task_id, worker_id, now),
+                )
+                if cur.rowcount != 1:
+                    raise QueueError("Task lease lost; refusing to update task")
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
 
     def status(self) -> list[dict[str, Any]]:
         with closing(self._connect()) as db:
@@ -209,17 +217,40 @@ class TaskQueue:
 def read_repo_file(workspace: str | Path, relative_path: str) -> str:
     """Read one bounded text file under workspace; reject traversal and secrets."""
     root = Path(workspace).resolve(strict=True)
-    candidate = root / relative_path
-    if candidate.is_symlink():
-        raise ValueError("Symlink reads are not allowed")
+    raw_path = str(relative_path).strip()
+    if not raw_path:
+        raise ValueError("A repository-relative path is required")
+    # Normalize both separator styles so traversal checks behave consistently
+    # when a task is queued on one OS and inspected on another.
+    parts = [part for part in raw_path.replace("\\\\", "/").split("/") if part not in ("", ".")]
+    if not parts or Path(raw_path).is_absolute() or any(part == ".." for part in parts):
+        raise ValueError("Path must be repository-relative and cannot traverse parent directories")
+    candidate = root.joinpath(*parts)
+    cursor = root
+    for part in parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise ValueError("Symlink reads are not allowed")
     resolved = candidate.resolve(strict=True)
     if root not in resolved.parents or not resolved.is_file():
         raise ValueError("Path must be a regular file inside the repository workspace")
-    lowered_parts = {part.lower() for part in resolved.relative_to(root).parts}
-    name = resolved.name.lower()
-    if any(part in {".git", ".venv", "node_modules", "__pycache__"} for part in lowered_parts):
+    lowered_parts = {part.casefold() for part in resolved.relative_to(root).parts}
+    name = resolved.name.casefold()
+    denied_directories = {
+        ".git", ".venv", "node_modules", "__pycache__", ".ssh", ".aws",
+        ".azure", ".kube", ".gnupg", ".terraform", "secrets", "secret",
+        "credentials", "credential",
+    }
+    if lowered_parts.intersection(denied_directories):
         raise ValueError("This directory is outside the agent read allowlist")
-    if name.startswith(".env") or name.endswith((".pem", ".key", ".p12", ".pfx")):
+    denied_names = {
+        "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials.json",
+        "service-account.json", "token", "token.json", "access_token",
+        "refresh_token", ".netrc", ".npmrc", ".pypirc", "known_hosts",
+        "config.json",
+    }
+    if (name.startswith((".env", "id_rsa.", "id_ed25519.")) or name in denied_names
+            or name.endswith((".pem", ".key", ".p12", ".pfx", ".p8", ".kdbx", ".tfstate"))):
         raise ValueError("Secret-like files are not accessible to agents")
     if resolved.stat().st_size > MAX_FILE_BYTES:
         raise ValueError("File exceeds the read limit")
