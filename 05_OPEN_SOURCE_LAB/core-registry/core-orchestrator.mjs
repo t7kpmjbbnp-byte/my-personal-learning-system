@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
 import { authorizeCapabilities } from "./permission-gate.mjs";
 import { inspectRea } from "./rea-adapter.mjs";
 
+const here = dirname(fileURLToPath(import.meta.url));
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 export function createPlan({ task, registry, policy }) {
@@ -19,14 +23,13 @@ export function createPlan({ task, registry, policy }) {
     return { coreId: core.id, permission, ready, status: ready && permission.allowed ? "ELIGIBLE" : "BLOCKED" };
   });
   const eligible = candidates.filter((item) => item.status === "ELIGIBLE");
-  const rea = inspectRea(registry);
   const plan = {
     schemaVersion: 1,
     task: { id: task.id, goal: task.goal.trim(), requiredCapabilities: [...new Set(task.requiredCapabilities)] },
     status: eligible.length ? "READY_FOR_HUMAN_APPROVAL" : "BLOCKED_NO_VERIFIED_CORE",
     selectedCore: eligible[0]?.coreId ?? null,
     candidates,
-    rea,
+    rea: inspectRea(registry),
     execution: "DISABLED",
     learnerDataAccess: "DENIED",
     humanApprovalRequired: true,
@@ -50,4 +53,26 @@ export async function executePlan() {
   const error = new Error("Execution is disabled in Core Registry v1. Use the plan as a review artifact only.");
   error.code = "ORCHESTRATOR_EXECUTION_DISABLED";
   throw error;
+}
+
+async function cli() {
+  const [command, taskPath] = process.argv.slice(2);
+  if (command !== "plan" || !taskPath) {
+    console.error("Usage: node core-orchestrator.mjs plan <task.json>");
+    process.exitCode = 2;
+    return;
+  }
+  const task = JSON.parse(await readFile(resolve(taskPath), "utf8"));
+  const [registry, policy] = await Promise.all([
+    readFile(join(here, "cores.json"), "utf8").then(JSON.parse),
+    readFile(join(here, "permissions.json"), "utf8").then(JSON.parse),
+  ]);
+  console.log(JSON.stringify(createPlan({ task, registry, policy }), null, 2));
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  cli().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }
