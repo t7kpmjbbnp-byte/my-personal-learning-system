@@ -28,7 +28,7 @@ class WorkerTopicSnapshot:
     status: str
     revision: int
     updated_at: str | None
-    app_record: dict[str, Any]
+    payload_data: dict[str, Any]
 
     def learning_context(self) -> dict[str, Any]:
         """Return minimum progress context; never pass the full record to a model."""
@@ -147,8 +147,8 @@ class WorkerReadClient:
         if value.get("payloadValid") is not True:
             raise WorkerReadError("Topic payload is invalid; refusing to reconstruct from summary fields")
         payload = value.get("payload")
-        app_record = payload.get("appRecord") if isinstance(payload, dict) else None
-        if not isinstance(app_record, dict):
+        payload_data = payload.get("appRecord") if isinstance(payload, dict) else None
+        if not isinstance(payload_data, dict):
             raise WorkerReadError("Topic snapshot is missing its complete appRecord")
         topic_id = value.get("topicId")
         light_level = value.get("lightLevel")
@@ -174,5 +174,5 @@ class WorkerReadClient:
             status=str(value.get("status") or ""),
             revision=revision,
             updated_at=value.get("updatedAt") if isinstance(value.get("updatedAt"), str) else None,
-            app_record=app_record,
+            payload_data=payload_data,
         )
