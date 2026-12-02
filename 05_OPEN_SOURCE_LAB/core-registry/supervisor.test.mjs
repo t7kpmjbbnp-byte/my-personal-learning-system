@@ -157,6 +157,13 @@ test("supervisor CLI requires and uses the durable ledger across process runs", 
   assert.equal(missingLedger.status, 2);
   assert.match(missingLedger.stderr, /execution-ledger\.jsonl/);
 
+  const inRepositoryLedger = join(root, ".supervisor-test-ledger.jsonl");
+  const rejectedLedger = spawnSync(process.execPath, [script, queuePath, approvalsPath, inRepositoryLedger], {
+    cwd: directory, encoding: "utf8", timeout: 10_000
+  });
+  assert.equal(rejectedLedger.status, 1);
+  assert.match(rejectedLedger.stderr, /outside the repository/);
+
   const first = spawnSync(process.execPath, [script, queuePath, approvalsPath, ledgerPath], {
     cwd: directory, encoding: "utf8", timeout: 10_000
   });
