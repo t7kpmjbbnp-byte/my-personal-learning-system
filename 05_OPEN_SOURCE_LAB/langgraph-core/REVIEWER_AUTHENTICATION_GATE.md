@@ -71,7 +71,7 @@ A future approval bridge must reject by default unless all of the following are 
 
 ## SQLite / concurrency boundary
 
-SQLite checkpoint recovery after closing and reopening a saver is evidence of same-host checkpoint persistence only. The separate orchestration benchmark must be inspected for its process-level SQLite tests before claiming concurrency support. Production acceptance still requires a deployment-target-specific test covering simultaneous writers, lock contention, crash recovery, backup/restore, and the intended single-host or multi-host topology.
+The pilot now has a narrow process-level LangGraph check: two independent processes, each with its own SQLite saver, concurrently write distinct thread IDs into one database; a fresh saver then reads both states. CI run `46807282344` passed 21/21 tests on Windows and Ubuntu. This does not establish same-thread concurrent update semantics, high-contention behavior, backup/restore, multi-host durability or production suitability. Production acceptance still requires deployment-target-specific testing of the intended topology, including backup/restore and operational recovery.
 
 ## Release decision
 
