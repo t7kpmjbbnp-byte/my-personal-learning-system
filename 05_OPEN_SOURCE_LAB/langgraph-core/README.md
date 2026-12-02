@@ -26,7 +26,7 @@ frameworks do not create competing orchestration graphs.
 
 ## Run locally
 
-Python 3.12 recommended.
+Python 3.14 is preferred when installed; Python 3.12 remains a supported fallback.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -156,7 +156,7 @@ For the local bridge only, extract the complete source ZIP for this PR branch an
 `05_OPEN_SOURCE_LAB/langgraph-core`. Double-click
 `START-SACH-TROI-LANGGRAPH.bat` (it invokes the companion PowerShell script with a process-scoped execution-policy bypass). The launcher:
 
-- Requires Python 3.11+ (Python 3.12 preferred) and internet access for the first dependency install.
+- Requires Python 3.11+ and internet access for the first dependency install. The Windows launcher prefers Python 3.14, then Python 3.12, 3.13 or 3.11; it falls back to a suitable `python` command.
 - Creates an isolated `.venv` beside the source code and installs only the pinned free requirements.
 - Creates a 256-bit local HMAC key under `%LOCALAPPDATA%\SACH_TROI\LangGraph` and restricts its Windows file ACL.
 - Keeps the SQLite checkpoint database and source-bundle folder under that same private local-data directory.
