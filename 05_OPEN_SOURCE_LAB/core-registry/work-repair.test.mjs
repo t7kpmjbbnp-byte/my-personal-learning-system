@@ -54,3 +54,14 @@ test("fails closed on duplicate target entries", async (t) => {
   const root = await fixture(t, duplicate);
   await assert.rejects(() => repairRegistryWorkflow({ root }), /Duplicate syntax-check entry/);
 });
+
+test("preserves Windows CRLF line endings", async (t) => {
+  const root = await fixture(t, base.replace(/\n/g, "\r\n"));
+  const result = await repairRegistryWorkflow({ root });
+  assert.equal(result.status, "REPAIRED");
+  const updated = await readFile(join(root, ".github/workflows/core-registry-validation.yml"), "utf8");
+  assert.ok(updated.includes("\r\n"));
+  assert.ok(!updated.replace(/\r\n/g, "").includes("\n"));
+  assert.match(updated, /node --check work-discovery\.mjs\r\n/);
+  assert.match(updated, /node --check work-executor\.mjs\r\n/);
+});
