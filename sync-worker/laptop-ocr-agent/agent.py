@@ -309,6 +309,76 @@ def run_review_bridge(out: Path) -> dict:
     return read_json(report_path.with_suffix(".review.json"))
 
 
+def persist_source_engine_artifacts(root: Path, job_id: str, source: Path,
+                                    engine_source: Path, engine_out: Path,
+                                    manifest: dict, report: dict) -> Path:
+    """Keep a private, create-only local handoff for explicit LangGraph import."""
+    if not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
+        raise AgentError("Cannot persist artifacts for an invalid intake job ID")
+    root.mkdir(parents=True, exist_ok=True)
+    if root.is_symlink() or not root.is_dir():
+        raise AgentError("Artifact directory must be a real local directory, not a symlink")
+    root = root.resolve(strict=True)
+    destination = root / job_id
+    try:
+        destination.mkdir(mode=0o700, exist_ok=False)
+    except FileExistsError:
+        raise AgentError(f"Refusing to overwrite existing retained artifacts for job {job_id}") from None
+
+    try:
+        original_name = "uploaded-original" + source.suffix.lower()
+        engine_name = "source-engine-input" + engine_source.suffix.lower()
+        shutil.copyfile(source, destination / original_name)
+        if source.resolve() == engine_source.resolve():
+            engine_name = original_name
+        else:
+            shutil.copyfile(engine_source, destination / engine_name)
+
+        for name in (
+            "source-manifest.json",
+            "source-units.jsonl",
+            "source-engine-review.txt",
+            "source-engine-review.review.json",
+        ):
+            artifact = engine_out / name
+            if artifact.is_symlink() or not artifact.is_file():
+                raise AgentError(f"Required Source Engine artifact is missing or unsafe: {name}")
+            shutil.copyfile(artifact, destination / name)
+
+        (destination / "worker-result.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        )
+        source_id = manifest.get("source_id")
+        if not isinstance(source_id, str) or not source_id.startswith("SRC-"):
+            raise AgentError("Source Engine manifest has no valid source_id for LangGraph handoff")
+        index = {
+            "format": "SACH_TROI_LANGGRAPH_LOCAL_HANDOFF_V1",
+            "intake_job_id": job_id,
+            "source_id": source_id,
+            "approval_status": "PENDING_HUMAN",
+            "clinical_validation": False,
+            "knowledge_publication": False,
+            "learner_progress_write": False,
+            "original_upload": original_name,
+            "source_engine_input": engine_name,
+            "manifest": "source-manifest.json",
+            "units": "source-units.jsonl",
+            "review_report": "source-engine-review.txt",
+            "review_summary": "source-engine-review.review.json",
+            "worker_result": "worker-result.json",
+            "langgraph_bundle_id": "INTAKE-" + job_id,
+            "next_step": "Run package_source_bundle.py against this manifest, units and source_engine_input; inspect every evidence unit before human approval and local signing.",
+        }
+        (destination / "langgraph-import.json").write_text(
+            json.dumps(index, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        )
+        return destination
+    except Exception:
+        # Remove only the newly created, incomplete job folder; never touch an older handoff.
+        shutil.rmtree(destination, ignore_errors=True)
+        raise
+
+
 def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
                 tesseract_env: dict[str, str], engine_version: str) -> None:
     job, lease_id = claimed["job"], claimed["leaseId"]
@@ -359,6 +429,12 @@ def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
             result = client.submit(job_id, lease_id, report)
         LOG.info("Job %s submitted; status=%s resultSha256=%s",
                  job_id, result.get("status"), result.get("resultSha256", ""))
+        if args.artifact_dir:
+            retained = persist_source_engine_artifacts(
+                Path(args.artifact_dir), job_id, source, engine_source,
+                engine_out, manifest, report
+            )
+            LOG.info("Private Source Engine handoff retained at %s; approval remains PENDING_HUMAN", retained)
 
 
 def parse_args() -> argparse.Namespace:
@@ -367,6 +443,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--poll-seconds", type=int, default=20)
     parser.add_argument("--heartbeat-seconds", type=int, default=60)
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--artifact-dir", default=os.environ.get("SACH_TROI_SOURCE_ARTIFACT_DIR"), help="Optional private local directory to retain successful OCR outputs for explicit LangGraph import; omitted means temporary files are removed as before.")
     parser.add_argument("--language", default=os.environ.get("SACH_TROI_OCR_LANG", "vie+eng"))
     parser.add_argument("--dpi", type=int, default=220)
     parser.add_argument("--tesseract", default=os.environ.get("TESSERACT_CMD", "tesseract"))
