@@ -60,6 +60,19 @@ def test_fails_closed_on_invalid_or_incomplete_snapshots(bad):
         client.list_topic_snapshots()
 
 
+def test_duplicate_topic_ids_across_pages_are_rejected():
+    calls = 0
+    def transport(*_):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return {"states": [snapshot()], "hasMore": True, "nextCursor": "page-2"}
+        return {"states": [snapshot()], "hasMore": False, "nextCursor": None}
+    client = WorkerReadClient("https://worker.example", "token", transport=transport)
+    with pytest.raises(WorkerReadError, match="duplicate topic IDs"):
+        client.list_topic_snapshots()
+
+
 def test_repeated_cursor_is_rejected():
     client = WorkerReadClient(
         "https://worker.example", "token",
