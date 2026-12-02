@@ -126,12 +126,7 @@ Keep the terminal running, open SÁCH TRỜI on that same laptop, sign in to Clo
 After running the existing Source Engine locally, package its outputs into the configured bundle folder. The packager verifies the original PDF/image SHA-256 against the manifest, checks every unit's source ID/version and evidence locator, rejects duplicate unit IDs, and refuses to overwrite an existing bundle.
 
 ```powershell
-python package_source_bundle.py \
-  --manifest "C:\\path\\to\\source-manifest.json" \
-  --units "C:\\path\\to\\source-units.jsonl" \
-  --source "C:\\path\\to\\original.pdf" \
-  --out-dir ".\\approved-source-bundles" \
-  --bundle-id "SRC-EXAMPLE-01"
+python package_source_bundle.py --manifest "C:\path\to\source-manifest.json" --units "C:\path\to\source-units.jsonl" --source "C:\path\to\original.pdf" --out-dir ".\approved-source-bundles" --bundle-id "SRC-EXAMPLE-01"
 ```
 
 The command creates:
@@ -142,7 +137,7 @@ The command creates:
 **The packager does not approve or sign anything.** Inspect the original source and the extracted units/locators yourself. Only after review, edit the attestation: set `decision` to `APPROVED`, fill your reviewer identity and review timestamp, and keep all three hashes unchanged. Then sign it locally:
 
 ```powershell
-python sign_source_attestation.py .\\approved-source-bundles\\<id>.attestation.json
+python sign_source_attestation.py .\approved-source-bundles\<id>.attestation.json
 ```
 
 The signing key is local and must never be committed, sent in chat or placed in the browser. A signature proves possession of the local key, not independent clinical validation. OCR status such as `Tam trich xuat` is not sufficient evidence for medical teaching.
