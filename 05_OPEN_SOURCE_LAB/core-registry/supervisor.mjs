@@ -48,13 +48,42 @@ export function attachExternalApprovals(queue, approvals) {
   });
 }
 
+/** Validate the entire batch before any fixture is loaded or task is executed.
+ * A task identifier may appear only once per batch to prevent duplicate execution.
+ */
+export function validateQueueBatch(queue) {
+  if (!Array.isArray(queue) || queue.length > 50) {
+    throw new TypeError("queue must be an array of at most 50 tasks");
+  }
+  const seen = new Set();
+  for (const item of queue) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new TypeError("each queue item must be an object");
+    }
+    if (!item.task || typeof item.task !== "object" || Array.isArray(item.task)) {
+      throw new TypeError("each queue item must contain a task object");
+    }
+    const id = item.task.id;
+    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) {
+      throw new TypeError("each queue task must have a valid stable id");
+    }
+    if (seen.has(id)) {
+      const error = new Error(`Duplicate task id in queue batch: ${id}`);
+      error.code = "DUPLICATE_TASK_ID";
+      throw error;
+    }
+    seen.add(id);
+  }
+  return true;
+}
+
 /**
  * Process a finite, explicitly approved queue.
  * No polling, network, shell, plugin discovery, or implicit approval.
  * Each item must carry the exact planHash reviewed by a human.
  */
 export async function runApprovedQueue({ queue, registry, policy, loadFixture, onEvent = async () => {} }) {
-  if (!Array.isArray(queue) || queue.length > 50) throw new TypeError("queue must be an array of at most 50 tasks");
+  validateQueueBatch(queue);
   const results = [];
   for (const item of queue) {
     const plan = createPlan({ task: item.task, registry, policy });
