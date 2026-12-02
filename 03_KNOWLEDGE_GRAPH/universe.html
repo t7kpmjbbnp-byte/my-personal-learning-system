@@ -345,6 +345,7 @@ body:has(#universeView.scene3-active){
 <footer>SÁCH TRỜI · Bản đồ vũ trụ giai đoạn đầu · Tiến trình được lưu trên trình duyệt/thiết bị này.</footer></main>
 <script src="./vendor/three-r149.min.js"></script>
 <script src="./universe-cosmic-backdrop.js"></script>
+<script src="./event-scope.js"></script>
 <script>
 const curriculum=[
 {id:"cls",name:"CLS Tiêu hóa",sub:"Cận lâm sàng Tiêu hóa – Gan mật",x:650,y:375,color:"#58baff",groups:[
@@ -517,6 +518,7 @@ async function syncTopicActivityEvents(topicId,record,meta){
  let sent=0;
  for(const event of events){
   if(!event||typeof event.eventId!=="string"||!event.eventId)continue;
+  const scopedEvent=window.SachTroiEventScope.normalizeEvent(event);
   let pending=queue[topicId];
   if(pending&&pending.eventId!==event.eventId){
    const completedEventId=pending.eventId;
@@ -527,17 +529,17 @@ async function syncTopicActivityEvents(topicId,record,meta){
   if(!pending&&cloudIds.has(event.eventId))continue;
   if(!pending){
    const descriptor=topicDescriptor(topicId);
-   const before=Math.max(0,Math.min(5,Math.round(Number(event.beforeLevel)||0)));
-   const after=Math.max(0,Math.min(5,Math.round(Number(event.afterLevel)||0)));
-   const details=event.details&&typeof event.details==="object"?event.details:{};
+   const before=Math.max(0,Math.min(5,Math.round(Number(scopedEvent.topicLevelBefore)||0)));
+   const after=Math.max(0,Math.min(5,Math.round(Number(scopedEvent.topicLevelAfter)||0)));
+   const details=scopedEvent.details&&typeof scopedEvent.details==="object"?scopedEvent.details:{};
    const evidence=String(details.evidence||details.task||details.method||"").slice(0,1800);
    pending={eventId:event.eventId,body:{
-    eventId:event.eventId,topicId,type:notionActivityType(event),
-    occurredAt:event.occurredAt,baseRevision:Number(meta.revisions[topicId])||0,
+    eventId:scopedEvent.eventId,topicId,type:notionActivityType(scopedEvent),
+    occurredAt:scopedEvent.occurredAt,baseRevision:Number(meta.revisions[topicId])||0,
     device:deviceId(),beforeLevel:before,afterLevel:after,evidence,appVersion:"1",
     state:{title:descriptor.title,map:descriptor.map,lightLevel:Math.max(0,Math.min(5,Math.round(Number(record.level)||0))),
      forgetCount:Math.max(0,Math.round(Number(record.forgets)||0)),learned:Boolean(record.studied),status:"Đang học",payload:{appRecord:record}},
-    payload:{appEvent:event}
+    payload:{appEvent:scopedEvent}
    }};
    queue[topicId]=pending;writeSyncJson(ACTIVITY_QUEUE_KEY,queue);
   }
@@ -1046,7 +1048,7 @@ function priorityMarkerSvg(x,y,size=1){
 function appendTopicEvent(id,r,type,beforeLevel,details={}){
  const occurredAt=new Date().toISOString();
  const eventId=typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():"st-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
- const event={eventId,occurredAt,topicId:id,type,beforeLevel:Number(beforeLevel)||0,afterLevel:Number(r.level)||0,details};
+ const event=window.SachTroiEventScope.createEvent({eventId,occurredAt,topicId:id,type,beforeLevel:Number(beforeLevel)||0,afterLevel:Number(r.level)||0,details});
  r.events=Array.isArray(r.events)?r.events:[];
  r.events.push(event);
  return event;
