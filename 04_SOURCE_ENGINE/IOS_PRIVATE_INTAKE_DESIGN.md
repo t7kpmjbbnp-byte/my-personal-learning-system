@@ -14,6 +14,38 @@ From the SÁCH TRỜI app on iPhone, the owner can:
 
 The web file input must use `accept="image/*,.pdf"` and support iOS camera capture without preventing access to the photo library. Multiple images should be supported as an ordered page set, not silently merged or reordered.
 
+
+## Dual OCR execution policy — iPhone-first, laptop/server fallback
+
+The product must support both execution paths behind one source/job contract. **The iPhone path is the default and primary path**, not a laptop prerequisite.
+
+### Path A — on-device iPhone OCR (preferred)
+- The iPhone intake UI accepts camera capture, Photos images, and PDFs.
+- Run OCR locally in the browser/PWA where supported, using a tested on-device/native iOS capability or a bundled WebAssembly engine only after measuring bundle size, memory, battery, Vietnamese accuracy, and iOS Safari compatibility.
+- Do not assume Apple's Live Text API is directly callable from an ordinary web page. If a native iOS wrapper is later chosen, document its platform/API requirements separately.
+- Process one page at a time with bounded memory; persist page order, source hash, OCR engine/version, text blocks, confidence (when available), and page coordinates.
+- Offline OCR may create a local draft. It is not considered cloud-backed until upload confirmation is received.
+- If the browser is suspended or memory is exhausted, preserve the original and resume from the last verified page; never silently mark the document complete.
+
+### Path B — laptop / server OCR (fallback and quality escalation)
+- Use the same source ID, source version, page ordering, output manifest, and review report contract.
+- Escalate only when the user requests it, on-device OCR is unsupported/low-confidence, or a document exceeds tested device limits.
+- Laptop processing uses the existing Source Engine and OCR review bridge.
+- Server-side OCR is a separate optional worker service; it must be private, quota-bounded, region/cost-aware, and explicitly enabled. Do not imply that R2/Worker storage itself performs OCR.
+- Reconcile results by page and block; preserve both engine outputs and record which output was selected during human review. Never overwrite the source or silently replace a reviewed result.
+
+### Shared state machine
+Use explicit states: `LOCAL_DRAFT`, `RECEIVED`, `QUEUED_FOR_DEVICE`, `QUEUED_FOR_LAPTOP`, `QUEUED_FOR_SERVER`, `PROCESSING`, `NEEDS_REVIEW`, `APPROVED`, `FAILED`. State transitions must be idempotent and auditable. A job may move between execution paths only through an explicit retry/escalation event.
+
+### Comparative acceptance tests
+- Vietnamese printed text: CER/WER against synthetic ground truth, including diacritics, punctuation, columns, and medical abbreviations.
+- Layout: page order, headings, tables, equations, figure captions, and page/block locators.
+- Device: iPhone Safari/PWA real-device memory, battery, thermal behavior, background suspension, offline/reconnect, and 20–50 page batch behavior.
+- Fallback: same sample through laptop/server; compare accuracy, runtime, memory, cost, and output reconciliation.
+- Safety: source SHA-256 unchanged; no OCR output enters Topic State/Event Log or question bank before human approval.
+
+Do not select or bundle an OCR engine solely from repository popularity. Benchmark candidate engines on the same synthetic Vietnamese fixtures and the actual iPhone model before deciding the default implementation.
+
 ## Data and service boundaries
 
 - **GitHub Pages:** UI only. Never store source bytes, credentials, OCR text, or private document URLs in the public repository.
