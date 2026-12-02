@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.12"]
+        python-version: ["3.12", "3.14"]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -32,5 +32,14 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Verify dependency consistency
         run: python -m pip check
-      - name: Run isolated synthetic tests
+      - name: Check learner-facing browser bridge syntax
+        run: node --check ../../03_KNOWLEDGE_GRAPH/langgraph-app-bridge.js
+      - name: Parse Windows laptop launcher
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $launcher = Get-Content -Raw .\\run-sach-troi-langgraph.ps1
+          [scriptblock]::Create($launcher) | Out-Null
+          if (-not (Test-Path .\\START-SACH-TROI-LANGGRAPH.bat)) { throw 'Missing BAT launcher' }
+      - name: Run isolated and app-bridge integration tests
         run: python -m pytest -q
