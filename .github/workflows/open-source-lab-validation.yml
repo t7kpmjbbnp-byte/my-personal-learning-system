@@ -27,7 +27,10 @@ jobs:
         with:
           node-version: "22"
       - name: Run Core Registry runtime and supervisor tests
-        run: node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
+        run: |
+          node --check 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
+          node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
+          node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
