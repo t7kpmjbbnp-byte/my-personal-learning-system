@@ -47,10 +47,10 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#000";
     ctx.font = "bold 76px Arial";
-    ctx.fillText("TRIEU CHUNG TIEU HOA", 45, 125);
-    ctx.fillText("DAU BUNG - BUON NON", 45, 250);
+    ctx.fillText("TRIỆU CHỨNG TIÊU HÓA", 45, 125);
+    ctx.fillText("ĐAU BỤNG - BUỒN NÔN", 45, 250);
     ctx.font = "48px Arial";
-    ctx.fillText("GAN VA MAT", 45, 345);
+    ctx.fillText("GAN VÀ MẬT", 45, 345);
     return canvas.toDataURL("image/png");
   });
   await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
@@ -61,7 +61,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await expect(page.getByRole("status")).toContainText("Hoàn tất 1 trang", { timeout: 220_000 });
   const result = page.getByRole("textbox", { name: "Văn bản OCR trang 1" });
   await expect(result).toBeVisible();
-  await expect(result).toHaveValue(/TRIEU CHUNG TIEU HOA/i);
+  await expect(result).toHaveValue(/TRIỆU CHỨNG TIÊU HÓA/i);
   await result.fill("Nội dung đã được người học hiệu đính.");
   await expect(result).toHaveValue("Nội dung đã được người học hiệu đính.");
   await expect(page.getByRole("button", { name: "Tải TXT" })).toBeEnabled();
