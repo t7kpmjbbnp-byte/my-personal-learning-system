@@ -9,7 +9,7 @@ const repositoryRoot = dirname(dirname(root));
 const registry = JSON.parse(await readFile(new URL("./cores.json", import.meta.url), "utf8"));
 const policy = JSON.parse(await readFile(new URL("./permissions.json", import.meta.url), "utf8"));
 
-test("repairs the one allowlisted CI gap and runs the fixed local regression suite", async () => {
+test("executes only discovered safe work and runs the fixed local regression suite", async () => {
   const report = await executeDiscoveredWork({ registry, policy, root, repositoryRoot });
   assert.ok(report.taskIds.includes("run-core-registry-regression-suite"));
   assert.ok(report.taskIds.every(id => ["repair-core-registry-ci-syntax-checks", "run-core-registry-regression-suite"].includes(id)));
