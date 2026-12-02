@@ -25,24 +25,31 @@ foreach ($File in $RequiredFiles) {
     }
 }
 
-# Prefer the Python Launcher with Python 3.12; otherwise accept installed Python 3.11+.
+# Probe runtimes without allowing a missing py.exe runtime (native stderr) to
+# terminate PowerShell before the fallback and actionable error message run.
 $PythonCommand = $null
 $PythonPrefix = @()
 if (Get-Command py -ErrorAction SilentlyContinue) {
-    & py -3.12 --version *> $null
-    if ($LASTEXITCODE -eq 0) {
-        $PythonCommand = "py"
-        $PythonPrefix = @("-3.12")
+    try {
+        & $env:ComSpec /d /c "py -3.12 --version >nul 2>&1"
+        if ($LASTEXITCODE -eq 0) {
+            $PythonCommand = "py"
+            $PythonPrefix = @("-3.12")
+        }
+    }
+    catch {
+        # No Python 3.12 runtime registered with the Python Launcher.
     }
 }
 if (-not $PythonCommand -and (Get-Command python -ErrorAction SilentlyContinue)) {
-    $VersionText = & python --version 2>&1
-    if ($VersionText -match "Python\s+(\d+)\.(\d+)\.(\d+)") {
-        $Major = [int]$Matches[1]
-        $Minor = [int]$Matches[2]
-        if (($Major -gt 3) -or ($Major -eq 3 -and $Minor -ge 11)) {
+    try {
+        & python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)" 2>$null
+        if ($LASTEXITCODE -eq 0) {
             $PythonCommand = "python"
         }
+    }
+    catch {
+        # Ignore missing, broken, or too-old Python shims and show the install guidance below.
     }
 }
 if (-not $PythonCommand) {
