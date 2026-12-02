@@ -217,7 +217,17 @@ export class SourceIntakeCoordinator {
       reportStorage: "DURABLE_OBJECT", resultSha256, review: null
     };
     for (const page of report.pages) {
-      await this.storage.put("local-report:" + id + ":" + page.pageNumber, page);
+      const codePoints = Array.from(page.text);
+      const chunkSize = 16000;
+      const chunkCount = Math.ceil(codePoints.length / chunkSize);
+      await this.storage.put("local-report:" + id + ":" + page.pageNumber, {
+        chunkCount,
+        ...(page.ocrConfidence === undefined ? {} : { ocrConfidence: page.ocrConfidence })
+      });
+      for (let chunkNumber = 0; chunkNumber < chunkCount; chunkNumber++) {
+        const chunk = codePoints.slice(chunkNumber * chunkSize, (chunkNumber + 1) * chunkSize).join("");
+        await this.storage.put("local-report-text:" + id + ":" + page.pageNumber + ":" + chunkNumber, chunk);
+      }
     }
     await this.storage.put("job:" + id, job);
     await this.storage.put(idemKey, id);
@@ -330,9 +340,19 @@ export class SourceIntakeCoordinator {
     if (job.reportStorage === "DURABLE_OBJECT") {
       const pages = [];
       for (let pageNumber = 1; pageNumber <= job.pageCount; pageNumber++) {
-        const page = await this.storage.get("local-report:" + jobId + ":" + pageNumber);
-        if (!page) return error("report_incomplete", 500);
-        pages.push(page);
+        const stored = await this.storage.get("local-report:" + jobId + ":" + pageNumber);
+        if (!stored) return error("report_incomplete", 500);
+        const chunks = [];
+        for (let chunkNumber = 0; chunkNumber < stored.chunkCount; chunkNumber++) {
+          const chunk = await this.storage.get("local-report-text:" + jobId + ":" + pageNumber + ":" + chunkNumber);
+          if (typeof chunk !== "string") return error("report_incomplete", 500);
+          chunks.push(chunk);
+        }
+        pages.push({
+          pageNumber,
+          text: chunks.join(""),
+          ...(stored.ocrConfidence === undefined ? {} : { ocrConfidence: stored.ocrConfidence })
+        });
       }
       return json({ sourceSha256: job.sha256, pages }, 200, { "x-result-sha256": job.resultSha256 });
     }
