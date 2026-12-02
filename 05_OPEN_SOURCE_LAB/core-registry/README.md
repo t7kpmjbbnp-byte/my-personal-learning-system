@@ -53,6 +53,11 @@ node .\supervisor.mjs .\examples\queue.json .\examples\approvals.json
 
 Review `plan.json` before creating `approvals.json`; creating that approval file is the human approval step. The supervisor writes its event log and execution report under the operating system temporary directory. This example only reads the explicitly synthetic fixture.
 
+
+### Work discovery (proposal-only)
+
+Run `node .\\work-discovery.mjs` from this directory to inspect the Core Registry metadata and produce a deterministic backlog of missing adapter, sandbox, activation-review, and test-evidence work. The discovery process is local and dependency-free. It does not call the network, edit repository files, start processes, approve tasks, or activate a specialist. Every result is a proposal requiring human review; critical/high-risk work is never auto-executable.
+
 ## Current verified boundary
 
 REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
