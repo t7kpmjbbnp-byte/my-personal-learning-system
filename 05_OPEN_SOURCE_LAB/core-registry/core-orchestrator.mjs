@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { authorizeCapabilities } from "./permission-gate.mjs";
 import { inspectRea } from "./rea-adapter.mjs";
+import { createSyntheticLab } from "./lab-manager.mjs";
+import { writeFile } from "node:fs/promises";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -25,12 +27,15 @@ export function createPlan({ task, registry, policy }) {
   const eligible = candidates.filter((item) => item.status === "ELIGIBLE");
   const plan = {
     schemaVersion: 1,
-    task: { id: task.id, goal: task.goal.trim(), requiredCapabilities: [...new Set(task.requiredCapabilities)] },
+    task: { id: task.id, goal: task.goal.trim(), requiredCapabilities: [...new Set(task.requiredCapabilities)], ...(task.operation ? { operation: task.operation } : {}) },
     status: eligible.length ? "READY_FOR_HUMAN_APPROVAL" : "BLOCKED_NO_VERIFIED_CORE",
     selectedCore: eligible[0]?.coreId ?? null,
     candidates,
     rea: inspectRea(registry),
     execution: "DISABLED",
+    localAction: task.operation === "summarizeSyntheticFixture" && task.requiredCapabilities.every((capability) => capability === "readLab")
+      ? "AVAILABLE_WITH_EXPLICIT_APPROVAL"
+      : "UNAVAILABLE",
     learnerDataAccess: "DENIED",
     humanApprovalRequired: true,
     explanation: eligible.length
@@ -55,16 +60,48 @@ export function assertPlanUnchanged(plan, expectedHash) {
   return true;
 }
 
-export async function executePlan() {
-  const error = new Error("Execution is disabled in Core Registry v1. Use the plan as a review artifact only.");
-  error.code = "ORCHESTRATOR_EXECUTION_DISABLED";
-  throw error;
+export async function executePlan({ plan, approvalHash, fixture }) {
+  assertPlanUnchanged(plan, approvalHash);
+  if (plan.localAction !== "AVAILABLE_WITH_EXPLICIT_APPROVAL" ||
+      plan.task.operation !== "summarizeSyntheticFixture" ||
+      plan.task.requiredCapabilities.some((capability) => capability !== "readLab")) {
+    const error = new Error("No allowlisted local action is available for this plan.");
+    error.code = "LOCAL_ACTION_NOT_ALLOWED";
+    throw error;
+  }
+  if (!fixture || typeof fixture !== "object" || Array.isArray(fixture)) {
+    throw new TypeError("A synthetic JSON fixture object is required.");
+  }
+  const serialized = JSON.stringify(fixture);
+  if (Buffer.byteLength(serialized, "utf8") > 65536) {
+    const error = new Error("Synthetic fixture exceeds the 64 KiB safety limit.");
+    error.code = "FIXTURE_TOO_LARGE";
+    throw error;
+  }
+  const lab = await createSyntheticLab({ taskId: plan.task.id, fixture });
+  const report = {
+    schemaVersion: 1,
+    taskId: plan.task.id,
+    result: "COMPLETED",
+    executionMode: "ALLOWLISTED_IN_PROCESS_SYNTHETIC_ONLY",
+    specialistCoreExecuted: false,
+    networkUsed: false,
+    subprocessesStarted: false,
+    learnerDataAccess: "DENIED",
+    fixtureKeys: Object.keys(fixture),
+    fixtureKeyCount: Object.keys(fixture).length,
+    labDirectory: lab.directory,
+    completedAt: new Date().toISOString(),
+  };
+  const reportPath = join(lab.directory, "execution-report.json");
+  await writeFile(reportPath, JSON.stringify(report, null, 2), { flag: "wx" });
+  return { ...report, reportPath };
 }
 
 async function cli() {
-  const [command, taskPath] = process.argv.slice(2);
-  if (command !== "plan" || !taskPath) {
-    console.error("Usage: node core-orchestrator.mjs plan <task.json>");
+  const [command, taskPath, fixturePath, approvalHash] = process.argv.slice(2);
+  if (!["plan", "run"].includes(command) || !taskPath || (command === "run" && (!fixturePath || !approvalHash))) {
+    console.error("Usage: node core-orchestrator.mjs plan <task.json> | run <task.json> <synthetic-fixture.json> <approved-plan-hash>");
     process.exitCode = 2;
     return;
   }
@@ -73,7 +110,13 @@ async function cli() {
     readFile(join(here, "cores.json"), "utf8").then(JSON.parse),
     readFile(join(here, "permissions.json"), "utf8").then(JSON.parse),
   ]);
-  console.log(JSON.stringify(createPlan({ task, registry, policy }), null, 2));
+  const plan = createPlan({ task, registry, policy });
+  if (command === "plan") {
+    console.log(JSON.stringify(plan, null, 2));
+    return;
+  }
+  const fixture = JSON.parse(await readFile(resolve(fixturePath), "utf8"));
+  console.log(JSON.stringify(await executePlan({ plan, approvalHash, fixture }), null, 2));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
