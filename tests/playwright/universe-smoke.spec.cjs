@@ -148,3 +148,29 @@ test("mother-system scene fits and initializes on an iPhone-sized portrait viewp
   expect(dimensions.canvas.width).toBeGreaterThan(300);
   expect(dimensions.canvas.height).toBeGreaterThan(300);
 });
+
+test("iPhone 12 Pro Max portrait viewport opens the mother-system scene without horizontal overflow", async ({ page }) => {
+  // Safari's CSS viewport for iPhone 12 Pro Max portrait is approximately 428x926.
+  // This viewport smoke test does not emulate physical-device GPU or touch behavior.
+  await openUniverse(page, { width: 428, height: 926 });
+  await expect(page.locator("#fullscreenToggle")).toBeVisible();
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#motherSystem3D")).toBeVisible();
+  await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    host: document.querySelector("#motherSystem3D").getBoundingClientRect(),
+    canvas: document.querySelector("#motherSystemCanvas").getBoundingClientRect(),
+  }));
+  expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
+  expect(dimensions.host.width).toBeGreaterThan(300);
+  expect(dimensions.host.height).toBeGreaterThan(500);
+  expect(dimensions.canvas.width).toBeGreaterThan(300);
+});
