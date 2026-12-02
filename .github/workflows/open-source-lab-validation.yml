@@ -1,7 +1,5 @@
 name: Open Source Lab validation
 
-# Keep validation useful while the research-lab scripts are being introduced.
-# The Dropbox watcher tests run independently of optional benchmark fixtures.
 on:
   pull_request:
     paths:
@@ -26,11 +24,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Run Core Registry runtime and supervisor tests
+      - name: Discover and execute bounded Core Registry work
         run: |
           node --check 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
+          node --check 05_OPEN_SOURCE_LAB/core-registry/work-executor.mjs
           node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
           node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs work-discovery.json
+          node 05_OPEN_SOURCE_LAB/core-registry/work-executor.mjs work-execution-report.json
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -39,11 +39,13 @@ jobs:
         run: |
           python -m py_compile 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py
           PYTHONPATH=05_OPEN_SOURCE_LAB/scripts python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_dropbox_source_watcher.py" -v
-      - name: Upload discovered work proposals
+      - name: Upload work discovery and execution evidence
         uses: actions/upload-artifact@v4
         with:
-          name: core-registry-work-discovery
-          path: work-discovery.json
+          name: core-registry-work-evidence
+          path: |
+            work-discovery.json
+            work-execution-report.json
           if-no-files-found: error
           retention-days: 14
       - name: Validate existing research-lab registry and fixtures when present
