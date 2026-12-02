@@ -72,7 +72,7 @@ test("normalization keeps valid JSON string escapes and Unicode intact", () => {
 });
 
 test("normalization preserves valid literal backslashes before braces, brackets, and underscores", () => {
-  const note = String.raw\`literal \\_ \\{brace\\} \\[bracket\\]\`;
+  const note = "literal \\_ \\{brace\\} \\[bracket\\]";
   const raw = JSON.stringify({ topicId: "cls.demo.topic", note });
   const decoded = normalizeLegacyNotionJson(raw);
   assert.equal(decoded.valid, true);
