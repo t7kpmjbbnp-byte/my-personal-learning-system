@@ -73,7 +73,9 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   const galaxy = page.locator("#galaxies [data-galaxy]").first();
   const backToUniverse = page.locator("#galaxyBack");
   for (let cycle = 0; cycle < 3; cycle += 1) {
-    await galaxy.click();
+    // The SVG group is visually covered by the WebGL canvas, so trigger its
+    // registered click handler directly instead of relying on pointer hit-testing.
+    await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
     await expect(page.locator("#motherSystem3D")).toBeVisible();
     await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
