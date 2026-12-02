@@ -52,6 +52,7 @@ class TaskQueue:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.lease_seconds = max(30, int(lease_seconds))
         with closing(self._connect()) as db:
+            db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     id TEXT PRIMARY KEY,
@@ -76,7 +77,6 @@ class TaskQueue:
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.db_path, timeout=10, isolation_level=None)
         db.row_factory = sqlite3.Row
-        db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA busy_timeout=10000")
         return db
 
