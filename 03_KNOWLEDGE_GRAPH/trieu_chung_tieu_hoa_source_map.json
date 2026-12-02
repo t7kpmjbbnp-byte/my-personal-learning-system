@@ -150,5 +150,7 @@
         "SRC-TRIEUCHUNG-trieuchung.symptoms.tieu-chay-tao-bon-va-hoi-chung-ly-3"
       ]
     }
-  ]
+  ],
+  "note_link_mode": "shared_index",
+  "note_index_title": "Chỉ mục tri thức theo trang – Triệu chứng học tiêu hóa"
 }
