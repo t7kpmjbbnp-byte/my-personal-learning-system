@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { auditLegacyNotionPayloadRows, normalizeLegacyNotionJson } from "../src/legacy-notion-payload-audit.js";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const fixture = JSON.parse(await readFile(
   new URL("./fixtures/legacy-notion-payloads.synthetic.json", import.meta.url),
@@ -80,8 +81,8 @@ test("pure decoder preserves unknown fields and the escaped underscore value", (
 
 test("offline CLI reads fixture and emits only a dry-run report", () => {
   const output = execFileSync(process.execPath, [
-    new URL("../scripts/audit-legacy-notion-payloads.mjs", import.meta.url).pathname,
-    new URL("./fixtures/legacy-notion-payloads.synthetic.json", import.meta.url).pathname
+    fileURLToPath(new URL("../scripts/audit-legacy-notion-payloads.mjs", import.meta.url)),
+    fileURLToPath(new URL("./fixtures/legacy-notion-payloads.synthetic.json", import.meta.url))
   ], { encoding: "utf8" });
   const report = JSON.parse(output);
   assert.deepEqual(report.summary, {
