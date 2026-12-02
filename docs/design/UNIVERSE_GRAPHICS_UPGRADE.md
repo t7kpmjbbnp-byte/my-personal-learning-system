@@ -179,4 +179,6 @@ The current prototype makes the central star more dimensional with two lightweig
 
 ## Three.js runtime reliability update — 2026-12-02
 
-The external jsDelivr script was not exposed as `window.THREE` in the earlier Playwright run, so a script-tag URL assertion was insufficient and did not establish a working 3D runtime. To remove this fragile network dependency, the branch now vendors the exact existing Three.js r149 browser build at `03_KNOWLEDGE_GRAPHY/vendor/three-r149.min.js`?
+The external jsDelivr script was not exposed as `window.THREE` in the earlier Playwright run, so a script-tag URL assertion was insufficient and did not establish a working 3D runtime. To remove this fragile network dependency, the branch now vendors the exact existing Three.js r149 browser build at `03_KNOWLEDGE_GRAPH/vendor/three-r149.min.js`
+
+The upstream MIT license is included alongside the vendored file as `03_KNOWLEDGE_GRAPH/vendor/THREE-LICENSE.txt`. The browser smoke test now checks the actual runtime revision (`149`) rather than only inspecting a script URL. This is the same engine version the map already used, not an additional graphics engine.
