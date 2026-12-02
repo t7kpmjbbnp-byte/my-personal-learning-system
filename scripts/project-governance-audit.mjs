@@ -89,7 +89,11 @@ export function inspectEngineeringIssues(issues) {
     } else {
       findings.push({ code: "missing-task-id", issue: issue.number });
     }
-    if (!(issue.assignees?.length)) findings.push({ code: "missing-accountable-assignee", issue: issue.number });
+    if (!(issue.assignees?.length)) {
+      findings.push({ code: "missing-accountable-assignee", issue: issue.number });
+    } else if (issue.assignees.length !== 1) {
+      findings.push({ code: "multiple-accountable-assignees", issue: issue.number, count: issue.assignees.length });
+    }
     if (!/(acceptance criteria|tiêu chí nghiệm thu|tiêu chí chấp nhận)/i.test(body)) {
       findings.push({ code: "missing-acceptance-criteria", issue: issue.number });
     }
