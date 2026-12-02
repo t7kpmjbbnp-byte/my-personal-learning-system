@@ -77,7 +77,8 @@ export class SourceIntakeCoordinator {
       if (jobMatch) {
         const [, jobId, action] = jobMatch;
         if (request.method === "GET" && !action) return await this.getJob(jobId);
-        if (request.method === "GET" && action === "source") return await this.getSource(url, jobId);\n        if (request.method === "GET" && action === "report") return await this.getReport(jobId);
+        if (request.method === "GET" && action === "source") return await this.getSource(url, jobId);
+        if (request.method === "GET" && action === "report") return await this.getReport(jobId);
         if (request.method === "POST" && action === "heartbeat") return await this.heartbeat(request, jobId);
         if (request.method === "POST" && action === "result") return await this.submitResult(request, jobId);
         if (request.method === "POST" && action === "review") return await this.review(request, jobId);
@@ -173,7 +174,18 @@ export class SourceIntakeCoordinator {
       "content-disposition": "attachment"
     }});
   }
-  async getReport(jobId) {\n    const job = await this.storage.get("job:" + jobId);\n    if (!job || !job.reportObjectKey) return error("report_not_found", 404);\n    const object = await this.env.SOURCE_INTAKE_BUCKET.get(job.reportObjectKey);\n    if (!object) return error("report_not_found", 404);\n    return new Response(object.body, { status: 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-result-sha256": job.resultSha256 } });\n  }\n  async heartbeat(request, jobId) {
+  async getReport(jobId) {
+    const job = await this.storage.get("job:" + jobId);
+    if (!job || !job.reportObjectKey) return error("report_not_found", 404);
+    const object = await this.env.SOURCE_INTAKE_BUCKET.get(job.reportObjectKey);
+    if (!object) return error("report_not_found", 404);
+    return new Response(object.body, { status: 200, headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-result-sha256": job.resultSha256
+    }});
+  }
+  async heartbeat(request, jobId) {
     const input = await readJson(request), job = await this.storage.get("job:" + jobId);
     if (!job) return error("job_not_found", 404);
     if (!validLease(job, input.leaseId)) return error("invalid_or_expired_lease", 409);
@@ -197,8 +209,12 @@ export class SourceIntakeCoordinator {
     }
     const serialized = JSON.stringify(report);
     if (encoder.encode(serialized).byteLength > MAX_JSON_BYTES) return error("report_too_large", 413);
-    job.report = report;
     job.resultSha256 = await sha256(encoder.encode(serialized));
+    job.reportObjectKey = "reports/" + job.id + "/" + job.resultSha256 + ".json";
+    await this.env.SOURCE_INTAKE_BUCKET.put(job.reportObjectKey, serialized, {
+      httpMetadata: { contentType: "application/json; charset=utf-8" },
+      customMetadata: { jobId: job.id, resultSha256: job.resultSha256 }
+    });
     job.status = "NEEDS_REVIEW";
     job.resultReceivedAt = new Date().toISOString();
     job.updatedAt = job.resultReceivedAt;
