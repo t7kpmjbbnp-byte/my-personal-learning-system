@@ -284,8 +284,9 @@ def make_handler(*, checkpointer: Any, source_bundle_dir: Path, hmac_key: str,
                 self._send(401, {"error": str(exc)})
             except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
                 self._send(400, {"error": str(exc)})
-            except Exception:
-                self.log_error("LangGraph app bridge request failed; internal details withheld")
+            except Exception as exc:
+                # Error class/message aid local debugging; request headers and bodies are never logged.
+                self.log_error("LangGraph app bridge failed: %s: %s", type(exc).__name__, str(exc)[:240])
                 self._send(500, {"error": "LangGraph workflow failed; check local server log"})
 
         def log_message(self, fmt: str, *args: Any) -> None:
