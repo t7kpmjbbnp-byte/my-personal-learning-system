@@ -27,6 +27,7 @@ test("supervisor processes an approved finite queue and pauses unapproved tasks"
     ],
     registry,
     policy,
+    claimExecution: async () => true,
     loadFixture: async () => ({ synthetic: true, sample: "test" }),
     onEvent: async event => events.push(event),
   });
