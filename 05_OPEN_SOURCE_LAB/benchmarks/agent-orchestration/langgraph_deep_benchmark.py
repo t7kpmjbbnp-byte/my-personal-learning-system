@@ -193,7 +193,13 @@ def run_case(root: Path, decision: str, iteration: int) -> dict:
         sys.executable, str(Path(__file__).resolve()), "--phase", "pause",
         *common, "--report", str(pause_report),
     ]
-    subprocess.run(pause_cmd, check=True, capture_output=True, text=True)
+    try:
+        subprocess.run(pause_cmd, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            "pause subprocess failed; stdout=" + (exc.stdout or "")
+            + "\\nstderr=" + (exc.stderr or "")
+        ) from exc
     pause = json.loads(pause_report.read_text(encoding="utf-8"))
     assert pause["paused"] is True
     assert pause["effects_before_decision"] == []
@@ -203,7 +209,13 @@ def run_case(root: Path, decision: str, iteration: int) -> dict:
         sys.executable, str(Path(__file__).resolve()), "--phase", "resume",
         *common, "--decision", decision, "--report", str(resume_report),
     ]
-    subprocess.run(resume_cmd, check=True, capture_output=True, text=True)
+    try:
+        subprocess.run(resume_cmd, check=True, capture_output=True, text=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            "resume subprocess failed; stdout=" + (exc.stdout or "")
+            + "\\nstderr=" + (exc.stderr or "")
+        ) from exc
     resume = json.loads(resume_report.read_text(encoding="utf-8"))
     assert resume["passed"] is True
     return {
