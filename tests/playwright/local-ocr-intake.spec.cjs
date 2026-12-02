@@ -65,7 +65,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   const dataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1500;
-    canvas.height = 420;
+    canvas.height = 520;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
