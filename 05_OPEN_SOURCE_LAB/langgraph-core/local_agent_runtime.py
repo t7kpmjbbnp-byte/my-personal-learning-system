@@ -244,10 +244,12 @@ TOOL_SPEC = [{
 
 
 class OllamaAgent:
-    def __init__(self, model: str = DEFAULT_MODEL, timeout: int = 300):
+    def __init__(self, model: str = DEFAULT_MODEL, timeout: int = 300, num_ctx: int = 2048):
         if not model or any(c.isspace() for c in model):
             raise ValueError("Invalid Ollama model name")
-        self.model, self.timeout = model, timeout
+        if type(num_ctx) is not int or not 1024 <= num_ctx <= 8192:
+            raise ValueError("num_ctx must be an integer between 1024 and 8192")
+        self.model, self.timeout, self.num_ctx = model, timeout, num_ctx
 
     def _chat(self, messages: list[dict[str, Any]]) -> dict[str, Any]:
         body = json.dumps({
