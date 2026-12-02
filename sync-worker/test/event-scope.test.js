@@ -78,3 +78,48 @@ test("preserves unknown legacy fields and clamps levels to the five-light scale"
   assert.equal(normalized.lessonLevelBefore, 5);
   assert.equal(normalized.lessonLevelAfter, 0);
 });
+
+
+test("lesson scope without a stable lessonId is downgraded to topic scope", () => {
+  const normalized = scope.normalizeEvent({ eventId: "malformed", scope: "lesson", beforeLevel: 2, afterLevel: 2, lessonLevelBefore: 1, lessonLevelAfter: 2 });
+  assert.equal(normalized.scope, "topic");
+  assert.equal(normalized.lessonId, null);
+  assert.equal(normalized.lessonLevelBefore, null);
+  assert.equal(normalized.lessonLevelAfter, null);
+});
+
+test("round-trips schema v2 through Worker payload envelope and cloud hydration", () => {
+  const original = scope.createEvent({
+    eventId: "roundtrip-v2-lesson", occurredAt: "2026-12-02T15:00:00.000Z",
+    topicId: "cls.morphology.x-quang-bung-khong-chuan-bi", type: "satellite_assessment",
+    beforeLevel: 0, afterLevel: 0,
+    details: { lessonId: "cls-xray-free-air-1", lessonBeforeLevel: 1, lessonAfterLevel: 3,
+      result: "progress", evidence: "Synthetic round-trip evidence" }
+  });
+  const notionPayload = JSON.parse(JSON.stringify({ userPayload: { appEvent: original }, state: { lightLevel: 0 }, topicId: original.topicId }));
+  const restored = scope.restoreCloudEvent({ eventId: original.eventId, occurredAt: original.occurredAt,
+    topicId: original.topicId, payload: notionPayload }, original.topicId);
+  assert.equal(restored.eventId, original.eventId);
+  assert.equal(restored.scope, "lesson");
+  assert.equal(restored.lessonId, "cls-xray-free-air-1");
+  assert.equal(restored.topicLevelBefore, 0);
+  assert.equal(restored.topicLevelAfter, 0);
+  assert.equal(restored.lessonLevelBefore, 1);
+  assert.equal(restored.lessonLevelAfter, 3);
+  assert.equal(restored.details.result, "progress");
+  assert.equal(restored.details.evidence, "Synthetic round-trip evidence");
+});
+
+test("hydrates legacy rows without appEvent while preserving event identity and satellite levels", () => {
+  const restored = scope.restoreCloudEvent({ eventId: "legacy-row-42",
+    occurredAt: "2026-11-29T06:00:00.000Z", type: "Đánh giá đạt",
+    beforeLevel: 0, afterLevel: 0, evidence: "Legacy satellite evidence",
+    payload: { userPayload: { lessonId: "schilling-test", lessonBeforeLevel: 1, lessonAfterLevel: 2 } }
+  }, "cls.function.ruot-non");
+  assert.equal(restored.eventId, "legacy-row-42");
+  assert.equal(restored.topicId, "cls.function.ruot-non");
+  assert.equal(restored.scope, "lesson");
+  assert.equal(restored.lessonId, "schilling-test");
+  assert.equal(restored.lessonLevelBefore, 1);
+  assert.equal(restored.lessonLevelAfter, 2);
+});
