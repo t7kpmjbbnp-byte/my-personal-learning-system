@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { classifyBranch, findDuplicateOpenPRs, inspectEngineeringIssues } from "./project-governance-audit.mjs";
 
 test("default branch is never marked stale", () => {
@@ -55,4 +57,15 @@ test("duplicate Task-ID is reported", () => {
     { number: 2, title: "B", body: "- **Task-ID:** ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] }
   ]);
   assert.equal(result.findings.filter(item => item.code === "duplicate-task-id").length, 1);
+});
+
+
+test("CLI entrypoint executes portably and reports missing configuration", () => {
+  const script = fileURLToPath(new URL("./project-governance-audit.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [script], {
+    encoding: "utf8",
+    env: { ...process.env, GITHUB_REPOSITORY: "", GITHUB_TOKEN: "" }
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /GITHUB_REPOSITORY and GITHUB_TOKEN are required/);
 });
