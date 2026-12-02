@@ -286,6 +286,25 @@ def run_source_engine(source: Path, out: Path, language: str, dpi: int,
     return manifest, units
 
 
+def run_review_bridge(out: Path) -> dict:
+    bridge = REPO_ROOT / "05_OPEN_SOURCE_LAB" / "scripts" / "source_engine_review_bridge.py"
+    if not bridge.is_file():
+        raise AgentError("The repository's OCR Review Bridge is missing")
+    report_path = out / "source-engine-review.txt"
+    command = [
+        sys.executable, str(bridge),
+        "--manifest", str(out / "source-manifest.json"),
+        "--units", str(out / "source-units.jsonl"),
+        "--out", str(report_path),
+    ]
+    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
+                            timeout=120, check=False)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout)[-2000:]
+        raise AgentError("OCR Review Bridge rejected the extraction: " + detail)
+    return read_json(report_path.with_suffix(".review.json"))
+
+
 def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
                 tesseract_env: dict[str, str], engine_version: str) -> None:
     job, lease_id = claimed["job"], claimed["leaseId"]
@@ -317,7 +336,9 @@ def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
         with LeaseHeartbeat(client, job_id, lease_id, args.heartbeat_seconds) as heartbeat:
             manifest, units = run_source_engine(engine_source, engine_out, args.language, args.dpi, tesseract_env)
             heartbeat.ensure_valid()
+            bridge_summary = run_review_bridge(engine_out)
             pages, engine_metadata = build_page_report(manifest, units, page_count, source_hash)
+            engine_metadata["reviewBridge"] = bridge_summary
             heartbeat.ensure_valid()
         report = {
             "schemaVersion": 1,
