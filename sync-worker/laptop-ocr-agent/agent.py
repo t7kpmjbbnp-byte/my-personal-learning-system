@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Local, owner-operated OCR worker for the private SÁCH TRỜI intake queue.
+"""Local Windows worker that reuses SÁCH TRỜI Source Engine for private OCR jobs.
 
-No cloud OCR, telemetry, auto-publication, or learning-progress writes.
-Requires Python 3.10+, Tesseract (Vietnamese language data), and Poppler for PDFs.
+No hosted OCR, telemetry, Notion writes, publication, or learner-progress writes.
 """
 from __future__ import annotations
 
@@ -14,6 +13,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -28,49 +28,125 @@ MAX_SOURCE_BYTES = 25 * 1024 * 1024
 MAX_REPORT_BYTES = 2 * 1024 * 1024
 MAX_PAGE_TEXT = 100_000
 DEFAULT_BASE_URL = "https://sach-troi-sync.h4grph4ms2.workers.dev"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 class AgentError(RuntimeError):
     pass
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def natural_page_number(path: Path) -> int:
-    match = re.search(r"-(\d+)$", path.stem)
-    if not match:
-        raise AgentError(f"Cannot determine rendered PDF page number: {path.name}")
-    return int(match.group(1))
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
 
 
 def json_bytes(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
+def read_json(path: Path) -> dict:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise AgentError(f"Cannot read Source Engine output {path.name}: {exc}") from None
+    if not isinstance(value, dict):
+        raise AgentError(f"Source Engine output {path.name} is not a JSON object")
+    return value
+
+
+def read_units(path: Path) -> list[dict]:
+    units = []
+    try:
+        with path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, start=1):
+                if not line.strip():
+                    continue
+                try:
+                    item = json.loads(line)
+                except json.JSONDecodeError:
+                    raise AgentError(f"Invalid Source Engine JSONL at line {line_number}") from None
+                if not isinstance(item, dict):
+                    raise AgentError(f"Source Engine unit at line {line_number} is not an object")
+                units.append(item)
+    except OSError as exc:
+        raise AgentError(f"Cannot read Source Engine units: {exc}") from None
+    return units
+
+
+def build_page_report(manifest: dict, units: list[dict], expected_pages: int,
+                      source_hash: str) -> tuple[list[dict], dict]:
+    if manifest.get("ingestion_status") == "failed":
+        raise AgentError("Source Engine marked extraction as failed")
+    coverage = manifest.get("coverage")
+    if not isinstance(coverage, dict) or coverage.get("expected_units") != expected_pages:
+        raise AgentError("Source Engine page count does not match the intake job")
+    asset = manifest.get("original_asset")
+    if not isinstance(asset, dict) or not isinstance(asset.get("sha256"), str):
+        raise AgentError("Source Engine manifest is missing source fingerprint")
+
+    page_text: dict[int, list[str]] = {number: [] for number in range(1, expected_pages + 1)}
+    non_text: dict[int, list[str]] = {number: [] for number in range(1, expected_pages + 1)}
+    seen_ids: set[str] = set()
+    for unit in units:
+        unit_id = unit.get("unit_id")
+        if not isinstance(unit_id, str) or not unit_id or unit_id in seen_ids:
+            raise AgentError("Source Engine produced a missing or duplicate unit_id")
+        seen_ids.add(unit_id)
+        locator = unit.get("locator")
+        if not isinstance(locator, dict):
+            raise AgentError(f"Source Engine unit {unit_id} has no locator")
+        page = locator.get("page")
+        if page is None and locator.get("kind") == "image_region":
+            page = 1
+        if not isinstance(page, int) or not 1 <= page <= expected_pages:
+            raise AgentError(f"Source Engine unit {unit_id} has an invalid page locator")
+        if unit.get("content_type") == "text":
+            text = unit.get("content")
+            if not isinstance(text, str):
+                raise AgentError(f"Source Engine text unit {unit_id} is not text")
+            if text.strip():
+                page_text[page].append(f"[{unit_id}]\n{text.strip()}")
+        else:
+            non_text[page].append(f"{unit_id}:{unit.get('content_type', 'unknown')}")
+
+    pages = []
+    for page_number in range(1, expected_pages + 1):
+        text = "\n\n".join(page_text[page_number]).strip()
+        if len(text) > MAX_PAGE_TEXT:
+            raise AgentError(f"Page {page_number} exceeded the Worker text limit")
+        if non_text[page_number]:
+            marker = "[NEEDS VISUAL REVIEW: " + ", ".join(non_text[page_number]) + "]"
+            text = (text + "\n\n" + marker).strip()
+        pages.append({"pageNumber": page_number, "text": text})
+
+    extraction_runs = manifest.get("extraction_runs")
+    engine_summary = {
+        "name": "SACH_TROI_SOURCE_ENGINE",
+        "manifestSourceId": manifest.get("source_id"),
+        "manifestSourceSha256": asset["sha256"],
+        "transportSourceSha256": source_hash,
+        "extractionStatus": manifest.get("ingestion_status"),
+        "coverage": coverage,
+        "metadata": manifest.get("metadata", {}),
+        "extractionRuns": extraction_runs if isinstance(extraction_runs, list) else [],
+        "nonTextUnitsByPage": {str(k): v for k, v in non_text.items() if v},
+        "warning": "OCR/extraction is unverified; figures and tables require comparison with the original.",
+    }
+    return pages, engine_summary
+
+
 class IntakeClient:
     def __init__(self, base_url: str, token: str, timeout: int = 120):
-        self.base_url = base_url.rstrip("/")
-        self.token = token
-        self.timeout = timeout
+        self.base_url, self.token, self.timeout = base_url.rstrip("/"), token, timeout
 
     def request(self, method: str, path: str, body: bytes | None = None,
                 content_type: str | None = None) -> tuple[bytes, dict[str, str]]:
-        headers = {
-            "Authorization": "Bearer " + self.token,
-            "Accept": "application/json",
-            "Cache-Control": "no-store",
-        }
+        headers = {"Authorization": "Bearer " + self.token, "Accept": "application/json",
+                   "Cache-Control": "no-store"}
         if content_type:
             headers["Content-Type"] = content_type
-        req = urllib.request.Request(self.base_url + path, data=body, headers=headers, method=method)
+        request = urllib.request.Request(self.base_url + path, data=body, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 return response.read(MAX_REPORT_BYTES + 1), dict(response.headers.items())
         except urllib.error.HTTPError as exc:
             detail = exc.read(4096).decode("utf-8", errors="replace")
@@ -84,31 +160,30 @@ class IntakeClient:
         if len(raw) > MAX_REPORT_BYTES:
             raise AgentError("Worker JSON response exceeded safety limit")
         try:
-            result = json.loads(raw.decode("utf-8"))
+            value = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError):
             raise AgentError("Worker returned invalid JSON") from None
-        if not isinstance(result, dict):
+        if not isinstance(value, dict):
             raise AgentError("Worker returned an unexpected JSON shape")
-        return result
+        return value
 
     def claim(self) -> dict | None:
-        payload = self.request_json("GET", "/v1/intake/jobs")
-        job = payload.get("job")
+        response = self.request_json("GET", "/v1/intake/jobs")
+        job = response.get("job")
         if job is None:
             return None
-        if not isinstance(job, dict) or not payload.get("leaseId"):
+        if not isinstance(job, dict) or not response.get("leaseId"):
             raise AgentError("Claim response is missing job or lease")
-        return {"job": job, "leaseId": payload["leaseId"]}
+        return {"job": job, "leaseId": response["leaseId"]}
 
     def download(self, job_id: str, lease_id: str, destination: Path, expected_hash: str) -> None:
         query = urllib.parse.urlencode({"leaseId": lease_id})
         raw, headers = self.request("GET", f"/v1/intake/jobs/{job_id}/source?{query}")
         if len(raw) > MAX_SOURCE_BYTES:
             raise AgentError("Downloaded source exceeds 25 MiB")
-        actual_hash = hashlib.sha256(raw).hexdigest()
-        header_hash = headers.get("x-source-sha256", "")
-        if actual_hash != expected_hash or header_hash != expected_hash:
-            raise AgentError("Downloaded source SHA-256 does not match the queued source")
+        actual_hash = sha256_bytes(raw)
+        if actual_hash != expected_hash or headers.get("x-source-sha256") != expected_hash:
+            raise AgentError("Downloaded source SHA-256 mismatch")
         destination.write_bytes(raw)
 
     def heartbeat(self, job_id: str, lease_id: str) -> None:
@@ -116,26 +191,23 @@ class IntakeClient:
 
     def submit(self, job_id: str, lease_id: str, report: dict) -> dict:
         payload = {"leaseId": lease_id, "report": report}
-        encoded = json_bytes(payload)
-        if len(encoded) > MAX_REPORT_BYTES:
-            raise AgentError("OCR report exceeds the Worker 2 MiB limit; no result was submitted")
+        if len(json_bytes(payload)) > MAX_REPORT_BYTES:
+            raise AgentError("OCR report exceeds Worker 2 MiB limit; refusing truncation")
         return self.request_json("POST", f"/v1/intake/jobs/{job_id}/result", payload)
 
 
 class LeaseHeartbeat:
-    def __init__(self, client: IntakeClient, job_id: str, lease_id: str, interval: int = 60):
-        self.client, self.job_id, self.lease_id = client, job_id, lease_id
-        self.interval = interval
+    def __init__(self, client: IntakeClient, job_id: str, lease_id: str, interval: int):
+        self.client, self.job_id, self.lease_id, self.interval = client, job_id, lease_id, interval
         self.stop_event = threading.Event()
         self.failure: list[Exception] = []
-        self.thread = threading.Thread(target=self._run, name="intake-lease-heartbeat", daemon=True)
+        self.thread = threading.Thread(target=self._run, name="intake-heartbeat", daemon=True)
 
-    def _run(self) -> None:
+    def _run(self):
         while not self.stop_event.wait(self.interval):
             try:
                 self.client.heartbeat(self.job_id, self.lease_id)
-                LOG.debug("Lease renewed for job %s", self.job_id)
-            except Exception as exc:  # stop OCR result submission if lease ownership is lost
+            except Exception as exc:
                 self.failure.append(exc)
                 LOG.error("Lease renewal failed for job %s: %s", self.job_id, exc)
                 self.stop_event.set()
@@ -148,107 +220,83 @@ class LeaseHeartbeat:
         self.stop_event.set()
         self.thread.join(timeout=5)
 
-    def ensure_valid(self) -> None:
+    def ensure_valid(self):
         if self.failure:
-            raise AgentError("Lease was lost; refusing to submit OCR output") from self.failure[0]
+            raise AgentError("Lease lost; refusing to submit OCR output") from self.failure[0]
 
 
-def command_version(command: str, args: list[str]) -> str:
+def find_executable(command: str) -> str:
     executable = shutil.which(command) or (command if Path(command).is_file() else None)
     if not executable:
         raise AgentError(f"Required executable not found: {command}")
+    return str(Path(executable).resolve())
+
+
+def prepare_environment(tesseract: str) -> dict[str, str]:
+    env = os.environ.copy()
+    executable = find_executable(tesseract)
+    env["PATH"] = str(Path(executable).parent) + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def check_tesseract(tesseract: str, env: dict[str, str]) -> str:
+    executable = find_executable(tesseract)
+    result = subprocess.run([executable, "--list-langs"], capture_output=True, text=True,
+                            timeout=20, check=False, env=env)
+    if result.returncode != 0 or not re.search(r"^vie$", result.stdout, re.MULTILINE):
+        raise AgentError("Tesseract Vietnamese language data 'vie' is missing or unavailable")
+    version = subprocess.run([executable, "--version"], capture_output=True, text=True,
+                             timeout=20, check=False, env=env)
+    return (version.stdout or version.stderr).splitlines()[0]
+
+
+def convert_heic(source: Path, output: Path, magick: str) -> None:
+    executable = find_executable(magick)
+    result = subprocess.run([executable, str(source), str(output)], capture_output=True,
+                            text=True, timeout=180, check=False)
+    if result.returncode != 0 or not output.is_file():
+        raise AgentError("ImageMagick could not decode this HEIC image")
+
+
+def run_source_engine(source: Path, out: Path, language: str, dpi: int,
+                      env: dict[str, str]) -> tuple[dict, list[dict]]:
+    repo_reader = REPO_ROOT / "04_SOURCE_ENGINE" / "reader.py"
+    if not repo_reader.is_file():
+        raise AgentError("The repository's 04_SOURCE_ENGINE/reader.py is missing")
+    command = [sys.executable, str(repo_reader), str(source), "--out", str(out),
+               "--lang", language, "--dpi", str(dpi)]
+    result = subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True,
+                             timeout=900, check=False, env=env)
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout)[-2500:]
+        raise AgentError("Source Engine failed; job remains unsubmitted: " + detail)
+    manifest = read_json(out / "source-manifest.json")
+    units_path = out / "source-units.jsonl"
+    units = []
     try:
-        completed = subprocess.run([executable, *args], capture_output=True, text=True, timeout=20, check=False)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise AgentError(f"Cannot run {command}: {exc}") from None
-    output = (completed.stdout + "\n" + completed.stderr).strip()
-    return output.splitlines()[0] if output else f"exit={completed.returncode}"
+        with units_path.open("r", encoding="utf-8") as stream:
+            for line_number, line in enumerate(stream, start=1):
+                if line.strip():
+                    unit = json.loads(line)
+                    if not isinstance(unit, dict):
+                        raise AgentError(f"Invalid Source Engine unit at line {line_number}")
+                    units.append(unit)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise AgentError(f"Cannot parse Source Engine units: {exc}") from None
+    return manifest, units
 
 
-def tesseract_languages(tesseract: str) -> set[str]:
-    executable = shutil.which(tesseract) or (tesseract if Path(tesseract).is_file() else None)
-    if not executable:
-        raise AgentError(f"Tesseract executable not found: {tesseract}")
-    result = subprocess.run([executable, "--list-langs"], capture_output=True, text=True, timeout=20, check=False)
-    languages = set(re.findall(r"^[a-zA-Z0-9_]+$", result.stdout, flags=re.MULTILINE))
-    if "vie" not in languages:
-        raise AgentError("Tesseract Vietnamese language data 'vie' is missing. Install vie.traineddata first.")
-    return languages
-
-
-def pdf_page_count(pdfinfo: str, source: Path) -> int:
-    executable = shutil.which(pdfinfo) or (pdfinfo if Path(pdfinfo).is_file() else None)
-    if not executable:
-        raise AgentError(f"Poppler pdfinfo executable not found: {pdfinfo}")
-    result = subprocess.run([executable, str(source)], capture_output=True, text=True, timeout=60, check=False)
-    if result.returncode != 0:
-        raise AgentError("pdfinfo could not read the uploaded PDF")
-    match = re.search(r"^Pages:\s+(\d+)\s*$", result.stdout, flags=re.MULTILINE)
-    if not match:
-        raise AgentError("Could not determine PDF page count")
-    return int(match.group(1))
-
-
-def render_pages(source: Path, content_type: str, expected_pages: int, work: Path,
-                 pdfinfo: str, pdftoppm: str, magick: str) -> list[Path]:
-    if content_type == "application/pdf":
-        actual_pages = pdf_page_count(pdfinfo, source)
-        if actual_pages != expected_pages:
-            raise AgentError(f"PDF page count mismatch: queued={expected_pages}, actual={actual_pages}")
-        executable = shutil.which(pdftoppm) or (pdftoppm if Path(pdftoppm).is_file() else None)
-        if not executable:
-            raise AgentError(f"Poppler pdftoppm executable not found: {pdftoppm}")
-        prefix = work / "page"
-        result = subprocess.run([executable, "-r", "300", "-png", str(source), str(prefix)],
-                                capture_output=True, text=True, timeout=600, check=False)
-        if result.returncode != 0:
-            raise AgentError("pdftoppm failed to render the PDF")
-        pages = sorted(work.glob("page-*.png"), key=natural_page_number)
-        if len(pages) != expected_pages:
-            raise AgentError(f"Rendered page count mismatch: expected={expected_pages}, rendered={len(pages)}")
-        return pages
-    if expected_pages != 1:
-        raise AgentError("Image uploads must have exactly one page")
-    if content_type == "image/heic":
-        executable = shutil.which(magick) or (magick if Path(magick).is_file() else None)
-        if not executable:
-            raise AgentError("HEIC conversion needs ImageMagick with HEIC support (magick)")
-        output = work / "page-1.png"
-        result = subprocess.run([executable, str(source), str(output)], capture_output=True, text=True, timeout=180, check=False)
-        if result.returncode != 0 or not output.exists():
-            raise AgentError("ImageMagick could not decode this HEIC file")
-        return [output]
-    return [source]
-
-
-def run_tesseract(tesseract: str, image: Path, language: str, psm: int) -> str:
-    executable = shutil.which(tesseract) or (tesseract if Path(tesseract).is_file() else None)
-    if not executable:
-        raise AgentError(f"Tesseract executable not found: {tesseract}")
-    result = subprocess.run([executable, str(image), "stdout", "-l", language, "--psm", str(psm)],
-                            capture_output=True, timeout=300, check=False)
-    if result.returncode != 0:
-        message = result.stderr.decode("utf-8", errors="replace")[-1200:]
-        raise AgentError("Tesseract OCR failed: " + message)
-    text = result.stdout.decode("utf-8", errors="replace").replace("\x00", "").strip()
-    if len(text) > MAX_PAGE_TEXT:
-        raise AgentError("OCR text for one page exceeded the 100,000-character safety limit")
-    return text
-
-
-def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace) -> None:
+def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace,
+                tesseract_env: dict[str, str], engine_version: str) -> None:
     job, lease_id = claimed["job"], claimed["leaseId"]
-    job_id = job.get("id")
+    job_id, source_hash = job.get("id"), job.get("sha256")
     if not isinstance(job_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", job_id, re.I):
         raise AgentError("Claimed job has an invalid ID")
-    source_hash = job.get("sha256")
     if not isinstance(source_hash, str) or not re.fullmatch(r"[a-f0-9]{64}", source_hash):
-        raise AgentError("Claimed job has an invalid source hash")
-    size = job.get("sizeBytes")
-    page_count = job.get("pageCount")
-    content_type = job.get("contentType")
-    if not isinstance(size, int) or not 1 <= size <= MAX_SOURCE_BYTES:
+        raise AgentError("Claimed job has an invalid SHA-256")
+    if not isinstance(job.get("sizeBytes"), int) or not 1 <= job["sizeBytes"] <= MAX_SOURCE_BYTES:
         raise AgentError("Claimed job has an invalid file size")
+    page_count, content_type = job.get("pageCount"), job.get("contentType")
     if not isinstance(page_count, int) or not 1 <= page_count <= 50:
         raise AgentError("Claimed job has an invalid page count")
     if content_type not in {"application/pdf", "image/jpeg", "image/png", "image/heic"}:
@@ -256,28 +304,31 @@ def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace) -
 
     with tempfile.TemporaryDirectory(prefix="sach-troi-ocr-") as temp:
         work = Path(temp)
-        source = work / ("source.pdf" if content_type == "application/pdf" else
-                         "source.heic" if content_type == "image/heic" else
-                         "source.jpg" if content_type == "image/jpeg" else "source.png")
+        source = work / {"application/pdf": "source.pdf", "image/jpeg": "source.jpg",
+                         "image/png": "source.png", "image/heic": "source.heic"}[content_type]
         client.download(job_id, lease_id, source, source_hash)
+        engine_source = source
+        preprocessing = None
+        if content_type == "image/heic":
+            engine_source = work / "source-converted.png"
+            convert_heic(source, engine_source, args.magick)
+            preprocessing = "HEIC converted locally to PNG by ImageMagick; original SHA-256 retained separately"
+        engine_out = work / "source-engine"
         with LeaseHeartbeat(client, job_id, lease_id, args.heartbeat_seconds) as heartbeat:
-            page_images = render_pages(source, content_type, page_count, work,
-                                       args.pdfinfo, args.pdftoppm, args.magick)
-            pages = []
-            for index, image_path in enumerate(page_images, start=1):
-                heartbeat.ensure_valid()
-                LOG.info("OCR job %s — trang %s/%s", job_id, index, page_count)
-                text = run_tesseract(args.tesseract, image_path, args.language, args.psm)
-                pages.append({"pageNumber": index, "text": text})
+            manifest, units = run_source_engine(engine_source, engine_out, args.language, args.dpi, tesseract_env)
+            heartbeat.ensure_valid()
+            pages, engine_metadata = build_page_report(manifest, units, page_count, source_hash)
             heartbeat.ensure_valid()
         report = {
             "schemaVersion": 1,
             "sourceSha256": source_hash,
-            "engine": "tesseract",
-            "engineVersion": command_version(args.tesseract, ["--version"]),
+            "engine": "sach-troi-source-engine",
+            "engineVersion": engine_version,
             "languages": args.language,
-            "renderDpi": 300 if content_type == "application/pdf" else None,
+            "renderDpi": args.dpi if content_type == "application/pdf" else None,
             "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "sourceEngine": engine_metadata,
+            "preprocessing": preprocessing,
             "pages": pages,
         }
         result = client.submit(job_id, lease_id, report)
@@ -286,16 +337,14 @@ def process_job(client: IntakeClient, claimed: dict, args: argparse.Namespace) -
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Local OCR worker for SÁCH TRỜI private intake")
+    parser = argparse.ArgumentParser(description="Local Source Engine worker for SÁCH TRỜI private intake")
     parser.add_argument("--base-url", default=os.environ.get("SACH_TROI_WORKER_URL", DEFAULT_BASE_URL))
     parser.add_argument("--poll-seconds", type=int, default=20)
     parser.add_argument("--heartbeat-seconds", type=int, default=60)
-    parser.add_argument("--once", action="store_true", help="claim at most one job and exit")
+    parser.add_argument("--once", action="store_true")
     parser.add_argument("--language", default=os.environ.get("SACH_TROI_OCR_LANG", "vie+eng"))
-    parser.add_argument("--psm", type=int, default=3)
+    parser.add_argument("--dpi", type=int, default=220)
     parser.add_argument("--tesseract", default=os.environ.get("TESSERACT_CMD", "tesseract"))
-    parser.add_argument("--pdfinfo", default=os.environ.get("PDFINFO_CMD", "pdfinfo"))
-    parser.add_argument("--pdftoppm", default=os.environ.get("PDFTOPPM_CMD", "pdftoppm"))
     parser.add_argument("--magick", default=os.environ.get("MAGICK_CMD", "magick"))
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     return parser.parse_args()
@@ -315,9 +364,13 @@ def main() -> int:
     if args.poll_seconds < 5 or not 15 <= args.heartbeat_seconds <= 180:
         LOG.error("Use poll-seconds >= 5 and heartbeat-seconds between 15 and 180.")
         return 2
+    if not 150 <= args.dpi <= 400:
+        LOG.error("Use a render DPI between 150 and 400.")
+        return 2
     try:
-        tesseract_languages(args.tesseract)
-        LOG.info("Tesseract ready; Vietnamese language data is available.")
+        env = prepare_environment(args.tesseract)
+        engine_version = check_tesseract(args.tesseract, env)
+        LOG.info("Local Source Engine ready; %s; Vietnamese OCR enabled.", engine_version)
         client = IntakeClient(args.base_url, token)
         while True:
             try:
@@ -329,7 +382,7 @@ def main() -> int:
                     time.sleep(args.poll_seconds)
                     continue
                 LOG.info("Claimed private source job %s", claimed["job"].get("id"))
-                process_job(client, claimed, args)
+                process_job(client, claimed, args, env, engine_version)
             except AgentError as exc:
                 LOG.error("%s", exc)
                 if args.once:
