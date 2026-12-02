@@ -4,6 +4,7 @@ import time
 import unittest
 from pathlib import Path
 from contextlib import closing
+from unittest.mock import patch
 
 from local_agent_runtime import (
     LocalAgentWorker, OllamaAgent, QueueError, TaskQueue, read_repo_file,
@@ -95,3 +96,31 @@ class ReadOnlyToolTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OllamaConfigurationTests(unittest.TestCase):
+    def test_rejects_context_outside_supported_bounds(self):
+        for value in (512, 9000, True, 2048.5):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    OllamaAgent(num_ctx=value)
+
+    def test_chat_request_uses_selected_model_and_context_without_network(self):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, _limit):
+                return b'{"message":{"role":"assistant","content":"ok"}}'
+
+        agent = OllamaAgent(model="qwen3:4b-lite", num_ctx=2048)
+        with patch("local_agent_runtime.urlopen", return_value=FakeResponse()) as mocked:
+            message = agent._chat([{"role": "user", "content": "hello"}])
+        self.assertEqual(message["content"], "ok")
+        request = mocked.call_args.args[0]
+        body = json.loads(request.data.decode("utf-8"))
+        self.assertEqual(body["model"], "qwen3:4b-lite")
+        self.assertEqual(body["options"]["num_ctx"], 2048)
