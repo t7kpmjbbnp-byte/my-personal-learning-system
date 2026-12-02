@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from fsrs import Card
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command
 
 from runtime import (
     LearningPlan,
@@ -140,3 +141,29 @@ def test_sqlite_checkpoint_resumes_after_reopening_database(tmp_path):
     assert resumed["status"] == "PROPOSED_NOT_WRITTEN"
     assert resumed["event_proposal"]["persistence"] == "NOT_WRITTEN"
     assert resumed["event_proposal"]["requires_separate_authorized_commit"] is True
+
+def test_resume_rejects_non_boolean_approval_values():
+    app = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+    start_learning_request(app, request(), thread_id="strict-approval-bool")
+
+    for invalid in ("false", 0, 1, None):
+        try:
+            resume_learning_request(
+                app, thread_id="strict-approval-bool", approved=invalid
+            )
+        except ValueError as exc:
+            assert "boolean" in str(exc)
+        else:
+            raise AssertionError(f"Non-boolean approval was accepted: {invalid!r}")
+
+    # Also protect the graph boundary if a caller bypasses the public helper.
+    try:
+        app.invoke(
+            Command(resume={"approved": "false"}),
+            {"configurable": {"thread_id": "strict-approval-bool"}},
+        )
+    except ValueError as exc:
+        assert "boolean approved" in str(exc)
+    else:
+        raise AssertionError("Graph accepted a string as an approval decision")
+
