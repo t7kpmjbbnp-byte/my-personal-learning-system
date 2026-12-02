@@ -1,0 +1,164 @@
+"""Process-level SQLite safety probes (stdlib only; synthetic data).
+
+These tests exercise SQLite's locking and crash-recovery behavior directly.
+They do not claim that concurrent LangGraph graph invocations are safe, nor
+that SQLite is suitable for multi-host production deployment.
+"""
+from __future__ import annotations
+
+import multiprocessing
+import os
+import queue
+import sqlite3
+import time
+from pathlib import Path
+
+
+def _hold_write_lock(database: str, acquired, release) -> None:
+    connection = sqlite3.connect(database, timeout=5.0)
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(
+            "INSERT INTO probe_events(event_id) VALUES (?)", ("lock-holder",)
+        )
+        acquired.set()
+        if not release.wait(10):
+            raise TimeoutError("test did not release SQLite writer lock")
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def _write_with_busy_timeout(database: str, started, results) -> None:
+    connection = sqlite3.connect(database, timeout=5.0)
+    try:
+        started.set()
+        connection.execute(
+            "INSERT INTO probe_events(event_id) VALUES (?)", ("waiting-writer",)
+        )
+        connection.commit()
+        results.put(("committed", None))
+    except Exception as exc:  # reported to the parent process for assertion
+        results.put(("error", repr(exc)))
+        raise
+    finally:
+        connection.close()
+
+
+def _crash_with_uncommitted_transaction(database: str, transaction_open) -> None:
+    connection = sqlite3.connect(database, timeout=5.0)
+    connection.execute("BEGIN IMMEDIATE")
+    connection.execute(
+        "INSERT INTO probe_events(event_id) VALUES (?)", ("uncommitted-crash",)
+    )
+    transaction_open.set()
+    # Simulate abrupt process termination: no commit, rollback, or connection close.
+    os._exit(23)
+
+
+def _initialize_database(database: Path) -> None:
+    with sqlite3.connect(database, timeout=5.0) as connection:
+        connection.execute("PRAGMA journal_mode=WAL")
+        connection.execute(
+            "CREATE TABLE probe_events (event_id TEXT PRIMARY KEY NOT NULL)"
+        )
+
+
+def test_two_process_writers_observe_lock_and_busy_timeout_serializes(tmp_path):
+    context = multiprocessing.get_context("spawn")
+    database = tmp_path / "concurrent-writers.sqlite"
+    _initialize_database(database)
+
+    acquired = context.Event()
+    release = context.Event()
+    holder = context.Process(
+        target=_hold_write_lock, args=(str(database), acquired, release)
+    )
+    holder.start()
+    assert acquired.wait(10), "lock-holder process did not acquire write lock"
+
+    # A short busy timeout must fail explicitly rather than silently losing a write.
+    with sqlite3.connect(database, timeout=0.1) as contender:
+        try:
+            contender.execute(
+                "INSERT INTO probe_events(event_id) VALUES (?)", ("short-timeout",)
+            )
+            contender.commit()
+        except sqlite3.OperationalError as exc:
+            assert "locked" in str(exc).lower()
+        else:
+            raise AssertionError("competing writer unexpectedly bypassed SQLite lock")
+
+    started = context.Event()
+    results = context.Queue()
+    writer = context.Process(
+        target=_write_with_busy_timeout,
+        args=(str(database), started, results),
+    )
+    writer.start()
+    assert started.wait(10), "waiting writer did not start"
+    time.sleep(0.2)  # allow the child to enter SQLite's busy wait
+    release.set()
+
+    writer.join(10)
+    holder.join(10)
+    if writer.is_alive():
+        writer.terminate()
+        writer.join()
+        raise AssertionError("waiting writer did not finish within timeout")
+    if holder.is_alive():
+        holder.terminate()
+        holder.join()
+        raise AssertionError("lock-holder process did not finish")
+    assert writer.exitcode == 0
+    assert holder.exitcode == 0
+    try:
+        result = results.get(timeout=2)
+    except queue.Empty as exc:
+        raise AssertionError("writer process returned no result") from exc
+    assert result == ("committed", None)
+
+    with sqlite3.connect(database) as connection:
+        rows = {
+            row[0]
+            for row in connection.execute(
+                "SELECT event_id FROM probe_events ORDER BY event_id"
+            )
+        }
+    assert rows == {"lock-holder", "waiting-writer"}
+
+
+def test_wal_database_recovers_after_process_dies_mid_transaction(tmp_path):
+    context = multiprocessing.get_context("spawn")
+    database = tmp_path / "crash-recovery.sqlite"
+    _initialize_database(database)
+
+    transaction_open = context.Event()
+    crashed = context.Process(
+        target=_crash_with_uncommitted_transaction,
+        args=(str(database), transaction_open),
+    )
+    crashed.start()
+    assert transaction_open.wait(10), "crash process did not open transaction"
+    crashed.join(10)
+    if crashed.is_alive():
+        crashed.terminate()
+        crashed.join()
+        raise AssertionError("crash process did not terminate")
+    assert crashed.exitcode == 23
+
+    # Reopening forces SQLite recovery; the uncommitted row must not appear.
+    with sqlite3.connect(database, timeout=5.0) as connection:
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+        assert integrity == "ok"
+        rows = connection.execute(
+            "SELECT event_id FROM probe_events"
+        ).fetchall()
+        assert rows == []
+        connection.execute(
+            "INSERT INTO probe_events(event_id) VALUES (?)", ("post-recovery",)
+        )
+        connection.commit()
+        assert connection.execute(
+            "SELECT event_id FROM probe_events"
+        ).fetchall() == [("post-recovery",)]
