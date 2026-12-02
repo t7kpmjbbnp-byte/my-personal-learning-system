@@ -132,7 +132,7 @@ def test_real_app_workflow_pauses_for_approval_and_never_writes_learner_data(tmp
             "topic_id": "topic-1", "objective": "Ôn tập bằng một câu MCQ",
             "source_bundle_id": "CTUMP-GIANG-001",
         })
-        assert status == 200
+        assert status == 200, started
         assert started["status"] == "AWAITING_HUMAN_APPROVAL"
         assert started["persistence"] == "NOT_WRITTEN"
         status, decision = call(server, "POST", "/api/learning/decision", {
