@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile, realpath, lstat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +16,20 @@ const CHECKS = [
  */
 export async function repairRegistryWorkflow({ root }) {
   if (typeof root !== "string" || !root) throw new TypeError("root is required");
-  const path = join(root, TARGET);
+  const canonicalRoot = await realpath(root);
+  const path = resolve(canonicalRoot, TARGET);
+  const expectedParent = resolve(canonicalRoot, ".github", "workflows");
+  const canonicalParent = await realpath(dirname(path));
+  if (canonicalParent !== expectedParent) {
+    throw new Error("Allowlisted workflow directory resolves outside the repository root");
+  }
+  const metadata = await lstat(path);
+  if (metadata.isSymbolicLink() || !metadata.isFile()) {
+    throw new Error("Allowlisted workflow target must be a regular, non-symlink file");
+  }
+  if (await realpath(path) !== path) {
+    throw new Error("Allowlisted workflow target resolves outside its fixed path");
+  }
   const original = await readFile(path, "utf8");
   const lines = original.split(/\r?\n/);
   const anchor = "          node --check lab-manager.mjs";
