@@ -139,7 +139,7 @@ class IntakeClient:
         self.base_url, self.token, self.timeout = base_url.rstrip("/"), token, timeout
 
     def request(self, method: str, path: str, body: bytes | None = None,
-                content_type: str | None = None) -> tuple[bytes, dict[str, str]]:
+                content_type: str | None = None, max_bytes: int = MAX_REPORT_BYTES) -> tuple[bytes, dict[str, str]]:
         headers = {"Authorization": "Bearer " + self.token, "Accept": "application/json",
                    "Cache-Control": "no-store"}
         if content_type:
@@ -147,7 +147,7 @@ class IntakeClient:
         request = urllib.request.Request(self.base_url + path, data=body, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                return response.read(MAX_REPORT_BYTES + 1), dict(response.headers.items())
+                return response.read(max_bytes + 1), {key.lower(): value for key, value in response.headers.items()}
         except urllib.error.HTTPError as exc:
             detail = exc.read(4096).decode("utf-8", errors="replace")
             raise AgentError(f"Worker returned HTTP {exc.code}: {detail}") from None
@@ -178,7 +178,7 @@ class IntakeClient:
 
     def download(self, job_id: str, lease_id: str, destination: Path, expected_hash: str) -> None:
         query = urllib.parse.urlencode({"leaseId": lease_id})
-        raw, headers = self.request("GET", f"/v1/intake/jobs/{job_id}/source?{query}")
+        raw, headers = self.request("GET", f"/v1/intake/jobs/{job_id}/source?{query}", max_bytes=MAX_SOURCE_BYTES)
         if len(raw) > MAX_SOURCE_BYTES:
             raise AgentError("Downloaded source exceeds 25 MiB")
         actual_hash = sha256_bytes(raw)
