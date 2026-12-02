@@ -89,3 +89,10 @@ Read [INTEGRATION_BOUNDARY.md](INTEGRATION_BOUNDARY.md) before proposing any
 connection to the learner-facing app. The current Worker remains the only
 authenticated Notion API boundary; LangGraph may return a proposal but cannot
 write Topic State, Event Log, mastery, brightness, forgetting counts or history.
+
+
+## Reviewer identity and checkpoint safety gates
+
+The loopback sandbox is **not authenticated reviewer approval**: Host/Origin checks do not identify a person, and the source-attestation `reviewer` field is self-asserted. See [REVIEWER_AUTHENTICATION_GATE.md](REVIEWER_AUTHENTICATION_GATE.md) for the required server-verified identity, scoped role, request-hash binding, freshness, replay protection, audit trail and fail-closed contract. Until those controls exist, keep real-source approval and all production writes disabled.
+
+The process-level SQLite tests exercise lock contention, crash recovery and two independent LangGraph checkpoint writers using distinct thread IDs. This is narrow local evidence only; it does not prove same-thread concurrent updates, high-contention behavior, backup/restore, multi-host durability, Cloudflare Durable Object behavior, Notion consistency or production suitability.
