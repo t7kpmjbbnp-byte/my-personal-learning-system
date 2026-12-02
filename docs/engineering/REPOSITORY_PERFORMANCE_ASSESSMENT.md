@@ -99,3 +99,17 @@ Before calling the iPhone optimization complete:
 ## Assessment conclusion
 
 SÁCH TRỜI has a **moderate and improving performance-engineering baseline**: browser startup/navigation checks are real and passing, the map has a locally pinned 3D runtime, and a conservative mobile rendering-budget patch has passed CI. It is not yet evidence-based to claim that the repository is “smooth on iPhone” or to publish an FPS improvement percentage. The next decisive evidence is a reproducible before/after test on the actual iPhone, followed by coverage for Scene 3 and renderer recovery/cleanup.
+
+
+## Continuation check — 2026-12-02 10:52 UTC
+
+A follow-up repository check found two additional integration blockers among the open engineering PRs:
+
+| PR | Branch comparison against current `main` | Current status | Required next step |
+|---|---|---|---|
+| [#182 Core Registry](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/182) | 111 commits ahead, 136 behind; diverged | Draft; CI passed on its own head | Rebase/update onto latest `main`, resolve conflicts, review the resulting diff, rerun all workflows. Keep specialist execution and scheduled coordinator disabled until safety gates are independently verified. |
+| [#196 Local browser OCR](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/196) | 45 commits ahead, 129 behind; diverged | Draft; CI passed on its own head | Rebase/update onto latest `main`, resolve conflicts, review the resulting Worker/OCR diff, rerun all workflows. Do not deploy Worker or enable production intake until Durable Object configuration and owner-only access are verified. |
+| [#202 iPhone WebGL budget](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/202) | 2 commits ahead, 0 behind | Open, not merged; five required checks passed | Await physical iPhone Safari and Windows Chrome acceptance before release. |
+| [#203 performance assessment](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/203) | 1 commit ahead, 0 behind before this update | Open, documentation only | Keep the assessment provisional until real-device measurements are recorded. |
+
+**Interpretation:** a green workflow on a stale, diverged branch is not proof that the change integrates with current `main`. PR #182 and #196 must not be merged solely on the basis of their existing CI results. This continuation check did not modify application code, learner records, source maps, Worker configuration or deployment settings.
