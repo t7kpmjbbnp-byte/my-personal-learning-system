@@ -1,5 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const TARGET = ".github/workflows/core-registry-validation.yml";
 const ANCHOR = "          node --check lab-manager.mjs\n";
@@ -31,4 +33,12 @@ export async function repairRegistryWorkflow({ root }) {
     await writeFile(path, updated, "utf8");
   }
   return { target: TARGET, status: added.length ? "REPAIRED" : "ALREADY_COMPLIANT", added };
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const repositoryRoot = resolve(here, "../../..");
+  repairRegistryWorkflow({ root: repositoryRoot })
+    .then((report) => console.log(JSON.stringify(report, null, 2)))
+    .catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
