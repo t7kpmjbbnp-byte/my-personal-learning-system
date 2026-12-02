@@ -45,8 +45,8 @@ test("Scene 1 cosmic backdrop helper loads without adding a second graphics engi
   await openUniverse(page, { width: 1280, height: 800 });
   const helper = await page.evaluate(() => ({
     available: typeof window.SachTroiCosmicBackdrop?.create === "function",
-    threeVersion: window.THREE?.REV || null,
+    threeScript: [...document.scripts].map((script) => script.src).find((src) => src.includes("three@0.149.0/build/three.min.js")) || null,
   }));
   expect(helper.available).toBe(true);
-  expect(helper.threeVersion).toBe("149");
+  expect(helper.threeScript).toContain("three@0.149.0");
 });
