@@ -18,6 +18,10 @@
       {
         "name": "SYNC_WRITE_COORDINATOR",
         "class_name": "SyncWriteCoordinator"
+      },
+      {
+        "name": "SOURCE_INTAKE_COORDINATOR",
+        "class_name": "SourceIntakeCoordinator"
       }
     ]
   },
