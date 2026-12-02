@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyBranch, findDuplicateOpenPRs, inspectEngineeringIssues } from "./project-governance-audit.mjs";
+
+test("default branch is never marked stale", () => {
+  assert.equal(classifyBranch({ isDefault: true, ageDays: 900, ahead: 20 }), "default");
+});
+
+test("open PR takes precedence over age and divergence", () => {
+  assert.equal(classifyBranch({ hasOpenPR: true, ageDays: 900, ahead: 50 }), "active-open-pr");
+});
+
+test("ancestor branch is reported as merged or contained, not deleted", () => {
+  assert.equal(classifyBranch({ ahead: 0, behind: 80, ageDays: 500 }), "merged-or-contained-in-main");
+});
+
+test("old divergent unlinked branch is only a stale candidate", () => {
+  assert.equal(classifyBranch({ ahead: 3, behind: 120, ageDays: 45 }), "stale-candidate");
+});
+
+test("recent unlinked branch requires review rather than stale classification", () => {
+  assert.equal(classifyBranch({ ahead: 2, behind: 4, ageDays: 4 }), "unlinked-needs-review");
+});
+
+test("duplicate open PR head/base pair is detected", () => {
+  const pulls = [
+    { number: 10, state: "open", head: { ref: "feat/a", repo: { full_name: "o/r" } }, base: { ref: "main" } },
+    { number: 11, state: "open", head: { ref: "feat/a", repo: { full_name: "o/r" } }, base: { ref: "main" } }
+  ];
+  assert.deepEqual(findDuplicateOpenPRs(pulls), [{ key: "o/r:feat/a→main", first: 10, duplicate: 11 }]);
+});
+
+test("learning update issues are excluded from engineering metadata checks", () => {
+  const result = inspectEngineeringIssues([
+    { number: 1, title: "[LEARNING UPDATE] Study record", body: "progress", assignees: [] }
+  ]);
+  assert.equal(result.engineeringIssueCount, 0);
+  assert.deepEqual(result.findings, []);
+});
+
+test("engineering issue reports missing task ID, owner and acceptance criteria", () => {
+  const result = inspectEngineeringIssues([
+    { number: 22, title: "P0 governance", body: "A task", assignees: [] }
+  ]);
+  assert.deepEqual(result.findings.map(item => item.code), [
+    "missing-task-id", "missing-accountable-assignee", "missing-acceptance-criteria"
+  ]);
+});
+
+test("duplicate Task-ID is reported", () => {
+  const result = inspectEngineeringIssues([
+    { number: 1, title: "A", body: "Task-ID: ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] },
+    { number: 2, title: "B", body: "Task-ID: ST-P0-001\nAcceptance criteria: pass", assignees: [{ login: "owner" }] }
+  ]);
+  assert.equal(result.findings.filter(item => item.code === "duplicate-task-id").length, 1);
+});
