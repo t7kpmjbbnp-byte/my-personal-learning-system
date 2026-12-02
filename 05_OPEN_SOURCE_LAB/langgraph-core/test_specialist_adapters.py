@@ -12,6 +12,13 @@ from langgraph.checkpoint.memory import InMemorySaver
 from tutor_policy import TutorTurnInput, decide_tutor_turn
 
 
+def synthetic_source_verifier(learning_request):
+    return all(
+        item.review_status == "APPROVED" and item.source_ref.startswith("SRC-")
+        for item in learning_request.source_evidence
+    )
+
+
 def test_tutor_asks_one_question_and_hints_before_revealing():
     first = decide_tutor_turn(TutorTurnInput())
     second = decide_tutor_turn(TutorTurnInput(failed_attempts=1))
@@ -137,7 +144,7 @@ def test_source_engine_to_graph_human_approval_end_to_end(tmp_path):
         units_path=units,
         attestation_path=attestation,
     )
-    app = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+    app = build_learning_graph(pydantic_ai_test_planner, source_attestation_verifier=synthetic_source_verifier, checkpointer=InMemorySaver())
     paused = start_learning_request(app, learning_request, thread_id="source-e2e-approved")
     assert paused["status"] == "AWAITING_HUMAN_APPROVAL"
     assert paused["plan"]["source_refs"] == ["SRC-E2E-001:PAGE-001"]
