@@ -1069,7 +1069,7 @@ function showMotherSystem3D(galaxyId){
  try{
   disposeMotherSystem3D();
   const canvas=$("motherSystemCanvas");if(!canvas)throw new Error("Không tìm thấy canvas hệ hành tinh sau khi khởi tạo lại.");
-  const renderer=pendingRenderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setClearColor(0x000000,0);
+  const renderer=pendingRenderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setClearColor(0x000000,0);
    const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a1322);const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,10.2,22);camera.lookAt(0,0,0);
    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
    const nebulaCanvas=document.createElement("canvas");nebulaCanvas.width=512;nebulaCanvas.height=512;const nebulaCtx=nebulaCanvas.getContext("2d");
