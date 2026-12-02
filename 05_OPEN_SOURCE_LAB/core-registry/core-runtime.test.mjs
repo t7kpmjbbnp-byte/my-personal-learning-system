@@ -61,3 +61,45 @@ test("LAB manager creates synthetic-only fixture and rejects path traversal", as
   assert.deepEqual(await readLabFixture(lab), { message: "hello", synthetic: true });
   assert.throws(() => assertPathInsideLab(lab.directory, join(lab.directory, "..", "outside.json")), { code: "LAB_PATH_ESCAPE" });
 });
+
+test("every readiness gate is independently required and still never enables execution", () => {
+  const base = registry.cores[0];
+  const verifiedCore = {
+    ...base,
+    permissionProfile: "test",
+    integration: { adapter: true, sandboxVerified: true, approved: true, active: true },
+  };
+  const testPolicy = { defaultEffect: "deny", profiles: { test: { readLab: true } } };
+  const task = { id: "gate-check", goal: "Check readiness gates", requiredCapabilities: ["readLab"] };
+
+  const ready = createPlan({ task, registry: { cores: [verifiedCore] }, policy: testPolicy });
+  assert.equal(ready.status, "READY_FOR_HUMAN_APPROVAL");
+  assert.equal(ready.selectedCore, verifiedCore.id);
+  assert.equal(ready.execution, "DISABLED");
+  assert.equal(ready.humanApprovalRequired, true);
+
+  for (const gate of ["adapter", "sandboxVerified", "approved", "active"]) {
+    const blockedCore = {
+      ...verifiedCore,
+      integration: { ...verifiedCore.integration, [gate]: false },
+    };
+    const blocked = createPlan({ task, registry: { cores: [blockedCore] }, policy: testPolicy });
+    assert.equal(blocked.status, "BLOCKED_NO_VERIFIED_CORE", `gate ${gate} must block readiness`);
+    assert.equal(blocked.selectedCore, null);
+    assert.equal(blocked.execution, "DISABLED");
+  }
+});
+
+test("protected capabilities remain denied even if a profile explicitly grants them", () => {
+  const core = { ...registry.cores[0], permissionProfile: "overbroad" };
+  const overbroadPolicy = {
+    defaultEffect: "deny",
+    profiles: { overbroad: { readLab: true, modifyTopicState: true, network: true } },
+  };
+  const result = authorizeCapabilities({
+    core, policy: overbroadPolicy, requested: ["readLab", "modifyTopicState", "network"],
+  });
+  assert.equal(result.allowed, false);
+  assert.deepEqual(result.allowedCapabilities, ["readLab"]);
+  assert.deepEqual(result.deniedCapabilities, ["modifyTopicState", "network"]);
+});
