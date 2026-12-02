@@ -27,6 +27,27 @@ export async function loadFixtureWithinRoot(rootDirectory, relativePath) {
 }
 
 
+/** Attach approvals only from the separate approval document.
+ * Any approvalHash embedded in a queue item is deliberately discarded.
+ */
+export function attachExternalApprovals(queue, approvals) {
+  if (!Array.isArray(queue)) throw new TypeError("queue.tasks must be an array");
+  if (!approvals || typeof approvals !== "object" || Array.isArray(approvals)) {
+    throw new TypeError("approvals must be an object keyed by task id");
+  }
+  return queue.map((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new TypeError("each queue item must be an object");
+    }
+    const { approvalHash: _untrustedQueueHash, ...unapprovedItem } = item;
+    const taskId = item.task?.id;
+    const externalHash = typeof taskId === "string" && Object.hasOwn(approvals, taskId)
+      ? approvals[taskId]
+      : null;
+    return { ...unapprovedItem, approvalHash: typeof externalHash === "string" ? externalHash : null };
+  });
+}
+
 /**
  * Process a finite, explicitly approved queue.
  * No polling, network, shell, plugin discovery, or implicit approval.
@@ -71,8 +92,7 @@ async function main() {
     readFile(join(here, "cores.json"), "utf8").then(JSON.parse),
     readFile(join(here, "permissions.json"), "utf8").then(JSON.parse),
   ]);
-  const approvals = new Map(Object.entries(approvalsFile.approvals ?? {}));
-  const queue = (queueFile.tasks ?? []).map(item => ({ ...item, approvalHash: approvals.get(item.task.id) ?? item.approvalHash }));
+  const queue = attachExternalApprovals(queueFile.tasks, approvalsFile.approvals);
   const logDirectory = await mkdtemp(join(tmpdir(), "sach-troi-supervisor-"));
   const logPath = join(logDirectory, "events.jsonl");
   const result = await runApprovedQueue({
