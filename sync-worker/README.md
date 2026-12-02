@@ -159,7 +159,7 @@ Implemented routes:
 
 - Create the private R2 bucket named `sach-troi-private-source-intake` in the Cloudflare account; the binding in `wrangler.jsonc` will not deploy successfully until this bucket exists.
 - Review current R2 storage/operation pricing and set a quota/retention policy before creating the bucket. This PR does not assume the service is free and does not configure automatic deletion.
-- The Windows laptop polling agent and iPhone upload/review UI are not implemented in this Worker PR.
+- The responsive iPhone page is `03_KNOWLEDGE_GRAPH/source-intake.html`, linked from the Knowledge Universe toolbar. It reuses the existing `sach_troi_session` login, accepts PDF/JPEG/PNG/HEIC from Files or camera, hashes and signature-checks the file before upload, stores job IDs locally, polls each job, and displays page-ordered OCR reports for hash-bound owner review. It does not expose an unauthenticated public upload link. The Windows laptop polling/OCR agent remains a separate follow-up.
 - Worker deployment remains manual-only and has **not** been run. Do not paste owner tokens or secrets into chat.
 
 All intake records and files are isolated from Topic State, Event Log, mastery, forgetting counts, question bank and learning history. Tests use an in-memory R2/storage mock and synthetic bytes only.
