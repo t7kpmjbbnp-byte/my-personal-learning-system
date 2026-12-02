@@ -72,7 +72,9 @@ $KeyPath = Join-Path $DataRoot "reviewer-hmac.key"
 $DatabasePath = Join-Path $DataRoot "langgraph-checkpoints.sqlite3"
 New-Item -ItemType Directory -Force -Path $DataRoot, $BundleRoot | Out-Null
 
-$VenvPath = Join-Path $PSScriptRoot ".venv"
+# Keep installed packages outside the deeply nested Downloads/extraction path.
+# This prevents Windows MAX_PATH / WinError 206 during dependency installation.
+$VenvPath = Join-Path $DataRoot "venv-py312"
 $VenvPython = Join-Path $VenvPath "Scripts\python.exe"
 $RebuildVenv = $false
 if (Test-Path -LiteralPath $VenvPath) {
