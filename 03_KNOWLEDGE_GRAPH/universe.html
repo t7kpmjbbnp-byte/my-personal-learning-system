@@ -812,7 +812,7 @@ async function checkCloudState(){
   button.textContent="Đăng nhập Cloud";
  }finally{button.disabled=false}
 }
-let questionPractice={questions:[],index:0,answered:false,loading:false};
+let questionPractice={questions:[],index:0,answered:false,loading:false,answeredTotal:0,ocrMatches:0};
 function questionPracticeText(tag,text,style){
  const node=document.createElement(tag);node.textContent=text;if(style)node.style.cssText=style;return node;
 }
@@ -821,7 +821,14 @@ function renderQuestionPractice(){
  const body=$("questionPracticeBody");if(!body)return;body.replaceChildren();
  body.append(questionPracticeText("div","⚠️ CẢNH BÁO CHẤT LƯỢNG: Đây là câu hỏi TẠM TRÍCH XUẤT OCR, chưa được kiểm chứng trực quan. Đáp án chỉ phản ánh dữ liệu OCR, có thể sai; chỉ dùng để luyện tham khảo, không dùng đánh giá năng lực hoặc thi chính thức.","padding:12px 14px;margin:0 0 14px;border:1px solid #9b7435;border-radius:10px;background:#392b16;color:#ffe0a3;font-size:13px;line-height:1.55"));
  const q=questionPractice.questions[questionPractice.index];
- if(!q){body.append(questionPracticeText("p","Không còn câu đủ điều kiện luyện trong lượt này."));return}
+ if(!q){
+  body.append(questionPracticeText("h3","Hoàn thành lượt luyện","font-size:20px;margin:8px 0"));
+  body.append(questionPracticeText("p","Đã trả lời "+questionPractice.answeredTotal+" / "+questionPractice.questions.length+" câu. Có "+questionPractice.ocrMatches+" câu trùng đáp án OCR.","font-size:16px;line-height:1.6"));
+  body.append(questionPracticeText("p","Đây chỉ là thống kê của lượt hiện tại, không phải điểm năng lực đã xác minh và chưa được lưu vào lịch sử học tập.","font-size:13px;color:#ffd28a;line-height:1.5"));
+  const restart=questionPracticeText("button","Luyện lại lượt này","padding:12px 18px;border:0;border-radius:10px;background:#d9b75b;color:#172033;font-weight:700;cursor:pointer");
+  restart.type="button";restart.addEventListener("click",()=>{questionPractice.index=0;questionPractice.answered=false;questionPractice.result=null;questionPractice.answeredTotal=0;questionPractice.ocrMatches=0;questionPractice.answeredTotal=0;questionPractice.ocrMatches=0;renderQuestionPractice()});body.append(restart);
+  return
+ }
  const heading=questionPracticeText("div","Câu "+(questionPractice.index+1)+" / "+questionPractice.questions.length+" · "+(q.subject||"Nội cơ sở"),"font-size:12px;color:#8ecfff;margin-bottom:12px");
  body.append(heading,questionPracticeText("p",q.question,"font-size:18px;line-height:1.6;font-weight:650;margin:0 0 16px"));
  const options=document.createElement("div");options.style.cssText="display:grid;gap:10px";
@@ -845,7 +852,7 @@ async function submitQuestionPracticeAnswer(option){
   const data=await response.json().catch(()=>({}));
   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn. Hãy đăng nhập Cloud lại.");
   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  questionPractice.result=data;questionPractice.answered=true;renderQuestionPractice();
+  questionPractice.result=data;questionPractice.answered=true;questionPractice.answeredTotal++;if(data.isCorrect)questionPractice.ocrMatches++;renderQuestionPractice();
  }catch(error){body.append(questionPracticeText("p","Không chấm được câu này: "+String(error.message||error),"color:#ffbdad"));buttons.forEach(button=>button.disabled=false)}
 }
 async function openQuestionPractice(){
