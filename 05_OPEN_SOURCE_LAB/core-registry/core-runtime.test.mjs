@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { authorizeCapabilities } from "./permission-gate.mjs";
@@ -36,6 +37,15 @@ test("orchestrator creates a blocked review plan without executing a core", () =
   assert.equal(plan.learnerDataAccess, "DENIED");
   assert.equal(assertPlanUnchanged(plan, plan.planHash), true);
   assert.throws(() => assertPlanUnchanged(plan, "wrong-hash"), { code: "PLAN_HASH_MISMATCH" });
+});
+
+test("planning CLI emits a fail-closed plan from the synthetic example", () => {
+  const result = spawnSync(process.execPath, ["core-orchestrator.mjs", "plan", "examples/synthetic-task.json"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.task.id, "synthetic-repository-review");
+  assert.equal(plan.status, "BLOCKED_NO_VERIFIED_CORE");
+  assert.equal(plan.execution, "DISABLED");
 });
 
 test("orchestrator execution remains explicitly disabled", async () => {
