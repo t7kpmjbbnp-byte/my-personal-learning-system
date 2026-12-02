@@ -44,14 +44,18 @@ test("fullscreen control is operable and has an accessible label", async ({ page
 test("Scene 1 loads the pinned local Three.js engine and cosmic backdrop helper", async ({ page }) => {
   await openUniverse(page, { width: 1280, height: 800 });
   await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
   const runtime = await page.evaluate(() => ({
     revision: window.THREE?.REVISION || null,
     available: typeof window.SachTroiCosmicBackdrop?.create === "function",
     threeScript: [...document.scripts].map((script) => script.getAttribute("src")).find((src) => src?.includes("./vendor/three-r149.min.js")) || null,
     externalThreeScripts: [...document.scripts].filter((script) => /three(@|\\.min)/i.test(script.src) && /^https?:/.test(script.src)).length,
+    rendererReady: document.querySelector("#universeView")?.classList.contains("universe-3d-ready") || false,
   }));
   expect(runtime.revision).toBe("149");
   expect(runtime.available).toBe(true);
   expect(runtime.threeScript).toContain("./vendor/three-r149.min.js");
   expect(runtime.externalThreeScripts).toBe(0);
+  expect(runtime.rendererReady).toBe(true);
 });
