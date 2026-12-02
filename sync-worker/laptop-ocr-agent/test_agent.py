@@ -85,6 +85,11 @@ class AgentContractTests(unittest.TestCase):
             self.assertTrue((handoff / "uploaded-original.pdf").is_file())
             self.assertTrue((handoff / "source-units.jsonl").is_file())
             self.assertEqual(hashlib.sha256((handoff / "uploaded-original.pdf").read_bytes()).hexdigest(), digest)
+            retained_manifest = json.loads((handoff / "source-manifest.json").read_text(encoding="utf-8"))
+            retained_unit = json.loads((handoff / "source-units.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual(retained_manifest["original_asset"]["sha256"], digest)
+            self.assertEqual(retained_unit["source_version"], digest)
+            self.assertTrue((handoff / index["source_engine_input"]).is_file())
             with self.assertRaises(AgentError):
                 persist_source_engine_artifacts(root / "retained", "12345678-1234-1234-1234-123456789abc", source, source, engine_out, manifest, {"sourceSha256": digest})
     def test_preserves_original_heic_and_converted_engine_input_separately(self):
@@ -100,7 +105,8 @@ class AgentContractTests(unittest.TestCase):
             engine_out.mkdir()
             manifest = {"source_id": "SRC-0123456789ABCDEF", "original_asset": {"name": "engine-input.png", "sha256": engine_hash}, "ingestion_status": "needs_review"}
             (engine_out / "source-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
-            (engine_out / "source-units.jsonl").write_text("{}\\n", encoding="utf-8")
+            unit = {"unit_id": "P1", "source_id": manifest["source_id"], "source_version": engine_hash, "content_type": "text", "content": "Converted image fixture", "locator": {"kind": "page", "page": 1}}
+            (engine_out / "source-units.jsonl").write_text(json.dumps(unit) + "\\n", encoding="utf-8")
             (engine_out / "source-engine-review.txt").write_text("review", encoding="utf-8")
             (engine_out / "source-engine-review.review.json").write_text("{}", encoding="utf-8")
             handoff = persist_source_engine_artifacts(root / "retained", "abcdef12-1234-1234-1234-123456789abc", original, converted, engine_out, manifest, {"sourceSha256": transport_hash})
