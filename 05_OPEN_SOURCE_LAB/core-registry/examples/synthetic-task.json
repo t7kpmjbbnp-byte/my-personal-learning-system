@@ -1,0 +1,5 @@
+{
+  "id": "synthetic-repository-review",
+  "goal": "Create a review plan for analyzing a synthetic repository fixture",
+  "requiredCapabilities": ["readLab"]
+}
