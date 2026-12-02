@@ -208,3 +208,13 @@ def test_source_verifier_exception_fails_closed():
     )
     result = start_learning_request(app, request(), thread_id="verifier-outage")
     assert result["status"] == "BLOCKED_SOURCE_REVIEW"
+
+
+def test_learner_context_rejects_unapproved_payload_fields_and_invalid_mastery():
+    from pydantic import ValidationError
+    from runtime import LearnerContext
+
+    with pytest.raises(ValidationError):
+        LearnerContext.model_validate({"topic_id": "topic-a", "privateExtra": "not allowed"})
+    with pytest.raises(ValidationError):
+        LearnerContext.model_validate({"topic_id": "topic-a", "light_level": 99})
