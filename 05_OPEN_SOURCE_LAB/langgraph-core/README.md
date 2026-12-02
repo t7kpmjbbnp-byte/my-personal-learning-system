@@ -65,8 +65,10 @@ required before any real learner-data mutation.
 - Extend tutor tests to cover hidden answer keys, competency retests and hint
   quality; the current adapter enforces turn count and reveal threshold only.
 - Add observability only after a privacy-safe redaction test.
-- Benchmark SQLite or another durable checkpoint backend for the actual
-  server-side deployment target; in-memory checkpoints are CI/test only.
+- A local SQLite checkpoint regression now closes the database, opens a fresh saver and graph, and resumes the same paused approval. The latest Windows and Ubuntu CI run passed 18/18 tests on each OS. This demonstrates local single-host close/reopen recovery only; it does not prove multi-process concurrency, backup/restore, multi-host durability, production operations or mobile sync.
+- Benchmark SQLite or another durable checkpoint backend against the actual
+  server-side deployment target before selecting production storage; in-memory
+  checkpoints remain CI/test-only and SQLite is not yet production-approved.
 - Keep browser app, Cloudflare Worker, Notion schema and learning-history
   authority unchanged until a separately reviewed integration PR.
 
