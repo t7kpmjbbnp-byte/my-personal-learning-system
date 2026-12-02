@@ -255,7 +255,7 @@ class OllamaAgent:
             "messages": messages,
             "tools": TOOL_SPEC,
             "stream": False,
-            "options": {"temperature": 0.2, "num_ctx": 4096},
+            "options": {"temperature": 0.2, "num_ctx": self.num_ctx},
         }).encode("utf-8")
         request = Request(OLLAMA_CHAT_URL, data=body,
                           headers={"Content-Type": "application/json"}, method="POST")
@@ -374,6 +374,7 @@ def main() -> int:
     worker.add_argument("--workspace", required=True)
     worker.add_argument("--role", choices=sorted(ALLOWED_ROLES))
     worker.add_argument("--model", default=DEFAULT_MODEL)
+    worker.add_argument("--num-ctx", type=int, default=2048, help="Context size (1024-8192); 2048 is recommended for low-memory CPU laptops")
     worker.add_argument("--once", action="store_true", help="Process at most one task")
 
     sub.add_parser("status")
@@ -389,7 +390,7 @@ def main() -> int:
         print(json.dumps(queue.status(), ensure_ascii=False, indent=2))
         return 0
 
-    agent = OllamaAgent(args.model)
+    agent = OllamaAgent(args.model, num_ctx=args.num_ctx)
     worker_instance = LocalAgentWorker(queue, agent, args.workspace, args.role)
     while True:
         task_id = worker_instance.run_once()
