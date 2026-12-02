@@ -14,6 +14,9 @@ frameworks do not create competing orchestration graphs.
 |---|---|---|
 | LangGraph | Workflow coordinator, state, checkpoint, pause/resume and approval | Does not own canonical learner records |
 | Pydantic AI | Typed specialist plan; TestModel is used for offline CI only | No live inference in CI; production model/provider is not configured |
+| Socratic Tutor adapter | Enforces one MCQ per turn, hint-first, explanation after 3 failed attempts | Does not award mastery; competency evidence still requires independent checks |
+| FSRS 6.3.4 | Calculates next-review recommendations from review ratings | Emits proposal-only card state; cannot change mastery, brightness, forget counts or Event Log |
+| Source Engine adapter | Verifies source/unit hashes and explicit human approval attestation before evidence enters the graph | Bridge sidecar is always PENDING_HUMAN; no automatic approval or publishing |
 | Pydantic | Validate request, plan and source evidence contracts | Invalid or ungrounded source refs are rejected |
 | Source Engine / review bridge | Supplies source IDs, page locators and review status | Only APPROVED evidence can enter the planner |
 | Socratic Tutor skill | Governs one-question-per-turn, hints, delayed explanation and competency evidence | The workflow must not override pedagogy rules |
@@ -39,9 +42,10 @@ network calls and do not need API keys.
 2. Block any source that is PENDING_HUMAN or REJECTED.
 3. Ask Pydantic AI for a typed plan; verify every source reference belongs to
    the approved request.
-4. Pause using a LangGraph interrupt for explicit human review.
-5. If rejected, stop with no proposal.
-6. If approved, create an append-only event proposal marked NOT_WRITTEN.
+4. Apply the Socratic Tutor contract: one MCQ per turn, hints before answers, and direct explanation after three failed attempts.
+5. Pause using a LangGraph interrupt for explicit human review.
+6. If rejected, stop with no proposal.
+7. If approved, create an append-only event proposal marked NOT_WRITTEN.
 
 **Important:** even approval in this pilot does not write Topic State, Event Log,
 Notion, question-bank records, Dropbox, local browser state or Cloudflare.
