@@ -19,6 +19,8 @@ node .\core-registry.mjs check rea readLab
 node .\core-registry.mjs check rea network
 node --test
 node .\\core-orchestrator.mjs plan .\\examples\\synthetic-task.json
+# Review the planHash, then explicitly approve that exact plan:
+node .\\core-orchestrator.mjs run .\\examples\\synthetic-task.json .\\examples\\synthetic-fixture.json <planHash>
 ```
 
 The final `check` command must report DENY.
@@ -27,7 +29,7 @@ The final `check` command must report DENY.
 
 - `permission-gate.mjs`: default-deny capability evaluation; protected capabilities are always denied.
 - `rea-adapter.mjs`: reports REA readiness without importing or launching the upstream package. Invocation is deliberately disabled.
-- `core-orchestrator.mjs`: creates a deterministic review plan and SHA-256 plan fingerprint. It selects only cores whose adapter, sandbox, approval, and active flags are all verified. It never executes a plan.
+- `core-orchestrator.mjs`: creates a deterministic review plan and SHA-256 fingerprint. External specialist cores remain blocked unless all readiness gates are verified. A separate allowlisted in-process action can inspect a synthetic JSON fixture and write a bounded report only after the exact plan hash is supplied as approval. It cannot execute shell commands, target code, network calls, or arbitrary plugins.
 - `lab-manager.mjs`: creates a temporary synthetic-only fixture workspace. It does not copy the repository, learner data, secrets, or third-party code.
 - `*.test.mjs`: contract and safety tests.
 
@@ -35,7 +37,7 @@ The final `check` command must report DENY.
 
 REA Agents 7.0.0 was statically inspected, but its adapter, process sandbox, and runtime are not verified. GitNexus and Graphify remain candidates; exact licenses, versions, and local runtime compatibility must be reviewed before approval.
 
-Because no core has a verified adapter + OS sandbox + human approval + active state, the orchestrator must currently return `BLOCKED_NO_VERIFIED_CORE`. This is expected fail-closed behavior, not a successful autonomous execution.
+Because no specialist core has a verified adapter + OS sandbox + human approval + active state, specialist execution remains `BLOCKED_NO_VERIFIED_CORE`. The built-in synthetic-fixture action is a real but deliberately narrow local execution path: review the plan hash, then pass that exact hash to `run`. It creates a temporary LAB, reads only the supplied synthetic JSON fixture, and writes an execution report. It is not an OS sandbox and does not make REA/GitNexus/Graphify executable.
 
 ## Permission boundary
 
@@ -48,7 +50,7 @@ Denied by default:
 - Network access, target-code execution, dependency installation.
 - Modify learning records, Topic State, Event Log, question bank, Notion, Worker, secrets, or production deployment.
 
-**Important:** policy evaluation is not an OS sandbox, process isolation, authentication system, or enforcement hook. The synthetic LAB manager creates a fresh temporary fixture area; it does not clone the repository. No tool executor is connected.
+**Important:** policy evaluation is not an OS sandbox, process isolation, authentication system, or enforcement hook. The synthetic LAB manager creates a fresh temporary fixture area; it does not clone the repository. The local executor is a fixed allowlist operation, not a general-purpose agent or shell executor.
 
 ## State lifecycle
 
