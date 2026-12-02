@@ -128,3 +128,18 @@ Official references:
 4. Compare all three with the already-tested Python and LangGraph baselines. Keep each as an alternative role; do not stack all runtimes together.
 
 The user asked that no candidate's capabilities be wasted. This matrix therefore records each candidate's unique potential and the exact evidence still needed. A candidate can remain useful as a specialist or optional alternative even if it is not selected as the main coordinator.
+
+
+## 8. OpenAI Agents SDK benchmark implementation
+
+A separate, pinned offline job has now been added to the existing benchmark workflow:
+- Package pin: `openai-agents==0.26.2` (MIT; Python 3.10+).
+- OS matrix: Ubuntu + Windows, Python 3.12, isolated from the LangGraph/Pydantic AI baseline environment.
+- Uses the SDK's documented `ScriptedModel` and `RunState.approve()/reject()` path.
+- Exercises a real SDK tool-call interruption, verifies no synthetic side effect before the human decision, then verifies approve executes once and reject executes zero times.
+- Tracing disabled; API key deliberately empty; no live model, network, external MCP, private files or learner data.
+- CI uploads one JSON report per OS, retained for 14 days.
+
+**Status at this commit:** implementation and CI workflow are committed to this PR branch; the new Ubuntu/Windows jobs have not yet completed. Do not mark the SDK benchmark passed until both reports show all assertions passing. This test covers in-process approval/resume; it does not establish durable process-restart persistence. It also validates SDK orchestration mechanics, not reasoning quality of a live model.
+
+The SDK's own official test guidance explicitly supports scripted models and approval/rejection of tool calls without a provider request: https://openai.github.io/openai-agents-python/testing/
