@@ -1,6 +1,6 @@
 # SÁCH TRỜI — LangGraph learning-core pilot
 
-**Status: isolated engineering pilot; not connected to the learner-facing app.**
+**Status: draft laptop-local app bridge in PR #195; not merged or deployed.**
 
 ## Why LangGraph is the coordinator
 
