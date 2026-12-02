@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { createPlan } from "./core-orchestrator.mjs";
-import { runApprovedQueue } from "./supervisor.mjs";
+import { runApprovedQueue, loadFixtureWithinRoot } from "./supervisor.mjs";
 
 const root = dirname(fileURLToPath(import.meta.url));
 const registry = JSON.parse(await readFile(join(root, "cores.json"), "utf8"));
@@ -46,4 +47,15 @@ test("supervisor never executes a task with a mismatched approval hash", async (
   });
   assert.equal(result.waiting, 1);
   assert.equal(fixtureLoaded, false);
+});
+
+
+test("supervisor fixture loader confines reads to the queue directory", async () => {
+  const root = await mkdtemp(join(tmpdir(), "sach-troi-fixture-boundary-"));
+  await writeFile(join(root, "fixture.json"), JSON.stringify({ synthetic: true }), "utf8");
+  assert.deepEqual(await loadFixtureWithinRoot(root, "fixture.json"), { synthetic: true });
+  await assert.rejects(loadFixtureWithinRoot(root, "../outside.json"), /safe relative path/);
+  await assert.rejects(loadFixtureWithinRoot(root, join(root, "fixture.json")), /safe relative path/);
+  await assert.rejects(loadFixtureWithinRoot(root, "C:\\private\\secret.json"), /safe relative path/);
+  await assert.rejects(loadFixtureWithinRoot(root, "\\\\server\\share\\secret.json"), /safe relative path/);
 });
