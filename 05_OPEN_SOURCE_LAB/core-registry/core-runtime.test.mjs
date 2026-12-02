@@ -50,6 +50,26 @@ test("planning CLI emits a fail-closed plan from the synthetic example", () => {
   assert.equal(plan.execution, "DISABLED");
 });
 
+
+test("CLI completes plan-review-approval-run lifecycle with the bundled synthetic fixture", () => {
+  const taskPath = "examples/synthetic-task.json";
+  const fixturePath = "examples/synthetic-fixture.json";
+  const planned = spawnSync(process.execPath, ["core-orchestrator.mjs", "plan", taskPath], {
+    cwd: root, encoding: "utf8",
+  });
+  assert.equal(planned.status, 0, planned.stderr);
+  const plan = JSON.parse(planned.stdout);
+  assert.equal(plan.localAction, "AVAILABLE_WITH_EXPLICIT_APPROVAL");
+  const executed = spawnSync(process.execPath, [
+    "core-orchestrator.mjs", "run", taskPath, fixturePath, plan.planHash,
+  ], { cwd: root, encoding: "utf8" });
+  assert.equal(executed.status, 0, executed.stderr);
+  const report = JSON.parse(executed.stdout);
+  assert.equal(report.result, "COMPLETED");
+  assert.equal(report.executionMode, "ALLOWLISTED_IN_PROCESS_SYNTHETIC_ONLY");
+  assert.equal(report.specialistCoreExecuted, false);
+});
+
 test("approved allowlisted local action executes only against a synthetic fixture", async () => {
   const plan = createPlan({
     task: {
