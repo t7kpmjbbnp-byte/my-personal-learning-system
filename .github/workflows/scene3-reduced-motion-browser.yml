@@ -1,0 +1,43 @@
+name: Scene 3 Reduced Motion Browser Test
+on:
+  pull_request:
+    paths:
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "tests/scene3-reduced-motion.mjs"
+      - ".github/workflows/scene3-reduced-motion-browser.yml"
+permissions:
+  contents: read
+jobs:
+  scene3-reduced-motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start local static server
+        run: |
+          python3 -m http.server 4173 --directory 03_KNOWLEDGE_GRAPH >/tmp/sach-troi-http.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/universe.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/sach-troi-http.log
+          exit 1
+      - name: Test Scene 3 reduced motion in mobile Chromium
+        run: node tests/scene3-reduced-motion.mjs
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene3-reduced-motion-screenshot
+          path: artifacts/scene3-reduced-motion.png
+          if-no-files-found: warn
+          retention-days: 7
