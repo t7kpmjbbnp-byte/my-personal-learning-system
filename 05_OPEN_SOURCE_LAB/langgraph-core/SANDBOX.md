@@ -40,7 +40,9 @@ Open http://127.0.0.1:8765 in the same computer's browser. Stop with Ctrl+C.
 ## Isolation and limitations
 
 - The server binds only to loopback (127.0.0.1); it refuses public interfaces.
-- The UI and server use a local same-origin HTTP connection; no CORS is enabled.
+- Host validation rejects non-loopback/DNS-rebinding hostnames; browser Origin must match the local origin. No CORS is enabled.
+- Request bodies are size-limited, require JSON, reject transfer-encoding, and incomplete bodies are rejected.
+- Transient graph-resume failures restore the pending approval state so the local operator can retry.
 - The planner uses Pydantic AI's deterministic offline `TestModel`, not a live AI model.
 - The source evidence is synthetic and clearly labelled as non-real.
 - In-memory checkpointing and sessions disappear when the server stops.
