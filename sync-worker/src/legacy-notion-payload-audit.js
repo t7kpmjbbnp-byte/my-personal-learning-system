@@ -6,7 +6,7 @@ function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-function normalizeLegacyNotionJson(rawValue) {
+export function normalizeLegacyNotionJson(rawValue) {
   const raw = String(rawValue ?? "");
   const normalized = raw.replace(ESCAPED_JSON_CHARACTERS, "$1");
   let value;
