@@ -368,21 +368,28 @@ async function handle(request, env) {
     return json({ token, expiresIn: SESSION_TTL_SECONDS, tokenType: "Bearer" }, 200, { "cache-control": "no-store" });
   }
 
+  if (url.pathname.startsWith("/v1/intake/")) {
+    if (!env.SOURCE_INTAKE_COORDINATOR || !env.SOURCE_INTAKE_BUCKET) {
+      return json({ error: "source_intake_not_configured" }, 503);
+    }
+    const auth = request.headers.get("authorization") || "";
+    const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+    const ownerVerified = await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET);
+    const headers = new Headers(request.headers);
+    // Never trust a client-supplied internal marker; only this Worker may set it.
+    headers.delete("x-sach-troi-owner-session-verified");
+    if (ownerVerified) headers.set("x-sach-troi-owner-session-verified", "1");
+    const intakeId = env.SOURCE_INTAKE_COORDINATOR.idFromName("private-source-intake");
+    const intake = env.SOURCE_INTAKE_COORDINATOR.get(intakeId);
+    return intake.fetch(new Request(request, { headers }));
+  }
+
   if (!env.NOTION_TOKEN || !env.SESSION_SIGNING_SECRET || !env.TOPIC_STATE_SOURCE_ID || !env.EVENT_LOG_SOURCE_ID) {
     return json({ error: "server_not_configured" }, 503);
   }
   const auth = request.headers.get("authorization") || "";
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!(await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET))) return json({ error: "unauthorized" }, 401);
-
-  if (url.pathname.startsWith("/v1/intake/")) {
-    if (!env.SOURCE_INTAKE_COORDINATOR || !env.SOURCE_INTAKE_BUCKET) {
-      return json({ error: "source_intake_not_configured" }, 503);
-    }
-    const intakeId = env.SOURCE_INTAKE_COORDINATOR.idFromName("private-source-intake");
-    const intake = env.SOURCE_INTAKE_COORDINATOR.get(intakeId);
-    return intake.fetch(request);
-  }
 
   if (url.pathname.startsWith("/v1/question-bank")) {
     if (!env.QUESTION_BANK_SOURCE_ID) return json({ error: "question_bank_not_configured" }, 503);

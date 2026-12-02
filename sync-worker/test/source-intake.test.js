@@ -10,6 +10,7 @@ class MemoryStorage {
   constructor() { this.values = new Map(); }
   async get(key) { return this.values.get(key); }
   async put(key, value) { this.values.set(key, structuredClone(value)); }
+  async delete(key) { return this.values.delete(key); }
   async list({ prefix = "" } = {}) {
     return new Map([...this.values.entries()].filter(([key]) => key.startsWith(prefix)));
   }
@@ -37,7 +38,7 @@ async function digest(bytes) {
 function request(method, path, body, headers = {}) {
   return new Request("https://worker.test" + path, {
     method,
-    headers: { ...(body instanceof Uint8Array ? {} : { "content-type": "application/json" }), ...headers },
+    headers: { "x-sach-troi-owner-session-verified": "1", ...(body instanceof Uint8Array ? {} : { "content-type": "application/json" }), ...headers },
     body: body instanceof Uint8Array ? body : body === undefined ? undefined : JSON.stringify(body)
   });
 }
@@ -177,4 +178,65 @@ test("Worker requires the existing owner session before forwarding intake reques
   }), env);
   assert.equal(allowed.status, 200);
   assert.deepEqual(await allowed.json(), { job: null });
+});
+
+
+test("scoped laptop pairing token can only claim, download, heartbeat and submit OCR", async () => {
+  const { coordinator } = makeCoordinator();
+  const ownerHeaders = { "x-sach-troi-owner-session-verified": "1" };
+  const paired = await coordinator.fetch(request("POST", "/v1/intake/agent/pair", undefined, ownerHeaders));
+  assert.equal(paired.status, 201);
+  const pairing = await body(paired);
+  assert.match(pairing.token, /^[a-f0-9]{64}$/);
+  assert.equal(pairing.scope.includes("submit_ocr_result"), true);
+
+  const agentHeaders = { "x-sach-troi-owner-session-verified": "", authorization: "Bearer " + pairing.token };
+  const claim = await coordinator.fetch(request("GET", "/v1/intake/jobs", undefined, agentHeaders));
+  assert.equal(claim.status, 200);
+  assert.deepEqual(await body(claim), { job: null });
+
+  const forbiddenReport = await coordinator.fetch(request(
+    "GET", "/v1/intake/jobs/00000000-0000-4000-8000-000000000000/report", undefined, agentHeaders
+  ));
+  assert.equal(forbiddenReport.status, 403);
+  assert.equal((await body(forbiddenReport)).error, "agent_scope_forbidden");
+
+  const forbiddenReview = await coordinator.fetch(request(
+    "POST", "/v1/intake/jobs/00000000-0000-4000-8000-000000000000/review",
+    { decision: "APPROVED" }, agentHeaders
+  ));
+  assert.equal(forbiddenReview.status, 403);
+
+  const forbiddenPair = await coordinator.fetch(request("POST", "/v1/intake/agent/pair", undefined, agentHeaders));
+  assert.equal(forbiddenPair.status, 403);
+
+  const revoked = await coordinator.fetch(request("POST", "/v1/intake/agent/revoke", undefined, ownerHeaders));
+  assert.equal((await body(revoked)).revoked, true);
+  const deniedAfterRevoke = await coordinator.fetch(request("GET", "/v1/intake/jobs", undefined, agentHeaders));
+  assert.equal(deniedAfterRevoke.status, 401);
+});
+
+test("Worker strips spoofed internal owner marker and accepts only a scoped agent token", async () => {
+  const { coordinator } = makeCoordinator();
+  const env = {
+    APP_ORIGIN: ORIGIN,
+    SESSION_SIGNING_SECRET: SECRET,
+    SYNC_WRITE_COORDINATOR: { idFromName: () => "global", get: () => ({ fetch: async () => new Response("{}", { status: 200 }) }) },
+    SOURCE_INTAKE_BUCKET: {},
+    SOURCE_INTAKE_COORDINATOR: { idFromName: () => "private-source-intake", get: () => coordinator }
+  };
+  const ownerHeaders = { "x-sach-troi-owner-session-verified": "1" };
+  const paired = await coordinator.fetch(request("POST", "/v1/intake/agent/pair", undefined, ownerHeaders));
+  const { token } = await body(paired);
+
+  const spoofed = await worker.fetch(new Request("https://worker.test/v1/intake/jobs", {
+    headers: { origin: ORIGIN, "x-sach-troi-owner-session-verified": "1" }
+  }), env);
+  assert.equal(spoofed.status, 401);
+
+  const agent = await worker.fetch(new Request("https://worker.test/v1/intake/jobs", {
+    headers: { origin: ORIGIN, authorization: "Bearer " + token }
+  }), env);
+  assert.equal(agent.status, 200);
+  assert.deepEqual(await agent.json(), { job: null });
 });

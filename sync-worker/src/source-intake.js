@@ -67,6 +67,19 @@ function validLease(job, leaseId) {
     Date.parse(job.leaseExpiresAt) > Date.now();
 }
 
+function constantTimeEqual(left, right) {
+  const a = encoder.encode(String(left));
+  const b = encoder.encode(String(right));
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+  return mismatch === 0;
+}
+function randomTokenHex() {
+  return [...crypto.getRandomValues(new Uint8Array(32))]
+    .map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
 /** Separate Durable Object for private source intake; original files are immutable R2 objects. */
 export class SourceIntakeCoordinator {
   constructor(ctx, env) { this.storage = ctx.storage; this.env = env; this.tail = Promise.resolve(); }
@@ -79,6 +92,20 @@ export class SourceIntakeCoordinator {
     if (!this.env.SOURCE_INTAKE_BUCKET) return error("source_intake_storage_not_configured", 503);
     const url = new URL(request.url), path = url.pathname;
     try {
+      const ownerVerified = request.headers.get("x-sach-troi-owner-session-verified") === "1";
+      const agentAuthorized = ownerVerified ? false : await this.authorizeAgent(request);
+      if (!ownerVerified && !agentAuthorized) return error("unauthorized", 401);
+      if (path === "/v1/intake/agent/pair" && request.method === "POST") {
+        if (!ownerVerified) return error("owner_session_required", 403);
+        return await this.createAgentPairing();
+      }
+      if (path === "/v1/intake/agent/revoke" && request.method === "POST") {
+        if (!ownerVerified) return error("owner_session_required", 403);
+        return await this.revokeAgentPairing();
+      }
+      if (agentAuthorized && !this.agentRouteAllowed(request.method, path)) {
+        return error("agent_scope_forbidden", 403);
+      }
       if (request.method === "POST" && path === "/v1/intake/uploads") return await this.createUpload(request);
       const uploadMatch = path.match(/^\/v1\/intake\/uploads\/([0-9a-f-]{36})\/content$/i);
       if (request.method === "PUT" && uploadMatch) return await this.uploadContent(request, uploadMatch[1]);
@@ -95,6 +122,49 @@ export class SourceIntakeCoordinator {
       }
       return error("not_found", 404);
     } catch (cause) { return error(cause?.message || "intake_error", cause?.status || 500); }
+  }
+  async authorizeAgent(request) {
+    const authorization = request.headers.get("authorization") || "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!/^[a-f0-9]{64}$/.test(token)) return false;
+    const active = await this.storage.get("agent-token:active");
+    if (!active || !validHash(active.sha256) ||
+        !Number.isFinite(Date.parse(active.expiresAt)) ||
+        Date.parse(active.expiresAt) <= Date.now()) {
+      if (active) await this.storage.delete("agent-token:active");
+      return false;
+    }
+    const digest = await sha256(encoder.encode(token));
+    return constantTimeEqual(digest, active.sha256);
+  }
+  agentRouteAllowed(method, path) {
+    return (method === "GET" && path === "/v1/intake/jobs") ||
+      (method === "GET" && /^\/v1\/intake\/jobs\/[0-9a-f-]{36}\/source$/i.test(path)) ||
+      (method === "POST" && /^\/v1\/intake\/jobs\/[0-9a-f-]{36}\/heartbeat$/i.test(path)) ||
+      (method === "POST" && /^\/v1\/intake\/jobs\/[0-9a-f-]{36}\/result$/i.test(path));
+  }
+  async createAgentPairing() {
+    const token = randomTokenHex();
+    const createdAt = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    await this.storage.put("agent-token:active", {
+      sha256: await sha256(encoder.encode(token)),
+      createdAt,
+      expiresAt,
+      scope: "claim_download_heartbeat_submit"
+    });
+    return json({
+      token,
+      createdAt,
+      expiresAt,
+      scope: ["claim", "download_source", "heartbeat", "submit_ocr_result"],
+      warning: "Token is shown once. It cannot upload sources, read reports, approve/reject, or access learning progress."
+    }, 201);
+  }
+  async revokeAgentPairing() {
+    const active = await this.storage.get("agent-token:active");
+    if (active) await this.storage.delete("agent-token:active");
+    return json({ ok: true, revoked: Boolean(active) });
   }
   async createUpload(request) {
     const input = await readJson(request);
