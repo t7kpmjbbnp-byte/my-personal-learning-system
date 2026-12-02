@@ -76,7 +76,7 @@ export async function discoverWork({ registry, policy, root = here }) {
       source: "workflow:.github/workflows/core-registry-validation.yml",
       title: "Repair missing syntax checks for discovery and executor modules",
       reason: "The Core Registry CI syntax step omits one or more active modules.",
-      acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the two fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
+      acceptance: ["Modify only the allowlisted Core Registry workflow", "Insert only the three fixed node --check entries", "Fail closed if the expected anchor is absent or duplicated", "Be idempotent on subsequent runs"],
       risk: "low", autoExecutable: true, requiredHumanApproval: false
     });
     else if (anchorCount !== 1 || duplicateChecks.length) proposals.push({
