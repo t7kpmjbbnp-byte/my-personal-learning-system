@@ -239,9 +239,17 @@ def read_repo_file(workspace: str | Path, relative_path: str) -> str:
     denied_directories = {
         ".git", ".venv", "node_modules", "__pycache__", ".ssh", ".aws",
         ".azure", ".kube", ".gnupg", ".terraform", ".docker", "secrets", "secret",
-        "credentials", "credential", "gh", "gcloud",
+        "credentials", "credential",
     }
-    if lowered_parts.intersection(denied_directories):
+    relative_parts = tuple(part.casefold() for part in resolved.relative_to(root).parts)
+    denied_directory_paths = {
+        (".config", "gh"), (".config", "gcloud"), (".config", "azure")
+    }
+    if lowered_parts.intersection(denied_directories) or any(
+        any(relative_parts[index:index + len(path)] == path
+            for index in range(len(relative_parts) - len(path) + 1))
+        for path in denied_directory_paths
+    ):
         raise ValueError("This directory is outside the agent read allowlist")
     denied_names = {
         "id_rsa", "id_ed25519", "id_ecdsa", "id_dsa", "credentials.json",
