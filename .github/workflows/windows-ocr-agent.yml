@@ -1,0 +1,28 @@
+name: Windows OCR agent validation
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/windows-ocr-agent/**"
+      - ".github/workflows/windows-ocr-agent.yml"
+  push:
+    branches: [main]
+    paths:
+      - "05_OPEN_SOURCE_LAB/windows-ocr-agent/**"
+      - ".github/workflows/windows-ocr-agent.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile agent and run offline tests
+        run: |
+          python -m py_compile 05_OPEN_SOURCE_LAB/windows-ocr-agent/windows-ocr-agent.py
+          python -m unittest discover -s 05_OPEN_SOURCE_LAB/windows-ocr-agent -p "test_*.py" -v
