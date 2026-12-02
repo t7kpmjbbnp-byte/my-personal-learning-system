@@ -546,6 +546,45 @@ async function syncTopicActivityEvents(topicId,record,meta){
  }
  return sent;
 }
+// Safely resume durable activity writes after the app is reopened or connectivity returns.
+// Only the exact persisted request is retried; no new Event ID or payload is generated here.
+let pendingActivityRetryPromise=null;
+async function retryPendingActivityQueue(trigger="startup"){
+ if(!syncAccessToken)return {attempted:0,sent:0,remaining:0,skipped:true};
+ if(pendingActivityRetryPromise)return pendingActivityRetryPromise;
+ pendingActivityRetryPromise=(async()=>{
+  await Promise.resolve();
+  const initialQueue=readSyncJson(ACTIVITY_QUEUE_KEY,{});
+  const topicIds=Object.keys(initialQueue);
+  const validIds=topicIds.filter(id=>{
+   const item=initialQueue[id];
+   return item&&typeof item==="object"&&typeof item.eventId==="string"&&
+    item.body&&item.body.eventId===item.eventId&&item.body.topicId===id;
+  });
+  if(!validIds.length){pendingActivityRetryPromise=null;return {attempted:0,sent:0,remaining:topicIds.length};}
+  const status=$("cloudSyncStatus");
+  if(status)status.textContent="Cloud: đang tự phục hồi "+validIds.length+" sự kiện đang chờ…";
+  const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
+  if(!meta.revisions||typeof meta.revisions!=="object")meta.revisions={};
+  let sent=0;
+  try{
+   for(const id of validIds)sent+=await syncTopicActivityEvents(id,rec(id),meta);
+   const remaining=Object.keys(readSyncJson(ACTIVITY_QUEUE_KEY,{})).length;
+   if(status)status.textContent=remaining
+    ?"Cloud: còn "+remaining+" sự kiện chờ · dữ liệu vẫn được giữ an toàn"
+    :"Cloud: đã tự phục hồi "+sent+" sự kiện đang chờ";
+   return {attempted:validIds.length,sent,remaining};
+  }catch(error){
+   const remaining=Object.keys(readSyncJson(ACTIVITY_QUEUE_KEY,{})).length;
+   if(status)status.textContent="Cloud: tự phục hồi chưa hoàn tất · còn "+remaining+" sự kiện chờ · "+String(error.message||error).slice(0,90);
+   console.warn("SÁCH TRỜI pending activity retry ("+trigger+"):",error);
+   return {attempted:validIds.length,sent,remaining,error:String(error.message||error)};
+  }finally{
+   pendingActivityRetryPromise=null;
+  }
+ })();
+ return pendingActivityRetryPromise;
+}
 async function autoSyncSatelliteAssessment(id,record,previousRecord){
  if(!syncAccessToken)return {synced:false,reason:"Chưa đăng nhập Cloud trên thiết bị này."};
  const status=$("satellitePromptStatus");
@@ -816,6 +855,7 @@ async function checkCloudState(){
   }
   button.textContent="Đăng xuất Cloud";
   $("cloudSyncRun").disabled=false;
+  void retryPendingActivityQueue("login");
  }catch(error){
   syncAccessToken="";
   localStorage.removeItem("sach_troi_session");
@@ -1564,6 +1604,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
 
 if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");sessionStorage.removeItem("sach_troi_launching");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();initUniverse3D();updateSceneNavigationControls();
+if(syncAccessToken)void retryPendingActivityQueue("app-startup");
+window.addEventListener("online",()=>{if(syncAccessToken)void retryPendingActivityQueue("network-online")});
+window.addEventListener("pageshow",()=>{if(syncAccessToken)void retryPendingActivityQueue("pageshow")});
 
 /* Scene 3 navigation repair: relocate arrows into the panel, away from the planet and satellites. */
 (function stabilizeSceneThree(){
