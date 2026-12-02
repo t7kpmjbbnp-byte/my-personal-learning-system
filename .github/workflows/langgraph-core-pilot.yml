@@ -1,0 +1,36 @@
+name: LangGraph learning-core pilot
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/langgraph-core/**"
+      - ".github/workflows/langgraph-core-pilot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: 05_OPEN_SOURCE_LAB/langgraph-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: 05_OPEN_SOURCE_LAB/langgraph-core/requirements.txt
+      - name: Install pinned pilot dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify dependency consistency
+        run: python -m pip check
+      - name: Run isolated synthetic tests
+        run: python -m pytest -q
