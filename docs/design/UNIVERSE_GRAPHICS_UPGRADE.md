@@ -151,3 +151,12 @@ These branches are reference material only until their unique changes are indivi
 3. Add browser assertions for scene navigation, visible canvas, fallback behavior, reduced motion, resize/fullscreen, and repeated open/close cycles.
 4. The first visual implementation should remain a small Scene 1-only prototype, with a feature flag or safe fallback so the current map can be restored without touching learner state.
 5. No permanent npm dependency is justified by the current audit. Existing CI installs Playwright transiently, and Three.js is currently loaded from CDN.
+
+
+### CI observation from Scene 1 prototype (2026-12-02)
+
+- Universe static validation passed, including syntax checking the new backdrop helper.
+- The existing three viewport/fullscreen Playwright checks passed.
+- The new helper-loading check initially failed only on `window.THREE?.REV`: the browser runner did not expose the global Three.js object, although the local helper script loaded successfully. This does not prove whether the external jsDelivr script was blocked, delayed, or otherwise failed.
+- The assertion was narrowed to verify the pinned script URL and helper loading; actual Three.js runtime/WebGL initialization remains a separate acceptance gate. Do not report 3D rendering as browser-verified until a browser test confirms the renderer is created or a known fallback is shown.
+- Follow-up decision: evaluate local vendoring versus CDN reliability as a separate dependency decision. Do not silently add a package manager or change the pinned version in this visual prototype.
