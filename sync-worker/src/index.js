@@ -84,6 +84,7 @@ function corsHeaders(origin, env) {
     "access-control-allow-origin": allowed.includes(origin) ? origin : "null",
     "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
     "access-control-allow-headers": "authorization,content-type",
+    "access-control-expose-headers": "x-result-sha256",
     "access-control-max-age": "86400",
     "vary": "Origin"
   };
@@ -369,7 +370,7 @@ async function handle(request, env) {
   }
 
   if (url.pathname.startsWith("/v1/intake/")) {
-    if (!env.SOURCE_INTAKE_COORDINATOR || !env.SOURCE_INTAKE_BUCKET) {
+    if (!env.SOURCE_INTAKE_COORDINATOR) {
       return json({ error: "source_intake_not_configured" }, 503);
     }
     const auth = request.headers.get("authorization") || "";
