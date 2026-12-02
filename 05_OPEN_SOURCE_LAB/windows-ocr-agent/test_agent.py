@@ -38,9 +38,14 @@ class AgentTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             cfg_path = Path(folder) / "config.json"
             cfg_path.write_text('{"token":"' + "a" * 64 + '","api":"' + agent.API + '","language":"vie+eng"}', encoding="utf-8")
-            with patch.object(agent, "CFG_DIR", Path(folder)), patch.object(agent, "CFG", cfg_path), \\
-                 patch.object(agent.sys, "platform", "win32"), patch.object(agent.keyring, "get_keyring", return_value=WindowsKeyring()), \\
-                 patch.object(agent.keyring, "get_password", return_value=None), patch.object(agent.keyring, "set_password") as save:
+            with (
+                patch.object(agent, "CFG_DIR", Path(folder)),
+                patch.object(agent, "CFG", cfg_path),
+                patch.object(agent.sys, "platform", "win32"),
+                patch.object(agent.keyring, "get_keyring", return_value=WindowsKeyring()),
+                patch.object(agent.keyring, "get_password", return_value=None),
+                patch.object(agent.keyring, "set_password") as save,
+            ):
                 data = agent.config()
             save.assert_called_once_with(agent.CREDENTIAL_SERVICE, agent.CREDENTIAL_USER, "a" * 64)
             self.assertEqual(data["token"], "a" * 64)
