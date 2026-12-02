@@ -61,7 +61,7 @@ export async function discoverWork({ registry, policy, root = here }) {
     if (error.code !== "ENOENT") throw error;
   }
   if (workflow) {
-    const anchor = "          node --check lab-manager.mjs\\n";
+    const anchor = "          node --check lab-manager.mjs\n";
     const anchorCount = workflow.split(anchor).length - 1;
     const missingChecks = [
       "          node --check work-discovery.mjs",
