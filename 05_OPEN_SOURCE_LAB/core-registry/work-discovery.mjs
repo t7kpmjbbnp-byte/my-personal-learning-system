@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -76,13 +76,10 @@ async function main() {
     readFile(join(here, "permissions.json"), "utf8").then(JSON.parse)
   ]);
   const proposals = await discoverWork({ registry, policy, root: here });
-  console.log(JSON.stringify({
-    schemaVersion: 1,
-    mode: "PROPOSAL_ONLY",
-    discovered: proposals.length,
-    autoExecutable: 0,
-    proposals
-  }, null, 2));
+  const report = { schemaVersion: 1, mode: "PROPOSAL_ONLY", discovered: proposals.length, autoExecutable: 0, proposals };
+  const outputPath = process.argv[2];
+  if (outputPath) await writeFile(resolve(outputPath), JSON.stringify(report, null, 2) + "\\n", { flag: "w" });
+  console.log(JSON.stringify(report, null, 2));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
