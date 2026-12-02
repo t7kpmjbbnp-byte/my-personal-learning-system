@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07101f">
+<title>SÁCH TRỜI · LangGraph Sandbox</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#07101f;color:#eaf4ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#183456 0,#07101f 55%);padding:24px 14px 48px}
+main{max-width:760px;margin:auto}.eyebrow{color:#8ecbff;letter-spacing:.2em;font-size:10px;font-weight:800}h1{font-size:clamp(26px,6vw,42px);margin:8px 0}p{color:#afc3d9;line-height:1.6}.warning{border:1px solid #9b7543;background:#302619;padding:12px 14px;border-radius:12px;color:#f3d9a7;font-size:13px}
+.panel{border:1px solid #294665;background:#0d1c30eF;border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 12px 35px #0005}
+label{display:block;font-size:12px;color:#bdd5eb;margin:12px 0 6px}input,textarea{width:100%;border:1px solid #426487;border-radius:9px;background:#071426;color:#f1f8ff;padding:11px;font:inherit}textarea{min-height:90px;resize:vertical}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}button{border:1px solid #5b91ba;border-radius:10px;padding:11px 16px;background:#17456c;color:white;font-weight:800;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.approve{background:#18564f;border-color:#5cbcae}.reject{background:#50301e;border-color:#bb8b56}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050d18;border:1px solid #263d56;border-radius:10px;padding:13px;color:#d6eaff;font-size:12px;line-height:1.5;max-height:460px;overflow:auto}.status{font-size:12px;color:#a8d4f5;min-height:22px}.tag{display:inline-block;border:1px solid #47759b;border-radius:99px;padding:4px 8px;font-size:10px;color:#b8ddfa;margin:3px 4px 3px 0}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">ISOLATED ENGINEERING PILOT · OFFLINE</div>
+<h1>SÁCH TRỜI / LangGraph Sandbox</h1>
+<p>Thử luồng tạo kế hoạch học, tạm dừng chờ người duyệt và xử lý chấp thuận/từ chối. Đây là giao diện thử nghiệm độc lập, không phải giao diện học thật.</p>
+<div class="warning"><b>Chỉ dùng dữ liệu giả lập.</b> Không kết nối Notion, Cloudflare Worker, Dropbox, ngân hàng câu hỏi hoặc tiến trình học. Chấp thuận chỉ tạo đề xuất NOT_WRITTEN, không lưu thành tích.</div>
+<div class="panel">
+<div><span class="tag">LangGraph</span><span class="tag">Pydantic AI TestModel</span><span class="tag">Synthetic source</span><span class="tag">No network model</span></div>
+<label for="topic">Topic ID giả lập</label><input id="topic" value="SANDBOX-GASTRO-001" maxlength="100">
+<label for="objective">Mục tiêu học</label><textarea id="objective" maxlength="500">Tạo một câu hỏi trắc nghiệm lâm sàng dựa trên nguồn giả lập để người học xem xét.</textarea>
+<div class="actions"><button id="start">Tạo kế hoạch thử nghiệm</button></div>
+<div class="status" id="status" role="status" aria-live="polite">Đang kiểm tra sandbox…</div>
+</div>
+<div class="panel" id="planPanel" hidden>
+<h2>Kế hoạch do LangGraph điều phối</h2><pre id="plan"></pre>
+<div class="actions"><button class="approve" id="approve">Chấp thuận (chỉ tạo đề xuất)</button><button class="reject" id="reject">Từ chối</button></div>
+</div>
+<div class="panel" id="resultPanel" hidden><h2>Kết quả vận hành</h2><pre id="result"></pre></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let pendingThread=null;
+function show(id,value){$(id).textContent=typeof value==="string"?value:JSON.stringify(value,null,2)}
+async function api(path,payload){
+ const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"Request failed");
+ return data;
+}
+async function health(){
+ try{
+  const r=await fetch("/api/health",{cache:"no-store"});const h=await r.json();
+  if(!r.ok||!h.ok||h.mode!=="SYNTHETIC_OFFLINE"||h.learner_data_writes!==false)throw new Error("Sandbox safety check failed");
+  show("status","Sandbox sẵn sàng · dữ liệu giả lập · không ghi tiến trình học.");
+ }catch(e){show("status","Không kết nối được sandbox: "+e.message);}
+}
+$("start").addEventListener("click",async()=>{
+ $("start").disabled=true;$("planPanel").hidden=true;$("resultPanel").hidden=true;pendingThread=null;
+ try{
+  const data=await api("/api/learning/request",{topic_id:$("topic").value,objective:$("objective").value});
+  pendingThread=data.thread_id;show("plan",data);$("planPanel").hidden=false;
+  show("status","Đang chờ bạn duyệt kế hoạch · chưa ghi dữ liệu.");
+ }catch(e){show("status","Lỗi: "+e.message);}
+ finally{$("start").disabled=false;}
+});
+async function decide(approved){
+ if(!pendingThread)return;
+ $("approve").disabled=true;$("reject").disabled=true;
+ try{
+  const data=await api("/api/learning/decision",{thread_id:pendingThread,approved});
+  show("result",data);$("resultPanel").hidden=false;$("planPanel").hidden=true;pendingThread=null;
+  show("status",approved?"Đã chấp thuận · chỉ tạo đề xuất NOT_WRITTEN.":"Đã từ chối · không tạo đề xuất.");
+ }catch(e){show("status","Lỗi xử lý quyết định: "+e.message);}
+ finally{$("approve").disabled=false;$("reject").disabled=false;}
+}
+$("approve").addEventListener("click",()=>decide(true));
+$("reject").addEventListener("click",()=>decide(false));
+health();
+</script>
+</body></html>
