@@ -518,7 +518,7 @@ async function syncTopicActivityEvents(topicId,record,meta){
  let sent=0;
  for(const event of events){
   if(!event||typeof event.eventId!=="string"||!event.eventId)continue;
-  const scopedEvent=window.SachTroiEventScope.normalizeEvent(event);
+  const scopedEvent=globalThis.SachTroiEventScope.normalizeEvent(event);
   let pending=queue[topicId];
   if(pending&&pending.eventId!==event.eventId){
    const completedEventId=pending.eventId;
@@ -1048,7 +1048,7 @@ function priorityMarkerSvg(x,y,size=1){
 function appendTopicEvent(id,r,type,beforeLevel,details={}){
  const occurredAt=new Date().toISOString();
  const eventId=typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():"st-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12);
- const event=window.SachTroiEventScope.createEvent({eventId,occurredAt,topicId:id,type,beforeLevel:Number(beforeLevel)||0,afterLevel:Number(r.level)||0,details});
+ const event=globalThis.SachTroiEventScope.createEvent({eventId,occurredAt,topicId:id,type,beforeLevel:Number(beforeLevel)||0,afterLevel:Number(r.level)||0,details});
  r.events=Array.isArray(r.events)?r.events:[];
  r.events.push(event);
  return event;
