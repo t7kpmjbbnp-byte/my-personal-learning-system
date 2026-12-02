@@ -59,6 +59,9 @@ jobs:
           test -d .specify/scripts/powershell
           find .agents/skills .specify/templates .specify/scripts/powershell -type f | sort
           specify integration status
+
+      - name: Revalidate existing OpenSpec ledger in repository checkout
+        run: |
           npm install --global @fission-ai/openspec@2.2.0
           openspec schema validate sach-troi-hybrid
           openspec validate --all --strict
