@@ -92,6 +92,7 @@ class ReadOnlyToolTests(unittest.TestCase):
 
     def test_reads_repo_file(self):
         self.assertEqual(read_repo_file(self.root, "nested/code.py"), "print('safe')")
+        self.assertEqual(read_repo_file(self.root, r"nested\\code.py"), "print('safe')")
 
     def test_rejects_secret_and_path_traversal(self):
         with self.assertRaises(ValueError):
