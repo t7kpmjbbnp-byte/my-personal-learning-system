@@ -29,7 +29,6 @@ function harness({ token = "synthetic-session", queue = {}, sync } = {}) {
   const calls = [];
   const warnings = [];
   const syncFunction = sync || (async (topicId, record, meta) => {
-    calls.push({ topicId, record, meta });
     const current = JSON.parse(storage.get("activity") || "{}");
     delete current[topicId];
     storage.set("activity", JSON.stringify(current));
@@ -46,7 +45,7 @@ function harness({ token = "synthetic-session", queue = {}, sync } = {}) {
       catch { return fallback; }
     },
     writeSyncJson: (key, value) => storage.set(key, JSON.stringify(value)),
-    $(id) => id === "cloudSyncStatus" ? status : null,
+    $: id => id === "cloudSyncStatus" ? status : null,
     rec: id => ({ id, events: [] }),
     syncTopicActivityEvents: async (...args) => {
       calls.push({ topicId: args[0], record: args[1], meta: args[2] });
