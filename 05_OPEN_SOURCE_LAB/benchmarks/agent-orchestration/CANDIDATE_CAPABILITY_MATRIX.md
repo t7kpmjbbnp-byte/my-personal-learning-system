@@ -38,9 +38,9 @@ Limitations:
 |---|---|---|---|
 | [LangGraph](https://github.com/langchain-ai/langgraph) | Explicit state graph, deterministic + agentic nodes, checkpoints, interrupt, resume and durable workflow control | Primary orchestration candidate for long-running engineering tasks that need pause/review/recovery | **Tested** in the five-path synthetic benchmark; best fit for explicit workflow control |
 | [Pydantic AI](https://github.com/pydantic/pydantic-ai) | Typed agent outputs, validation, dependency injection and deterministic test model | Specialist/tool adapter that returns validated plans, source metadata and structured reports | **Tested** standalone and combined with LangGraph; optional, not a second orchestrator |
-| [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | Lightweight agent runtime, tools, handoffs, guardrails, sessions and tracing; deterministic ScriptedModel testing | Alternative runtime for delegated specialist work/MCP tools where handoffs and tracing matter more than explicit graph topology | **Not yet benchmarked** in this repository; next comparison candidate. Test utilities can exercise SDK-owned workflows without a live model/API |
-| [CrewAI](https://github.com/crewAIInc/crewAI) | Role-based Crews plus event-driven Flows, routing, state and human feedback | Candidate for a genuinely collaborative multi-specialist research task where role delegation adds measurable value | **Not yet benchmarked**. Do not duplicate LangGraph until a concrete multi-agent use case exists; use offline stubs, not model-graded CLI tests |
-| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | Explicit workflow executors, sequential/concurrent/group-chat orchestration, request/response human approval and checkpoint resume | Alternative for Windows/.NET/Python-heavy automation and workflows integrated with Microsoft ecosystem | **Not yet benchmarked**. Worth a bounded synthetic test; verify package maturity, dependency footprint and Windows behavior |
+| [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | Lightweight agent runtime, tools, handoffs, guardrails, sessions and tracing; deterministic ScriptedModel testing | Alternative runtime for delegated specialist work/MCP tools where handoffs and tracing matter more than explicit graph topology | **Tested** on Windows + Ubuntu for in-process tool approval/rejection; no durable restart proof; keep as alternative/specialist, not default app dependency |
+| [CrewAI](https://github.com/crewAIInc/crewAI) | Role-based Crews plus event-driven Flows, routing, state and human feedback | Potential specialist for role-based collaboration; only consider when a real task needs it | **Partial / not accepted**: linear approval passes 5/5 on both OS; parallel pause + join fails 5/5 on both OS. Keep on hold; do not integrate |
+| [Microsoft Agent Framework](https://github.com/microsoft/agent-framework) | Explicit workflow executors, sequential/concurrent/group-chat orchestration, request/response human approval and checkpoint resume | Alternative for Windows/.NET/Python-heavy automation and workflows integrated with Microsoft ecosystem | **Tested** on Windows + Ubuntu for local FileCheckpointStorage restart and approval resume; synthetic only, not production durability. Keep as an alternative, not an added layer |
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | Change proposals, specs, tasks and verification workflow | Engineering change governance and traceable implementation plans | Already represented in the repository; not an agent runtime |
 | [GitHub Spec Kit](https://github.com/github/spec-kit) | Spec-driven development structure and quality gates | Requirements/acceptance criteria and implementation discipline | Already represented in the repository hybrid workflow; not a runtime orchestrator |
 | [Backstage](https://github.com/backstage/backstage) | Software catalog, ownership, dependency relations, TechDocs and plugin portal | Optional developer portal/catalog if the tool inventory becomes hard to navigate | Assessment tracked separately in BACKSTAGE_FIT_ASSESSMENT.md; evaluate-only |
@@ -52,7 +52,7 @@ Limitations:
 
 Other candidates such as OCR engines, FSRS, local model runtimes and RAG platforms retain their distinct roles in the main roadmap; they are not substitutes for workflow orchestration.
 
-## 3. Follow-up comparison: remaining agent runtimes
+## 3. Completed comparison: agent runtime evidence
 
 The next benchmark should add OpenAI Agents SDK, CrewAI and Microsoft Agent Framework as separate isolated jobs, not combine all frameworks in one Python environment.
 
@@ -105,11 +105,11 @@ All experiments use synthetic fixtures and isolated CI runners with read-only re
 
 ## 6. Additional capability evidence checked on 2026-12-02
 
-This is capability/documentation evidence, not a claim that the three untested runtimes have passed our benchmark.
+The following combines upstream capability documentation with this repository's isolated CI evidence. A successful CI job is not sufficient by itself: candidate-specific report fields determine acceptance.
 
-- **OpenAI Agents SDK:** current documentation describes agents, tools, handoffs, guardrails, sessions and tracing. Its testing utilities include scripted deterministic model behavior for exercising SDK-owned tool workflows without a live model/API key. The Python package metadata currently identifies version 0.24.0 and MIT licensing. This makes it a strong next offline benchmark candidate, especially for lightweight delegation and tool/MCP handoffs. Disable tracing/exporters in CI to avoid unintended telemetry.
-- **Microsoft Agent Framework:** current Python package metadata identifies version 1.21.0, Python 3.10+, and MIT licensing. Its workflow documentation describes request/response human approval, pause/resume, and checkpoints that preserve pending approval requests. This is a meaningful candidate for Windows-centric workflow automation, but dependency footprint and Windows runtime behavior must be measured in our isolated runner.
-- **CrewAI:** current documentation describes Flows, persistent state, event-driven routing, human feedback, and checkpoint/restart support. Its package release was 1.15.47 on 2026-11-30 and its repository declares MIT licensing. However, a recent public issue groups multiple reported Flow checkpoint restore, pending-resume, human-feedback and concurrent-listener bugs (issue #9290, opened 2026-11-09). Treat it as a worthwhile but higher-validation-risk candidate; pin versions and write regression tests for every resume/parallel path before any adoption. Do not use the model-graded `crewai test` CLI as a deterministic CI substitute.
+- **OpenAI Agents SDK:** upstream documentation describes agents, tools, handoffs, guardrails, sessions and tracing. The PR benchmark pins `openai-agents==0.26.2` in isolated Windows/Ubuntu jobs and uses ScriptedModel with tracing disabled. Both OS reports passed 5/5 approval/rejection iterations, with one effect only after approval and zero on rejection. This validates in-process SDK mechanics, not durable process restart or live-model reasoning. MIT license; keep as an alternative/specialist.
+- **Microsoft Agent Framework:** upstream workflow documentation describes request/response approval, pause/resume and checkpoints. The PR benchmark pins `agent-framework-core==1.26.0` and exercises the actual Executor/WorkflowBuilder/FileCheckpointStorage path. Both Windows and Ubuntu jobs passed approval and rejection after restoring into a fresh workflow instance. This is local single-runner synthetic evidence only; it does not establish cross-host durability, concurrency, production security or mobile sync. MIT license; retain as an alternative for Microsoft-centric workflows.
+- **CrewAI:** the PR benchmark pins `crewai==1.15.47` and tests SQLite-backed linear human feedback plus a concurrent listener/`and_()` join across pause/resume. Both OS reports show linear approval/rejection passing 5/5, but the parallel pause/join probe failed 5/5 on Windows and 5/5 on Ubuntu (`enriched=false`, `published=false` after resume). This is a concrete blocker for SÁCH TRỜI's branched workflows. Keep CrewAI on hold; do not integrate until a later version passes the same regression probe. MIT license.
 
 Official references:
 - OpenAI SDK testing: https://openai.github.io/openai-agents-python/testing/
@@ -120,12 +120,14 @@ Official references:
 - CrewAI release: https://pypi.org/project/crewai/
 - CrewAI reported Flow issues: https://github.com/crewAIInc/crewAI/issues/9290
 
-## 7. Execution order for the next benchmark batch
+## 7. Results and integration decision
 
-1. **OpenAI Agents SDK first:** it has deterministic scripted testing support and directly tests agent handoff/tool/guardrail behavior. Isolate its dependency environment and tracing.
-2. **Microsoft Agent Framework second:** test a no-model workflow graph with a request/response approval and checkpoint restore; record Python package footprint and Windows compatibility.
-3. **CrewAI third:** test Flow routing/state and persistence with deterministic stub dependencies; include regression cases for restore, pending feedback and concurrent listeners. Stop if the framework cannot run the same workflow safely without a live provider.
-4. Compare all three with the already-tested Python and LangGraph baselines. Keep each as an alternative role; do not stack all runtimes together.
+1. **LangGraph + Pydantic AI:** preferred workflow architecture for the current SÁCH TRỜI use case; isolated pilot passes Windows/Ubuntu CI. It remains outside the learner app until durable checkpointing, authenticated human approval and a reviewed Worker proposal adapter exist.
+2. **OpenAI Agents SDK:** passed isolated in-process tool approval/rejection on both OS. Keep available for lightweight specialist handoffs where it adds value; do not run a second competing top-level orchestrator.
+3. **Microsoft Agent Framework:** passed isolated approval + local checkpoint restart/resume on both OS. Retain as an alternative for Windows/Microsoft-oriented automation; do not stack it beside LangGraph.
+4. **CrewAI:** linear pause/resume works, but parallel pause/join fails all five repetitions on both OS. Hold; do not integrate into production or rely on it for branched workflows.
+
+All candidate tests use synthetic data and no live model/provider. Their CI success does not mean all capabilities pass; CrewAI's report explicitly demonstrates why artifact fields must be inspected.
 
 The user asked that no candidate's capabilities be wasted. This matrix therefore records each candidate's unique potential and the exact evidence still needed. A candidate can remain useful as a specialist or optional alternative even if it is not selected as the main coordinator.
 
@@ -140,7 +142,7 @@ A separate, pinned offline job has now been added to the existing benchmark work
 - Tracing disabled; API key deliberately empty; no live model, network, external MCP, private files or learner data.
 - CI uploads one JSON report per OS, retained for 14 days.
 
-**Status at this commit:** implementation and CI workflow are committed to this PR branch; the new Ubuntu/Windows jobs have not yet completed. Do not mark the SDK benchmark passed until both reports show all assertions passing. This test covers in-process approval/resume; it does not establish durable process-restart persistence. It also validates SDK orchestration mechanics, not reasoning quality of a live model.
+**CI result:** both Ubuntu and Windows reports passed 5/5 approve/reject iterations. Approval executed the synthetic tool effect exactly once; rejection executed it zero times. This covers in-process approval/resume only, not durable process-restart persistence or live-model reasoning.
 
 The SDK's own official test guidance explicitly supports scripted models and approval/rejection of tool calls without a provider request: https://openai.github.io/openai-agents-python/testing/
 
@@ -166,7 +168,7 @@ A separate CI job has been added for the Microsoft runtime:
 - Tests both decisions: approval must apply exactly one synthetic effect; rejection must apply none.
 - No model client, provider, Azure resource, network call, private data or learner data. Checkpoint files live only in a temporary runner directory.
 
-**Status at this commit:** benchmark implementation and Windows/Ubuntu CI jobs are queued/running; no pass is claimed yet. The file checkpoint path uses local temporary storage and the framework's checkpoint serializer, so this is a single-runner restart test—not proof of cross-host durability, concurrency, production checkpoint security or mobile sync. The SDK documentation warns that checkpoint files are a trusted-storage boundary; this experiment uses only synthetic, locally generated values.
+**CI result:** Windows and Ubuntu jobs both passed. A fresh workflow/executor instance restored the pending approval from local FileCheckpointStorage; approval produced exactly one synthetic effect and rejection produced none. This is a single-runner local checkpoint test, not proof of cross-host durability, production checkpoint security, concurrency or mobile sync. The SDK documentation warns that checkpoint files are a trusted-storage boundary; this experiment uses only synthetic, locally generated values.
 
 
 ## 10. CrewAI Flow benchmark implementation
@@ -179,4 +181,4 @@ A third isolated CI job now probes CrewAI without creating any agent or invoking
 - A green CI job means the probe ran and produced evidence. It does **not** imply the candidate passed: the report's per-capability fields must be reviewed, because a known regression should be recorded rather than hidden by failing to upload the artifact.
 - No CrewAI agent, live model, provider API, network, private data or learner data is used.
 
-**Status at this commit:** benchmark implementation and Windows/Ubuntu CI jobs are queued/running; no pass is claimed yet. The parallel pause/join probe is a bounded regression test, not proof that all concurrent schedules are race-free. Keep CrewAI as a candidate for role-based Flow orchestration, but require a clean report on both platforms before any adoption.
+**CI result (artifact reports inspected):** linear approval/rejection passed 5/5 on Windows and 5/5 on Ubuntu. However, parallel pause/join failed 5/5 on each OS: after resume, `review=approved` but `enriched=false` and `published=false`. The workflow job is green because it intentionally uploads diagnostic evidence even when candidate checks fail. Therefore `candidate_passed_all_checks=false` on both platforms. **Decision: CrewAI is on hold and must not be integrated for branched workflows** until this regression passes on both OS. This is a bounded synthetic probe, not proof that every CrewAI concurrency schedule is broken.
