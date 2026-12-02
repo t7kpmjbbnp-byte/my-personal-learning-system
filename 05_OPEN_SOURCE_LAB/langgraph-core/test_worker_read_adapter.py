@@ -8,7 +8,7 @@ def snapshot(topic_id="cls-tieu-hoa", **overrides):
         "topicId": topic_id, "title": "CLS Tiêu hóa", "map": "Nội cơ sở",
         "lightLevel": 2, "forgetCount": 1, "learned": True,
         "status": "Đang học", "revision": 7, "updatedAt": "2026-12-02T04:00:00Z",
-        "payload": {"appRecord": {"level": 2, "studied": True, "customFutureField": {"keep": True}}},
+        "payload": {"level": 2, "studied": True, "customFutureField": {"keep": True}},
         "payloadValid": True,
     }
     value.update(overrides)
@@ -47,7 +47,7 @@ def test_learning_context_contains_only_minimum_progress_fields():
 
 
 @pytest.mark.parametrize("bad", [
-    snapshot(payloadValid=False), snapshot(payload={"summaryOnly": True}),
+    snapshot(payloadValid=False), snapshot(payload=None),
     snapshot(lightLevel=6), snapshot(forgetCount=-1), snapshot(revision=-1),
     snapshot(learned="yes"),
 ])
