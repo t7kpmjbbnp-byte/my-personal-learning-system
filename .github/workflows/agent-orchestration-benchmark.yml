@@ -109,9 +109,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install pinned Microsoft Agent Framework
+      - name: Install pinned Microsoft Agent Framework core
         run: |
-          python -m pip install --disable-pip-version-check "agent-framework==1.26.0"
+          python -m pip install --disable-pip-version-check "agent-framework-core==1.26.0"
           python -m pip check
       - name: Compile and run deterministic checkpoint approval benchmark
         run: |
