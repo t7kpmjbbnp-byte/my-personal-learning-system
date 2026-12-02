@@ -61,7 +61,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await expect(page.getByRole("status")).toContainText("Hoàn tất 1 trang", { timeout: 220_000 });
   const result = page.getByRole("textbox", { name: "Văn bản OCR trang 1" });
   await expect(result).toBeVisible();
-  await expect(result).toHaveValue(/TRIỆU CHỨNG TIÊU HÓA/i);
+  await expect(result).toHaveValue(/ĐAU BỤNG - BUỒN NÔN/i);
   await result.fill("Nội dung đã được người học hiệu đính.");
   await expect(result).toHaveValue("Nội dung đã được người học hiệu đính.");
   await expect(page.getByRole("button", { name: "Tải TXT" })).toBeEnabled();
