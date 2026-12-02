@@ -1,0 +1,168 @@
+"""SÁCH TRỜI's isolated LangGraph learning-workflow pilot.
+
+This module proposes work; it never writes learner progress, Notion, Dropbox,
+the question bank, or Cloudflare. Every publish-like action remains a human
+review proposal for a separate, explicitly authorized adapter.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable, Literal, TypedDict
+
+from pydantic import BaseModel, Field
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+
+class SourceEvidence(BaseModel):
+    source_ref: str = Field(min_length=1)
+    locator: str = Field(min_length=1)
+    review_status: Literal["APPROVED", "PENDING_HUMAN", "REJECTED"]
+
+
+class LearningRequest(BaseModel):
+    task_id: str = Field(min_length=1)
+    topic_id: str = Field(min_length=1)
+    objective: str = Field(min_length=1)
+    source_evidence: list[SourceEvidence] = Field(min_length=1)
+
+
+class LearningPlan(BaseModel):
+    action: Literal["teach_one_mcq", "review_mistake", "source_review"]
+    summary: str = Field(min_length=1)
+    source_refs: list[str] = Field(min_length=1)
+    requires_human_review: bool = True
+
+
+class WorkflowState(TypedDict, total=False):
+    request: dict[str, Any]
+    plan: dict[str, Any]
+    approved: bool
+    blocked_reason: str
+    status: str
+    event_proposal: dict[str, Any]
+
+
+PlanProvider = Callable[[LearningRequest], LearningPlan]
+
+
+def pydantic_ai_test_planner(request: LearningRequest) -> LearningPlan:
+    """Offline Pydantic AI adapter for CI/demo only; no model or network calls."""
+    from pydantic_ai import Agent
+    from pydantic_ai.models.test import TestModel
+
+    refs = [item.source_ref for item in request.source_evidence]
+    expected = {
+        "action": "teach_one_mcq",
+        "summary": "Draft one source-grounded MCQ for human review.",
+        "source_refs": refs,
+        "requires_human_review": True,
+    }
+    agent = Agent("test", output_type=LearningPlan)
+    result = agent.run_sync(
+        f"Create a learning plan for topic {request.topic_id}.",
+        model=TestModel(custom_output_args=expected),
+    )
+    return result.output
+
+
+def _validate_source(request: LearningRequest) -> str | None:
+    if not request.source_evidence:
+        return "No source evidence supplied."
+    rejected = [item.source_ref for item in request.source_evidence if item.review_status != "APPROVED"]
+    if rejected:
+        return "Source evidence is not approved: " + ", ".join(rejected)
+    return None
+
+
+def build_learning_graph(
+    plan_provider: PlanProvider,
+    *,
+    checkpointer: Any | None = None,
+):
+    """Build a graph with source gate -> typed plan -> human approval -> proposal."""
+    def validate_source(state: WorkflowState) -> dict[str, Any]:
+        request = LearningRequest.model_validate(state["request"])
+        reason = _validate_source(request)
+        if reason:
+            return {"blocked_reason": reason, "status": "BLOCKED_SOURCE_REVIEW"}
+        return {"status": "SOURCE_VERIFIED"}
+
+    def create_plan(state: WorkflowState) -> dict[str, Any]:
+        request = LearningRequest.model_validate(state["request"])
+        plan = plan_provider(request)
+        plan = LearningPlan.model_validate(plan)
+        allowed_refs = {item.source_ref for item in request.source_evidence}
+        if not set(plan.source_refs).issubset(allowed_refs):
+            raise ValueError("Plan cites a source not present in the verified request.")
+        if not plan.requires_human_review:
+            raise ValueError("Learning plans must require human review.")
+        return {"plan": plan.model_dump(), "status": "AWAITING_HUMAN_APPROVAL"}
+
+    def human_approval(state: WorkflowState) -> dict[str, Any]:
+        decision = interrupt({
+            "kind": "SACH_TROI_LEARNING_PLAN_REVIEW",
+            "task_id": state["request"]["task_id"],
+            "topic_id": state["request"]["topic_id"],
+            "plan": state["plan"],
+            "warning": "Approval permits creating a proposal only; it does not write learner progress.",
+        })
+        return {"approved": bool(decision.get("approved", False))}
+
+    def route_after_approval(state: WorkflowState) -> str:
+        return "propose" if state.get("approved") else "reject"
+
+    def propose_event(state: WorkflowState) -> dict[str, Any]:
+        request = LearningRequest.model_validate(state["request"])
+        proposal = {
+            "event_type": "LEARNING_ACTION_PROPOSED",
+            "task_id": request.task_id,
+            "topic_id": request.topic_id,
+            "objective": request.objective,
+            "plan": state["plan"],
+            "source_evidence": [item.model_dump() for item in request.source_evidence],
+            "persistence": "NOT_WRITTEN",
+            "requires_separate_authorized_commit": True,
+        }
+        return {"event_proposal": proposal, "status": "PROPOSED_NOT_WRITTEN"}
+
+    def reject(state: WorkflowState) -> dict[str, Any]:
+        return {"status": "REJECTED_BY_HUMAN", "event_proposal": {}}
+
+    graph = StateGraph(WorkflowState)
+    graph.add_node("validate_source", validate_source)
+    graph.add_node("create_plan", create_plan)
+    graph.add_node("human_approval", human_approval)
+    graph.add_node("propose_event", propose_event)
+    graph.add_node("reject", reject)
+    graph.add_edge(START, "validate_source")
+    graph.add_conditional_edges(
+        "validate_source",
+        lambda state: "blocked" if state.get("blocked_reason") else "plan",
+        {"blocked": END, "plan": "create_plan"},
+    )
+    graph.add_edge("create_plan", "human_approval")
+    graph.add_conditional_edges(
+        "human_approval",
+        route_after_approval,
+        {"propose": "propose_event", "reject": "reject"},
+    )
+    graph.add_edge("propose_event", END)
+    graph.add_edge("reject", END)
+    return graph.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+def start_learning_request(app: Any, request: LearningRequest, *, thread_id: str) -> dict[str, Any]:
+    """Start a request; graph pauses at the explicit human approval interrupt."""
+    return app.invoke(
+        {"request": request.model_dump()},
+        {"configurable": {"thread_id": thread_id}},
+    )
+
+
+def resume_learning_request(app: Any, *, thread_id: str, approved: bool) -> dict[str, Any]:
+    """Resume a paused request. Approval creates a proposal, never a data write."""
+    return app.invoke(
+        Command(resume={"approved": approved}),
+        {"configurable": {"thread_id": thread_id}},
+    )
