@@ -1,0 +1,83 @@
+(function (root) {
+  "use strict";
+
+  function finiteLevel(value) {
+    if (value === null || value === undefined || value === "") return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, Math.min(5, Math.round(number))) : null;
+  }
+
+  function firstLevel(values) {
+    for (const value of values) {
+      const level = finiteLevel(value);
+      if (level !== null) return level;
+    }
+    return null;
+  }
+
+  function normalizeEvent(event) {
+    const source = event && typeof event === "object" ? event : {};
+    const details = source.details && typeof source.details === "object" ? source.details : {};
+    const lessonId = details.lessonId || source.lessonId || null;
+    const lessonBefore = firstLevel([
+      source.lessonLevelBefore,
+      details.lessonLevelBefore,
+      details.lessonBeforeLevel
+    ]);
+    const lessonAfter = firstLevel([
+      source.lessonLevelAfter,
+      details.lessonLevelAfter,
+      details.lessonAfterLevel
+    ]);
+    const topicBefore = firstLevel([
+      source.topicLevelBefore,
+      source.beforeLevel
+    ]);
+    const topicAfter = firstLevel([
+      source.topicLevelAfter,
+      source.afterLevel
+    ]);
+    const scope = source.scope === "lesson" || source.scope === "topic"
+      ? source.scope
+      : (lessonId ? "lesson" : "topic");
+
+    return {
+      ...source,
+      schemaVersion: 2,
+      scope,
+      lessonId: scope === "lesson" ? lessonId : null,
+      topicLevelBefore: topicBefore,
+      topicLevelAfter: topicAfter,
+      lessonLevelBefore: scope === "lesson" ? lessonBefore : null,
+      lessonLevelAfter: scope === "lesson" ? lessonAfter : null,
+      beforeLevel: topicBefore === null ? 0 : topicBefore,
+      afterLevel: topicAfter === null ? 0 : topicAfter,
+      details: { ...details }
+    };
+  }
+
+  function createEvent(input) {
+    const data = input && typeof input === "object" ? input : {};
+    const details = data.details && typeof data.details === "object" ? data.details : {};
+    const lessonId = details.lessonId || null;
+    return normalizeEvent({
+      eventId: data.eventId,
+      occurredAt: data.occurredAt,
+      topicId: data.topicId,
+      type: data.type,
+      beforeLevel: data.beforeLevel,
+      afterLevel: data.afterLevel,
+      scope: lessonId ? "lesson" : "topic",
+      lessonId,
+      topicLevelBefore: data.beforeLevel,
+      topicLevelAfter: data.afterLevel,
+      lessonLevelBefore: firstLevel([details.lessonLevelBefore, details.lessonBeforeLevel]),
+      lessonLevelAfter: firstLevel([details.lessonLevelAfter, details.lessonAfterLevel]),
+      details
+    });
+  }
+
+  const api = Object.freeze({ normalizeEvent, createEvent });
+  root.SachTroiEventScope = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
