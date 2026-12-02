@@ -43,9 +43,10 @@ network calls and do not need API keys.
 3. Ask Pydantic AI for a typed plan; verify every source reference belongs to
    the approved request.
 4. Apply the Socratic Tutor contract: one MCQ per turn, hints before answers, and direct explanation after three failed attempts.
-5. Pause using a LangGraph interrupt for explicit human review.
-6. If rejected, stop with no proposal.
-7. If approved, create an append-only event proposal marked NOT_WRITTEN.
+5. Optionally calculate an FSRS due-date proposal from an explicit review input; it is not a mastery or forget-count update.
+6. Pause using a LangGraph interrupt for explicit human review.
+7. If rejected, stop with no proposal.
+8. If approved, create an append-only event proposal marked NOT_WRITTEN.
 
 **Important:** even approval in this pilot does not write Topic State, Event Log,
 Notion, question-bank records, Dropbox, local browser state or Cloudflare.
