@@ -135,3 +135,32 @@ test("source and coverage fetch failures are isolated symmetrically", async () =
   assert.equal(symptomFails.sourceMapsByGalaxy.cls.notes.length, 38);
   assert.equal(symptomFails.coverageMapsByGalaxy.cls.summary.satellite_count, 57);
 });
+
+test("screen-space picking chooses the nearest visible target instead of overlapping 3D hit volumes", () => {
+  const helperStart = runtime.indexOf("function nearestScreenTarget(");
+  const helperEnd = runtime.indexOf("function showMotherSystem3D(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "screen-space picker helper must be present");
+  const context = vm.createContext({});
+  vm.runInContext(runtime.slice(helperStart, helperEnd), context);
+  const pick = vm.runInContext("nearestScreenTarget", context);
+  const first = { id: "first" };
+  const second = { id: "second" };
+  assert.equal(pick([
+    { x: 100, y: 100, z: 0.4, target: first },
+    { x: 108, y: 100, z: -0.2, target: second }
+  ], 106, 100, 48), second, "closest projected center wins when target zones overlap");
+  assert.equal(pick([
+    { x: 100, y: 100, z: -0.2, target: first },
+    { x: 100, y: 100, z: 0.4, target: second }
+  ], 100, 100, 48), first, "depth breaks exact screen-distance ties in favor of the nearer target");
+  assert.equal(pick([{ x: 200, y: 200, z: 0, target: first }], 100, 100, 48), null, "distant taps do not select a planet");
+  assert.equal(pick([{ x: 100, y: 100, z: 1.2, target: first }], 100, 100, 48), null, "targets behind the camera are ignored");
+});
+
+test("mother planets and satellites use screen-space target selection without oversized invisible hit spheres", () => {
+  assert.match(runtime, /nearestScreenTarget\(candidates,clientX,clientY,48\)/);
+  assert.match(runtime, /p\.mesh\.getWorldPosition\(point\)/);
+  assert.match(runtime, /s\.getWorldPosition\(point\)/);
+  assert.doesNotMatch(runtime, /hitRadius=Math\.max\(\.92,size\*4\.2\)/);
+  assert.doesNotMatch(runtime, /new THREE\.SphereGeometry\(radius\*2\.4,20,16\)/);
+});
