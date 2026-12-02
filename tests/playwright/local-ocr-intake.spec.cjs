@@ -144,3 +144,64 @@ test("shows a recoverable error for a corrupt PDF without locking the OCR button
   await expect(page.getByRole("status")).toContainText("OCR chưa hoàn tất", { timeout: 30_000 });
   await expect(runButton).toBeEnabled();
 });
+
+
+test("hands edited local OCR text to the existing intake review without uploading the source file", async ({ page }) => {
+  test.setTimeout(240_000);
+  const jobId = "00000000-0000-4000-8000-000000000196";
+  const sourceSha256 = "a".repeat(64);
+  const resultSha256 = "b".repeat(64);
+  const report = { sourceSha256, pages: [{ pageNumber: 1, text: "OCR text edited for review", ocrConfidence: 95 }] };
+  let handoffPayload;
+  await page.addInitScript(() => localStorage.setItem("sach_troi_session", "synthetic-owner-session"));
+  await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/v1/intake/local-results", async route => {
+    handoffPayload = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ job: {
+        id: jobId, title: "Handoff fixture", status: "NEEDS_REVIEW",
+        createdAt: new Date().toISOString(), sourceStorage: "DEVICE_ONLY",
+        sha256: sourceSha256, pageCount: 1, resultSha256
+      } })
+    });
+  });
+  await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/v1/states", route =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/v1/intake/jobs/" + jobId, route =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ job: {
+      id: jobId, title: "Handoff fixture", status: "NEEDS_REVIEW",
+      createdAt: new Date().toISOString(), sourceStorage: "DEVICE_ONLY",
+      sha256: sourceSha256, pageCount: 1, resultSha256
+    } }) }));
+  await page.route("https://sach-troi-sync.h4grph4ms2.workers.dev/v1/intake/jobs/" + jobId + "/report", route =>
+    route.fulfill({ status: 200, contentType: "application/json", headers: { "x-result-sha256": resultSha256 }, body: JSON.stringify(report) }));
+
+  await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
+  const dataUrl = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200; canvas.height = 300;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000"; ctx.font = "bold 72px Arial";
+    ctx.fillText("LOCAL OCR HANDOFF TEST", 30, 150);
+    return canvas.toDataURL("image/png");
+  });
+  await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
+    name: "handoff-fixture.png", mimeType: "image/png",
+    buffer: Buffer.from(dataUrl.split(",")[1], "base64")
+  });
+  await page.getByRole("button", { name: "Bắt đầu OCR trên thiết bị" }).click();
+  await expect(page.locator("#status")).toContainText("Hoàn tất 1 trang", { timeout: 220_000 });
+  await page.getByRole("textbox", { name: "Văn bản OCR trang 1" }).fill("OCR text edited for review");
+  await page.getByRole("button", { name: "Chuyển kết quả vào Trạm tiếp nhận" }).click();
+  await page.waitForURL(new RegExp("source-intake\\.html\\?job=" + jobId));
+  expect(handoffPayload.title).toBe("handoff-fixture");
+  expect(handoffPayload.sourceFileName).toBe("handoff-fixture.png");
+  expect(handoffPayload.pages[0].text).toBe("OCR text edited for review");
+  expect(handoffPayload).not.toHaveProperty("file");
+  expect(handoffPayload).not.toHaveProperty("sourceBytes");
+  await expect(page.locator("#reviewStatus")).toContainText("File gốc không được tải lên máy chủ");
+  await expect(page.locator("#report")).toContainText("OCR text edited for review");
+  await expect(page.getByRole("button", { name: "Duyệt bản trích xuất" })).toBeEnabled();
+});
