@@ -91,6 +91,10 @@ def build_page_report(manifest: dict, units: list[dict], expected_pages: int,
         if not isinstance(unit_id, str) or not unit_id or unit_id in seen_ids:
             raise AgentError("Source Engine produced a missing or duplicate unit_id")
         seen_ids.add(unit_id)
+        if unit.get("source_id") != manifest.get("source_id"):
+            raise AgentError(f"Source Engine unit {unit_id} belongs to a different source")
+        if unit.get("source_version") != asset.get("sha256"):
+            raise AgentError(f"Source Engine unit {unit_id} source-version hash mismatch")
         locator = unit.get("locator")
         if not isinstance(locator, dict):
             raise AgentError(f"Source Engine unit {unit_id} has no locator")
