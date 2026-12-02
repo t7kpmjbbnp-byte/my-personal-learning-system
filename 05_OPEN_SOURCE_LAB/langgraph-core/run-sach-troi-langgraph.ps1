@@ -30,7 +30,7 @@ foreach ($File in $RequiredFiles) {
 $PythonCommand = $null
 $PythonPrefix = @()
 if (Get-Command py -ErrorAction SilentlyContinue) {
-    foreach ($Version in @("3.14", "3.12", "3.13", "3.11")) {
+    foreach ($Version in @("3.12", "3.14", "3.13", "3.11")) {
         try {
             & $env:ComSpec /d /c "py -$Version --version >nul 2>&1"
             if ($LASTEXITCODE -eq 0) {
@@ -56,7 +56,7 @@ if (-not $PythonCommand -and (Get-Command python -ErrorAction SilentlyContinue))
     }
 }
 if (-not $PythonCommand) {
-    Fail "Python 3.11+ is required. Python 3.14 is preferred; Python 3.12 is a supported fallback. Install one from https://www.python.org/downloads/windows/ and run this file again."
+    Fail "Python 3.11+ is required. Python 3.12 is preferred; Python 3.14 is also supported. Install one from https://www.python.org/downloads/windows/ and run this file again."
 }
 
 $DataRoot = Join-Path $env:LOCALAPPDATA "SACH_TROI\LangGraph"
@@ -68,8 +68,16 @@ New-Item -ItemType Directory -Force -Path $DataRoot, $BundleRoot | Out-Null
 $VenvPython = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $VenvPython)) {
     Write-Host "[1/4] Creating an isolated Python environment..." -ForegroundColor Cyan
-    & $PythonCommand @PythonPrefix -m venv (Join-Path $PSScriptRoot ".venv")
-    if ($LASTEXITCODE -ne 0) { Fail "Could not create the Python virtual environment." }
+    $VenvOutput = & $PythonCommand @PythonPrefix -m venv (Join-Path $PSScriptRoot ".venv") 2>&1
+    $VenvExitCode = $LASTEXITCODE
+    if ($VenvOutput) { $VenvOutput | ForEach-Object { Write-Host $_ } }
+    if ($VenvExitCode -ne 0) {
+        Write-Host "Selected interpreter: $PythonCommand $($PythonPrefix -join ' ')" -ForegroundColor Yellow
+        & $PythonCommand @PythonPrefix --version
+        Write-Host "Checking ensurepip availability..." -ForegroundColor Yellow
+        & $PythonCommand @PythonPrefix -m ensurepip --version
+        Fail "Could not create the Python virtual environment. The diagnostic output is shown above."
+    }
 }
 
 Write-Host "[2/4] Installing the pinned, free Python dependencies..." -ForegroundColor Cyan
