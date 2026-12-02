@@ -125,6 +125,10 @@ test("topic progress IDs and source routing are galaxy-scoped", () => {
   assert.equal(vm.runInContext('sourceMapForTopic("' + symptomId + '").source_id', context), symptomSource.source_id);
   assert.equal(vm.runInContext('coverageMapForTopic("' + clsId + '").summary.satellite_count', context), 57);
   assert.equal(vm.runInContext('coverageMapForTopic("' + symptomId + '").summary.satellite_count', context), 24);
+  assert.match(runtime, /topicId:id,baseRevision:remote\?\.revision\|\|0/,
+    "snapshot sync must send the full galaxy-scoped topic ID");
+  assert.match(runtime, /function getCloudActivityEvents\(topicId\)[\s\S]*?\?topicId="\+encodeURIComponent\(topicId\)/,
+    "Event Log reads must filter by the same galaxy-scoped topic ID");
 });
 
 test("source and coverage fetch failures are isolated symmetrically", async () => {
