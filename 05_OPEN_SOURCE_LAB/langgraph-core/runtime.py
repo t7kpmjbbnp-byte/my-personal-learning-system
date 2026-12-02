@@ -13,6 +13,8 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from tutor_policy import TutorTurnInput, decide_tutor_turn
+
 
 class SourceEvidence(BaseModel):
     source_ref: str = Field(min_length=1)
@@ -100,7 +102,7 @@ def build_learning_graph(
             raise ValueError("Plan cites a source not present in the verified request.")
         if not plan.requires_human_review:
             raise ValueError("Learning plans must require human review.")
-        return {"plan": plan.model_dump(), "status": "AWAITING_HUMAN_APPROVAL"}
+        plan_payload = plan.model_dump()\n        plan_payload["initial_tutor_turn"] = decide_tutor_turn(TutorTurnInput()).model_dump()\n        return {"plan": plan_payload, "status": "AWAITING_HUMAN_APPROVAL"}
 
     def human_approval(state: WorkflowState) -> dict[str, Any]:
         decision = interrupt({
