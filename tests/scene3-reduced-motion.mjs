@@ -89,8 +89,8 @@ try {
       && canvas?.height > 100;
   }, undefined, { timeout: 20000 });
 
-  // Let the one-time camera transition finish; then verify the Scene 3 render loop is idle.
-  await page.waitForTimeout(1600);
+  // Let the one-shot activation/render callback settle; reduced motion skips camera animation.
+  await page.waitForTimeout(350);
   const before = await page.evaluate(() => ({
     scheduled: window.__scene3RafStats.scheduled,
     pending: window.__scene3RafStats.pending.size,
