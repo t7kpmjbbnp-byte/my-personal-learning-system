@@ -182,3 +182,8 @@ The current prototype makes the central star more dimensional with two lightweig
 The external jsDelivr script was not exposed as `window.THREE` in the earlier Playwright run, so a script-tag URL assertion was insufficient and did not establish a working 3D runtime. To remove this fragile network dependency, the branch now vendors the exact existing Three.js r149 browser build at `03_KNOWLEDGE_GRAPH/vendor/three-r149.min.js`
 
 The upstream MIT license is included alongside the vendored file as `03_KNOWLEDGE_GRAPH/vendor/THREE-LICENSE.txt`. The browser smoke test now checks the actual runtime revision (`149`) rather than only inspecting a script URL. This is the same engine version the map already used, not an additional graphics engine.
+
+
+### Browser runtime acceptance evidence
+
+On the current implementation, the Playwright Chromium run successfully loads the local Three.js r149 build, verifies `THREE.REVISION === "149"`, waits for the Scene 1 container to receive `universe-3d-ready`, and confirms `#universe3DCanvas[data-cosmic-backdrop="ready"]`. This establishes that a WebGL renderer initialized and the procedural backdrop was attached in the CI browser. Separate phone-width layout and fullscreen smoke tests also pass. It does not replace a final visual check on a physical iPhone or laptop GPU.
