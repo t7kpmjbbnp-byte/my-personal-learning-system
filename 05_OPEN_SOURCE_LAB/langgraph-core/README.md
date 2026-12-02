@@ -69,3 +69,12 @@ required before any real learner-data mutation.
   server-side deployment target; in-memory checkpoints are CI/test only.
 - Keep browser app, Cloudflare Worker, Notion schema and learning-history
   authority unchanged until a separately reviewed integration PR.
+
+
+## Local UI sandbox
+
+Run `python sandbox_server.py` from this directory after installing the pinned
+requirements. Open `http://127.0.0.1:8765` on the same computer. The loopback-only
+server uses synthetic evidence and Pydantic AI TestModel; approve/reject only
+creates an in-memory NOT_WRITTEN proposal. See [SANDBOX.md](SANDBOX.md).
+The sandbox is not deployed to GitHub Pages and has no real learner-data adapters.
