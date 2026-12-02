@@ -21,16 +21,21 @@ test("universe scene renders on desktop without horizontal overflow", async ({ p
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
 });
 
-test("universe scene fits a narrow phone viewport", async ({ page }) => {
+test("universe scene fits a narrow phone viewport and initializes its 3D renderer", async ({ page }) => {
   await openUniverse(page, { width: 390, height: 844 });
   await expect(page.locator("#fullscreenToggle")).toBeVisible();
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
   const dimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
     universe: document.querySelector("#universeView").getBoundingClientRect(),
+    canvas: document.querySelector("#universe3DCanvas").getBoundingClientRect(),
   }));
   expect(dimensions.document).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.universe.width).toBeGreaterThan(300);
+  expect(dimensions.canvas.width).toBeGreaterThan(300);
 });
 
 test("fullscreen control is operable and has an accessible label", async ({ page }) => {
