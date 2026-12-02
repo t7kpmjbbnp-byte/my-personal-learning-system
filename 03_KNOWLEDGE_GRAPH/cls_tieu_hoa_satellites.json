@@ -1,0 +1,269 @@
+{
+  "schema_version": 1,
+  "galaxy_id": "cls",
+  "source_id": "SRC-CLS-TIEUHOA-20261128",
+  "topics": {
+    "X-quang bụng không chuẩn bị": [
+      [
+        "Liềm hơi dưới cơ hoành",
+        "Nhận diện dấu hiệu liềm hơi dưới cơ hoành và liên hệ thủng tạng rỗng như dạ dày hoặc ruột."
+      ],
+      [
+        "Mức nước – hơi trong ruột",
+        "Nhận diện mức nước – hơi trên phim bụng và liên hệ tình huống nghi tắc ruột."
+      ],
+      [
+        "Sỏi mật và sỏi tụy trên X-quang",
+        "Tìm hiểu khả năng phát hiện sỏi mật, sỏi tụy trên phim bụng không chuẩn bị và giới hạn của phương pháp."
+      ]
+    ],
+    "X-quang ống tiêu hóa có cản quang": [
+      [
+        "Khảo sát thực quản có cản quang",
+        "Tìm hiểu cách thuốc cản quang baryte khảo sát lòng thực quản và nhận diện hẹp thực quản."
+      ],
+      [
+        "Khảo sát dạ dày – hành tá tràng",
+        "Tìm hiểu dấu hiệu X-quang có thể gợi ý viêm, loét hoặc khối bất thường dạ dày – hành tá tràng."
+      ],
+      [
+        "Khảo sát đại tràng có cản quang",
+        "Tìm hiểu khảo sát đại tràng và các bất thường như hẹp, túi thừa hoặc polyp."
+      ],
+      [
+        "Giới hạn và tổn thương tạng rỗng",
+        "Phân biệt thông tin gián tiếp của X-quang cản quang với quan sát trực tiếp bằng nội soi."
+      ]
+    ],
+    "Chụp đường mật": [
+      [
+        "Chụp đường mật đường uống và tĩnh mạch",
+        "Tìm hiểu nguyên lý các phương pháp chụp đường mật dùng thuốc cản quang qua đường uống hoặc tiêm tĩnh mạch."
+      ],
+      [
+        "ERCP – chụp mật tụy ngược dòng",
+        "Nắm nguyên lý tiếp cận đường mật qua nội soi và vai trò chẩn đoán – can thiệp."
+      ],
+      [
+        "PTC – chụp đường mật xuyên gan qua da",
+        "Tìm hiểu đường tiếp cận xuyên gan qua da và thông tin hình ảnh thu được."
+      ],
+      [
+        "Phát hiện tắc nghẽn đường mật",
+        "Liên hệ hình ảnh đường mật với nguyên nhân tắc nghẽn như sỏi hoặc u."
+      ]
+    ],
+    "Nội soi tiêu hóa": [
+      [
+        "Quan sát trực tiếp niêm mạc tiêu hóa",
+        "Nhận diện vai trò nội soi trong phát hiện viêm, loét, xuất huyết, polyp và u."
+      ],
+      [
+        "Nội soi trong xuất huyết tiêu hóa",
+        "Tìm hiểu vai trò chẩn đoán và cầm máu qua nội soi trong xuất huyết tiêu hóa."
+      ],
+      [
+        "Can thiệp qua nội soi",
+        "Phân biệt gắp dị vật, cắt polyp và cắt niêm mạc trong điều trị tổn thương sớm."
+      ],
+      [
+        "Kỹ thuật nội soi tăng cường hình ảnh",
+        "Làm quen nội soi siêu âm, nhuộm màu, phóng đại và ánh sáng chọn lọc theo nội dung bài giảng."
+      ]
+    ],
+    "Siêu âm bụng": [
+      [
+        "Khảo sát gan – mật – tụy – lách",
+        "Tìm hiểu vai trò siêu âm trong khảo sát các tạng đặc vùng bụng."
+      ],
+      [
+        "Đánh giá khối trong ổ bụng",
+        "Tìm hiểu cách siêu âm mô tả vị trí, kích thước và tính chất dịch hay mô của khối."
+      ],
+      [
+        "Ưu điểm và giới hạn của siêu âm",
+        "Phân biệt khả năng khảo sát của siêu âm và tình huống cần phương tiện hình ảnh khác."
+      ]
+    ],
+    "Siêu âm nội soi (EUS)": [
+      [
+        "Năm lớp thành dạ dày",
+        "Nhận diện năm lớp thành dạ dày trên siêu âm nội soi và ý nghĩa xác định độ sâu tổn thương."
+      ],
+      [
+        "Hạch và cơ quan lân cận",
+        "Tìm hiểu cách EUS khảo sát hạch, tụy và đường mật ở vị trí gần đầu dò."
+      ],
+      [
+        "EUS hỗ trợ can thiệp",
+        "Tìm hiểu các ví dụ can thiệp dưới hướng dẫn siêu âm nội soi được nêu trong bài."
+      ]
+    ],
+    "CT-scan ổ bụng": [
+      [
+        "Khảo sát tạng đặc",
+        "Tìm hiểu vai trò CT trong đánh giá gan, mật, tụy và các tạng đặc."
+      ],
+      [
+        "Phát hiện tổn thương nhỏ",
+        "Phân tích khi nào CT có thể phát hiện tổn thương khó thấy trên siêu âm."
+      ],
+      [
+        "Khối ổ bụng chưa rõ nguồn gốc",
+        "Tìm hiểu vai trò CT trong định vị và đánh giá khối bất thường trong ổ bụng."
+      ]
+    ],
+    "Sinh thiết": [
+      [
+        "Sinh thiết qua nội soi tiêu hóa",
+        "Tìm hiểu lấy mẫu mô qua nội soi và các tình huống như tổn thương nghi ung thư, loét hoặc polyp."
+      ],
+      [
+        "Sinh thiết qua nội soi ổ bụng",
+        "Tìm hiểu lấy mẫu các khối/u trong ổ bụng qua nội soi ổ bụng."
+      ],
+      [
+        "Sinh thiết gan xuyên da",
+        "Nắm đường tiếp cận xuyên gan qua da và mục tiêu khảo sát mô gan."
+      ]
+    ],
+    "Tế bào học": [
+      [
+        "Chải tế bào",
+        "Tìm hiểu cách dùng bàn chải lấy tế bào bong từ bề mặt tổn thương."
+      ],
+      [
+        "Chọc hút tế bào",
+        "Tìm hiểu cách dùng kim hút dịch hoặc tế bào để phết lam khảo sát."
+      ],
+      [
+        "Phân biệt tế bào học và sinh thiết",
+        "So sánh khảo sát tế bào rời với khảo sát cấu trúc mô."
+      ]
+    ],
+    "Xét nghiệm vi sinh": [
+      [
+        "Nhuộm Gram và soi tươi",
+        "Tìm hiểu cách khảo sát nhanh bệnh phẩm để tìm vi khuẩn hoặc tác nhân có thể quan sát trực tiếp."
+      ],
+      [
+        "Nuôi cấy và kháng sinh đồ",
+        "Phân biệt mục tiêu định danh tác nhân với đánh giá độ nhạy kháng sinh."
+      ],
+      [
+        "Lựa chọn bệnh phẩm",
+        "Nhận diện các loại bệnh phẩm được nêu trong bài như phân, máu, mủ và mô."
+      ]
+    ],
+    "Xét nghiệm dịch màng bụng": [
+      [
+        "Đếm tế bào và bạch cầu đa nhân",
+        "Tìm hiểu vai trò đếm tế bào, đặc biệt PMN, khi đánh giá dịch cổ trướng."
+      ],
+      [
+        "Albumin, protein và SAAG",
+        "Tính SAAG từ albumin huyết thanh trừ albumin dịch báng và giải thích ý nghĩa phân nhóm tăng áp cửa."
+      ],
+      [
+        "Nhuộm Gram và nuôi cấy dịch báng",
+        "Tìm hiểu cách khảo sát vi sinh khi nghi nhiễm trùng dịch báng."
+      ],
+      [
+        "Xét nghiệm bổ sung dịch báng",
+        "Phân tích glucose, LDH, amylase, bilirubin, creatinin hoặc tế bào học theo câu hỏi lâm sàng."
+      ]
+    ],
+    "Xét nghiệm miễn dịch": [
+      [
+        "Dấu ấn huyết thanh viêm gan B",
+        "Phân biệt HBsAg, anti-HBs, HBeAg, anti-HBe và anti-HBc theo nội dung bài."
+      ],
+      [
+        "Kháng thể viêm gan C",
+        "Hiểu ý nghĩa anti-HCV và vì sao cần xét nghiệm phù hợp để xác định nhiễm hiện tại."
+      ],
+      [
+        "H. pylori và ký sinh trùng",
+        "Tìm hiểu các xét nghiệm huyết thanh được liệt kê trong bài giảng và giới hạn diễn giải."
+      ]
+    ],
+    "Chức năng dạ dày": [
+      [
+        "Đo pH thực quản và dạ dày",
+        "Tìm hiểu mục tiêu đo độ acid ở thực quản hoặc dịch dạ dày."
+      ],
+      [
+        "Gastrin máu",
+        "Nắm vai trò gastrin trong điều hòa tiết acid và các tình huống có thể tăng."
+      ],
+      [
+        "Pepsinogen máu",
+        "Tìm hiểu pepsinogen liên quan hoạt động niêm mạc vùng thân vị theo nội dung bài."
+      ]
+    ],
+    "Chức năng ruột non": [
+      [
+        "Khảo sát phân",
+        "Tìm hiểu các phép thử Lugol, soi sợi thịt và Sudan III được nêu trong bài giảng."
+      ],
+      [
+        "Nghiệm pháp D-xylose",
+        "Giải thích D-xylose đánh giá hấp thu ở đoạn đầu ruột non và ý nghĩa khi giảm."
+      ],
+      [
+        "Nghiệm pháp Schilling",
+        "Nắm mục tiêu lịch sử của nghiệm pháp trong đánh giá hấp thu vitamin B12 và yếu tố nội tại."
+      ]
+    ],
+    "Chức năng ruột già": [
+      [
+        "Hấp thu nước và tạo khuôn phân",
+        "Giải thích vai trò hấp thu nước của đại tràng và liên hệ tính chất phân."
+      ],
+      [
+        "Vận động đại tràng",
+        "Tìm hiểu chức năng vận động đại tràng và mối liên hệ với táo bón hoặc tiêu chảy."
+      ]
+    ],
+    "Xét nghiệm gan – mật": [
+      [
+        "Bilirubin toàn phần và phân suất",
+        "Phân biệt bilirubin trực tiếp, gián tiếp và các nhóm nguyên nhân làm tăng."
+      ],
+      [
+        "Albumin và protein huyết tương",
+        "Tìm hiểu vai trò tổng hợp albumin của gan và các yếu tố ngoài gan ảnh hưởng nồng độ."
+      ],
+      [
+        "Tỷ lệ prothrombin và đông máu",
+        "Giải thích PT/tỷ lệ prothrombin phản ánh một phần chức năng tổng hợp và các yếu tố gây nhiễu."
+      ],
+      [
+        "AST và ALT",
+        "Phân biệt hai men gan và ý nghĩa khi tăng trong tổn thương tế bào gan."
+      ],
+      [
+        "GGT và phosphatase kiềm",
+        "Nhận diện kiểu tăng men gợi ý ứ mật và vai trò phối hợp GGT với ALP."
+      ],
+      [
+        "Ammoniac máu",
+        "Tìm hiểu chuyển hóa ammoniac và giới hạn của xét nghiệm khi đánh giá bệnh não gan."
+      ]
+    ],
+    "Dấu ấn u": [
+      [
+        "CEA",
+        "Nắm vai trò và giới hạn của CEA trong hỗ trợ theo dõi một số ung thư tiêu hóa."
+      ],
+      [
+        "CA 19-9",
+        "Tìm hiểu ý nghĩa CA 19-9 và các nguyên nhân lành tính có thể làm tăng."
+      ],
+      [
+        "AFP",
+        "Tìm hiểu vai trò AFP trong bối cảnh đánh giá ung thư biểu mô tế bào gan và giới hạn khi dùng đơn độc."
+      ]
+    ]
+  }
+}
