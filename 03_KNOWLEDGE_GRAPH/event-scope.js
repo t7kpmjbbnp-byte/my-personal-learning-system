@@ -17,17 +17,26 @@
 
   function normalizeEvent(event) {
     const source = event && typeof event === "object" ? event : {};
-    const details = source.details && typeof source.details === "object" ? source.details : {};
-    const lessonId = details.lessonId || source.lessonId || null;
+    const userPayload = source.userPayload && typeof source.userPayload === "object"
+      ? source.userPayload
+      : (source.cloudUserPayload && typeof source.cloudUserPayload === "object" ? source.cloudUserPayload : {});
+    const details = source.details && typeof source.details === "object"
+      ? source.details
+      : (userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {});
+    const lessonId = details.lessonId || userPayload.lessonId || source.lessonId || null;
     const lessonBefore = firstLevel([
       source.lessonLevelBefore,
       details.lessonLevelBefore,
-      details.lessonBeforeLevel
+      details.lessonBeforeLevel,
+      userPayload.lessonLevelBefore,
+      userPayload.lessonBeforeLevel
     ]);
     const lessonAfter = firstLevel([
       source.lessonLevelAfter,
       details.lessonLevelAfter,
-      details.lessonAfterLevel
+      details.lessonAfterLevel,
+      userPayload.lessonLevelAfter,
+      userPayload.lessonAfterLevel
     ]);
     const topicBefore = firstLevel([
       source.topicLevelBefore,
