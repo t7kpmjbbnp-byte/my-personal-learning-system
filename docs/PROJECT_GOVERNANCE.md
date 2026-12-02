@@ -4,6 +4,7 @@
 **Repository:** `t7kpmjbbnp-byte/my-personal-learning-system`  
 **Default branch:** `main`  
 **Audited main SHA:** `c1ba4b967fc73cc88b6ded2794abcbeaf7b047dd`  
+**Task-ID:** `ST-P0-AUDIT-001`  
 **P0 tracking:** [Issue #220](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/issues/220)  
 **Coordination hub:** [Issue #205](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/issues/205)
 
