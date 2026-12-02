@@ -83,12 +83,16 @@ def build_graph(work_dir: Path):
         replay = apply_once(key)
         return {"branch_b_done": first["value"] == "applied" and replay["value"] == "applied"}
 
+    def fanout(state: State):
+        return {}
+
     def join(state: State):
         return {"joined": bool(state.get("branch_a_done") and state.get("branch_b_done"))}
 
     builder = StateGraph(State)
     builder.add_node("prepare", prepare, retry_policy=RetryPolicy(max_attempts=2, retry_on=RuntimeError))
     builder.add_node("approval", approval)
+    builder.add_node("fanout", fanout)
     builder.add_node("branch_a", branch_a, retry_policy=RetryPolicy(max_attempts=2, retry_on=RuntimeError))
     builder.add_node("branch_b", branch_b, retry_policy=RetryPolicy(max_attempts=2, retry_on=RuntimeError))
     builder.add_node("join", join)
@@ -97,8 +101,10 @@ def build_graph(work_dir: Path):
     builder.add_conditional_edges(
         "approval",
         route,
-        {"approved": ["branch_a", "branch_b"], "rejected": END},
+        {"approved": "fanout", "rejected": END},
     )
+    builder.add_edge("fanout", "branch_a")
+    builder.add_edge("fanout", "branch_b")
     builder.add_edge(["branch_a", "branch_b"], "join")
     builder.add_edge("join", END)
     return builder
