@@ -31,6 +31,8 @@ jobs:
           node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
           node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs work-discovery.json
           node 05_OPEN_SOURCE_LAB/core-registry/work-executor.mjs work-execution-report.json
+          git diff --check
+          git diff -- .github/workflows/core-registry-validation.yml > work-repair.patch
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -46,6 +48,7 @@ jobs:
           path: |
             work-discovery.json
             work-execution-report.json
+            work-repair.patch
           if-no-files-found: error
           retention-days: 14
       - name: Validate existing research-lab registry and fixtures when present
