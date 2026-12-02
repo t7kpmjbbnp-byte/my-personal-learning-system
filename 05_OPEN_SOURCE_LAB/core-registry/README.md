@@ -18,6 +18,7 @@ node .\core-registry.mjs validate
 node .\core-registry.mjs check rea readLab
 node .\core-registry.mjs check rea network
 node --test
+node .\\core-orchestrator.mjs plan .\\examples\\synthetic-task.json
 ```
 
 The final `check` command must report DENY.
