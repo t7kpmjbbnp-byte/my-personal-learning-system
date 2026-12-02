@@ -27,6 +27,8 @@ class LearningRequest(BaseModel):
     topic_id: str = Field(min_length=1)
     objective: str = Field(min_length=1)
     source_evidence: list[SourceEvidence] = Field(min_length=1)
+    # Canonical progress snapshot only; source evidence remains independently required.
+    learner_context: dict[str, Any] = Field(default_factory=dict)
 
 
 class LearningPlan(BaseModel):
