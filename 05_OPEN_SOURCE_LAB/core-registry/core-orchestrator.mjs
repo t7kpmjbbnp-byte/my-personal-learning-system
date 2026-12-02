@@ -32,7 +32,9 @@ export function createPlan({ task, registry, policy }) {
     candidates,
     rea: inspectRea(registry),
     execution: "DISABLED",
-    localAction: task.operation === "summarizeSyntheticFixture" && task.requiredCapabilities.every((capability) => capability === "readLab")
+    localAction: task.operation === "summarizeSyntheticFixture" &&
+      task.requiredCapabilities.every((capability) => capability === "readLab") &&
+      policy.profiles?.["lab-read-report-only"]?.readLab === true
       ? "AVAILABLE_WITH_EXPLICIT_APPROVAL"
       : "UNAVAILABLE",
     learnerDataAccess: "DENIED",
@@ -68,8 +70,10 @@ export async function executePlan({ plan, approvalHash, fixture }) {
     error.code = "LOCAL_ACTION_NOT_ALLOWED";
     throw error;
   }
-  if (!fixture || typeof fixture !== "object" || Array.isArray(fixture)) {
-    throw new TypeError("A synthetic JSON fixture object is required.");
+  if (!fixture || typeof fixture !== "object" || Array.isArray(fixture) || fixture.synthetic !== true) {
+    const error = new TypeError("Fixture must be a JSON object explicitly marked synthetic: true.");
+    error.code = "NON_SYNTHETIC_FIXTURE";
+    throw error;
   }
   const serialized = JSON.stringify(fixture);
   if (Buffer.byteLength(serialized, "utf8") > 65536) {
