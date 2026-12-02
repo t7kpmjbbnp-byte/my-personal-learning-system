@@ -34,6 +34,13 @@
       "eventId": "evt-correction-004",
       "topicId": "cls.demo.topic",
       "payloadRaw": "\\{\"correctionOf\":\"evt-original\",\"reason\":\"test\\_only\\_fixture\"\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-005",
+      "eventId": "evt-assessment-005",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"topicId\":\"cls.demo.topic\",\"lessonId\":\"lesson-1\",\"assessment\":\\{\"result\":\"pass\",\"score\":4\\},\"limitations\":\\[\\] \\}"
     }
   ]
 }
