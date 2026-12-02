@@ -64,8 +64,9 @@ required before any real learner-data mutation.
   the recommendation only after human approval and never persists it.
 - Extend tutor tests to cover hidden answer keys, competency retests and hint
   quality; the current adapter enforces turn count and reveal threshold only.
-- Treat the current sandbox approval endpoint as unauthenticated: loopback Host/Origin checks are not reviewer identity. Read [REVIEWER_AUTHENTICATION_GATE.md](REVIEWER_AUTHENTICATION_GATE.md) for the fail-closed identity, role, request-binding, replay, audit and concurrency requirements. Do not use the sandbox to approve real sources.\n- Add observability only after a privacy-safe redaction test.
-- A local SQLite checkpoint regression now closes the database, opens a fresh saver and graph, and resumes the same paused approval. The latest Windows and Ubuntu CI run passed 18/18 tests on each OS. This demonstrates local single-host close/reopen recovery only; it does not prove multi-process concurrency, backup/restore, multi-host durability, production operations or mobile sync.
+- Treat the current sandbox approval endpoint as unauthenticated: loopback Host/Origin checks are not reviewer identity. Read [REVIEWER_AUTHENTICATION_GATE.md](REVIEWER_AUTHENTICATION_GATE.md) for the fail-closed identity, role, request-binding, replay, audit and concurrency requirements. Do not use the sandbox to approve real sources.
+- Add observability only after a privacy-safe redaction test.
+- SQLite checkpoint evidence has two distinct levels: close/reopen recovery of a paused graph, plus a narrow process-level LangGraph test in which two independent processes write distinct thread IDs to one SQLite database and a fresh saver reads both. CI run `46807972937` passed the current PR #179 test suite on Windows and Ubuntu. This does not establish same-thread concurrent updates, high-contention behavior, backup/restore, multi-host durability, production operations or mobile sync.
 - Benchmark SQLite or another durable checkpoint backend against the actual
   server-side deployment target before selecting production storage; in-memory
   checkpoints remain CI/test-only and SQLite is not yet production-approved.
