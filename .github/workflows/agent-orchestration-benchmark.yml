@@ -7,6 +7,10 @@ on:
       - ".github/workflows/agent-orchestration-benchmark.yml"
   workflow_dispatch:
 
+concurrency:
+  group: agent-orchestration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
