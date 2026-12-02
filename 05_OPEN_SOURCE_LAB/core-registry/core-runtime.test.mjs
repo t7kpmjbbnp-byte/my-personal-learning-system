@@ -106,8 +106,25 @@ test("local action rejects non-allowlisted operations and oversized fixtures", a
     registry, policy,
   });
   await assert.rejects(
-    executePlan({ plan: safePlan, approvalHash: safePlan.planHash, fixture: { payload: "x".repeat(70000) } }),
+    executePlan({ plan: safePlan, approvalHash: safePlan.planHash, fixture: { synthetic: true, payload: "x".repeat(70000) } }),
     { code: "FIXTURE_TOO_LARGE" },
+  );
+});
+
+
+test("local action rejects fixtures not explicitly marked synthetic", async () => {
+  const plan = createPlan({
+    task: {
+      id: "synthetic-run-4",
+      goal: "Inspect a synthetic fixture",
+      requiredCapabilities: ["readLab"],
+      operation: "summarizeSyntheticFixture",
+    },
+    registry, policy,
+  });
+  await assert.rejects(
+    executePlan({ plan, approvalHash: plan.planHash, fixture: { ordinaryData: true } }),
+    { code: "NON_SYNTHETIC_FIXTURE" },
   );
 });
 
