@@ -278,8 +278,9 @@ test("local browser OCR creates a reviewable intake job without an R2 bucket or 
   const coordinator = new SourceIntakeCoordinator({ storage }, {});
   const source = new TextEncoder().encode("%PDF-1.4 local-only synthetic");
   const sourceSha256 = await digest(source);
+  const longText = "a".repeat(16001) + "🙂";
   const pages = [
-    { pageNumber: 1, text: "Trang 1: Kết quả OCR đã sửa", ocrConfidence: 92.5 },
+    { pageNumber: 1, text: longText, ocrConfidence: 92.5 },
     { pageNumber: 2, text: "Trang 2: Không tải file gốc lên máy chủ", ocrConfidence: 88 }
   ];
   const payload = {
