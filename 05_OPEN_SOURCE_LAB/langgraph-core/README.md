@@ -156,7 +156,7 @@ For the local bridge only, extract the complete source ZIP for this PR branch an
 `05_OPEN_SOURCE_LAB/langgraph-core`. Double-click
 `START-SACH-TROI-LANGGRAPH.bat` (it invokes the companion PowerShell script with a process-scoped execution-policy bypass). The launcher:
 
-- Requires Python 3.11+ and internet access for the first dependency install. The Windows launcher prefers Python 3.14, then Python 3.12, 3.13 or 3.11; it falls back to a suitable `python` command.
+- Requires Python 3.11+ and internet access for the first dependency install. The Windows launcher prefers Python 3.12, then Python 3.14, 3.13 or 3.11; it falls back to a suitable `python` command. If virtual-environment creation fails, it prints the interpreter and `ensurepip` diagnostics.
 - Creates an isolated `.venv` beside the source code and installs only the pinned free requirements.
 - Creates a 256-bit local HMAC key under `%LOCALAPPDATA%\SACH_TROI\LangGraph` and restricts its Windows file ACL.
 - Keeps the SQLite checkpoint database and source-bundle folder under that same private local-data directory.
