@@ -175,3 +175,8 @@ The user explicitly selected the existing mother-system scene (planets orbiting 
 - do not add a second graphics engine, external imagery, paid API, or learning-data coupling.
 
 The current prototype makes the central star more dimensional with two lightweight corona toruses and improves orbit-track visibility while retaining the existing per-topic orbit model and selection/related-state interpolation. This is a visual-only change; learning progress, source maps, and sync logic are untouched. WebGL runtime rendering remains an explicit acceptance gate because the CI browser previously did not expose the Three.js global.
+
+
+## Three.js runtime reliability update — 2026-12-02
+
+The external jsDelivr script was not exposed as `window.THREE` in the earlier Playwright run, so a script-tag URL assertion was insufficient and did not establish a working 3D runtime. To remove this fragile network dependency, the branch now vendors the exact existing Three.js r149 browser build at `03_KNOWLEDGE_GRAPHY/vendor/three-r149.min.js`?
