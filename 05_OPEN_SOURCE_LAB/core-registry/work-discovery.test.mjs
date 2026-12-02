@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { discoverWork } from "./work-discovery.mjs";
 
-const registry = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./cores.json", import.meta.url), "utf8"));
-const policy = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("./permissions.json", import.meta.url), "utf8"));
+const registry = JSON.parse(await readFile(new URL("./cores.json", import.meta.url), "utf8"));
+const policy = JSON.parse(await readFile(new URL("./permissions.json", import.meta.url), "utf8"));
 
 async function fixture(t) {
   const repoRoot = await mkdtemp(join(tmpdir(), "sach-troi-discovery-"));
@@ -41,7 +41,7 @@ test("discovers repair only while the allowlisted workflow has missing checks", 
   const root = await fixture(t);
   const first = await discoverWork({ registry, policy, root });
   assert.ok(first.some(item => item.id === "repair-core-registry-ci-syntax-checks" && item.autoExecutable));
-  const workflowPath = join(root, "..", "..", "..", ".github", "workflows", "core-registry-validation.yml");
+  const workflowPath = join(root, "..", "..", ".github", "workflows", "core-registry-validation.yml");
   const workflow = [
     "name: Core Registry Validation",
     "        run: |",
