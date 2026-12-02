@@ -8,6 +8,20 @@ The LangGraph pilot's local HTTP sandbox accepts an `approved: boolean` decision
 
 The `reviewer` text in source-review metadata is self-asserted in the current pilot. It is not a verified account, role, device identity, or cryptographic attestation. A local process with access to the loopback endpoint can submit an approval. The sandbox therefore remains synthetic-only and must not approve real source material or write real learner data.
 
+
+## Existing SÁCH TRỜI owner-session evidence
+
+The current Worker implementation uses one fixed subject, `sach-troi-owner`, for sessions issued after the shared owner-password login. The signed claims include issue/expiry times and, for newly issued device sessions, a session ID and browser-profile device ID/name. The maximum token lifetime is 365 days. The Worker verifies the HMAC signature and expiry before protected API routes.
+
+This is useful authentication for the current single-owner application, but it does not establish a distinct reviewer identity or role:
+- All holders of the owner password authenticate as the same subject.
+- Device ID/name identify a browser profile for session inventory/revocation; they are not proof of a natural person's identity.
+- The current claims do not contain a reviewer role, action scope, or source-review capability.
+- The long session lifetime is not a short-lived approval assertion. Approval still needs its own freshness, request binding, nonce and replay checks.
+- Existing learner API authorization must not be broadened to treat every valid owner session as an unrestricted reviewer/commit permission.
+
+A future single-owner implementation may reuse the verified owner session as the authenticated principal **only if** the Worker adds a separate server-side reviewer capability for the exact review action and the approval is bound to the immutable source/unit hashes. It must still require an explicit owner decision and keep persistence authorization separate. If multiple reviewers are ever introduced, this single shared-password subject is insufficient; use individually authenticated identities and server-side roles.
+
 ## Required production contract
 
 A future approval bridge must reject by default unless all of the following are verified server-side:
