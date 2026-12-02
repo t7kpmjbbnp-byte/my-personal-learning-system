@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const ESCAPED_JSON_CHARACTERS = /\\\\([{}\\[\\]_])/g;
+const ESCAPED_JSON_CHARACTERS = /\\([{}\[\]_])/g;
 
 function sha256(value) {
   return createHash("sha256").update(value, "utf8").digest("hex");
