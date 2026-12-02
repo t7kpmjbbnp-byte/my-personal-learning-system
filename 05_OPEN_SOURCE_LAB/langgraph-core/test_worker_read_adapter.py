@@ -26,7 +26,7 @@ def test_reads_all_pages_and_keeps_full_record_without_writing():
     client = WorkerReadClient("https://worker.example", "signed-session", transport=transport)
     rows = client.list_topic_snapshots()
     assert [row.topic_id for row in rows] == ["cls-tieu-hoa", "x-quang-bung"]
-    assert rows[0].app_record["customFutureField"] == {"keep": True}
+    assert rows[0].payload_data["customFutureField"] == {"keep": True}
     assert "cursor=page-2" in calls[1][0]
     assert all(call[1]["Authorization"] == "Bearer signed-session" for call in calls)
     assert len(calls) == 2
@@ -43,7 +43,7 @@ def test_learning_context_contains_only_minimum_progress_fields():
         "light_level": 2, "forget_count": 1, "learned": True,
         "status": "Đang học", "revision": 7,
     }
-    assert "app_record" not in context
+    assert "payload_data" not in context
 
 
 @pytest.mark.parametrize("bad", [
