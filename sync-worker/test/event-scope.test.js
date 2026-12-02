@@ -78,3 +78,25 @@ test("preserves unknown legacy fields and clamps levels to the five-light scale"
   assert.equal(normalized.lessonLevelBefore, 5);
   assert.equal(normalized.lessonLevelAfter, 0);
 });
+
+test("recovers nested legacy lesson fields when the reconstructed outer details object is empty", () => {
+  const normalized = scope.normalizeEvent({
+    topicId: "cls.function.ruot-non",
+    beforeLevel: 0,
+    afterLevel: 0,
+    details: {},
+    cloudUserPayload: {
+      details: {
+        lessonId: "legacy-nested-lesson",
+        lessonBeforeLevel: 2,
+        lessonAfterLevel: 4,
+        evidence: "Recovered from nested payload"
+      }
+    }
+  });
+  assert.equal(normalized.scope, "lesson");
+  assert.equal(normalized.lessonId, "legacy-nested-lesson");
+  assert.equal(normalized.lessonLevelBefore, 2);
+  assert.equal(normalized.lessonLevelAfter, 4);
+  assert.equal(normalized.details.evidence, "Recovered from nested payload");
+});
