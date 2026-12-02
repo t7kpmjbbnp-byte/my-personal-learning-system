@@ -66,13 +66,13 @@ SÁCH TRỜI là hệ sinh thái tri thức cá nhân gồm:
 1. Làm rõ mục tiêu và phạm vi.
 2. Khảo sát repository, công cụ có sẵn và giải pháp mã nguồn mở.
 3. Kiểm tra giấy phép, chi phí, tài nguyên và khả năng chạy Windows/iPhone.
-4. Tạo issue/task có tiêu chí nghiệm thu.
-5. Giao agent phù hợp; làm trên branch riêng.
-6. Chạy kiểm thử tự động và thủ công.
-7. Review độc lập, kiểm tra diff và rủi ro dữ liệu.
-8. Mở PR; không tự merge thay đổi rủi ro cao.
-9. Nghiệm thu và cập nhật Registry/decision log.
-10. Báo cáo bằng chứng và việc còn lại.
+4. Tái sử dụng Issue hiện có nếu cùng phạm vi; nếu cần tạo task mới, cấp `Task-ID` duy nhất, đúng một assignee chịu trách nhiệm, scope/paths, tiêu chí nghiệm thu, test/evidence và next action.
+5. Giao agent phù hợp; ghi session/run ID có thể kiểm chứng. Nếu nền tảng không hỗ trợ chạy agent, ghi rõ blocker thay vì tuyên bố đã giao.
+6. Làm trên branch riêng; không làm trực tiếp trên `main`.
+7. Chạy kiểm thử tự động và thủ công.
+8. Review độc lập, kiểm tra diff và rủi ro dữ liệu.
+9. Mở PR; không tự merge thay đổi rủi ro cao.
+10. Nghiệm thu và cập nhật Issue/PR cùng bằng chứng; không tạo một task registry thứ hai ngoài GitHub Issues.
 
 ## 5. Bảo vệ dữ liệu và vận hành
 
@@ -85,22 +85,22 @@ Mọi migration phải có backup, kế hoạch rollback và kiểm thử tươn
 Mỗi báo cáo phải nêu:
 - Trạng thái: **Đã xác minh / Đang thực hiện / Chưa thực hiện**.
 - Repository, branch, file, commit, issue/PR.
-- Agent/assignee thực tế (không tự nhận đã giao nếu chưa assign).
+- Task-ID và assignee thực tế; session/run ID nếu tuyên bố có agent execution.
 - Lệnh/test/CI và kết quả cụ thể.
 - Rủi ro, giới hạn, dữ liệu bị tác động.
 - Công việc tiếp theo và điều cần người dùng phê duyệt.
 
 ## 7. Khởi động
 
-Bắt đầu bằng P0: kiểm kê repository và PR/branch hiện hữu, đối chiếu Registry, xác định repository nào thuộc SÁCH TRỜI và lập backlog. Sau P0 mới phân công implementation theo P1–P5. Không coi việc tạo issue là bằng chứng agent đã thực thi.
+Bắt đầu bằng P0: kiểm kê repository và PR/branch hiện hữu, đối chiếu Registry, xác định repository nào thuộc SÁCH TRỜI và lập backlog. Sau P0 mới phân công implementation theo P1–P5. Không coi việc tạo issue, assignment, branch hay PR là bằng chứng agent đã thực thi.
 
 ## 8. Hướng dẫn cho mọi ChatGPT và agent
 
 Trước khi làm việc:
-1. Đọc file này và tài liệu bàn giao mới nhất.
+1. Đọc `docs/PROJECT_GOVERNANCE.md`, file này và tài liệu bàn giao mới nhất.
 2. Kiểm tra trạng thái repository hiện tại; không tin mù quáng vào báo cáo cũ.
-3. Tìm issue/PR đang mở để tránh trùng nhiệm vụ.
+3. Tìm Issue/PR đang mở để tránh trùng nhiệm vụ; giữ GitHub Issues là nguồn task chính thức.
 4. Chỉ làm trong phạm vi được giao; bảo vệ dữ liệu và production.
-5. Cập nhật issue/PR bằng bằng chứng; không tự nhận đã hoàn tất khi chưa có CI/review phù hợp.
+5. Cập nhật Issue/PR bằng bằng chứng; không tự nhận đã hoàn tất khi chưa có CI/review phù hợp.
 
 **Đích đến:** SÁCH TRỜI là hệ thống tri thức cá nhân có thể kiểm chứng, bảo toàn dữ liệu, vận hành an toàn và mở rộng có kiểm soát.
