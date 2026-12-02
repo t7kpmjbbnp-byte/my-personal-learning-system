@@ -36,8 +36,31 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(claimed["id"], task_id)
         with closing(self.queue._connect()) as db:
             db.execute("UPDATE tasks SET lease_until=? WHERE id=?", (time.time() - 1, task_id))
+        self.assertFalse(self.queue.heartbeat(task_id, "worker-a"))
+        with self.assertRaises(QueueError):
+            self.queue.complete(task_id, "worker-a", {"report": "stale"})
+        with self.assertRaises(QueueError):
+            self.queue.fail(task_id, "worker-a", "stale failure")
         self.assertIsNone(self.queue.claim("worker-b"))
         self.assertEqual(self.queue.get(task_id)["status"], "failed")
+
+    def test_expired_worker_cannot_mutate_reclaimed_lease(self):
+        task_id = self.queue.enqueue("qa_reviewer", {"goal": "lease fencing"}, max_attempts=3)
+        first = self.queue.claim("worker-old")
+        with closing(self.queue._connect()) as db:
+            db.execute("UPDATE tasks SET lease_until=? WHERE id=?", (time.time() - 1, task_id))
+        second = self.queue.claim("worker-new")
+        self.assertEqual(second["id"], task_id)
+        self.assertEqual(second["attempt"], 2)
+        with self.assertRaises(QueueError):
+            self.queue.complete(task_id, "worker-old", {"report": "stale result"})
+        with self.assertRaises(QueueError):
+            self.queue.fail(task_id, "worker-old", "stale failure")
+        self.assertFalse(self.queue.heartbeat(task_id, "worker-old"))
+        current = self.queue.get(task_id)
+        self.assertEqual(current["status"], "running")
+        self.assertEqual(current["lease_owner"], "worker-new")
+        self.queue.complete(task_id, "worker-new", {"report": "current owner"})
 
     def test_failed_task_requeues_until_attempt_limit(self):
         task_id = self.queue.enqueue("qa_reviewer", {"goal": "inspect"}, max_attempts=2)
@@ -73,11 +96,30 @@ class ReadOnlyToolTests(unittest.TestCase):
     def test_rejects_secret_and_path_traversal(self):
         with self.assertRaises(ValueError):
             read_repo_file(self.root, ".env")
+        (self.root / ".ssh").mkdir()
+        (self.root / ".ssh" / "id_ed25519").write_text("private", encoding="utf-8")
+        (self.root / "secrets").mkdir()
+        (self.root / "secrets" / "service.json").write_text("private", encoding="utf-8")
+        (self.root / "credentials.json").write_text("private", encoding="utf-8")
+        (self.root / "id_rsa").write_text("private", encoding="utf-8")
+        for secret_path in (".ssh/id_ed25519", "secrets/service.json", "credentials.json", "id_rsa"):
+            with self.subTest(path=secret_path), self.assertRaises(ValueError):
+                read_repo_file(self.root, secret_path)
         outside = self.root.parent / "outside-secret.txt"
         outside.write_text("no", encoding="utf-8")
         self.addCleanup(lambda: outside.unlink(missing_ok=True))
-        with self.assertRaises((ValueError, OSError)):
+        with self.assertRaises(ValueError):
             read_repo_file(self.root, "../outside-secret.txt")
+
+    def test_rejects_intermediate_symlink_even_when_target_is_inside_workspace(self):
+        target = self.root / "nested"
+        alias = self.root / "linked"
+        try:
+            alias.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"symlinks unavailable: {exc}")
+        with self.assertRaises(ValueError):
+            read_repo_file(self.root, "linked/code.py")
 
     def test_worker_claims_task_and_calls_agent(self):
         class FakeAgent:
