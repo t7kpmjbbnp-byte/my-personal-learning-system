@@ -16,8 +16,10 @@ Inspected on `main`:
 
 - `03_KNOWLEDGE_GRAPH/universe.html` is the current knowledge-map entry point. It contains the existing SVG/CSS map, scene/navigation logic, and multiple Three.js/WebGL render paths for universe and mother-planet views.
 - The current main branch already creates WebGL renderers in the map. The code applies device-pixel-ratio caps (observed values include 1.35) and contains animation lifecycle logic that stops/restarts rendering based on scene visibility and document visibility.
-- `03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js` imports Three.js 0.170.0 from jsDelivr and creates the separate 3D login lobby. It includes a WebGL initialization fallback that leaves login usable.
-- The repository root does not expose a `package.json` at the inspected path. Do not assume a Node package installation/build pipeline exists.
+- `03_KNOWLEDGE_GRAPH/universe.html` loads global Three.js 0.149.0 from jsDelivr; the map uses this global for the overview, mother-system, and planet render paths.
+- `03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js` imports Three.js 0.170.0 as an ES module from jsDelivr and creates a separate 3D login lobby. It includes a WebGL initialization fallback that leaves login usable.
+- Therefore the current application uses two Three.js versions (0.149.0 and 0.170.0) in separate contexts. This is the first consolidation candidate, but the target version must be selected only after compatibility checks against all scenes and browser tests.
+- The repository root does not expose a `package.json` at the inspected path. Existing CI initializes a temporary npm project and installs Playwright for tests; do not add a permanent package manifest or graphics dependency without proving it is needed.
 - `README.md` identifies the Pages app and its existing architecture/learning layers. The current work must preserve those layers.
 
 ## Existing graphics branches: audit result
@@ -123,3 +125,29 @@ These branches are reference material only until their unique changes are indivi
 - Verify the exact Three.js loading mechanism used by each map scene and whether import maps/CDN modules are duplicated.
 - Inspect scene teardown paths for renderer/context/resource leaks before changing visuals.
 - Determine whether existing Playwright/browser smoke tests cover the map scenes or only the login lobby.
+
+
+## Deeper audit findings (2026-12-02)
+
+### Renderer lifecycle
+
+- The map currently has separate renderer/state owners for the universe overview, mother-system scene, and planet scene.
+- The mother-system path has explicit teardown: cancel RAF, remove resize/fullscreen/orientation and pointer listeners, disconnect ResizeObserver, dispose scene geometries/materials/textures, dispose renderer, force context loss, and replace the canvas.
+- The overview and planet paths have separate pause/resume behavior. Their complete teardown/resource ownership should be reviewed before extracting shared renderer utilities.
+- The document visibility handler pauses the active scene and resumes the appropriate scene when visible.
+- CSS and scene code include `prefers-reduced-motion` handling, but the reduced-motion behavior of every Three.js animation loop still needs a direct browser assertion.
+
+### Existing automated tests
+
+- `.github/workflows/universe-static-check.yml` extracts inline JavaScript and runs Node syntax checks; it also runs the dashboard status unit tests.
+- `.github/workflows/universe-playwright-smoke.yml` installs Playwright temporarily and runs `tests/playwright/universe-smoke.spec.cjs`.
+- Current universe Playwright coverage checks desktop/phone viewport overflow and fullscreen control operation. It does not yet assert successful WebGL renderer creation, scene 1→2→3 navigation, satellite hit-target separation, context loss/fallback, or renderer cleanup after repeated scene changes.
+- `cosmic-lobby-browser-smoke.yml` separately covers the login lobby; it must not be mistaken for map-scene coverage.
+
+### Immediate engineering implications
+
+1. Resolve the two-version Three.js split before introducing new visual effects. Do not update both versions blindly.
+2. Keep the existing renderer separation for now; first add lifecycle tests and identify any resource leaks. Only then consider a shared renderer factory or shared version loader.
+3. Add browser assertions for scene navigation, visible canvas, fallback behavior, reduced motion, resize/fullscreen, and repeated open/close cycles.
+4. The first visual implementation should remain a small Scene 1-only prototype, with a feature flag or safe fallback so the current map can be restored without touching learner state.
+5. No permanent npm dependency is justified by the current audit. Existing CI installs Playwright transiently, and Three.js is currently loaded from CDN.
