@@ -13,6 +13,12 @@
     "EVENT_LOG_SOURCE_ID": "4265a63d-7bde-81aa-932a-000bc27e497e",
     "QUESTION_BANK_SOURCE_ID": "4285a63d-7bde-8194-adc1-000ba413959a"
   },
+  "migrations": [
+    {
+      "tag": "source-intake-v1",
+      "new_sqlite_classes": ["SourceIntakeCoordinator"]
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {
