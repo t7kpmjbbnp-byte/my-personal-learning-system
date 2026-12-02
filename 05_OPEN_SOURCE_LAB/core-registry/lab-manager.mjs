@@ -1,6 +1,7 @@
 import { mkdtemp, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { join, resolve, relative, isAbsolute, sep } from "node:path";
+import { realpath } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
 /** Creates a disposable synthetic-only workspace; never copies the repository or learner files. */
@@ -37,6 +38,18 @@ export function assertPathInsideLab(labDirectory, candidatePath) {
 }
 
 export async function readLabFixture(lab, candidatePath = lab.fixturePath) {
-  const safePath = assertPathInsideLab(lab.directory, candidatePath);
-  return JSON.parse(await readFile(safePath, "utf8"));
+  // Keep the fast lexical guard, then verify the canonical filesystem path.
+  // A symlink inside the LAB directory must not be able to expose outside files.
+  assertPathInsideLab(lab.directory, candidatePath);
+  const [canonicalRoot, canonicalCandidate] = await Promise.all([
+    realpath(lab.directory),
+    realpath(candidatePath),
+  ]);
+  const fromRoot = relative(canonicalRoot, canonicalCandidate);
+  if (!fromRoot || fromRoot === ".." || fromRoot.startsWith(".." + sep) || isAbsolute(fromRoot)) {
+    const error = new Error("Resolved fixture path escapes the isolated LAB directory");
+    error.code = "LAB_PATH_ESCAPE";
+    throw error;
+  }
+  return JSON.parse(await readFile(canonicalCandidate, "utf8"));
 }
