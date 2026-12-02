@@ -110,6 +110,32 @@ async function runViewport(name, width, height, options = {}) {
       throw new Error(`${name}: WebGL scene did not initialize: ${JSON.stringify(scene)}`);
     }
 
+    if (options.reducedMotion !== "reduce") {
+      const cadence = await page.evaluate(async () => {
+        const timestamps = [];
+        await new Promise(resolve => {
+          const sample = timestamp => {
+            timestamps.push(timestamp);
+            if (timestamps.length < 241) requestAnimationFrame(sample);
+            else resolve();
+          };
+          requestAnimationFrame(sample);
+        });
+        const intervals = timestamps.slice(1).map((value, index) => value - timestamps[index]).sort((a, b) => a - b);
+        const percentile = p => intervals[Math.min(intervals.length - 1, Math.ceil(p * intervals.length) - 1)] || 0;
+        const medianFrameMs = percentile(0.5);
+        const p95FrameMs = percentile(0.95);
+        return {
+          frames: timestamps.length,
+          durationMs: Math.round(timestamps[timestamps.length - 1] - timestamps[0]),
+          medianFrameMs: Number(medianFrameMs.toFixed(2)),
+          p95FrameMs: Number(p95FrameMs.toFixed(2)),
+          medianFps: Number((1000 / Math.max(0.01, medianFrameMs)).toFixed(1))
+        };
+      });
+      console.log(`BENCH ${name}: ${JSON.stringify(cadence)} (Chromium CI; RAF cadence, not physical-device GPU FPS)`);
+    }
+
     if (options.reducedMotion === "reduce") {
       await page.waitForTimeout(250);
       const reducedStats = await page.evaluate(() => ({
