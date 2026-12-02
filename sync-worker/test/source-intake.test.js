@@ -352,3 +352,19 @@ test("local OCR intake is owner-only and Worker forwarding does not require an R
   assert.equal(response.status, 201);
   assert.equal((await response.json()).job.sourceStorage, "DEVICE_ONLY");
 });
+
+
+test("local OCR intake enforces its retained Durable Object storage cap", async () => {
+  const storage = new MemoryStorage();
+  await storage.put("job:filled", { id: "filled", localReportBytes: 64 * 1024 * 1024 });
+  const coordinator = new SourceIntakeCoordinator({ storage }, {});
+  const source = new TextEncoder().encode("%PDF-1.4");
+  const response = await coordinator.fetch(request("POST", "/v1/intake/local-results", {
+    title: "Over local quota", sourceFileName: "quota.pdf", sourceSizeBytes: source.byteLength,
+    sourceSha256: await digest(source), pages: [{ pageNumber: 1, text: "tiny report" }],
+    idempotencyKey: "local-ocr-quota-key-001"
+  }));
+  assert.equal(response.status, 507);
+  assert.equal((await body(response)).error, "local_ocr_storage_quota_reached");
+  assert.equal((await storage.list({ prefix: "job:" })).size, 1);
+});
