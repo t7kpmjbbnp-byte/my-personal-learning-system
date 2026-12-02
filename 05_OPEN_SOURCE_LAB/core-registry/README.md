@@ -53,7 +53,7 @@ Discovery identifies missing adapter, OS sandbox, and activation evidence for RE
 The supervisor CLI requires three explicit files:
 
 ```powershell
-node .\\supervisor.mjs .\\queue.json .\\approvals.json .\\execution-ledger.jsonl
+node .\supervisor.mjs .\queue.json .\approvals.json .\execution-ledger.jsonl
 ```
 
 - `queue.json` contains a `tasks` array. Each task has a stable unique `task.id` and a fixture path relative to the queue file's directory.
