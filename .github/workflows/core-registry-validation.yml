@@ -1,0 +1,92 @@
+name: Core Registry Validation
+
+on:
+  # Daily bounded discovery/validation after this workflow reaches the default branch.
+  # 01:00 UTC = 08:00 Vietnam time.
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/core-registry/**"
+      - ".github/workflows/core-registry-validation.yml"
+  push:
+    branches:
+      - "feat/core-registry-v1-20261202"
+    paths:
+      - "05_OPEN_SOURCE_LAB/core-registry/**"
+      - ".github/workflows/core-registry-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-coordinator:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Discover current bounded engineering work
+        working-directory: 05_OPEN_SOURCE_LAB/core-registry
+        run: node work-discovery.mjs work-discovery.json
+      - name: Execute only the fixed low-risk allowlist
+        working-directory: 05_OPEN_SOURCE_LAB/core-registry
+        run: node work-executor.mjs work-execution-report.json
+      - name: Check generated changes
+        run: |
+          git diff --check
+          git diff -- .github/workflows/core-registry-validation.yml > core-registry-repair.patch
+      - name: Upload discovery and execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-registry-bounded-coordinator
+          path: |
+            05_OPEN_SOURCE_LAB/core-registry/work-discovery.json
+            05_OPEN_SOURCE_LAB/core-registry/work-execution-report.json
+            core-registry-repair.patch
+          if-no-files-found: warn
+          retention-days: 14
+
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply allowlisted CI self-repair
+        working-directory: 05_OPEN_SOURCE_LAB/core-registry
+        run: node work-repair.mjs
+      - name: Check JavaScript syntax
+        working-directory: 05_OPEN_SOURCE_LAB/core-registry
+        run: |
+          node --check core-registry.mjs
+          node --check permission-gate.mjs
+          node --check rea-adapter.mjs
+          node --check core-orchestrator.mjs
+          node --check lab-manager.mjs
+          node --check work-discovery.mjs
+          node --check work-executor.mjs
+          node --check work-repair.mjs
+      - name: Run all registry and runtime tests
+        working-directory: 05_OPEN_SOURCE_LAB/core-registry
+        run: node --test
+      - name: Capture and check generated repair diff
+        run: |
+          git diff --check
+          git diff -- .github/workflows/core-registry-validation.yml > work-repair.patch
+      - name: Upload bounded self-repair patch
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-registry-self-repair-patch
+          path: work-repair.patch
+          if-no-files-found: error
+          retention-days: 14
