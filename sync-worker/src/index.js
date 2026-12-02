@@ -1,3 +1,5 @@
+import { SourceIntakeCoordinator } from "./source-intake.js";
+export { SourceIntakeCoordinator };
 const NOTION_VERSION = "2025-09-03";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const EVENT_TYPES = ["Học", "Đánh giá đạt", "Ôn nhớ tốt", "Quên", "Học lại", "Điều chỉnh cấp"];
@@ -372,6 +374,15 @@ async function handle(request, env) {
   const auth = request.headers.get("authorization") || "";
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!(await verifySessionToken(sessionToken, env.SESSION_SIGNING_SECRET))) return json({ error: "unauthorized" }, 401);
+
+  if (url.pathname.startsWith("/v1/intake/")) {
+    if (!env.SOURCE_INTAKE_COORDINATOR || !env.SOURCE_INTAKE_BUCKET) {
+      return json({ error: "source_intake_not_configured" }, 503);
+    }
+    const intakeId = env.SOURCE_INTAKE_COORDINATOR.idFromName("private-source-intake");
+    const intake = env.SOURCE_INTAKE_COORDINATOR.get(intakeId);
+    return intake.fetch(request);
+  }
 
   if (url.pathname.startsWith("/v1/question-bank")) {
     if (!env.QUESTION_BANK_SOURCE_ID) return json({ error: "question_bank_not_configured" }, 503);
