@@ -148,3 +148,20 @@ The signing key is local and must never be committed, sent in chat or placed in 
 - The graph currently orchestrates a typed learning-plan proposal; it does not generate the actual medical MCQ content. The plan must be followed by the existing tutor/question workflow and clinical source checks.
 - Approval remains proposal-only. No production learning write, Worker deployment, Notion mutation or secret change is included.
 - The HMAC reviewer key is a local single-owner attestation control, not a multi-user identity provider. Multi-user reviewer roles and mobile access need a separately reviewed service-hosting/auth design.
+
+
+### One-click Windows laptop launcher
+
+For the local bridge only, extract the complete source ZIP for this PR branch and open
+`05_OPEN_SOURCE_LAB/langgraph-core`. Double-click
+`run-sach-troi-langgraph.ps1` (or right-click → Run with PowerShell). The launcher:
+
+- Requires Python 3.11+ (Python 3.12 preferred) and internet access for the first dependency install.
+- Creates an isolated `.venv` beside the source code and installs only the pinned free requirements.
+- Creates a 256-bit local HMAC key under `%LOCALAPPDATA%\SACH_TROI\LangGraph` and restricts its Windows file ACL.
+- Keeps the SQLite checkpoint database and source-bundle folder under that same private local-data directory.
+- Starts only `127.0.0.1:8766`; keep the PowerShell window open and press Ctrl+C to stop.
+
+Open `http://127.0.0.1:8766/api/health` on the same laptop to confirm the local process is responding. A healthy response reports `LOCAL_LAPTOP`, `model_calls: false`, and `learner_data_writes: false`. This confirms only the local server health; it does not prove that the browser app, Worker session, or a reviewed source bundle is connected.
+
+The launcher does not clone or merge branches, deploy Cloudflare, create R2, call paid APIs, or write learning records. The browser button is available only after the application branch is reviewed and integrated into the deployed app. This launcher does not make the still-draft PR live on GitHub Pages.
