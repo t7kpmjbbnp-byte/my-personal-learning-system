@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs
           node --check 05_OPEN_SOURCE_LAB/core-registry/work-executor.mjs
+          node --check 05_OPEN_SOURCE_LAB/core-registry/work-repair.mjs
           node --test 05_OPEN_SOURCE_LAB/core-registry/*.test.mjs
           node 05_OPEN_SOURCE_LAB/core-registry/work-discovery.mjs work-discovery.json
           node 05_OPEN_SOURCE_LAB/core-registry/work-executor.mjs work-execution-report.json
