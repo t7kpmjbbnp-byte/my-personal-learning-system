@@ -87,3 +87,17 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
     await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
   }
 });
+
+test("login lobby render loop is gated by visibility and reduced-motion preferences", async ({ request }) => {
+  const response = await request.get("/03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js");
+  expect(response.ok()).toBeTruthy();
+  const source = await response.text();
+
+  // Static regression guard: the login module must own one cancellable RAF,
+  // stop it while hidden, and avoid scheduling continuous frames for reduced motion.
+  expect(source).toContain("function scheduleAnimationFrame()");
+  expect(source).toContain("if (reducedMotion || !pageVisible || animationFrameId) return;");
+  expect(source).toContain("cancelAnimationFrame(animationFrameId)");
+  expect(source).toContain("clock.elapsedTime = elapsedBeforePause;");
+  expect(source).toContain("if (reducedMotion) {\n    // Render one stable frame; user-triggered state changes render explicitly.");
+});
