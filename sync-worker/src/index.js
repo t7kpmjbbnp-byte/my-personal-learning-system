@@ -369,7 +369,7 @@ async function handle(request, env) {
   }
 
   if (url.pathname.startsWith("/v1/intake/")) {
-    if (!env.SOURCE_INTAKE_COORDINATOR || !env.SOURCE_INTAKE_BUCKET) {
+    if (!env.SOURCE_INTAKE_COORDINATOR) {
       return json({ error: "source_intake_not_configured" }, 503);
     }
     const auth = request.headers.get("authorization") || "";
