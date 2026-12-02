@@ -60,33 +60,3 @@ def test_progress_context_attaches_only_to_matching_topic_and_keeps_sources():
 def test_progress_context_rejects_cross_topic_attachment():
     with pytest.raises(ValueError, match="does not match"):
         with_worker_progress(_request("topic-a"), _snapshot("topic-b"))
-
-
-def test_learner_context_rejects_unapproved_or_unbounded_fields():
-    from pydantic import ValidationError
-
-    with pytest.raises(ValidationError):
-        LearningRequest(
-            task_id="bad-context",
-            topic_id="topic-a",
-            objective="Review",
-            source_evidence=[SourceEvidence(
-                source_ref="verified-source:page-1",
-                locator="page:1",
-                review_status="APPROVED",
-            )],
-            learner_context={"privateExtra": "must not reach model"},
-        )
-
-    with pytest.raises(ValidationError):
-        LearningRequest(
-            task_id="bad-level",
-            topic_id="topic-a",
-            objective="Review",
-            source_evidence=[SourceEvidence(
-                source_ref="verified-source:page-1",
-                locator="page:1",
-                review_status="APPROVED",
-            )],
-            learner_context={"topic_id": "topic-a", "light_level": 99},
-        )

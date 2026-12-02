@@ -27,7 +27,21 @@ from runtime import (
 
 HERE = Path(__file__).resolve().parent
 UI_PATH = HERE / "sandbox.html"
-GRAPH = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+def _verify_synthetic_demo_source(request: LearningRequest) -> bool:
+    """Allow only the exact fixed synthetic evidence created by this sandbox."""
+    return (
+        len(request.source_evidence) == 1
+        and request.source_evidence[0].source_ref == "SYNTHETIC-DEMO-SOURCE:PAGE-001"
+        and request.source_evidence[0].locator == "Synthetic sandbox page 1 (not a real source)"
+        and request.source_evidence[0].review_status == "APPROVED"
+    )
+
+
+GRAPH = build_learning_graph(
+    pydantic_ai_test_planner,
+    source_attestation_verifier=_verify_synthetic_demo_source,
+    checkpointer=InMemorySaver(),
+)
 SESSIONS: dict[str, dict[str, Any]] = {}
 SESSIONS_LOCK = threading.Lock()
 MAX_BODY_BYTES = 16_384
