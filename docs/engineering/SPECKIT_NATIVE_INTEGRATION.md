@@ -72,6 +72,16 @@ specify integration status
 
 If the CLI is already installed, check its version before reinstalling. Do not run `specify init --here --force` against the production checkout until its diff has been reviewed; the repository constitution and custom OpenSpec configuration must be preserved.
 
+## Generated scaffold manifest
+
+The native v1.4.6 CLI generated and CI verified the following project files:
+- Nine Codex skills: constitution, specify, clarify, plan, checklist, tasks, analyze, implement, and converge.
+- Five managed templates: constitution, spec, plan, tasks, and checklist.
+- Seven PowerShell helper scripts for the Windows development environment.
+- Codex integration metadata and Spec Kit-managed ignore rules.
+
+The generation job also verified `specify integration status` reports `OK`, with zero modified/missing managed files, and that the existing SÁCH TRỜI constitution is byte-for-byte preserved. Initial CI evidence: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/46793188629 .
+
 ## Acceptance criteria
 
 - [ ] Native Spec Kit v1.4.6 CLI installs and reports its version in CI.
