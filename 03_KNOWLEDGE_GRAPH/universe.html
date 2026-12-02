@@ -1253,7 +1253,7 @@ function animateCamera(target,duration=1050){
  // Set a valid viewBox immediately so the scene never stays blank if iOS pauses animation frames.
  svg.setAttribute("viewBox",to.map(n=>Number(n).toFixed(2)).join(" "));
  svg.setAttribute("preserveAspectRatio","xMidYMid meet");
- if(document.hidden||typeof requestAnimationFrame!=="function")return;
+ if(document.hidden||typeof requestAnimationFrame!=="function"||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
  svg.setAttribute("viewBox",from.map(n=>n.toFixed(2)).join(" "));
  const began=performance.now();
  function step(now){
