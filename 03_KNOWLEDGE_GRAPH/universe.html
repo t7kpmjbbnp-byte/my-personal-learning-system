@@ -895,9 +895,15 @@ $("cloudSyncRun")?.addEventListener("click",syncCloudProgress);
 $("cloudConflictReview")?.addEventListener("click",renderCloudConflictReview);
 if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";$("cloudSyncRun").disabled=false;}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
 function validState(v){return !!v&&typeof v==="object"&&v.version===1&&v.topics&&typeof v.topics==="object"&&!Array.isArray(v.topics)}
-function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v))return v}catch(e){}}return null}
+function validTopicRecords(topics){
+ return Object.entries(topics||{}).every(([id,value])=>
+  Boolean(id)&&!["__proto__","prototype","constructor"].includes(id)&&
+  Boolean(value)&&typeof value==="object"&&!Array.isArray(value)
+ );
+}
+function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v)&&validTopicRecords(v.topics))return v}catch(e){}}return null}
 function load(){
- try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(validState(v)){state=v;setStorageStatus("Đã khôi phục tiến trình đã lưu");return}}}
+ try{const raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(validState(v)&&validTopicRecords(v.topics)){state=v;setStorageStatus("Đã khôi phục tiến trình đã lưu");return}}}
  catch(e){console.warn("Không đọc được tiến trình chính:",e)}
  const recovered=readLocalBackup();
  if(recovered){state=recovered;try{localStorage.setItem(KEY,JSON.stringify(state));setStorageStatus("Đã khôi phục từ bản sao lưu cục bộ")}catch(e){setStorageStatus("Đã khôi phục tạm · bộ nhớ bị hạn chế",true)}}
@@ -920,8 +926,12 @@ function normalizeBackup(input){
  const candidate=input&&input.format==="SACH_TROI_BACKUP"&&input.data?input.data:input;
  if(!validState(candidate))throw new Error("Tệp không đúng định dạng SÁCH TRỜI hoặc không có dữ liệu tiến trình.");
  const clean={version:1,topics:{}};
- for(const [id,value] of Object.entries(candidate.topics)){if(id&&value&&typeof value==="object"&&!Array.isArray(value))clean.topics[id]=value}
- if(!Object.keys(clean.topics).length&&Object.keys(candidate.topics).length)throw new Error("Dữ liệu trong tệp sao lưu không hợp lệ.");
+ for(const [id,value] of Object.entries(candidate.topics)){
+  if(!id||["__proto__","prototype","constructor"].includes(id)||!value||typeof value!=="object"||Array.isArray(value)){
+   throw new Error("Dữ liệu chủ đề không hợp lệ; đã hủy khôi phục để tránh mất một phần tiến trình.");
+  }
+  clean.topics[id]=value;
+ }
  return clean;
 }
 function topicId(g,gr,t){return g.id+"."+gr.id+"."+t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
