@@ -4,7 +4,6 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const TARGET = ".github/workflows/core-registry-validation.yml";
-const ANCHOR = "          node --check lab-manager.mjs\n";
 const CHECKS = [
   "          node --check work-discovery.mjs",
   "          node --check work-executor.mjs"
@@ -18,18 +17,22 @@ export async function repairRegistryWorkflow({ root }) {
   if (typeof root !== "string" || !root) throw new TypeError("root is required");
   const path = join(root, TARGET);
   const original = await readFile(path, "utf8");
-  const anchorCount = original.split(ANCHOR).length - 1;
+  const lines = original.split(/\r?\n/);
+  const anchor = "          node --check lab-manager.mjs";
+  const anchorCount = lines.filter(line => line === anchor).length;
   if (anchorCount !== 1) throw new Error("Expected exactly one known syntax-check anchor");
 
-  let updated = original;
+  const eol = original.includes("\r\n") ? "\r\n" : "\n";
   const added = [];
   for (const line of CHECKS) {
-    const count = updated.split(line).length - 1;
+    const count = lines.filter(existing => existing === line).length;
     if (count > 1) throw new Error("Duplicate syntax-check entry detected: " + line.trim());
     if (count === 0) added.push(line);
   }
+  let updated = original;
   if (added.length) {
-    updated = updated.replace(ANCHOR, ANCHOR + added.join("\n") + "\n");
+    const anchorWithEol = anchor + eol;
+    updated = updated.replace(anchorWithEol, anchorWithEol + added.join(eol) + eol);
     await writeFile(path, updated, "utf8");
   }
   return { target: TARGET, status: added.length ? "REPAIRED" : "ALREADY_COMPLIANT", added };
