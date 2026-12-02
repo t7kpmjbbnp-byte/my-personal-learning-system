@@ -29,7 +29,12 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         working-directory: 05_OPEN_SOURCE_LAB/core-registry
-        run: node --check core-registry.mjs
-      - name: Run registry contract tests
+        run: |
+          node --check core-registry.mjs
+          node --check permission-gate.mjs
+          node --check rea-adapter.mjs
+          node --check core-orchestrator.mjs
+          node --check lab-manager.mjs
+      - name: Run all registry and runtime tests
         working-directory: 05_OPEN_SOURCE_LAB/core-registry
-        run: node --test core-registry.test.mjs
+        run: node --test
