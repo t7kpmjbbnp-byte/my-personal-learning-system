@@ -5,7 +5,8 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 function Fail([string]$Message) {
-    Write-Host "\`n[STOP] $Message" -ForegroundColor Red
+    Write-Host ""
+    Write-Host "[STOP] $Message" -ForegroundColor Red
     Read-Host "Press Enter to close"
     exit 1
 }
@@ -71,7 +72,7 @@ if (-not (Test-Path -LiteralPath $KeyPath)) {
     if ($LASTEXITCODE -ne 0 -or $GeneratedKey.Length -lt 64) { Fail "Could not generate the local signing key." }
     [System.IO.File]::WriteAllText($KeyPath, $GeneratedKey.Trim(), [System.Text.UTF8Encoding]::new($false))
     $Identity = "$env:USERDOMAIN\$env:USERNAME"
-    & icacls $KeyPath /inheritance:r /grant:r "\${Identity}:(F)" "SYSTEM:(F)" | Out-Null
+    & icacls $KeyPath /inheritance:r /grant:r "$($Identity):(F)" "SYSTEM:(F)" | Out-Null
     if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $KeyPath -Force; Fail "Could not restrict access to the local signing key." }
 }
 
@@ -79,7 +80,8 @@ $env:SACH_TROI_REVIEWER_HMAC_KEY = (Get-Content -LiteralPath $KeyPath -Raw).Trim
 $env:SACH_TROI_SOURCE_BUNDLE_DIR = $BundleRoot
 $env:SACH_TROI_LANGGRAPH_DB = $DatabasePath
 
-Write-Host "\`n[4/4] Starting the laptop-local LangGraph bridge..." -ForegroundColor Cyan
+Write-Host ""
+Write-Host "[4/4] Starting the laptop-local LangGraph bridge..." -ForegroundColor Cyan
 Write-Host "Address: http://127.0.0.1:8766"
 Write-Host "Health:  http://127.0.0.1:8766/api/health"
 Write-Host "Private data: $DataRoot"
@@ -89,7 +91,8 @@ Push-Location $PSScriptRoot
 try {
     & $VenvPython (Join-Path $PSScriptRoot "app_bridge_server.py")
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "\`nThe bridge exited with an error. Review the message above." -ForegroundColor Yellow
+        Write-Host ""
+        Write-Host "The bridge exited with an error. Review the message above." -ForegroundColor Yellow
         Read-Host "Press Enter to close"
     }
 }
