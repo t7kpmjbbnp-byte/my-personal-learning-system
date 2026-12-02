@@ -82,7 +82,7 @@ function corsHeaders(origin, env) {
   const allowed = (env.APP_ORIGIN || "").split(",").map(x => x.trim()).filter(Boolean);
   return {
     "access-control-allow-origin": allowed.includes(origin) ? origin : "null",
-    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PUT,OPTIONS",
     "access-control-allow-headers": "authorization,content-type",
     "access-control-max-age": "86400",
     "vary": "Origin"
