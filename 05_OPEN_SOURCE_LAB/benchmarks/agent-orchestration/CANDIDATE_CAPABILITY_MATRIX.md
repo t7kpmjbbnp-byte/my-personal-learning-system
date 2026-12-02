@@ -155,3 +155,15 @@ The isolated CI run completed successfully on both operating systems (workflow r
 - The same CI run also re-ran the existing Python/LangGraph/Pydantic AI baseline successfully on both operating systems.
 
 **Assessment:** OpenAI Agents SDK is now **tested for its in-process tool approval/rejection orchestration path** and is a credible lightweight delegated-agent alternative. Do not compare these p50 values directly with the earlier five-path benchmark: the measured task and included SDK operations differ. The test does not establish durable process-restart persistence, real-model reasoning quality, provider reliability or production concurrency. Keep it as an alternative/specialist runtime; do not install it into the SÁCH TRỜI learner app by default.
+
+
+## 9. Microsoft Agent Framework benchmark implementation
+
+A separate CI job has been added for the Microsoft runtime:
+- Package pin: `agent-framework==1.26.0`; Python 3.12; Ubuntu + Windows; isolated job environment.
+- Uses the framework's actual `Executor`, `WorkflowBuilder`, `ctx.request_info()`, `@response_handler`, and `FileCheckpointStorage` APIs.
+- Starts a synthetic approval request, verifies no effect before approval, writes a local checkpoint, constructs a fresh workflow/executor instance, restores the pending request and supplies approve/reject response.
+- Tests both decisions: approval must apply exactly one synthetic effect; rejection must apply none.
+- No model client, provider, Azure resource, network call, private data or learner data. Checkpoint files live only in a temporary runner directory.
+
+**Status at this commit:** benchmark implementation and Windows/Ubuntu CI jobs are queued/running; no pass is claimed yet. The file checkpoint path uses local temporary storage and the framework's checkpoint serializer, so this is a single-runner restart test—not proof of cross-host durability, concurrency, production checkpoint security or mobile sync. The SDK documentation warns that checkpoint files are a trusted-storage boundary; this experiment uses only synthetic, locally generated values.
