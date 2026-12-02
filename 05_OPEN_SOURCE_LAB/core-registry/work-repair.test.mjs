@@ -26,12 +26,13 @@ async function fixture(t, content = base) {
   return root;
 }
 
-test("repairs only the two missing allowlisted syntax checks", async (t) => {
+test("repairs only the three missing allowlisted syntax checks", async (t) => {
   const root = await fixture(t);
   const result = await repairRegistryWorkflow({ root });
   assert.equal(result.status, "REPAIRED");
   assert.equal(result.added.length, 3);
   const updated = await readFile(join(root, ".github/workflows/core-registry-validation.yml"), "utf8");
+  assert.match(updated, /node --check supervisor\.mjs/);
   assert.match(updated, /node --check work-discovery\.mjs/);
   assert.match(updated, /node --check work-executor\.mjs/);
 });
@@ -62,6 +63,7 @@ test("preserves Windows CRLF line endings", async (t) => {
   const updated = await readFile(join(root, ".github/workflows/core-registry-validation.yml"), "utf8");
   assert.ok(updated.includes("\r\n"));
   assert.ok(!updated.replace(/\r\n/g, "").includes("\n"));
+  assert.match(updated, /node --check supervisor\.mjs\r\n/);
   assert.match(updated, /node --check work-discovery\.mjs\r\n/);
   assert.match(updated, /node --check work-executor\.mjs\r\n/);
 });
