@@ -130,10 +130,9 @@ async function runViewport(name, width, height, options = {}) {
           durationMs: Math.round(timestamps[timestamps.length - 1] - timestamps[0]),
           medianFrameMs: Number(medianFrameMs.toFixed(2)),
           p95FrameMs: Number(p95FrameMs.toFixed(2)),
-          medianFps: Number((1000 / Math.max(0.01, medianFrameMs)).toFixed(1))
         };
       });
-      console.log(`BENCH ${name}: ${JSON.stringify(cadence)} (Chromium CI; RAF cadence, not physical-device GPU FPS)`);
+      console.log(`CI-ONLY RAF DIAGNOSTIC ${name}: ${JSON.stringify(cadence)} (SwiftShader software rendering; test-runner timing only, not a performance benchmark)`);
     }
 
     if (options.reducedMotion === "reduce") {
