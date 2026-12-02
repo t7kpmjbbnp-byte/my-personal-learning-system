@@ -47,7 +47,6 @@ test("discovers repair only while the allowlisted workflow has missing checks", 
     "        run: |",
     "          node --check lab-manager.mjs",
     "          node --check supervisor.mjs",
-    "          node --check supervisor.mjs",
     "          node --check work-discovery.mjs",
     "          node --check work-executor.mjs",
     ""
@@ -61,4 +60,21 @@ test("discovers repair only while the allowlisted workflow has missing checks", 
 test("rejects malformed registry input", async (t) => {
   const root = await fixture(t);
   await assert.rejects(() => discoverWork({ registry: {}, policy, root }), /valid core registry/);
+});
+
+test("fails closed to human review when a repair entry is duplicated", async (t) => {
+  const root = await fixture(t);
+  const workflowPath = join(root, "..", "..", ".github", "workflows", "core-registry-validation.yml");
+  await writeFile(workflowPath, [
+    "name: Core Registry Validation",
+    "        run: |",
+    "          node --check lab-manager.mjs",
+    "          node --check work-discovery.mjs",
+    "          node --check work-discovery.mjs",
+    "          node --check work-executor.mjs",
+    ""
+  ].join("\n"));
+  const proposals = await discoverWork({ registry, policy, root });
+  assert.ok(proposals.some(item => item.id === "review-core-registry-ci-syntax-workflow" && item.requiredHumanApproval));
+  assert.ok(!proposals.some(item => item.id === "repair-core-registry-ci-syntax-checks"));
 });
