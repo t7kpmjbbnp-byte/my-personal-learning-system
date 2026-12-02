@@ -110,3 +110,14 @@ The site root is the graph viewer because the workflow uploads only this folder.
 - **Số liệu mới nhất thay thế snapshot cũ:** 57/57 vệ tinh có ít nhất một nguồn trực tiếp; 62 liên kết ghi chú–vệ tinh; 38 ghi chú nguồn N01–N38. Không thay đổi trạng thái kiểm chứng y khoa.
 - Báo cáo audit JSON đã cập nhật: trang 2 có N38; các lỗ hổng mapping trang 15 và 20 đã đóng.
 - Các ghi chú hình N33–N36 đã được rà soát nội dung mô tả hiện có; tiếp tục chuẩn hóa caption/đối tượng từng ảnh mà không suy diễn dấu hiệu ngoài slide.
+
+## Independent galaxy data boundary — 2026-12-02
+
+- `universe.html` remains the shared Universe Engine and 3D navigation layer.
+- CLS mother-planet satellite definitions are stored in `cls_tieu_hoa_satellites.json` (17 topics); CLS provenance and coverage remain in `cls_tieu_hoa_source_map.json` and `cls_tieu_hoa_coverage.json` (57 satellites).
+- Triệu chứng học tiêu hóa has its own `trieu_chung_tieu_hoa_curriculum.json` (8 mother topics, 24 satellites), `trieu_chung_tieu_hoa_source_map.json` (8 notes), and `trieu_chung_tieu_hoa_coverage.json` (24 satellites).
+- Runtime catalog, source-map, and coverage lookups are keyed by galaxy ID. A fetch or validation failure in one galaxy is handled locally and must not prevent the other galaxy from loading.
+- The existing runtime topic ID for “Đau bụng” is `trieuchung.symptoms.au-bung`; this matches the source map under the current `topicId()` normalization. No alias or learner-data migration is required.
+- Existing saved lesson arrays are authoritative. Catalog loading does not replace a saved lesson or its progress/history.
+- All eight symptom source notes remain `in_progress`. The 24/24 coverage result means a direct provenance note is mapped to each satellite; it is not medical validation or mastery.
+- Contract tests: `node --test 03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs`. CI workflow: `.github/workflows/galaxy-data-validation.yml`.
