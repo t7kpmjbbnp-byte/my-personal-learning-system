@@ -65,6 +65,7 @@ export async function discoverWork({ registry, policy, root = here }) {
     const anchor = "          node --check lab-manager.mjs";
     const anchorCount = workflowLines.filter(line => line === anchor).length;
     const missingChecks = [
+      "          node --check supervisor.mjs",
       "          node --check work-discovery.mjs",
       "          node --check work-executor.mjs"
     ].filter(line => !workflowLines.includes(line));
