@@ -120,3 +120,17 @@ test("the fourth unsuccessful review also triggers relearning without deleting r
   assert.equal(result.events[0].type, "needs_review");
   assert.equal(result.events[0].afterLevel, 0);
 });
+
+
+test("an unsuccessful review requires specific evidence and does not mutate the record when omitted", () => {
+  const record = { level: 2, studied: true, forgets: 1, history: [], reviewHistory: [] };
+  const result = runHandler("reviewWeak", "forgot", record, "quên");
+  assert.equal(record.forgets, 1);
+  assert.equal(record.level, 2);
+  assert.equal(record.studied, true);
+  assert.equal(record.reviewHistory.length, 0);
+  assert.equal(result.events.length, 0);
+  assert.equal(result.saves, 0);
+  assert.equal(result.alerts.length, 1);
+  assert.match(result.alerts[0], /ghi rõ điểm chưa nhớ/i);
+});
