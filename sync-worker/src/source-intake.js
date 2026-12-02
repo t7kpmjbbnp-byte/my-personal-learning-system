@@ -210,7 +210,7 @@ export class SourceIntakeCoordinator {
     }
     const id = crypto.randomUUID(), now = new Date().toISOString();
     const job = {
-      id, title, sourceFileName, sourceStorage: "DEVICE_ONLY",
+      id, title, sourceFileName, sourceStorage: "DEVICE_ONLY", sourceHashOrigin: "CLIENT_DECLARED",
       contentType: "application/x-local-ocr", sizeBytes: input.sourceSizeBytes,
       pageCount, sha256: input.sourceSha256, status: "NEEDS_REVIEW",
       createdAt: now, updatedAt: now, resultReceivedAt: now,
