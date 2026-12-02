@@ -99,6 +99,7 @@ class WorkerReadClient:
         cursor: str | None = None
         seen_cursors: set[str] = set()
         snapshots: list[WorkerTopicSnapshot] = []
+        seen_topic_ids: set[str] = set()
 
         for _ in range(self._max_pages):
             query = urlencode({"cursor": cursor}) if cursor else ""
@@ -111,7 +112,11 @@ class WorkerReadClient:
             if not isinstance(payload, dict) or not isinstance(payload.get("states"), list):
                 raise WorkerReadError("Worker returned an invalid topic-state page")
             for item in payload["states"]:
-                snapshots.append(self._parse_snapshot(item))
+                snapshot = self._parse_snapshot(item)
+                if snapshot.topic_id in seen_topic_ids:
+                    raise WorkerReadError("Worker returned duplicate topic IDs")
+                seen_topic_ids.add(snapshot.topic_id)
+                snapshots.append(snapshot)
 
             has_more = payload.get("hasMore")
             next_cursor = payload.get("nextCursor")
