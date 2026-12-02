@@ -80,7 +80,7 @@ export function inspectEngineeringIssues(issues) {
   const findings = [];
   for (const issue of engineering) {
     const body = issue.body ?? "";
-    const id = body.match(/^\s*Task-ID\s*:\s*([A-Za-z0-9._-]+)\s*$/im)?.[1];
+    const id = body.match(/^\s*(?:[-*]\s*)?(?:\*\*)?Task-ID:(?:\*\*)?\s*([A-Za-z0-9._-]+)\s*$/im)?.[1];
     if (id) {
       if (taskIds.has(id)) findings.push({ code: "duplicate-task-id", taskId: id, issues: [taskIds.get(id), issue.number] });
       else taskIds.set(id, issue.number);
