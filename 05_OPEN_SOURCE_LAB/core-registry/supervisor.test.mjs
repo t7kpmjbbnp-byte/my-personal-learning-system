@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { createPlan } from "./core-orchestrator.mjs";
+import { runApprovedQueue } from "./supervisor.mjs";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const registry = JSON.parse(await readFile(join(root, "cores.json"), "utf8"));
+const policy = JSON.parse(await readFile(join(root, "permissions.json"), "utf8"));
+const task = {
+  id: "supervisor-smoke",
+  goal: "Summarize a synthetic fixture",
+  requiredCapabilities: ["readLab"],
+  operation: "summarizeSyntheticFixture",
+};
+
+test("supervisor processes an approved finite queue and pauses unapproved tasks", async () => {
+  const plan = createPlan({ task, registry, policy });
+  const events = [];
+  const result = await runApprovedQueue({
+    queue: [
+      { task, approvalHash: plan.planHash, fixture: "fixture.json" },
+      { task: { ...task, id: "needs-approval" }, fixture: "fixture.json" },
+    ],
+    registry,
+    policy,
+    loadFixture: async () => ({ synthetic: true, sample: "test" }),
+    onEvent: async event => events.push(event),
+  });
+  assert.equal(result.processed, 2);
+  assert.equal(result.completed, 1);
+  assert.equal(result.waiting, 1);
+  assert.equal(result.blocked, 0);
+  assert.deepEqual(events.map(event => event.type), ["task_completed", "task_waiting_for_approval"]);
+});
+
+test("supervisor never executes a task with a mismatched approval hash", async () => {
+  let fixtureLoaded = false;
+  const result = await runApprovedQueue({
+    queue: [{ task, approvalHash: "wrong-hash", fixture: "fixture.json" }],
+    registry,
+    policy,
+    loadFixture: async () => { fixtureLoaded = true; return { synthetic: true }; },
+  });
+  assert.equal(result.waiting, 1);
+  assert.equal(fixtureLoaded, false);
+});
