@@ -9,6 +9,6 @@
 - [x] Mobile/desktop navigation compatibility is covered.
 - [x] Rollback is reversible and does not require data restoration.
 - [x] No external service, paid dependency, or Worker deployment is introduced.
-- [ ] Runtime catalog extraction and isolated loaders implemented.
-- [ ] Automated tests pass for all required scenarios.
-- [ ] GitHub Pages build/deploy validation passes without deploying production data.
+- [x] Runtime catalog extraction and isolated loaders implemented.
+- [x] Automated tests pass for catalog/source isolation, symmetric fetch-failure isolation, stable IDs, and CLS regression.
+- [ ] GitHub Pages production deployment and device-level browser acceptance (intentionally deferred until release approval and device access).
