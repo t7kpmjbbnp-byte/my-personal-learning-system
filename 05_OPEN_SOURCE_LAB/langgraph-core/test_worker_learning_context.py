@@ -43,7 +43,7 @@ def test_progress_context_attaches_only_to_matching_topic_and_keeps_sources():
     original = _request()
     enriched = with_worker_progress(original, _snapshot())
     assert enriched.topic_id == original.topic_id
-    assert enriched.learner_context == {
+    assert enriched.learner_context.model_dump(by_alias=True, exclude_none=True) == {
         "topic_id": "cls-tieu-hoa",
         "title": "CLS Tiêu hóa",
         "map": "Nội cơ sở",
@@ -54,7 +54,7 @@ def test_progress_context_attaches_only_to_matching_topic_and_keeps_sources():
         "revision": 9,
     }
     assert [item.source_ref for item in enriched.source_evidence] == ["verified-source:page-1"]
-    assert original.learner_context == {}
+    assert original.learner_context.model_dump(exclude_none=True) == {}
 
 
 def test_progress_context_rejects_cross_topic_attachment():
