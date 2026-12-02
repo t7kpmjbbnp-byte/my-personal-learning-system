@@ -22,11 +22,27 @@ class SourceEvidence(BaseModel):
     review_status: Literal["APPROVED", "PENDING_HUMAN", "REJECTED"]
 
 
+class LearnerContext(BaseModel):
+    """Strict allowlist for minimal progress metadata; never accept opaque payloads."""
+    model_config = {"extra": "forbid", "populate_by_name": True, "strict": True}
+
+    topic_id: str | None = Field(default=None, min_length=1, max_length=160)
+    title: str | None = Field(default=None, max_length=300)
+    map_name: str | None = Field(default=None, alias="map", max_length=200)
+    light_level: int | None = Field(default=None, ge=0, le=5)
+    forget_count: int | None = Field(default=None, ge=0)
+    learned: bool | None = None
+    status: str | None = Field(default=None, max_length=100)
+    revision: int | None = Field(default=None, ge=0)
+
+
 class LearningRequest(BaseModel):
     task_id: str = Field(min_length=1)
     topic_id: str = Field(min_length=1)
     objective: str = Field(min_length=1)
     source_evidence: list[SourceEvidence] = Field(min_length=1)
+    # Canonical progress snapshot only; source evidence remains independently required.
+    learner_context: LearnerContext = Field(default_factory=LearnerContext)
 
 
 class LearningPlan(BaseModel):
