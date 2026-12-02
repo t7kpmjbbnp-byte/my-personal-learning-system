@@ -61,6 +61,10 @@ test("local OCR accepts supported image types and rejects HEIC", async ({ page }
 
 test("runs browser OCR on a generated Vietnamese-language page and exposes editable text", async ({ page }) => {
   test.setTimeout(240_000);
+  const backendRequests = [];
+  page.on("request", request => {
+    if (/sach-troi-sync\\.h4grph4ms2\\.workers\\.dev|dropbox|notion/i.test(request.url())) backendRequests.push(request.url());
+  });
   await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
   const dataUrl = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
@@ -98,6 +102,7 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await expect(page.getByText("HA 120 mmHg")).toBeVisible();
   await expect(page.getByText("Na 135 mmol/L")).toBeVisible();
   await expect(page.getByRole("button", { name: "Tải TXT" })).toBeEnabled();
+  expect(backendRequests).toEqual([]);
 });
 
 test("renders and OCRs every page of a two-page PDF locally", async ({ page }) => {
