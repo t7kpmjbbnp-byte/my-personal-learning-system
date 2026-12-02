@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 const baseUrl = "http://127.0.0.1:4173/index.html";
 await fs.mkdir("artifacts", { recursive: true });
 
-async function runViewport(name, width, height) {
+async function runViewport(name, width, height, options = {}) {
   const browser = await chromium.launch({
     headless: true,
     args: [
@@ -18,7 +18,8 @@ async function runViewport(name, width, height) {
   });
   const context = await browser.newContext({
     viewport: { width, height },
-    deviceScaleFactor: name === "mobile" ? 2 : 1
+    deviceScaleFactor: name === "mobile" || name === "mobile-reduced-motion" ? 2 : 1,
+    reducedMotion: options.reducedMotion || "no-preference"
   });
   const page = await context.newPage();
   const consoleErrors = [];
@@ -34,6 +35,24 @@ async function runViewport(name, width, height) {
   page.on("requestfailed", request => failedRequests.push(request.url()));
 
   await page.addInitScript(() => {
+    const nativeRaf = window.requestAnimationFrame.bind(window);
+    const nativeCancelRaf = window.cancelAnimationFrame.bind(window);
+    const rafStats = { scheduled: 0, cancelled: 0, pending: new Set() };
+    Object.defineProperty(window, "__cosmicRafStats", { value: rafStats });
+    window.requestAnimationFrame = callback => {
+      let id;
+      id = nativeRaf(timestamp => {
+        rafStats.pending.delete(id);
+        callback(timestamp);
+      });
+      rafStats.pending.add(id);
+      rafStats.scheduled++;
+      return id;
+    };
+    window.cancelAnimationFrame = id => {
+      if (rafStats.pending.delete(id)) rafStats.cancelled++;
+      nativeCancelRaf(id);
+    };
     window.prompt = () => { throw new Error("Native prompt must not be used in fullscreen flow"); };
     let activeFullscreenElement = null;
     Object.defineProperty(document, "fullscreenElement", {
@@ -89,6 +108,48 @@ async function runViewport(name, width, height) {
     });
     if (!scene.webgl || scene.canvasWidth < 100 || scene.canvasHeight < 100) {
       throw new Error(`${name}: WebGL scene did not initialize: ${JSON.stringify(scene)}`);
+    }
+
+    if (options.reducedMotion === "reduce") {
+      await page.waitForTimeout(250);
+      const reducedStats = await page.evaluate(() => ({
+        scheduled: window.__cosmicRafStats.scheduled,
+        pending: window.__cosmicRafStats.pending.size
+      }));
+      if (reducedStats.scheduled !== 0 || reducedStats.pending !== 0) {
+        throw new Error(`${name}: reduced-motion mode still schedules animation frames: ${JSON.stringify(reducedStats)}`);
+      }
+    } else {
+      const beforePause = await page.evaluate(() => ({
+        scheduled: window.__cosmicRafStats.scheduled,
+        cancelled: window.__cosmicRafStats.cancelled
+      }));
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await page.waitForTimeout(150);
+      const hiddenStats = await page.evaluate(() => ({
+        scheduled: window.__cosmicRafStats.scheduled,
+        cancelled: window.__cosmicRafStats.cancelled,
+        pending: window.__cosmicRafStats.pending.size
+      }));
+      if (hiddenStats.scheduled !== beforePause.scheduled || hiddenStats.pending !== 0 ||
+          hiddenStats.cancelled < beforePause.cancelled + 1) {
+        throw new Error(`${name}: lobby RAF did not pause cleanly while hidden: ${JSON.stringify({ beforePause, hiddenStats })}`);
+      }
+      await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: false });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await page.waitForTimeout(100);
+      const resumedStats = await page.evaluate(() => ({
+        scheduled: window.__cosmicRafStats.scheduled,
+        pending: window.__cosmicRafStats.pending.size
+      }));
+      if (resumedStats.scheduled <= hiddenStats.scheduled || resumedStats.pending < 1) {
+        throw new Error(`${name}: lobby RAF did not resume after visibility returned: ${JSON.stringify(resumedStats)}`);
+      }
     }
 
     const fullscreen = page.locator("#cosmicFullscreenToggle");
@@ -190,3 +251,4 @@ async function runViewport(name, width, height) {
 
 await runViewport("desktop", 1440, 900);
 await runViewport("mobile", 390, 844);
+await runViewport("mobile-reduced-motion", 390, 844, { reducedMotion: "reduce" });
