@@ -160,7 +160,7 @@ The isolated CI run completed successfully on both operating systems (workflow r
 ## 9. Microsoft Agent Framework benchmark implementation
 
 A separate CI job has been added for the Microsoft runtime:
-- Package pin: `agent-framework==1.26.0`; Python 3.12; Ubuntu + Windows; isolated job environment.
+- Package pin: `agent-framework-core==1.26.0`; Python 3.12; Ubuntu + Windows; isolated job environment.
 - Uses the framework's actual `Executor`, `WorkflowBuilder`, `ctx.request_info()`, `@response_handler`, and `FileCheckpointStorage` APIs.
 - Starts a synthetic approval request, verifies no effect before approval, writes a local checkpoint, constructs a fresh workflow/executor instance, restores the pending request and supplies approve/reject response.
 - Tests both decisions: approval must apply exactly one synthetic effect; rejection must apply none.
