@@ -1,0 +1,56 @@
+name: Deploy isolated OCR preview
+
+on:
+  push:
+    branches:
+      - "preview/**"
+    paths:
+      - ".github/workflows/ocr-preview-pages.yml"
+      - "03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-graph-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble existing site plus isolated OCR preview
+        run: |
+          mkdir -p site/ocr-preview
+          cp -R 03_KNOWLEDGE_GRAPH/. site/
+          cp 03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html site/ocr-preview/index.html
+          sed -i 's|./source-intake.html|../source-intake.html|g' site/ocr-preview/index.html
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy isolated preview without merging PR
+        id: deployment
+        uses: actions/deploy-pages@v4
