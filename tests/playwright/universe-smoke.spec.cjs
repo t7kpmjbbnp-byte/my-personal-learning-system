@@ -64,3 +64,24 @@ test("Scene 1 loads the pinned local Three.js engine and cosmic backdrop helper"
   expect(runtime.externalThreeScripts).toBe(0);
   expect(runtime.rendererReady).toBe(true);
 });
+
+test("mother-system scene can be opened and closed repeatedly without retaining its WebGL canvas", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  const backToUniverse = page.locator("#galaxyBack");
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    await galaxy.click();
+    await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+    await expect(page.locator("#motherSystem3D")).toBeVisible();
+    await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+
+    await backToUniverse.click();
+    await expect(page.locator("#universeView")).not.toHaveClass(/mother-3d-ready/);
+    await expect(page.locator("#motherSystem3D")).toBeHidden();
+    await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+    await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  }
+});
