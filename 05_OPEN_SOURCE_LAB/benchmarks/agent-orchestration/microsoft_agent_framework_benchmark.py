@@ -104,12 +104,31 @@ async def run_case(decision: bool) -> dict:
         second_workflow = build_workflow(effects)
         events.append("process_restarted")
         events.append("human_approve" if decision else "human_reject")
-        response_events = [
+        # Restore first so the framework re-emits pending request events into
+        # the fresh workflow instance. Then deliver the human response on that
+        # restored instance; combining restore + response skipped pending context
+        # in the pinned 1.26.0 runtime on both CI operating systems.
+        restored_events = [
             event
             async for event in second_workflow.run(
                 checkpoint_id=checkpoint_id,
                 checkpoint_storage=storage,
+                stream=True,
+            )
+        ]
+        restored_requests = [
+            event for event in restored_events if event.type == "request_info"
+        ]
+        assert len(restored_requests) == 1, (
+            f"expected one restored pending request, got "
+            f"{[event.type for event in restored_events]}"
+        )
+        assert restored_requests[0].request_id == request_id
+        response_events = [
+            event
+            async for event in second_workflow.run(
                 responses={request_id: decision},
+                checkpoint_storage=storage,
                 stream=True,
             )
         ]
