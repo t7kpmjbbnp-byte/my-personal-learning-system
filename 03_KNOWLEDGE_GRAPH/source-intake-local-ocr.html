@@ -29,6 +29,7 @@ async function sendToIntake(){
  const btn=$("send");btn.disabled=true;
  try{
   if(!file||!pages.length)throw new Error("Hãy chọn tài liệu và chạy OCR trước.");
+  if(location.hostname==="raw.githack.com")throw new Error("Bạn đang mở bản preview ở raw.githack.com, khác tên miền lưu phiên đăng nhập SÁCH TRỜI. Chuyển trực tiếp sẽ chỉ hoạt động khi trang được triển khai trên cùng tên miền chính thức.");
   const token=localStorage.getItem(TOKEN_KEY)||sessionStorage.getItem(TOKEN_KEY)||"";
   if(!token)throw new Error("Chưa đăng nhập. Hãy đăng nhập SÁCH TRỜI trong Safari trước, rồi mở lại trang OCR.");
   const title=$("title").value.trim();if(!title)throw new Error("Hãy nhập tên tài liệu.");
