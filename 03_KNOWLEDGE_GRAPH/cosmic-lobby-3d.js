@@ -42,6 +42,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const clock = new THREE.Clock();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const uniforms = { time: { value: 0 } };
+  let animationFrameId = 0;
+  let pageVisible = !document.hidden;
 
   // Deep-space star field: multiple depth layers create parallax without moving the map.
   function makeStars(count, spread, size, opacity) {
@@ -639,6 +641,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     ship.position.copy(introActive ? introStartPosition : dockPosition);
     ship.scale.setScalar(ship.userData.dockScale * (introActive ? 0.84 : 1));
     ship.userData.dockY = -1.25;
+    if (reducedMotion) renderer.render(scene, camera);
   }
   resize();
   window.addEventListener("resize", resize, { passive: true });
@@ -650,8 +653,8 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (warpStartedAt !== null) return;
     warpStartedAt = clock.getElapsedTime();
     warpGate.visible = true;
-    warpGate.scale.setScalar(0.08);
-    gateLight.intensity = 8;
+    warpGate.scale.setScalar(reducedMotion ? 1 : 0.08);
+    gateLight.intensity = reducedMotion ? 12 : 8;
     lobby.classList.add("warp-gate-open");
   }
   function wakeShip() {
@@ -668,6 +671,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     enginePods.forEach((flame, i) => { flame.material.opacity = i % 2 ? 0.96 : 0.9; });
     login.classList.add("ship-awake");
     login.setAttribute("aria-pressed", "true");
+    if (reducedMotion) renderer.render(scene, camera);
   }
   login.addEventListener("click", wakeShip);
   login.addEventListener("keydown", event => {
@@ -686,6 +690,12 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (shipRaycaster.intersectObject(ship, true).length) login.click();
   });
   window.addEventListener("cosmic:launch", () => {
+    if (reducedMotion) {
+      ship.visible = false;
+      departureFx.visible = false;
+      renderer.render(scene, camera);
+      return;
+    }
     if (launchStartedAt === null) {
       launchStartedAt = clock.getElapsedTime();
       departureFx.visible = true;
@@ -697,8 +707,14 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
   });
 
+  function scheduleAnimationFrame() {
+    if (reducedMotion || !pageVisible || animationFrameId) return;
+    animationFrameId = requestAnimationFrame(animate);
+  }
+
   function animate() {
-    requestAnimationFrame(animate);
+    animationFrameId = 0;
+    if (!pageVisible) return;
     const t = clock.getElapsedTime();
     uniforms.time.value = t;
 
@@ -869,6 +885,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       if (p >= 1) warpGate.scale.setScalar(1);
     }
     renderer.render(scene, camera);
+    scheduleAnimationFrame();
   }
   if (reducedMotion) {
     ship.position.copy(dockPosition);
@@ -880,9 +897,29 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     login.disabled = true;
     login.classList.add("ship-intro");
   }
-  animate();
+  if (reducedMotion) {
+    // Render one stable frame; user-triggered state changes render explicitly.
+    renderer.render(scene, camera);
+  } else {
+    scheduleAnimationFrame();
+  }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) clock.stop(); else clock.start();
+    if (document.hidden) {
+      pageVisible = false;
+      clock.stop();
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
+      }
+    } else {
+      const elapsedBeforePause = clock.elapsedTime;
+      clock.start();
+      // THREE.Clock.start() resets elapsedTime; preserve animation progress across tab switches.
+      clock.elapsedTime = elapsedBeforePause;
+      pageVisible = true;
+      if (reducedMotion) renderer.render(scene, camera);
+      else scheduleAnimationFrame();
+    }
   });
 })();
