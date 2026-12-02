@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const TARGET = ".github/workflows/core-registry-validation.yml";
 const CHECKS = [
+  "          node --check supervisor.mjs",
   "          node --check work-discovery.mjs",
   "          node --check work-executor.mjs"
 ];
