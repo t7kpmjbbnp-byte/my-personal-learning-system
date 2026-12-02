@@ -128,4 +128,6 @@ test("hydrates legacy rows without appEvent while preserving event identity and 
   assert.equal(restored.details.result, "review");
   assert.equal(restored.details.evidence, "Legacy satellite evidence");
   assert.equal(restored.details.customLegacyField, "preserve-me");
+  assert.equal(Object.hasOwn(restored, "cloudPayload"), false);
+  assert.equal(Object.hasOwn(restored, "cloudUserPayload"), false);
 });
