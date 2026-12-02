@@ -46,9 +46,8 @@
       source.topicLevelAfter,
       source.afterLevel
     ]);
-    const scope = source.scope === "lesson" || source.scope === "topic"
-      ? source.scope
-      : (lessonId ? "lesson" : "topic");
+    // Lesson scope requires a stable lesson ID; malformed events fall back to topic scope.
+    const scope = source.scope === "topic" ? "topic" : (lessonId ? "lesson" : "topic");
 
     return {
       ...source,
@@ -86,7 +85,25 @@
     });
   }
 
-  const api = Object.freeze({ normalizeEvent, createEvent });
+  function restoreCloudEvent(row, topicId) {
+    const source = row && typeof row === "object" ? row : {};
+    const payload = source.payload && typeof source.payload === "object" ? source.payload : {};
+    const userPayload = payload.userPayload && typeof payload.userPayload === "object" ? payload.userPayload : payload;
+    const appEvent = userPayload.appEvent || payload.appEvent;
+    if (appEvent && typeof appEvent === "object") {
+      return normalizeEvent({ ...appEvent, eventId: source.eventId || appEvent.eventId,
+        occurredAt: appEvent.occurredAt || source.occurredAt,
+        topicId: appEvent.topicId || topicId || source.topicId });
+    }
+    const details = {};
+    if (source.evidence) details.evidence = source.evidence;
+    return normalizeEvent({ eventId: source.eventId, occurredAt: source.occurredAt,
+      topicId: topicId || source.topicId, type: source.type,
+      beforeLevel: source.beforeLevel, afterLevel: source.afterLevel, details,
+      cloudPayload: payload, cloudUserPayload: userPayload });
+  }
+
+  const api = Object.freeze({ normalizeEvent, createEvent, restoreCloudEvent });
   root.SachTroiEventScope = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
