@@ -139,6 +139,10 @@ test("event write appends the event and advances the Notion snapshot revision", 
     afterLevel: 1,
     evidence: "Kiểm thử tích hợp giả lập",
     appVersion: "1",
+    payload: { appEvent: {
+      schemaVersion: 2, scope: "lesson", lessonId: "lesson-1",
+      topicLevelBefore: 0, topicLevelAfter: 0, lessonLevelBefore: 1, lessonLevelAfter: 2
+    } },
     state: {
       title: "Chủ đề A",
       map: "Nhóm A",
