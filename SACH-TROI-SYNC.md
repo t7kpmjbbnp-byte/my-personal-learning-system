@@ -141,3 +141,28 @@ The event array is stored inside each topic record, so the existing topic snapsh
 - Events are append-only in the app UI flow; this change does not add event deletion or editing.
 - The app now appends each new action as a separate Notion Event Log row after the topic snapshot revision is checked. It pages existing event IDs, retries exact queued event payloads, and preserves the full original app event in the event-row payload. Existing legacy aggregate history is not backfilled or fabricated.
 - Cross-device appearance of these events is not considered verified until authenticated Notion read/write and the iPhone/laptop acceptance test pass.
+
+
+## Explicit app event scope and schema v2 (2026-12-02)
+
+The app normalizes events to schema version 2 while retaining the existing Worker request envelope and Notion database properties. This is a payload-contract change only; it requires no Notion column migration and no in-place rewrite of historical rows.
+
+Each normalized event carries:
+- `schemaVersion: 2`.
+- `scope: "topic" | "lesson"`.
+- `lessonId`: stable lesson/satellite ID for lesson-scoped events; null for topic-scoped events.
+- `topicLevelBefore` / `topicLevelAfter`: parent topic light levels.
+- `lessonLevelBefore` / `lessonLevelAfter`: lesson/satellite light levels, or null for topic-scoped events.
+- Legacy `beforeLevel` / `afterLevel` remain aliases for parent topic levels for existing Worker columns and consumers.
+
+### Scope invariants and compatibility
+- Lesson scope requires a non-empty stable `lessonId`. An imported event marked lesson-scoped without one is normalized to topic scope; no ID is invented.
+- Topic-scoped events have null lesson ID and null lesson-level fields.
+- Legacy satellite levels are read from `details.lessonBeforeLevel` / `details.lessonAfterLevel`, their `lessonLevelBefore` / `lessonLevelAfter` variants, and historical cloud user-payload variants.
+- Unknown legacy properties and original details are preserved.
+- Worker stores the full app event in the existing Event Log `Payload JSON` envelope at `userPayload.appEvent`; hydration restores event ID, timestamp, topic ID, scope, lesson ID, levels, and details.
+- Historical rows without `appEvent` continue to hydrate from legacy columns/payload. No historical event is fabricated, deleted, or rewritten.
+- Automated tests exercise schema v2 serialization, mocked Worker Event Log payload persistence, and cloud-row hydration. These are synthetic tests, not live Notion reads/writes or physical two-device acceptance.
+
+### Schema v2 acceptance boundary
+A green test suite verifies the code contract and mocked Worker persistence path only. Production acceptance still requires authenticated live Notion read/write and real iPhone + Windows laptop sync. No Worker deployment or Notion migration is implied.
