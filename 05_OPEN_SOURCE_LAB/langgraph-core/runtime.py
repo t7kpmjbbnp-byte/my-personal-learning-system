@@ -32,6 +32,9 @@ class LearningPlan(BaseModel):
     summary: str = Field(min_length=1)
     source_refs: list[str] = Field(min_length=1)
     requires_human_review: bool = True
+    questions_per_turn: Literal[1] = 1
+    hint_before_answer: Literal[True] = True
+    explain_after_failed_attempts: Literal[3] = 3
 
 
 class WorkflowState(TypedDict, total=False):
