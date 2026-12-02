@@ -50,6 +50,7 @@ class WorkflowState(TypedDict, total=False):
 
 
 PlanProvider = Callable[[LearningRequest], LearningPlan]
+SourceAttestationVerifier = Callable[[LearningRequest], bool]
 
 
 def pydantic_ai_test_planner(request: LearningRequest) -> LearningPlan:
@@ -84,14 +85,31 @@ def _validate_source(request: LearningRequest) -> str | None:
 def build_learning_graph(
     plan_provider: PlanProvider,
     *,
+    source_attestation_verifier: SourceAttestationVerifier,
     checkpointer: Any | None = None,
 ):
-    """Build a graph with source gate -> typed plan -> human approval -> proposal."""
+    """Build a graph with a mandatory trusted source-verification boundary.
+
+    The verifier must be supplied by trusted server-side application wiring. A
+    client-provided reviewer name or APPROVED status is not an attestation.
+    """
+    if not callable(source_attestation_verifier):
+        raise ValueError("A trusted source_attestation_verifier is required.")
+
     def validate_source(state: WorkflowState) -> dict[str, Any]:
         request = LearningRequest.model_validate(state["request"])
         reason = _validate_source(request)
         if reason:
             return {"blocked_reason": reason, "status": "BLOCKED_SOURCE_REVIEW"}
+        try:
+            verified = source_attestation_verifier(request)
+        except Exception:
+            verified = False
+        if verified is not True:
+            return {
+                "blocked_reason": "Trusted source attestation verification failed.",
+                "status": "BLOCKED_SOURCE_REVIEW",
+            }
         return {"status": "SOURCE_VERIFIED"}
 
     def create_plan(state: WorkflowState) -> dict[str, Any]:
