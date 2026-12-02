@@ -6,11 +6,11 @@ import vm from "node:vm";
 const root = new URL("../", import.meta.url);
 const readJson = (name) => JSON.parse(readFileSync(new URL(name, root), "utf8"));
 const html = readFileSync(new URL("universe.html", root), "utf8");
-const inlineScripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const runtime = inlineScripts.at(-1)?.[1] ?? "";
 
 function topicSlug(value) {
-  return value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 test("runtime inline JavaScript parses", () => {
@@ -76,14 +76,14 @@ test("CLS data remains isolated and unchanged in scope", () => {
 });
 
 test("runtime uses galaxy-scoped catalogs, source maps, and coverage", () => {
-  assert.match(runtime, /function catalogForTopic\\(topic\\)/);
-  assert.match(runtime, /function sourceMapForTopic\\(id\\)/);
-  assert.match(runtime, /function coverageMapForTopic\\(id\\)/);
-  assert.match(runtime, /function sourceNotesForSatellite\\(id,index\\).*sourceMapForTopic\\(id\\)/s);
-  assert.match(runtime, /function coverageForSatellite\\(id,index\\).*coverageMapForTopic\\(id\\)/s);
-  assert.match(runtime, /loadGalaxySourceData\\("cls"/);
-  assert.match(runtime, /loadGalaxySourceData\\("trieuchung"/);
+  assert.match(runtime, /function catalogForTopic\(topic\)/);
+  assert.match(runtime, /function sourceMapForTopic\(id\)/);
+  assert.match(runtime, /function coverageMapForTopic\(id\)/);
+  assert.match(runtime, /function sourceNotesForSatellite\(id,index\).*sourceMapForTopic\(id\)/s);
+  assert.match(runtime, /function coverageForSatellite\(id,index\).*coverageMapForTopic\(id\)/s);
+  assert.match(runtime, /loadGalaxySourceData\("cls"/);
+  assert.match(runtime, /loadGalaxySourceData\("trieuchung"/);
   assert.doesNotMatch(runtime, /CLS_SOURCE_SATELLITES/);
-  assert.doesNotMatch(runtime, /sourceNoteMap\\.notes\\s*=\\s*\\[/);
-  assert.match(runtime, /if\\(Array\\.isArray\\(r\\.lessons\\)&&r\\.lessons\\.length\\)return r;/);
+  assert.doesNotMatch(runtime, /sourceNoteMap\.notes\s*=\s*\[/);
+  assert.match(runtime, /if\(Array\.isArray\(r\.lessons\)&&r\.lessons\.length\)return r;/);
 });
