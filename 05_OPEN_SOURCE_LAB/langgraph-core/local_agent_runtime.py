@@ -150,8 +150,8 @@ class TaskQueue:
             }
 
     def heartbeat(self, task_id: str, worker_id: str) -> bool:
-        now = time.time()
         with closing(self._connect()) as db:
+            now = time.time()
             cur = db.execute(
                 "UPDATE tasks SET lease_until=?,heartbeat_at=?,updated_at=? "
                 "WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
@@ -160,9 +160,9 @@ class TaskQueue:
             return cur.rowcount == 1
 
     def complete(self, task_id: str, worker_id: str, result: dict[str, Any]) -> None:
-        now = time.time()
         encoded = json.dumps(result, ensure_ascii=False)
         with closing(self._connect()) as db:
+            now = time.time()
             cur = db.execute(
                 "UPDATE tasks SET status='completed',result_json=?,lease_owner=NULL,"
                 "lease_until=NULL,updated_at=? WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
@@ -172,10 +172,10 @@ class TaskQueue:
                 raise QueueError("Task lease lost; refusing to commit result")
 
     def fail(self, task_id: str, worker_id: str, error: str, retry: bool = True) -> None:
-        now = time.time()
         with closing(self._connect()) as db:
             db.execute("BEGIN IMMEDIATE")
             try:
+                now = time.time()
                 row = db.execute(
                     "SELECT attempts,max_attempts FROM tasks "
                     "WHERE id=? AND status='running' AND lease_owner=? AND lease_until>=?",
@@ -222,7 +222,7 @@ def read_repo_file(workspace: str | Path, relative_path: str) -> str:
         raise ValueError("A repository-relative path is required")
     # Normalize both separator styles so traversal checks behave consistently
     # when a task is queued on one OS and inspected on another.
-    parts = [part for part in raw_path.replace("\\\\", "/").split("/") if part not in ("", ".")]
+    parts = [part for part in raw_path.replace("\\", "/").split("/") if part not in ("", ".")]
     if not parts or Path(raw_path).is_absolute() or any(part == ".." for part in parts):
         raise ValueError("Path must be repository-relative and cannot traverse parent directories")
     candidate = root.joinpath(*parts)
