@@ -28,5 +28,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Verify test fixtures
+        run: |
+          node --version
+          test -f 03_KNOWLEDGE_GRAPH/universe.html
+          test -f sync-worker/test/app-restore.test.js
       - name: Test backup validation and restore rollback
         run: node --test sync-worker/test/app-restore.test.js
