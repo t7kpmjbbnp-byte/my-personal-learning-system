@@ -75,6 +75,23 @@ python .\\sync-worker\\laptop-ocr-agent\\agent.py --once --artifact-dir "$env:LO
 Each successful job gets a create-only folder named by its intake job ID. It contains the original upload, the exact Source Engine input (also records the converted PNG for HEIC), manifest, JSONL units, OCR review report, review summary, Worker result and langgraph-import.json. The index gives the bundle ID and filenames needed by 05_OPEN_SOURCE_LAB/langgraph-core/package_source_bundle.py (available on the separate LangGraph PR branch).
 
 The retained folder is NOT approved: its state remains PENDING_HUMAN, with no clinical validation, publication or learner-progress write. Review the original and every extracted unit first. The packager must then create a separate pending bundle; only an authorized human may approve and sign it locally. Do not place this folder in a public repository or shared/synced folder. If --artifact-dir is omitted, the previous temporary-cleanup behavior is unchanged. Retained files are not auto-deleted; manage them deliberately after review and backup.
+When both PR #197 and the LangGraph packager PR #195 are merged, the handoff can be packaged with the exact filenames from its index:
+
+```powershell
+$handoff = "$env:LOCALAPPDATA\\SACH_TROI\\SourceArtifacts\\<intake-job-id>"
+$index = Get-Content "$handoff\\langgraph-import.json" -Raw | ConvertFrom-Json
+$bundleDir = ".\\05_OPEN_SOURCE_LAB\\langgraph-core\\approved-source-bundles"
+New-Item -ItemType Directory -Force $bundleDir | Out-Null
+python .\\05_OPEN_SOURCE_LAB\\langgraph-core\\package_source_bundle.py `
+  --manifest "$handoff\\$($index.manifest)" `
+  --units "$handoff\\$($index.units)" `
+  --source "$handoff\\$($index.source_engine_input)" `
+  --out-dir $bundleDir `
+  --bundle-id $index.langgraph_bundle_id
+```
+
+This creates a separate unsigned PENDING_HUMAN bundle. It does not import the OCR text as approved learning content.
+
 
 ## Processing contract
 
