@@ -240,3 +240,18 @@ test("Worker strips spoofed internal owner marker and accepts only a scoped agen
   assert.equal(agent.status, 200);
   assert.deepEqual(await agent.json(), { job: null });
 });
+
+
+test("private source upload CORS preflight permits PUT from the app origin", async () => {
+  const response = await worker.fetch(new Request("https://worker.test/v1/intake/uploads/00000000-0000-4000-8000-000000000000/content", {
+    method: "OPTIONS",
+    headers: {
+      origin: ORIGIN,
+      "access-control-request-method": "PUT",
+      "access-control-request-headers": "authorization,content-type"
+    }
+  }), { APP_ORIGIN: ORIGIN });
+  assert.equal(response.status, 204);
+  assert.match(response.headers.get("access-control-allow-methods") || "", /\bPUT\b/);
+  assert.equal(response.headers.get("access-control-allow-origin"), ORIGIN);
+});
