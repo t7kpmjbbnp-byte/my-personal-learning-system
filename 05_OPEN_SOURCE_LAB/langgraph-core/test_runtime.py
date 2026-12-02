@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+
+from fsrs import Card
 from langgraph.checkpoint.memory import InMemorySaver
 
 from runtime import (
@@ -76,3 +79,42 @@ def test_plan_cannot_reference_unprovided_source():
         assert "not present" in str(exc)
     else:
         raise AssertionError("Unprovided source reference was accepted")
+
+
+
+def test_graph_attaches_fsrs_recommendation_only_after_human_approval():
+    app = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+    paused = start_learning_request(
+        app,
+        request(),
+        thread_id="fsrs-review-proposal",
+        review_schedule={
+            "card_json": Card().to_json(),
+            "rating": 3,
+            "reviewed_at": "2026-12-02T01:00:00Z",
+        },
+    )
+    assert paused["status"] == "AWAITING_HUMAN_APPROVAL"
+    assert "event_proposal" not in paused
+
+    resumed = resume_learning_request(app, thread_id="fsrs-review-proposal", approved=True)
+    recommendation = resumed["event_proposal"]["review_schedule_recommendation"]
+    assert recommendation["persistence"] == "PROPOSAL_ONLY"
+    assert recommendation["mastery_mutation"] is False
+    assert recommendation["event_log_mutation"] is False
+    assert recommendation["due_at"]
+
+
+def test_graph_rejects_incomplete_fsrs_input():
+    app = build_learning_graph(pydantic_ai_test_planner, checkpointer=InMemorySaver())
+    try:
+        start_learning_request(
+            app,
+            request(),
+            thread_id="invalid-fsrs-input",
+            review_schedule={"rating": 3},
+        )
+    except ValueError as exc:
+        assert "exactly" in str(exc)
+    else:
+        raise AssertionError("Incomplete FSRS input was accepted")
