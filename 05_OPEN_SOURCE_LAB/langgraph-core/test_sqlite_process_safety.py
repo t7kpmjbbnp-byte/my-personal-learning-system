@@ -162,3 +162,91 @@ def test_wal_database_recovers_after_process_dies_mid_transaction(tmp_path):
         assert connection.execute(
             "SELECT event_id FROM probe_events"
         ).fetchall() == [("post-recovery",)]
+
+
+def _langgraph_checkpoint_writer(database: str, thread_id: str, value: str, barrier, results) -> None:
+    from typing import TypedDict
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+    from langgraph.graph import END, START, StateGraph
+
+    class CheckpointState(TypedDict, total=False):
+        value: str
+        writer: str
+
+    def persist(state: CheckpointState):
+        return {"value": state["value"], "writer": state["writer"]}
+
+    builder = StateGraph(CheckpointState)
+    builder.add_node("persist", persist)
+    builder.add_edge(START, "persist")
+    builder.add_edge("persist", END)
+
+    try:
+        with SqliteSaver.from_conn_string(database) as saver:
+            graph = builder.compile(checkpointer=saver)
+            barrier.wait(timeout=10)
+            graph.invoke(
+                {"value": value, "writer": thread_id},
+                {"configurable": {"thread_id": thread_id}},
+            )
+        results.put(("committed", thread_id, None))
+    except Exception as exc:
+        results.put(("error", thread_id, repr(exc)))
+        raise
+
+
+def test_two_process_langgraph_checkpoint_writers_persist_distinct_threads(tmp_path):
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    context = multiprocessing.get_context("spawn")
+    database = tmp_path / "langgraph-concurrent-checkpoints.sqlite"
+
+    # Initialize the checkpointer schema before racing independent processes.
+    with SqliteSaver.from_conn_string(str(database)) as saver:
+        saver.setup()
+
+    barrier = context.Barrier(2)
+    results = context.Queue()
+    writers = [
+        context.Process(
+            target=_langgraph_checkpoint_writer,
+            args=(str(database), f"concurrent-thread-{index}", f"value-{index}", barrier, results),
+        )
+        for index in range(2)
+    ]
+    for process in writers:
+        process.start()
+    for process in writers:
+        process.join(15)
+        if process.is_alive():
+            process.terminate()
+            process.join()
+            raise AssertionError("LangGraph checkpoint writer exceeded timeout")
+
+    assert [process.exitcode for process in writers] == [0, 0]
+    returned = [results.get(timeout=2) for _ in writers]
+    assert all(result[0] == "committed" and result[2] is None for result in returned)
+
+    # Reopen the DB in a fresh parent-process saver and verify both threads.
+    from langgraph.graph import END, START, StateGraph
+    from typing import TypedDict
+
+    class CheckpointState(TypedDict, total=False):
+        value: str
+        writer: str
+
+    def persist(state: CheckpointState):
+        return {"value": state["value"], "writer": state["writer"]}
+
+    builder = StateGraph(CheckpointState)
+    builder.add_node("persist", persist)
+    builder.add_edge(START, "persist")
+    builder.add_edge("persist", END)
+
+    with SqliteSaver.from_conn_string(str(database)) as saver:
+        graph = builder.compile(checkpointer=saver)
+        for index in range(2):
+            thread_id = f"concurrent-thread-{index}"
+            state = graph.get_state({"configurable": {"thread_id": thread_id}})
+            assert state.values == {"value": f"value-{index}", "writer": thread_id}
