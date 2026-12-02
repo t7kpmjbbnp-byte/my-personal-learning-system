@@ -1,0 +1,8 @@
+{
+  "id": "synthetic-repository-review",
+  "goal": "Inspect a synthetic JSON fixture and produce a bounded report",
+  "requiredCapabilities": [
+    "readLab"
+  ],
+  "operation": "summarizeSyntheticFixture"
+}
