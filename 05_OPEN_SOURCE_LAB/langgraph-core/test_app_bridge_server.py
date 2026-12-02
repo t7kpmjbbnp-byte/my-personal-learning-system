@@ -16,7 +16,6 @@ from app_bridge_server import (
     DEFAULT_ORIGIN, SIGNED_FIELDS, canonical_attestation, make_server,
     verify_attestation_signature,
 )
-from runtime import build_learning_graph, deterministic_plan_provider if False else LearningPlan
 from worker_read_adapter import WorkerTopicSnapshot
 
 
