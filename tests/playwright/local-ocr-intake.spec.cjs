@@ -1,5 +1,29 @@
 const { test, expect } = require("@playwright/test");
 
+function makeTwoPagePdf() {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 200] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>",
+    "<< /Length 58 >>\nstream\nBT /F1 30 Tf 40 110 Td (ABDOMEN EXAMINATION) Tj ET\nendstream",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 200] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>",
+    "<< /Length 54 >>\nstream\nBT /F1 30 Tf 40 110 Td (LIVER AND BILIARY) Tj ET\nendstream",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, "binary"));
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xref = Buffer.byteLength(pdf, "binary");
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets.slice(1)) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(pdf, "binary");
+}
+
+
 test("local OCR intake renders on a phone viewport without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const workerRequests = [];
@@ -65,4 +89,19 @@ test("runs browser OCR on a generated Vietnamese-language page and exposes edita
   await result.fill("Nội dung đã được người học hiệu đính.");
   await expect(result).toHaveValue("Nội dung đã được người học hiệu đính.");
   await expect(page.getByRole("button", { name: "Tải TXT" })).toBeEnabled();
+});
+
+test("renders and OCRs every page of a two-page PDF locally", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html");
+  await page.getByLabel("Tệp PDF hoặc ảnh").setInputFiles({
+    name: "two-page-medical-fixture.pdf",
+    mimeType: "application/pdf",
+    buffer: makeTwoPagePdf(),
+  });
+  await page.getByRole("button", { name: "Bắt đầu OCR trên thiết bị" }).click();
+  await expect(page.getByRole("status")).toContainText("Hoàn tất 2 trang", { timeout: 220_000 });
+  await expect(page.getByRole("textbox", { name: "Văn bản OCR trang 1" })).toHaveValue(/ABDOMEN EXAMINATION/i);
+  await expect(page.getByRole("textbox", { name: "Văn bản OCR trang 2" })).toHaveValue(/LIVER AND BILIARY/i);
+  await expect(page.getByRole("button", { name: "Tải JSON" })).toBeEnabled();
 });
