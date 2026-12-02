@@ -66,7 +66,7 @@ test("new learning activity events are appended individually to the Notion event
   assert.match(html, /async function getCloudActivityEvents\(topicId\)/);
   assert.match(html, /\/v1\/events"\+query/);
   assert.match(html, /async function syncTopicActivityEvents\(topicId,record,meta\)/);
-  assert.match(html, /eventId:scopedEvent\.eventId/);
+  assert.match(html, /eventId:event\.eventId/);
   assert.match(html, /baseRevision:Number\(meta\.revisions\[topicId\]\)\|\|0/);
   assert.match(html, /payload:\{appEvent:scopedEvent\}/);
   assert.match(html, /globalThis\.SachTroiEventScope\.normalizeEvent\(event\)/);
