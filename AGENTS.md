@@ -1,12 +1,13 @@
 # SÁCH TRỜI — Agent Operating Rules
 
 Before acting in this repository, read:
-1. `00_SYSTEM/AI_ASSISTANT_CONTRACT.md` (authoritative operating contract)
-2. `SYSTEM_RECOVERY.md` (recovery, preservation, and authorization boundaries)
-3. `00_SYSTEM/LEARNING_RULES.md`
-4. `00_SYSTEM/SOCRATIC_TUTOR.md`
-5. `00_SYSTEM/ASSESSMENT_FRAMEWORK.md`
-6. The relevant subject source, topic map, and progress record for the requested task.
+1. `docs/PROJECT_GOVERNANCE.md` (task ownership, evidence, branch and PR governance)
+2. `00_SYSTEM/AI_ASSISTANT_CONTRACT.md` (authoritative operating contract)
+3. `SYSTEM_RECOVERY.md` (recovery, preservation, and authorization boundaries)
+4. `00_SYSTEM/LEARNING_RULES.md`
+5. `00_SYSTEM/SOCRATIC_TUTOR.md`
+6. `00_SYSTEM/ASSESSMENT_FRAMEWORK.md`
+7. The relevant subject source, topic map, and progress record for the requested task.
 
 If older documents conflict with the current user request, follow the user's current request. Otherwise, the AI Assistant Contract takes precedence over older repository guidance. Do not silently rewrite historical learning records to make them match newer rules.
 
@@ -26,6 +27,8 @@ If older documents conflict with the current user request, follow the user's cur
 
 ## Engineering safety and efficiency
 - Inspect current code, docs, tests, branch state, and relevant workflows before editing.
+- Every engineering task must have a stable unique `Task-ID`, exactly one accountable GitHub assignee, scoped paths, explicit acceptance criteria, required test/evidence, a base/head branch, and a next action. Reuse existing Issues #205/#220–#223 where scope matches; do not create duplicate tasks.
+- A task is not agent-executed unless a verifiable agent session/run identifier and its output are linked. An Issue assignment, branch, PR, or CI run alone is not an agent session.
 - Prefer small, reversible changes and existing dependencies. No new paid services, API usage, or production dependencies without explaining costs and obtaining approval.
 - Do not deploy the Cloudflare Worker, modify production learning data, delete/overwrite user data, rotate secrets, or change authentication/security settings without explicit approval for that exact action.
 - Work on a feature branch and open a PR; do not push directly to `main`.
@@ -35,8 +38,9 @@ If older documents conflict with the current user request, follow the user's cur
 
 ## Completion report
 For every engineering task, state:
-1. What was inspected.
-2. What files changed.
-3. What tests/checks ran and their results.
-4. What remains unverified or blocked.
-5. The PR/commit reference.
+1. Stable Task-ID and accountable assignee.
+2. What was inspected.
+3. What files changed.
+4. What tests/checks ran and their results.
+5. What remains unverified or blocked.
+6. The PR/commit reference.

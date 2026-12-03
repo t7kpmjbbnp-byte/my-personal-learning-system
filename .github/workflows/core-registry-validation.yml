@@ -9,6 +9,9 @@ on:
   pull_request:
     paths:
       - "05_OPEN_SOURCE_LAB/core-registry/**"
+      - "docs/PROJECT_GOVERNANCE.md"
+      - "scripts/project-governance-audit.mjs"
+      - "scripts/project-governance-audit.test.mjs"
       - ".github/workflows/core-registry-validation.yml"
   push:
     branches:
@@ -50,6 +53,40 @@ jobs:
             core-registry-repair.patch
           if-no-files-found: warn
           retention-days: 14
+
+  project-governance-audit:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch all remote branch refs for ancestry audit
+        run: git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run governance unit tests
+        run: node --test scripts/project-governance-audit.test.mjs
+      - name: Generate read-only GitHub governance report
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/project-governance-audit.mjs project-governance-report.json
+      - name: Upload governance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: sach-troi-project-governance-report
+          path: project-governance-report.json
+          if-no-files-found: error
+          retention-days: 30
 
   validate:
     strategy:
