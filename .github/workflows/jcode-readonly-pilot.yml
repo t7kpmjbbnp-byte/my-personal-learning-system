@@ -104,6 +104,10 @@ jobs:
             echo "::error::Read-only tool allowlist patch did not apply as expected."
             exit 1
           fi
+          if ! grep -Fq 'read disabled: only sandbox fixture.md is accessible' internal/tools/read.go; then
+            echo "::error::Read tool is not restricted to the sandbox fixture."
+            exit 1
+          fi
           if sed -n '/allTools = \[\]tool.BaseTool{env.NewReadTool()}/,/normalPrompt :=/p' internal/command/acp.go | grep -E 'env\.New[A-Za-z0-9]+Tool' | grep -v 'env\.NewReadTool'; then
             echo "::error::Unexpected non-read tool found in the effective ACP pilot tool lists."
             exit 1
