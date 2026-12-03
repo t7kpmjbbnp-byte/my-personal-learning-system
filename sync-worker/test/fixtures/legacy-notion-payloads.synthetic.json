@@ -1,0 +1,46 @@
+{
+  "description": "Synthetic sanitized fixtures; no production learner records.",
+  "rows": [
+    {
+      "kind": "topic_state",
+      "rowId": "synthetic-state-001",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"appRecord\":\\{\"level\":3,\"studied\":true,\"history\":\\[\\{\"result\":\"learned\\_and\\_assessed\"\\}\\],\"futureField\":\\{\"keep\":true\\}\\}\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-001",
+      "eventId": "evt-standard-001",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"topicId\":\"cls.demo.topic\",\"eventId\":\"evt-standard-001\",\"userPayload\":\\{\"lessonId\":\"lesson-1\",\"lessonBeforeLevel\":1\\},\"state\":\\{\"lightLevel\":3\\},\"unknownField\":\"keep\"\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-002",
+      "eventId": "evt-scope-002",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"parentTopicId\":\"cls.demo.topic\",\"parentLevelBefore\":0,\"parentLevelAfter\":1,\"lessonId\":\"lesson-1\"\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-003",
+      "eventId": "evt-restore-003",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"lessonId\":\"lesson-1\",\"restoresExistingAssessment\":true\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-004",
+      "eventId": "evt-correction-004",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"correctionOf\":\"evt-original\",\"reason\":\"test\\_only\\_fixture\"\\}"
+    },
+    {
+      "kind": "event_log",
+      "rowId": "synthetic-event-005",
+      "eventId": "evt-assessment-005",
+      "topicId": "cls.demo.topic",
+      "payloadRaw": "\\{\"topicId\":\"cls.demo.topic\",\"lessonId\":\"lesson-1\",\"assessment\":\\{\"result\":\"pass\",\"score\":4\\},\"limitations\":\\[\\] \\}"
+    }
+  ]
+}
