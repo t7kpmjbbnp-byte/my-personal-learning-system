@@ -156,3 +156,26 @@ test("preserves nested legacy details when an empty outer details object exists"
   assert.equal(normalized.details.evidence, "legacy evidence");
   assert.equal(normalized.details.custom, "keep");
 });
+
+
+test("recovers nested legacy lesson fields when the reconstructed outer details object is empty", () => {
+  const normalized = scope.normalizeEvent({
+    topicId: "cls.function.ruot-non",
+    beforeLevel: 0,
+    afterLevel: 0,
+    details: {},
+    cloudUserPayload: {
+      details: {
+        lessonId: "legacy-nested-lesson",
+        lessonBeforeLevel: 2,
+        lessonAfterLevel: 4,
+        evidence: "Recovered from nested payload"
+      }
+    }
+  });
+  assert.equal(normalized.scope, "lesson");
+  assert.equal(normalized.lessonId, "legacy-nested-lesson");
+  assert.equal(normalized.lessonLevelBefore, 2);
+  assert.equal(normalized.lessonLevelAfter, 4);
+  assert.equal(normalized.details.evidence, "Recovered from nested payload");
+});
