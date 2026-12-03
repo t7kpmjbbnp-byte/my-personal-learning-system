@@ -20,7 +20,7 @@ jobs:
   readonly-agent:
     name: JCode + local Ollama (read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 59
     steps:
       - name: Checkout repository without persisting credentials
         uses: actions/checkout@v4
@@ -145,7 +145,7 @@ jobs:
             echo "===== JCODE SESSION OUTPUT ====="
           } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
           # JCode v0.13.11 initializes Bubble Tea even for -p; provide a PTY in CI.
-          timeout 10m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
+          timeout --signal=TERM --kill-after=15s 55m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
             | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
           {
             echo
