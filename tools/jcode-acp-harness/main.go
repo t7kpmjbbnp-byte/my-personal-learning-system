@@ -129,7 +129,7 @@ func (c *client) SessionUpdate(_ context.Context, params acp.SessionNotification
 }
 
 // RequestPermission always denies permissions. This harness is for a
-// read-only Plan-mode pilot; it must never auto-approve a write or execution.
+// read-only pilot; it must never approve a write or execution.
 func (c *client) RequestPermission(_ context.Context, params acp.RequestPermissionRequest) (acp.RequestPermissionResponse, error) {
 	c.rec.mu.Lock()
 	c.rec.permissionN++
