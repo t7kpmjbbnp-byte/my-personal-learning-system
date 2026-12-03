@@ -19,6 +19,7 @@ function runHandler(id, nextId, record, promptValue) {
   const callbacks = {};
   const events = [];
   const alerts = [];
+  const syncAttempts = [];
   let saves = 0;
   const sandbox = {
     activeTopic: "topic.test",
@@ -31,6 +32,9 @@ function runHandler(id, nextId, record, promptValue) {
     rec: () => record,
     prompt: () => promptValue,
     alert: message => alerts.push(message),
+    autoSyncSatelliteAssessment: (topicId, currentRecord, previousRecord) => {
+      syncAttempts.push({ topicId, currentRecord: JSON.parse(JSON.stringify(currentRecord)), previousRecord: JSON.parse(JSON.stringify(previousRecord)) });
+    },
     scheduleReview: (r, days) => { r.nextReviewAt = "2030-01-01T00:00:00.000Z"; r.scheduledDays = days; },
     appendTopicEvent: (topicId, r, type, beforeLevel, details) => {
       events.push({ topicId, type, beforeLevel, afterLevel: r.level, details });
@@ -41,7 +45,7 @@ function runHandler(id, nextId, record, promptValue) {
   const callback = callbacks[id];
   assert.equal(typeof callback, "function", `click callback for ${id} is registered`);
   callback();
-  return { record, events, alerts, saves };
+  return { record, events, alerts, saves, syncAttempts };
 }
 
 test("first three explicit forget events lower mastery by one and never below zero", () => {
@@ -133,4 +137,25 @@ test("an unsuccessful review requires specific evidence and does not mutate the 
   assert.equal(result.saves, 0);
   assert.equal(result.alerts.length, 1);
   assert.match(result.alerts[0], /ghi rõ điểm chưa nhớ/i);
+});
+
+
+test("explicit forget attempts guarded Cloud event sync after preserving the pre-change snapshot", () => {
+  const record = { level: 2, studied: true, forgets: 0, history: [] };
+  const result = runHandler("forgot", "export", record, "");
+  assert.equal(result.syncAttempts.length, 1);
+  assert.equal(result.syncAttempts[0].topicId, "topic.test");
+  assert.equal(result.syncAttempts[0].previousRecord.forgets, 0);
+  assert.equal(result.syncAttempts[0].currentRecord.forgets, 1);
+  assert.equal(result.syncAttempts[0].previousRecord.level, 2);
+  assert.equal(result.syncAttempts[0].currentRecord.level, 1);
+});
+
+test("unsuccessful review attempts guarded Cloud event sync after local save", () => {
+  const record = { level: 3, studied: true, forgets: 0, history: [], reviewHistory: [] };
+  const result = runHandler("reviewWeak", "forgot", record, "Tôi chưa nhớ cách phân biệt dấu hiệu này.");
+  assert.equal(result.syncAttempts.length, 1);
+  assert.equal(result.syncAttempts[0].previousRecord.forgets, 0);
+  assert.equal(result.syncAttempts[0].currentRecord.forgets, 1);
+  assert.equal(result.syncAttempts[0].currentRecord.reviewHistory.length, 1);
 });
