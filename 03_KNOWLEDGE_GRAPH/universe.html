@@ -1168,6 +1168,7 @@ function showMotherSystem3D(galaxyId){
 }
 let universe3DState=null,focusedGalaxyIndex=0;
 function pauseUniverse3D(){if(universe3DState?.raf){cancelAnimationFrame(universe3DState.raf);universe3DState.raf=0}}
+function disposeUniverse3D(){const state=universe3DState;if(!state)return;pauseUniverse3D();window.removeEventListener("resize",state.onResize);state.resizeObserver?.disconnect();const canvas=state.canvas;if(canvas){canvas.removeEventListener("pointerdown",state.down);canvas.removeEventListener("pointermove",state.move);canvas.removeEventListener("pointerup",state.up);canvas.removeEventListener("pointercancel",state.cancel);canvas.removeEventListener("wheel",state.wheel);canvas.removeEventListener("webglcontextlost",state.onContextLost);canvas.removeEventListener("webglcontextrestored",state.onContextRestored)}disposeThreeObject(state.scene);state.renderer.dispose();state.renderer.forceContextLoss?.();if(canvas?.isConnected){const fresh=canvas.cloneNode(false);fresh.removeAttribute("data-cosmic-backdrop");canvas.replaceWith(fresh)}universe3DState=null;state.host?.classList.remove("universe-3d-ready")}
 function resumeUniverse3D(){if(!universe3DState||mapScene!=="universe"||document.hidden)return;if(!universe3DState.raf)universe3DState.raf=requestAnimationFrame(universe3DState.animate)}
 function initUniverse3D(){
  const canvas=$("universe3DCanvas"),host=$("universeView");if(!canvas||!window.THREE||universe3DState||mapScene!=="universe")return;
@@ -1271,7 +1272,7 @@ function renderMap(){
  $("galaxies").querySelectorAll(".mother-planet-node[data-topic]").forEach(el=>{let lastActivation=0;const activate=e=>{const now=Date.now();if(now-lastActivation<700)return;lastActivation=now;e.preventDefault();e.stopPropagation();try{selectTopic(el.dataset.topic)}catch(err){console.error("SÁCH TRỜI planet activation:",err);$("planetPanel").classList.add("open");$("planetName").textContent="Không thể mở hành tinh";$("planetMeta").textContent=err&&err.message?err.message:"Lỗi khi mở nội dung"}};el.addEventListener("pointerup",activate);el.addEventListener("touchend",activate,{passive:false});el.addEventListener("click",activate);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();selectTopic(el.dataset.topic)}})});
 }
 function selectGalaxy(id){
- const g=curriculum.find(x=>x.id===id);if(!g)return;const selectedIndex=curriculum.findIndex(item=>item.id===id);if(selectedIndex>=0){focusedGalaxyIndex=selectedIndex;if(universe3DState)universe3DState.focusIndex=selectedIndex}pauseUniverse3D();
+ const g=curriculum.find(x=>x.id===id);if(!g)return;const selectedIndex=curriculum.findIndex(item=>item.id===id);if(selectedIndex>=0){focusedGalaxyIndex=selectedIndex;if(universe3DState)universe3DState.focusIndex=selectedIndex}disposeUniverse3D();
  mapScene="galaxy";activeGalaxy=id;activeTopic=null;pausePlanet3D();$("planetVisual").classList.remove("active");$("planetVisual").style.removeProperty("visibility");
  $("universeView").classList.add("mother-system-enter");
  $("universeView").classList.remove("scene3-active","zoomed");$("planetPanel").classList.remove("open");$("planetVisual").classList.remove("active");$("missionOrbits").innerHTML="";
