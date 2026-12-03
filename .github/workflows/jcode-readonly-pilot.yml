@@ -1,13 +1,16 @@
 name: JCode read-only Ollama pilot
 
 on:
+  push:
+    branches:
+      - fix/jcode-acp-bounded-readonly-20261203
   workflow_dispatch:
     inputs:
       task:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
-        required: true
+         required: false
         type: string
-        default: "Read AGENTS.md and docs/PROJECT_GOVERNANCE.md. Inspect the repository structure and relevant engineering workflows. Summarize the current agent-execution boundaries and propose one minimal, evidence-backed next step for SÁCH TRỜI. Use only read-only file inspection and safe read-only shell commands. Do not create a persistent session goal; do not call goal_set or goal_update; do not use MCP, browser, automation, memory, workflow, subagent, or any write-capable tool. Do not edit files, run deployments, change GitHub issues/PRs, or access external services."
+        default: "Read only AGENTS.md. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools."
 
 permissions:
   contents: read
@@ -20,7 +23,7 @@ jobs:
   readonly-agent:
     name: JCode + local Ollama (read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 59
+    timeout-minutes: 25
     steps:
       - name: Checkout repository without persisting credentials
         uses: actions/checkout@v4
@@ -124,47 +127,64 @@ jobs:
           JSON
           jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
 
-      - name: Run JCode in read-only Plan mode
-        env:
-          HOME: ${{ runner.temp }}/jcode-home
-          JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: ${{ inputs.task }}
+      - name: Set up Go for the bounded ACP client
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+          cache: false
+
+      - name: Build bounded read-only ACP harness
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-artifacts"
-          # Avoid JCode's deferred persistent-goal tool, which prompts for approval in CI.
-          export JCODE_TASK="${JCODE_TASK}"$'\n\nExecution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings.'
+          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-artifacts"
+          (cd tools/jcode-acp-harness && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
+
+      - name: Run one bounded JCode ACP turn in read-only Plan mode
+        env:
+          HOME: ${{ runner.temp }}/jcode-home
+          JCODE_DEFAULT_MODE: plan
+          JCODE_TASK: ${{ inputs.task || 'Read only AGENTS.md. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools.' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s\\n' "$JCODE_TASK" > "$RUNNER_TEMP/jcode-artifacts/task.txt"
           {
             echo "JCode version:"
-            jcode version
-            echo
+            "$RUNNER_TEMP/jcode-bin/jcode" version
             echo "Model: ollama/qwen2.5:3b"
-            echo "Mode: plan (read-only)"
-            echo
-            echo "===== JCODE SESSION OUTPUT ====="
-          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
-          # JCode v0.13.11 initializes Bubble Tea even for -p; provide a PTY in CI.
-          timeout --signal=TERM --kill-after=15s 55m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
-            | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
-          {
-            echo
-            echo "===== SESSION INDEX ====="
-            jcode sessions
-          } 2>&1 | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
-          if [ -d "$HOME/.jcode/sessions" ]; then
-            cp -R "$HOME/.jcode/sessions" "$RUNNER_TEMP/jcode-artifacts/"
+            echo "Mode: ACP plan (read-only)"
+            echo "Wall-clock limit: 180 seconds"
+            echo "Tool-call circuit breaker: 12"
+          } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
+          set +e
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \\
+            -bin "$RUNNER_TEMP/jcode-bin/jcode" \\
+            -cwd "$GITHUB_WORKSPACE" \\
+            -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \\
+            -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \\
+            -model "ollama/qwen2.5:3b" \\
+            -mode plan -timeout 180 -setup-timeout 90 -max-tool-calls 12 \\
+            | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          harness_exit=${PIPESTATUS[0]}
+          set -e
+          if [ "$harness_exit" -ne 0 ]; then
+            echo "::error::ACP harness exited with code $harness_exit"
+            exit "$harness_exit"
           fi
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12' \\
+            "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
           if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::Read-only pilot modified the checkout; refusing to treat this run as safe."
+            echo "::error::Read-only ACP pilot modified the checkout."
             git status --short
             exit 1
           fi
-          echo "Read-only checkout check passed."
-
+          echo "ACP bounded-turn and read-only checkout checks passed."
+      
       - name: Upload JCode session evidence
         if: always()
         uses: actions/upload-artifact@v4
