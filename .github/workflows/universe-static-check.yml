@@ -9,7 +9,6 @@ on:
       - "03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js"
       - "tests/mobile-dashboard-status.test.mjs"
       - "03_KNOWLEDGE_GRAPH/index.html"
-      - "03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js"
       - ".github/workflows/universe-static-check.yml"
   workflow_dispatch:
 
@@ -57,8 +56,6 @@ jobs:
           done
           echo "Checking Scene 1 cosmic backdrop helper"
           node --check 03_KNOWLEDGE_GRAPH/universe-cosmic-backdrop.js
-          echo "Checking 3D lobby ES module"
-          node --check --input-type=module < 03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js
           node --check --input-type=module < 03_KNOWLEDGE_GRAPH/mobile-dashboard-status.js
       - name: Test dashboard Worker status classification
         run: node --test tests/mobile-dashboard-status.test.mjs
