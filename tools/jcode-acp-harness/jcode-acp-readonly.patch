@@ -63,7 +63,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -				Desc:     "The number of lines to read. Default 2000.",
 -				Required: false,
 -			},
-@@ -81,5 +67,24 @@
+@@ -81,5 +67,23 @@
  	if input.FilePath == "" {
  		return "", toolErrf("missing_param", missingParamHint("file_path"), "file_path is required")
  	}
@@ -87,7 +87,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 +	}
 +	input.FilePath = target
 +
-@@ -100,9 +105,3 @@
+@@ -100,9 +104,3 @@
  	if stat.IsDir {
 -		out, serr, err := ExecReadOnly(
 -			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
