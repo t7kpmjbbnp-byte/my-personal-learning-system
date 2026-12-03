@@ -88,6 +88,12 @@ jobs:
             "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
           echo "Qwen tool-calling probe passed."
 
+      - name: Set up Go for the bounded ACP client
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+          cache: false
+
       - name: Build pinned JCode with ACP read-only tool allowlist
         shell: bash
         run: |
@@ -135,12 +141,6 @@ jobs:
           }
           JSON
           jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
-
-      - name: Set up Go for the bounded ACP client
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.26.0"
-          cache: false
 
       - name: Build bounded read-only ACP harness
         shell: bash
