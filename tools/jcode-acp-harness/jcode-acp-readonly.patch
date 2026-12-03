@@ -46,7 +46,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -81,4 +82,17 @@
+@@ -83,4 +84,17 @@
  	}
  	input.FilePath = r.env.ResolvePath(input.FilePath)
  
