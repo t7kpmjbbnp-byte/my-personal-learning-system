@@ -72,14 +72,14 @@ A GitHub repository search scoped to `user:t7kpmjbbnp-byte` returned two public 
 
 The checked `master` branch README says skills are installed by copying the skill directory into a compatible agent's skill folder, or by pasting the skill into a plain chatbot prompt. This is a manual integration path; it does not prove SÁCH TRỜI currently loads the skill automatically.
 
-The checked `socratic-tutor/SKILL.md` provides useful teaching patterns, but it is not identical to SÁCH TRỜI's governing rules:
+The checked `socratic-tutor/SKILL.md` is broadly aligned with the current internal Socratic method, but the project has unresolved product-contract gaps:
 
-- Source skill: per-subskill levels 0–5; SÁCH TRỜI: its own five-light mastery model and persistent learning-event rules.
-- Source skill: diagnostic placement before teaching; SÁCH TRỜI: free branch selection, without a forced topic sequence.
-- Source skill: open-ended Socratic questions by default; SÁCH TRỜI: exam-style multiple-choice questions by default for the user's medical study workflow.
-- Source skill does not define SÁCH TRỜI's forget-count policy, permanent achievement history, or Topic State/Event Log integration.
+- Both the external skill and current `00_SYSTEM/SOCRATIC_TUTOR.md` describe skill levels 0–5 (six values). The user's approved product requirement describes five light/mastery levels. The mapping is unresolved.
+- The current internal learning/Socratic contracts do not explicitly encode the user's requested multiple-choice-by-default rule for medical learning.
+- The current contracts do not explicitly encode unrestricted learner choice of branch without a forced topic order.
+- The user's forgetting rule (brightness reduction and more than three forgets triggering re-study) and permanent achievement/history protection are not fully specified in the checked Socratic Tutor file.
 
-**Decision:** preserve `agent_skills` as a reference/template. The SÁCH TRỜI internal contracts in `00_SYSTEM/LEARNING_RULES.md` and `00_SYSTEM/SOCRATIC_TUTOR.md` remain authoritative. Do not overwrite them or claim the external skill is loaded at runtime. Any adaptation must be explicit and reviewed.
+**Decision:** preserve `agent_skills` as a reference/template. It is not proof of runtime integration. Do not overwrite internal contracts or silently resolve the mismatch in this inventory PR. Reconcile the level model and encode the missing approved product rules through a separate reviewed change.
 
 A root `LICENSE` file was not found in the checked `agent_skills` branch. Do not assume redistribution/adaptation rights; verify provenance and applicable terms before copying or publishing modified content.
 
