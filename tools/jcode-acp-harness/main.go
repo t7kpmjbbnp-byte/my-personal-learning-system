@@ -25,6 +25,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -149,21 +150,39 @@ func (c *client) RequestPermission(_ context.Context, params acp.RequestPermissi
 }
 
 func (c *client) ReadTextFile(_ context.Context, params acp.ReadTextFileRequest) (acp.ReadTextFileResponse, error) {
-	b, err := os.ReadFile(params.Path)
+	root, err := filepath.Abs(c.sandbox)
+	if err != nil {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("resolve sandbox: %w", err)
+	}
+	target, err := filepath.Abs(params.Path)
+	if err != nil {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("resolve requested path: %w", err)
+	}
+	rel, err := filepath.Rel(root, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("read path is outside the sandbox")
+	}
+	rootReal, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("resolve sandbox symlinks: %w", err)
+	}
+	targetReal, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("resolve requested file: %w", err)
+	}
+	realRel, err := filepath.Rel(rootReal, targetReal)
+	if err != nil || realRel == ".." || strings.HasPrefix(realRel, ".."+string(os.PathSeparator)) {
+		return acp.ReadTextFileResponse{}, fmt.Errorf("read path resolves outside the sandbox")
+	}
+	b, err := os.ReadFile(targetReal)
 	if err != nil {
 		return acp.ReadTextFileResponse{}, err
 	}
 	return acp.ReadTextFileResponse{Content: string(b)}, nil
 }
 
-func (c *client) WriteTextFile(_ context.Context, params acp.WriteTextFileRequest) (acp.WriteTextFileResponse, error) {
-	if err := os.MkdirAll(filepath.Dir(params.Path), 0o755); err != nil {
-		return acp.WriteTextFileResponse{}, err
-	}
-	if err := os.WriteFile(params.Path, []byte(params.Content), 0o644); err != nil {
-		return acp.WriteTextFileResponse{}, err
-	}
-	return acp.WriteTextFileResponse{}, nil
+func (c *client) WriteTextFile(_ context.Context, _ acp.WriteTextFileRequest) (acp.WriteTextFileResponse, error) {
+	return acp.WriteTextFileResponse{}, fmt.Errorf("write disabled by read-only ACP harness")
 }
 
 var errUnsupported = fmt.Errorf("client capability not supported by test harness")
