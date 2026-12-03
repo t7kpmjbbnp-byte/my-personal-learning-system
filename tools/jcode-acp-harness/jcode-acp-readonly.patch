@@ -63,7 +63,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -				Desc:     "The number of lines to read. Default 2000.",
 -				Required: false,
 -			},
-@@ -81,4 +67,23 @@
+@@ -81,5 +67,24 @@
  	if input.FilePath == "" {
  		return "", toolErrf("missing_param", missingParamHint("file_path"), "file_path is required")
  	}
