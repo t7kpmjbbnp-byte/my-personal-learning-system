@@ -156,6 +156,7 @@ test("planet scene has resize observers and WebGL context recovery hooks", async
   expect(source).toContain('canvas.addEventListener("webglcontextlost",onContextLost,false)');
   expect(source).toContain('canvas.addEventListener("webglcontextrestored",onContextRestored,false)');
   expect(source).toContain('planet3dState.onResize?.()');
+  expect(source).toContain('const animate=now=>{if(!motherSystem3D)return;motherSystem3D.raf=0;if(document.hidden||$("motherSystem3D").style.display==="none")return;motherSystem3D.raf=requestAnimationFrame(animate);');
 });
 
 
