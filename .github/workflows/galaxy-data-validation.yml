@@ -3,13 +3,22 @@ name: Galaxy Data Isolation Validation
 on:
   pull_request:
     paths:
-      - "03_KNOWLEDGE_GRAPH/**"
-      - "openspec/changes/independent-trieu-chung-galaxy/**"
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/*_curriculum.json"
+      - "03_KNOWLEDGE_GRAPH/*_satellites.json"
+      - "03_KNOWLEDGE_GRAPH/*_source_map.json"
+      - "03_KNOWLEDGE_GRAPH/*_coverage.json"
+      - "03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs"
       - ".github/workflows/galaxy-data-validation.yml"
   push:
     branches: [main]
     paths:
-      - "03_KNOWLEDGE_GRAPH/**"
+      - "03_KNOWLEDGE_GRAPH/universe.html"
+      - "03_KNOWLEDGE_GRAPH/*_curriculum.json"
+      - "03_KNOWLEDGE_GRAPH/*_satellites.json"
+      - "03_KNOWLEDGE_GRAPH/*_source_map.json"
+      - "03_KNOWLEDGE_GRAPH/*_coverage.json"
+      - "03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs"
       - ".github/workflows/galaxy-data-validation.yml"
   workflow_dispatch:
 
