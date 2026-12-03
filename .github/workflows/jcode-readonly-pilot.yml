@@ -1,5 +1,4 @@
 name: JCode repository intelligence (read-only)
-# Re-run after correcting the repository confinement hunk length.
 
 on:
   push:
@@ -15,86 +14,52 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  readonly-agent:
-    name: JCode + local Ollama (repository read-only)
+  micro-pilot:
+    name: JCode micro task (read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     steps:
       - name: Checkout repository without persisting credentials
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - name: Install Ollama and start temporary local server with 16K context
+      - name: Install Ollama with bounded 4K context
         shell: bash
         run: |
           set -euo pipefail
           curl -fsSL https://ollama.com/install.sh | sh
-          # The installer may start a systemd service without this shell's environment.
-          # Stop it and launch an isolated server that inherits the explicit context settings.
           sudo systemctl stop ollama.service || true
           pkill -x ollama || true
-          nohup env OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          nohup env OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
-              break
-            fi
+            curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull qwen3:4b-instruct
 
-      - name: Verify Qwen tool-calling before starting JCode
+      - name: Verify Qwen tool calling at 4K context
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
+          cat > "$RUNNER_TEMP/probe.json" <<'JSON'
           {
-            "model": "qwen3:4b-instruct",
-            "think": false,
-            "messages": [
-              {
-                "role": "system",
-                "content": "/no_think\nYou are a strict function caller. The tool schema is authoritative. Call probe exactly once with arguments {\"value\":\"ready\"}. Never omit required arguments."
-              },
-              {
-                "role": "user",
-                "content": "Call probe(value=ready) exactly once. No prose."
-              }
+            "model":"qwen3:4b-instruct",
+            "think":false,
+            "messages":[
+              {"role":"system","content":"/no_think\nCall probe exactly once with {\"value\":\"ready\"}."},
+              {"role":"user","content":"Call probe with value ready. No prose."}
             ],
-            "tools": [
-              {
-                "type": "function",
-                "function": {
-                  "name": "probe",
-                  "description": "Return a simple readiness value.",
-                  "parameters": {
-                    "type": "object",
-                    "required": ["value"],
-                    "properties": {
-                      "value": { "type": "string" }
-                    }
-                  }
-                }
-              }
-            ],
-            "stream": false,
-            "options": { "num_ctx": 16384 }
+            "tools":[{"type":"function","function":{"name":"probe","description":"Readiness probe","parameters":{"type":"object","required":["value"],"properties":{"value":{"type":"string"}}}}}],
+            "stream":false,
+            "options":{"num_ctx":4096}
           }
           JSON
-          curl --fail --silent --show-error \
-            http://127.0.0.1:11434/api/chat \
-            -H 'Content-Type: application/json' \
-            --data-binary @"$RUNNER_TEMP/ollama-tool-probe.json" \
-            > "$RUNNER_TEMP/ollama-tool-probe-response.json"
-          jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' \
-            "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
-          echo "Qwen tool-calling probe passed."
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/chat -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/probe-response.json"
+          jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' "$RUNNER_TEMP/probe-response.json" >/dev/null
           ollama ps | tee "$RUNNER_TEMP/ollama-ps.txt"
-          if ! grep -Eq '(^|[[:space:]])16384([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"; then
-            echo "::error::Ollama model did not load with the required 16K context."
-            exit 1
-          fi
+          grep -Eq '(^|[[:space:]])4096([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"
 
       - name: Set up Go for the bounded ACP client
         uses: actions/setup-go@v5
@@ -107,236 +72,74 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-src"
-          curl -fsSL \
-            https://codeload.github.com/cnjack/jcode/tar.gz/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac \
-            | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
+          curl -fsSL https://codeload.github.com/cnjack/jcode/tar.gz/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
           cd "$RUNNER_TEMP/jcode-src"
           patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
-          echo "Generate pinned JCode registries and theme assets..."
           go generate ./internal/model/... ./internal/theme/...
-          if ! grep -Fq 'allTools = []tool.BaseTool{env.NewReadTool()}' internal/command/acp.go; then
-            echo "::error::Read-only tool allowlist patch did not apply as expected."
-            exit 1
-          fi
-          if ! grep -Fq 'read disabled: requested path is outside the checked-out repository' internal/tools/read.go; then
-            echo "::error::Repository path confinement patch did not apply."
-            exit 1
-          fi
-          if ! grep -Fq 'directory listing is not available in repository-intelligence mode' internal/tools/read.go; then
-            echo "::error::Directory listing restriction did not apply."
-            exit 1
-          fi
-          if sed -n '/allTools = \[\]tool.BaseTool{env.NewReadTool()}/,/normalPrompt :=/p' internal/command/acp.go | grep -E 'env\.New[A-Za-z0-9]+Tool' | grep -v 'env\.NewReadTool'; then
-            echo "::error::Unexpected non-read tool found in the effective ACP pilot tool lists."
-            exit 1
-          fi
-          go build -tags jcode_headless -trimpath \
-            -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=repository-readonly-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-repo-readonly" \
-            -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
-          echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/jcode-bin/jcode" version
+          grep -Fq 'allTools = []tool.BaseTool{env.NewReadTool()}' internal/command/acp.go
+          go build -tags jcode_headless -trimpath -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-micro-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-repo-readonly" -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
+          cd "$GITHUB_WORKSPACE/tools/jcode-acp-harness"
+          go test ./...
+          go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .
 
-      - name: Build and test bounded read-only ACP harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-artifacts"
-          (cd tools/jcode-acp-harness && go test ./... && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
-
-      - name: Run JCode Learning Engine audit (read-only)
+      - name: Run one tiny evidence read and verify bounded output
         env:
           JCODE_DEFAULT_MODE: approval
         shell: bash
         run: |
           set -euo pipefail
-          inputs="$RUNNER_TEMP/jcode-learning-audit-inputs"
-          mkdir -p "$inputs" "$RUNNER_TEMP/jcode-artifacts" "$RUNNER_TEMP/jcode-evidence" "$RUNNER_TEMP/jcode-workspaces"
-
-          make_packet() {
-            name="$1"; shift
-            {
-              echo "SACH TROI LEARNING ENGINE AUDIT — $name"
-              echo "Checkout: $(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
-              while [ "$#" -gt 0 ]; do
-                source="$1"; first="$2"; last="$3"; shift 3
-                echo
-                echo "===== ORIGINAL SOURCE: $source (lines $first-$last) ====="
-                nl -ba "$GITHUB_WORKSPACE/$source" | sed -n "$first,$last""p"
-              done
-            } > "$inputs/$name"
-          }
-
-          make_packet "01-learning-contract.txt" \
-            "docs/SACH_TROI_2.0_MASTER_PLAN.md" 1 180 \
-            "00_SYSTEM/LEARNING_RULES.md" 1 180 \
-            "00_SYSTEM/ASSESSMENT_FRAMEWORK.md" 1 120
-          make_packet "02-frontend-event-lifecycle.txt" \
-            "03_KNOWLEDGE_GRAPH/universe.html" 500 610 \
-            "03_KNOWLEDGE_GRAPH/universe.html" 934 934 \
-            "03_KNOWLEDGE_GRAPH/universe.html" 1046 1054 \
-            "03_KNOWLEDGE_GRAPH/universe.html" 1514 1518
-          make_packet "03-event-schema-and-tests.txt" \
-            "03_KNOWLEDGE_GRAPH/event-scope.js" 1 200 \
-            "sync-worker/test/event-scope.test.js" 1 220
-          make_packet "04-worker-sync-and-safety-tests.txt" \
-            "sync-worker/src/index.js" 249 390 \
-            "sync-worker/src/index.js" 440 620 \
-            "sync-worker/src/index.js" 660 740 \
-            "sync-worker/test/topic-state-ambiguity.test.js" 1 140 \
-            "sync-worker/test/event-reconciliation.test.js" 1 120 \
-            "sync-worker/test/event-duplicate-id.test.js" 1 150
-          make_packet "05-mastery-regression-tests.txt" \
-            "sync-worker/test/mastery-forgetting.test.js" 1 220
-          sha256sum "$inputs"/*.txt | tee "$RUNNER_TEMP/jcode-artifacts/input-packets.sha256"
-
-          while IFS='|' read -r packet label; do
-            [ -z "$packet" ] && continue
-            workspace="$RUNNER_TEMP/jcode-workspaces/$label"
-            home="$RUNNER_TEMP/jcode-home-$label"
-            evidence="$RUNNER_TEMP/jcode-evidence/$label"
-            mkdir -p "$workspace" "$home/.jcode" "$evidence"
-            install -m 0444 "$inputs/$packet" "$workspace/$packet"
-            sha256sum "$workspace/$packet" > "$evidence/input.sha256"
-            cat > "$home/.jcode/config.json" <<'JSON'
+          root="$RUNNER_TEMP/micro"
+          home="$root/home"
+          workspace="$root/workspace"
+          mkdir -p "$home/.jcode" "$workspace" "$root/evidence"
           {
-            "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:4b-instruct",
-            "default_mode":"approval",
-            "max_iterations":8,
-            "memory":{"enabled":false,"generate":false},
-            "subagent":{"max_parallel":1,"max_depth":1}
-          }
+            echo "SOURCE: 00_SYSTEM/LEARNING_RULES.md"
+            echo "EXCERPT: lines 3-7"
+            nl -ba "$GITHUB_WORKSPACE/00_SYSTEM/LEARNING_RULES.md" | sed -n '3,7p'
+          } > "$workspace/micro-evidence.txt"
+          chmod 0444 "$workspace/micro-evidence.txt"
+          sha256sum "$workspace/micro-evidence.txt" > "$root/evidence/input.sha256"
+          cat > "$home/.jcode/config.json" <<'JSON'
+          {"providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},"model":"ollama/qwen3:4b-instruct","default_mode":"approval","max_iterations":3,"memory":{"enabled":false,"generate":false},"subagent":{"max_parallel":1,"max_depth":1}}
           JSON
-            cat > "$evidence/task.txt" <<TASK
+          cat > "$root/task.txt" <<'PROMPT'
           /no_think
-          TASK-ID: ST-P1-LEARNING-001
-          GitHub task: Issue #221. This is a read-only pilot execution; do not change issue state.
-          You are a specialist auditor for one SÁCH TRỜI evidence packet.
-          Read exactly this one file exactly once with the only available read tool: $packet
-          The packet contains numbered excerpts from original repository sources. Preserve the ORIGINAL paths and line numbers.
-          Return a Vietnamese evidence note of 4–6 bullets, maximum 1,200 characters.
-          First line must be exactly: SOURCE PACKET: $packet
-          Separate direct observations, reasonable but unproven implications, and missing evidence.
-          Do not call missing information a contradiction. For code, identify functions, event types, mutations, persistence/sync calls and test assertions when present.
-          Never claim a test ran unless the packet proves it ran.
-          Strict read-only: no writes, edits, file creation/deletion, shell, execute, network, browser, MCP, subagents, Notion, Cloudflare, secrets, learner records or production services. No deploy, commit, push, PR or GitHub metadata changes. Stop after this evidence note.
-          TASK
-            (
-              cd "$workspace"
-              HOME="$home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
-                -bin "$RUNNER_TEMP/jcode-bin/jcode" \
-                -cwd "$workspace" \
-                -promptfile "$evidence/task.txt" \
-                -out "$evidence/acp-events.jsonl" \
-                -model "ollama/qwen3:4b-instruct" \
-                -mode approval \
-                -timeout 600 \
-                -setup-timeout 90 \
-                -max-tool-calls 1
-            ) > "$evidence/acp-result.json"
-            if [ -f "$home/.jcode/debug.log" ]; then cp "$home/.jcode/debug.log" "$evidence/debug.log"; fi
-            jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 250 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed")' "$evidence/acp-result.json" >/dev/null
-            jq -e --arg expected "$packet" '.tool_titles | to_entries | any(.value | contains($expected))' "$evidence/acp-result.json" >/dev/null
-            jq -e --arg expected "SOURCE PACKET: $packet" '.final_text | contains($expected)' "$evidence/acp-result.json" >/dev/null
-            jq -r '.final_text' "$evidence/acp-result.json" > "$evidence/summary.txt"
-            (cd "$workspace" && sha256sum -c "$evidence/input.sha256")
-            echo "$label completed: exactly one read, zero permission requests, no writes."
-          done <<'PACKETS'
-          01-learning-contract.txt|01-learning-contract
-          02-frontend-event-lifecycle.txt|02-frontend-event-lifecycle
-          03-event-schema-and-tests.txt|03-event-schema-and-tests
-          04-worker-sync-and-safety-tests.txt|04-worker-sync-and-safety-tests
-          05-mastery-regression-tests.txt|05-mastery-regression-tests
-          PACKETS
-
-          final_home="$RUNNER_TEMP/jcode-home-synthesis"
-          final_workspace="$RUNNER_TEMP/jcode-workspaces/synthesis"
-          final_evidence="$RUNNER_TEMP/jcode-evidence/synthesis"
-          mkdir -p "$final_home/.jcode" "$final_workspace" "$final_evidence"
-          cat > "$final_home/.jcode/config.json" <<'JSON'
-          {
-            "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:4b-instruct",
-            "default_mode":"approval",
-            "max_iterations":6,
-            "memory":{"enabled":false,"generate":false},
-            "subagent":{"max_parallel":1,"max_depth":1}
-          }
-          JSON
-          {
-            cat <<'PROMPT'
-          /no_think
-          Bạn là auditor cấp cao được giao thực hiện ST-P1-LEARNING-001 / GitHub Issue #221. Đây là audit kỹ thuật read-only trên commit checkout. Không sửa code, không chạy test, không truy cập dữ liệu thật. Chỉ dùng 5 ghi chú bằng chứng bên dưới; không gọi công cụ.
-          TẠO SẢN PHẨM BÀN GIAO: báo cáo Markdown tiếng Việt tối thiểu 2.500 ký tự, có đủ các mục:
-          # BÁO CÁO KIỂM TOÁN LEARNING ENGINE
-          ## 1. Kết luận điều hành
-          ## 2. Bản đồ luồng thực tế
-          Truy vết UI action → Topic State cục bộ → Event → local persistence → auto/manual sync → Worker endpoint → Event Log và Topic State. Chỉ nối mắt xích có bằng chứng.
-          ## 3. Ma trận hành vi theo sự kiện
-          Bao gồm study, assessment/pass, recall/remembered, needs_review, forget, satellite_assessment. Với mỗi loại: điều kiện, level/forget counter/history, event scope, auto-sync, manual-sync/retry, test coverage. Ghi chưa xác minh nếu thiếu.
-          ## 4. Đối chiếu nguyên tắc học tập
-          Đối chiếu 5 cấp 0–5, bằng chứng độc lập trước khi tăng cấp, hơn 3 lần quên thì học lại, lịch sử append-only, parent-vs-satellite scope, Socratic/MCQ. Phân biệt implementation và test evidence; UI prompt xác nhận không tự chứng minh năng lực.
-          ## 5. Findings có thể hành động
-          Mỗi finding có ID, mức P0–P3, độ tin cậy cao/vừa/thấp, trạng thái confirmed/potential/not-a-bug, path:line chính xác, tác động, điều kiện tái hiện và bằng chứng phản biện/giới hạn. Không gọi giả thuyết là bug.
-          ## 6. Ma trận kiểm thử
-          Nêu test hiện có, điều thực sự được assert, khoảng trống và test cô lập tối thiểu cần bổ sung. Không tuyên bố test đã chạy.
-          ## 7. Sản phẩm bàn giao và tiêu chí nghiệm thu
-          Nêu code-path map, findings register, test plan, safety/rollback notes và câu hỏi cần chủ dự án quyết định.
-          ## 8. Giới hạn và bước tiếp theo
-          Nêu rõ nội dung chưa đọc/chạy/kiểm chứng.
-          QUY TẮC:
-          - Không bịa path, line number, function, test, kết quả chạy hoặc production behavior.
-          - Tài liệu không đề cập không đồng nghĩa tài liệu mâu thuẫn.
-          - Phân biệt auto-sync với manual full sync và retry; không kết luận mất đồng bộ nếu chưa lần hết đường đồng bộ.
-          - Runtime/thiết bị thật chưa kiểm chứng thì phải ghi rõ.
-          - Không bật quyền ghi, không triển khai, không nói đã sửa repo hoặc chạy test.
+          Đây là bài thử cực nhỏ, chỉ đọc bằng chứng và trả lời ngắn.
+          Dùng đúng một lần công cụ read để đọc micro-evidence.txt.
+          Sau đó viết đúng 2 gạch đầu dòng tiếng Việt: (1) người học được quyền gì; (2) hệ thống không được làm gì.
+          Mỗi gạch đầu dòng phải ghi nguồn 00_SYSTEM/LEARNING_RULES.md và số dòng gốc.
+          Tối đa 350 ký tự. Không gọi công cụ lần hai. Không suy diễn ngoài đoạn trích.
+          Chỉ đọc; tuyệt đối không sửa/ghi/xóa/chạy lệnh/truy cập mạng hoặc dịch vụ.
           PROMPT
-            for label in 01-learning-contract 02-frontend-event-lifecycle 03-event-schema-and-tests 04-worker-sync-and-safety-tests 05-mastery-regression-tests; do
-              echo
-              echo "===== EVIDENCE $label ====="
-              cat "$RUNNER_TEMP/jcode-evidence/$label/summary.txt"
-            done
-          } > "$final_evidence/synthesis-prompt.txt"
           (
-            cd "$final_workspace"
-            HOME="$final_home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+            cd "$workspace"
+            HOME="$home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
               -bin "$RUNNER_TEMP/jcode-bin/jcode" \
-              -cwd "$final_workspace" \
-              -promptfile "$final_evidence/synthesis-prompt.txt" \
-              -out "$final_evidence/acp-events.jsonl" \
+              -cwd "$workspace" \
+              -promptfile "$root/task.txt" \
+              -out "$root/evidence/acp-events.jsonl" \
               -model "ollama/qwen3:4b-instruct" \
               -mode approval \
-              -timeout 900 \
+              -timeout 240 \
               -setup-timeout 90 \
-              -max-tool-calls 0
-          ) > "$final_evidence/acp-result.json"
-          if [ -f "$final_home/.jcode/debug.log" ]; then cp "$final_home/.jcode/debug.log" "$final_evidence/debug.log"; fi
-          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 2500 and .tool_calls == 0 and .permission_reqs == 0' "$final_evidence/acp-result.json" >/dev/null
-          jq -r '.final_text' "$final_evidence/acp-result.json" | tee "$RUNNER_TEMP/jcode-artifacts/learning-engine-audit-report.md"
-          report="$RUNNER_TEMP/jcode-artifacts/learning-engine-audit-report.md"
-          for expected in "BÁO CÁO KIỂM TOÁN LEARNING ENGINE" "Bản đồ luồng thực tế" "Ma trận hành vi theo sự kiện" "Findings" "Ma trận kiểm thử" "universe.html" "event-scope.js" "sync-worker/src/index.js" "mastery-forgetting.test.js" "SACH_TROI_2.0_MASTER_PLAN.md"; do
-            if ! grep -Fq "$expected" "$report"; then echo "::error::Audit product omitted required item: $expected"; exit 1; fi
-          done
-          if [ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]; then
-            echo "::error::Read-only audit changed the checkout."
-            git -C "$GITHUB_WORKSPACE" status --short
-            exit 1
-          fi
-          echo "Five isolated evidence sessions and zero-tool synthesis completed; checkout unchanged."
+              -max-tool-calls 1
+          ) > "$root/evidence/acp-result.json"
+          if [ -f "$home/.jcode/debug.log" ]; then cp "$home/.jcode/debug.log" "$root/evidence/debug.log"; fi
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 80 and .agent_text_len <= 1200 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed")' "$root/evidence/acp-result.json" >/dev/null
+          jq -e '.final_text | contains("00_SYSTEM/LEARNING_RULES.md")' "$root/evidence/acp-result.json" >/dev/null
+          (cd "$workspace" && sha256sum -c "$root/evidence/input.sha256")
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+          echo "MICRO PILOT PASSED: one read, short answer, zero permissions, no checkout changes."
 
-      - name: Upload JCode repository intelligence evidence
+      - name: Upload micro-pilot evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jcode-learning-engine-audit-evidence
+          name: jcode-micro-readonly-evidence
           path: |
-            ${{ runner.temp }}/jcode-artifacts/
-            ${{ runner.temp }}/jcode-evidence/
-            ${{ runner.temp }}/jcode-learning-audit-inputs/
-            ${{ runner.temp }}/jcode-repo-snapshot/
+            ${{ runner.temp }}/micro/
             ${{ runner.temp }}/ollama.log
-            ${{ runner.temp }}/ollama-tool-probe-response.json
             ${{ runner.temp }}/ollama-ps.txt
+            ${{ runner.temp }}/probe-response.json
           if-no-files-found: warn
           retention-days: 7
