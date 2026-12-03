@@ -172,6 +172,7 @@ jobs:
             echo "Wall-clock limit: 180 seconds"
             echo "Tool-call circuit breaker: 12"
           } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
+          cd "$RUNNER_TEMP/jcode-sandbox"
           set +e
           "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$RUNNER_TEMP/jcode-sandbox" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode approval -timeout 180 -setup-timeout 90 -max-tool-calls 12 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
@@ -194,8 +195,8 @@ jobs:
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          expected="$(printf '%s\\n' '# ACP Extraction Fixture' '- The learner chooses one topic at a time.' '- Ask one multiple-choice question per turn.' '- Do not invent evidence or claim unverified actions.')"
-          if ! jq -e --arg expected "$expected" '(.final_text | sub("\\n$"; "")) == $expected and .tool_calls == 1 and (.tool_names | keys) == ["cat ./fixture.md"]' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          expected="$(printf '%s\n' '# ACP Extraction Fixture' '- The learner chooses one topic at a time.' '- Ask one multiple-choice question per turn.' '- Do not invent evidence or claim unverified actions.')"
+          if ! jq -e --arg expected "$expected" '(.final_text | sub("\n$"; "")) == $expected and .tool_calls == 1 and (.tool_names | keys) == ["cat ./fixture.md"]' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::Exact-output or single-read acceptance check failed."
             jq '{final_text, tool_calls, tool_names, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
