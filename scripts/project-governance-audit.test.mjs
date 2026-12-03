@@ -16,6 +16,15 @@ test("ancestor branch is reported as merged or contained, not deleted", () => {
   assert.equal(classifyBranch({ ahead: 0, behind: 80, ageDays: 500 }), "merged-or-contained-in-main");
 });
 
+
+test("squash-merged PR branch is not mislabeled as unlinked", () => {
+  assert.equal(classifyBranch({ hasMergedPR: true, ahead: 5, behind: 12, ageDays: 2 }), "merged-pr-retained-needs-review");
+});
+
+test("merged PR branch already contained in main remains classified as contained", () => {
+  assert.equal(classifyBranch({ hasMergedPR: true, ahead: 0, behind: 12, ageDays: 2 }), "merged-or-contained-in-main");
+});
+
 test("old divergent unlinked branch is only a stale candidate", () => {
   assert.equal(classifyBranch({ ahead: 3, behind: 120, ageDays: 45 }), "stale-candidate");
 });
