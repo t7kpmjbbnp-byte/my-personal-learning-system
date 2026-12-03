@@ -26,8 +26,7 @@
     const sourceDetails = source.details && typeof source.details === "object"
       ? source.details
       : {};
-    // Merge instead of choosing one layer: reconstructed legacy rows may carry
-    // an empty outer details object while the original lesson fields remain nested.
+    // Preserve nested legacy details while allowing explicit outer fields to win.
     const details = { ...payloadDetails, ...sourceDetails };
     const lessonId = details.lessonId || userPayload.lessonId || source.lessonId || null;
     const lessonBefore = firstLevel([
@@ -52,8 +51,7 @@
       source.topicLevelAfter,
       source.afterLevel
     ]);
-    // A lesson-scoped event is valid only with a stable lesson ID.
-    // Malformed explicit lesson scope falls back to topic scope.
+    // Lesson scope requires a stable lesson ID; malformed events fall back to topic scope.
     const scope = source.scope === "topic" ? "topic" : (lessonId ? "lesson" : "topic");
 
     return {
@@ -92,7 +90,35 @@
     });
   }
 
-  const api = Object.freeze({ normalizeEvent, createEvent });
+  function restoreCloudEvent(row, topicId) {
+    const source = row && typeof row === "object" ? row : {};
+    const payload = source.payload && typeof source.payload === "object" ? source.payload : {};
+    const userPayload = payload.userPayload && typeof payload.userPayload === "object" ? payload.userPayload : payload;
+    const appEvent = userPayload.appEvent || payload.appEvent;
+    if (appEvent && typeof appEvent === "object") {
+      return normalizeEvent({ ...appEvent, eventId: source.eventId || appEvent.eventId,
+        occurredAt: appEvent.occurredAt || source.occurredAt,
+        topicId: appEvent.topicId || topicId || source.topicId });
+    }
+    const legacyDetails = userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {};
+    const details = { ...legacyDetails };
+    if (source.evidence) details.evidence = source.evidence;
+    // Keep only event-relevant legacy fields. The envelope also contains the
+    // full Topic State snapshot; copying it into every local event bloats history.
+    const legacyUserPayload = {
+      lessonId: userPayload.lessonId,
+      lessonLevelBefore: userPayload.lessonLevelBefore,
+      lessonLevelAfter: userPayload.lessonLevelAfter,
+      lessonBeforeLevel: userPayload.lessonBeforeLevel,
+      lessonAfterLevel: userPayload.lessonAfterLevel
+    };
+    return normalizeEvent({ eventId: source.eventId, occurredAt: source.occurredAt,
+      topicId: topicId || source.topicId, type: source.type,
+      beforeLevel: source.beforeLevel, afterLevel: source.afterLevel,
+      userPayload: legacyUserPayload, details });
+  }
+
+  const api = Object.freeze({ normalizeEvent, createEvent, restoreCloudEvent });
   root.SachTroiEventScope = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
