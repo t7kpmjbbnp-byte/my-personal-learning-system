@@ -37,14 +37,14 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
 diff --git a/internal/tools/read.go b/internal/tools/read.go
 --- a/internal/tools/read.go
 +++ b/internal/tools/read.go
-@@ -6,6 +6,7 @@
+@@ -6,5 +6,6 @@
  	"fmt"
  	"os"
 +	"path/filepath"
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -84,3 +84,18 @@
+@@ -84,3 +85,20 @@
  	input.FilePath = r.env.ResolvePath(input.FilePath)
  
 +	// SÁCH TRỜI repository-intelligence pilot: confine reads to the checked-out repository.
@@ -65,7 +65,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 +	input.FilePath = target
 +
  	// Binary detection by extension (before reading content).
-@@ -100,9 +115,3 @@
+@@ -100,9 +118,3 @@
  	if stat.IsDir {
 -		out, serr, err := ExecReadOnly(
 -			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
