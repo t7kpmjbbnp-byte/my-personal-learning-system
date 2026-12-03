@@ -45,10 +45,13 @@ async function allPages(path, token) {
   throw new Error(`Pagination safety limit reached for ${path}`);
 }
 
-export function classifyBranch({ isDefault = false, hasOpenPR = false, hasClosedUnmergedPR = false, ahead, ageDays }) {
+export function classifyBranch({ isDefault = false, hasOpenPR = false, hasMergedPR = false, hasClosedUnmergedPR = false, ahead, ageDays }) {
   if (isDefault) return "default";
   if (hasOpenPR) return "active-open-pr";
   if (Number.isInteger(ahead) && ahead === 0) return "merged-or-contained-in-main";
+  // Squash-merged PR heads are often not ancestors of main. Preserve the
+  // association so those retained branches are not mislabeled as unlinked.
+  if (hasMergedPR) return "merged-pr-retained-needs-review";
   if (hasClosedUnmergedPR) return "closed-pr-needs-triage";
   if (Number.isFinite(ageDays) && ageDays >= STALE_DAYS && Number.isInteger(ahead) && ahead > 0) return "stale-candidate";
   if (Number.isInteger(ahead)) return "unlinked-needs-review";
@@ -132,6 +135,7 @@ export async function runAudit({ repo, token, now = new Date() }) {
     const status = classifyBranch({
       isDefault: branch.name === meta.default_branch,
       hasOpenPR: associated.some(pr => pr.state === "open"),
+      hasMergedPR: associated.some(pr => pr.state === "closed" && Boolean(pr.merged_at)),
       hasClosedUnmergedPR: associated.some(pr => pr.state === "closed" && !pr.merged_at),
       ahead: facts.ahead,
       ageDays: facts.ageDays
