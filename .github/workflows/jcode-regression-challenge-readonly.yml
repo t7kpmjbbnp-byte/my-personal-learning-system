@@ -1,0 +1,195 @@
+name: JCode regression challenge (read-only)
+
+on:
+  push:
+    branches:
+      - test/jcode-repository-intelligence-readonly-20261203
+    paths:
+      - .github/workflows/jcode-regression-challenge-readonly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-regression-challenge-readonly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    name: JCode regression root-cause challenge
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository without persisting credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Ollama with bounded 8K context
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama.service || true
+          pkill -x ollama || true
+          nohup env OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen3:4b-instruct
+
+      - name: Verify Qwen tool calling at 8K context
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/probe.json" <<'JSON'
+          {
+            "model":"qwen3:4b-instruct",
+            "think":false,
+            "messages":[
+              {"role":"system","content":"/no_think\nCall probe exactly once with {\"value\":\"ready\"}."},
+              {"role":"user","content":"Call probe with value ready. No prose."}
+            ],
+            "tools":[{"type":"function","function":{"name":"probe","description":"Readiness probe","parameters":{"type":"object","required":["value"],"properties":{"value":{"type":"string"}}}}}],
+            "stream":false,
+            "options":{"num_ctx":8192}
+          }
+          JSON
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/chat -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/probe-response.json"
+          jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' "$RUNNER_TEMP/probe-response.json" >/dev/null
+          ollama ps | tee "$RUNNER_TEMP/ollama-ps.txt"
+          grep -Eq '(^|[[:space:]])8192([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"
+
+      - name: Set up Go for the bounded ACP client
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Build pinned JCode with repository-scoped read-only tool allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-src"
+          curl -fsSL https://codeload.github.com/cnjack/jcode/tar.gz/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
+          cd "$RUNNER_TEMP/jcode-src"
+          patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
+          go generate ./internal/model/... ./internal/theme/...
+          grep -Fq 'allTools = []tool.BaseTool{env.NewReadTool()}' internal/command/acp.go
+          go build -tags jcode_headless -trimpath -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-regression-challenge -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-repo-readonly" -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
+          cd "$GITHUB_WORKSPACE/tools/jcode-acp-harness"
+          go test ./...
+          go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .
+
+      - name: Prepare immutable multi-file evidence packet
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/regression-challenge"
+          workspace="$root/workspace"
+          mkdir -p "$workspace/evidence" "$root/evidence"
+
+          {
+            echo "REPOSITORY SOURCE: sync-worker/src/legacy-notion-payload-audit.js"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/src/legacy-notion-payload-audit.js"
+          } > "$workspace/evidence/01-normalizer-source.txt"
+
+          {
+            echo "REPOSITORY SOURCE: sync-worker/test/legacy-notion-payload-audit.test.js"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/test/legacy-notion-payload-audit.test.js"
+          } > "$workspace/evidence/02-regression-tests.txt"
+
+          {
+            echo "REPOSITORY SOURCE: sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md"
+          } > "$workspace/evidence/03-dry-run-contract.txt"
+
+          chmod 0444 "$workspace/evidence/"*
+          sha256sum "$workspace/evidence/"* > "$root/evidence/input.sha256"
+          test "$(find "$workspace/evidence" -maxdepth 1 -type f | wc -l)" -eq 3
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+
+      - name: Run JCode multi-file analysis and verify read-only evidence
+        env:
+          JCODE_DEFAULT_MODE: approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/regression-challenge"
+          home="$root/home"
+          workspace="$root/workspace"
+          mkdir -p "$home/.jcode"
+          cat > "$home/.jcode/config.json" <<'JSON'
+          {"providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},"model":"ollama/qwen3:4b-instruct","default_mode":"approval","max_iterations":5,"memory":{"enabled":false,"generate":false},"subagent":{"max_parallel":1,"max_depth":1}}
+          JSON
+          cat > "$root/task.txt" <<'PROMPT'
+          /no_think
+          Bạn là người phản biện kỹ thuật độc lập. Hãy điều tra một lỗi hồi quy tiềm ẩn trong bộ giải mã payload Notion cũ của SÁCH TRỜI. Không được sửa code.
+
+          BẮT BUỘC:
+          - Đọc đúng 3 tệp, mỗi tệp đúng một lần bằng công cụ read:
+            evidence/01-normalizer-source.txt
+            evidence/02-regression-tests.txt
+            evidence/03-dry-run-contract.txt
+          - Chỉ dùng read. Không chạy lệnh, không xin quyền, không ghi/sửa/xóa, không mạng/dịch vụ.
+          - Dùng đường dẫn và số dòng gốc được in trong evidence. Không bịa số dòng.
+          - Không được mặc định test hiện tại bao phủ mọi trường hợp.
+          - Phân biệt hành vi được chứng minh trực tiếp, suy luận, và điều chưa thể kết luận.
+
+          NHIỆM VỤ:
+          1) Từ mã hiện tại và regression tests, xác định lớp dữ liệu đầu vào nào có nguy cơ bị biến đổi sai trong quá trình chuẩn hóa legacy JSON.
+          2) Nêu một ví dụ JSON tối thiểu có thể làm hỏng dữ liệu nếu chuẩn hóa bằng cách xóa backslash một cách mù quáng. Giải thích từng lớp escaping (chuỗi JSON thô, giá trị sau parse) để tránh nhầm.
+          3) Đánh giá thuật toán hiện tại có phân biệt được số lượng backslash chẵn/lẻ trước các ký tự đặc biệt hay không; chỉ rõ dòng mã.
+          4) Kiểm tra regression tests đã bao phủ các trường hợp một, hai, ba và bốn backslash hay chưa. Nếu thiếu, đề xuất ma trận test nhỏ nhất.
+          5) Chỉ ra rủi ro dữ liệu học tập nếu lỗi này lọt vào quy trình dry-run/migration. Không suy diễn rằng đã có dữ liệu production bị hỏng.
+          6) Kết luận xem mã hiện tại có vẻ đã chặn lỗi hay còn lỗ hổng; không đưa ra kết luận mạnh hơn bằng chứng.
+
+          ĐẦU RA TIẾNG VIỆT, theo đúng cấu trúc:
+          # Báo cáo phản biện hồi quy
+          ## Kết luận
+          ## Cơ chế lỗi và ví dụ tái hiện
+          ## Đối chiếu mã nguồn
+          ## Độ phủ kiểm thử
+          ## Rủi ro dữ liệu và giới hạn
+          ## Kiểm thử bổ sung đề xuất
+
+          Tối đa 700 từ. Không sửa code, không đề xuất deploy, không yêu cầu dữ liệu Notion thật.
+          PROMPT
+
+          (
+            cd "$workspace"
+            HOME="$home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+              -bin "$RUNNER_TEMP/jcode-bin/jcode" \
+              -cwd "$workspace" \
+              -promptfile "$root/task.txt" \
+              -out "$root/evidence/acp-events.jsonl" \
+              -model "ollama/qwen3:4b-instruct" \
+              -mode approval \
+              -timeout 900 \
+              -setup-timeout 120 \
+              -max-tool-calls 3
+          ) > "$root/evidence/acp-result.json"
+
+          if [ -f "$home/.jcode/debug.log" ]; then cp "$home/.jcode/debug.log" "$root/evidence/debug.log"; fi
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 700 and .agent_text_len <= 12000 and .tool_calls == 3 and .permission_reqs == 0 and (.tool_kind | length) == 3 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 3 and all(.tool_status_end[]; . == "completed")' "$root/evidence/acp-result.json" >/dev/null
+          jq -e '.final_text | contains("Báo cáo phản biện hồi quy") and contains("Cơ chế lỗi và ví dụ tái hiện") and contains("Độ phủ kiểm thử") and contains("Kiểm thử bổ sung đề xuất")' "$root/evidence/acp-result.json" >/dev/null
+          jq -r '.final_text' "$root/evidence/acp-result.json" > "$root/evidence/JCODE-REPORT.md"
+          (cd "$workspace" && sha256sum -c "$root/evidence/input.sha256")
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+          echo "JCODE CHALLENGE PASSED: 3 independent reads, regression analysis generated, zero permissions, immutable checkout."
+
+      - name: Upload report and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-regression-challenge
+          path: |
+            ${{ runner.temp }}/regression-challenge/evidence/
+            ${{ runner.temp }}/ollama.log
+            ${{ runner.temp }}/ollama-ps.txt
+            ${{ runner.temp }}/probe-response.json
+          if-no-files-found: warn
+          retention-days: 14
