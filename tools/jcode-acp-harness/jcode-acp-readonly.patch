@@ -9,22 +9,16 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
  		env.NewAutomationCreateTool(),
  		env.NewAutomationListTool(),
  		env.NewAutomationDeleteTool(),
-@@ -681,15 +680,8 @@
--	// Plan mode tools: read-only subset. Goal tools are included — like the
--	// todo tools they only mutate session metadata, and the continuation
--	// guard runs in every mode, so the agent must be able to inspect and
--	// complete/block an active goal here too.
-+	// SÁCH TRỜI ACP pilot: expose only file reading in Plan mode. This
-+	// intentionally excludes goal, todo, execution, automation, and computer
-+	// tools so the model cannot call capabilities outside this test's scope.
- 	planTools := []tool.BaseTool{
- 		env.NewReadTool(),
--		env.NewPlanExecuteTool(),
--		env.NewGrepTool(),
--		env.NewTodoWriteTool(), env.NewTodoReadTool(),
--		env.NewGoalSetTool(), env.NewGoalGetTool(), env.NewGoalUpdateTool(),
--		env.NewAutomationListTool(),
- 	}
--	planTools = append(planTools, env.NewComputerPlanTools()...)
+@@ -677,19 +677,20 @@
+ 	allTools = append(allTools, env.NewComputerTools()...)
+ 
++	// SÁCH TRỜI ACP pilot: Approval mode normally exposes the broad tool set.
++	// Replace it with a strict read-only allowlist before creating the agent.
++	allTools = []tool.BaseTool{env.NewReadTool()}
++
++	// Plan mode is also restricted to the same read-only file tool.
++	planTools := []tool.BaseTool{
++		env.NewReadTool(),
++	}
  
  	normalPrompt := prompts.GetSystemPrompt(platform, pwd, "local", envInfo, skillLoader.Descriptions())
