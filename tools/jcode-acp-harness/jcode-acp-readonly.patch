@@ -44,7 +44,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -38,7 +39,7 @@
+@@ -38,6 +39,1 @@
 -		Desc: `Reads a file with line numbers. Works on both local and remote (SSH) machines.
 -If the path is a directory, it returns the directory structure instead.
 -Output format: line numbers followed by │ and content. Default limit is 2000 lines.
