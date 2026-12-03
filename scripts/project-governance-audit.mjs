@@ -60,8 +60,8 @@ export function classifyBranch({ isDefault = false, hasOpenPR = false, hasMerged
 
 export function parseCommitLog(raw) {
   if (typeof raw !== "string" || !raw.trim()) return [];
-  return raw.trim().split(/\\r?\\n/).map(line => {
-    const [sha, parentsRaw, authorDate, committerDate, subject] = line.split("\\x1f");
+  return raw.trim().split(/\r?\n/).map(line => {
+    const [sha, parentsRaw, authorDate, committerDate, subject] = line.split("\x1f");
     if (!sha) return null;
     return {
       sha,
