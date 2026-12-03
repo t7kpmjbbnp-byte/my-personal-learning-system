@@ -447,10 +447,7 @@ async function hydrateCloudTopic(topicId){
   if(!row?.eventId||byId.has(row.eventId))continue;
   if(row.payloadValid===false)throw new Error("Event Log có Payload JSON không hợp lệ; đã dừng nạp lịch sử.");
   const payload=row.payload||{};
-  const userPayload=payload.userPayload&&typeof payload.userPayload==="object"?payload.userPayload:payload;
-  const appEvent=userPayload.appEvent||payload.appEvent;
-  const details=appEvent?.details&&typeof appEvent.details==="object"?appEvent.details:{};
-  byId.set(row.eventId,appEvent?{...appEvent,eventId:row.eventId,occurredAt:appEvent.occurredAt||row.occurredAt,topicId}:{eventId:row.eventId,occurredAt:row.occurredAt,topicId,type:row.type,beforeLevel:row.beforeLevel,afterLevel:row.afterLevel,details:{...details,evidence:row.evidence||details.evidence},cloudPayload:payload,cloudUserPayload:userPayload,cloudEvidence:row.evidence||""});
+  byId.set(row.eventId,globalThis.SachTroiEventScope.restoreCloudEvent({...row,payload},topicId));
   changed=true;
  }
  current.events=[...byId.values()].sort((a,b)=>Date.parse(a.occurredAt||0)-Date.parse(b.occurredAt||0));
