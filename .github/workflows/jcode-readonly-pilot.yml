@@ -156,7 +156,7 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: ${{ inputs.task || 'Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool.' }}
+          JCODE_TASK: "${{ inputs.task || 'Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool.' }}"
         shell: bash
         run: |
           set -euo pipefail
