@@ -88,6 +88,28 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   }
 });
 
+test("Scene 3 releases the hidden mother-system WebGL renderer and rebuilds it on return", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#motherSystemExplore")).toBeEnabled();
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#universeView")).toHaveClass(/scene3-active/);
+
+  // Allow the existing 960 ms scene transition to finish before checking release.
+  await expect(page.locator("#motherSystem3D")).toBeHidden({ timeout: 5000 });
+  await expect(page.locator("#universeView")).not.toHaveClass(/mother-3d-ready/);
+
+  await page.locator("#planetBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#motherSystem3D")).toBeVisible();
+  await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+});
+
 test("learner map does not load the laptop-only LangGraph bridge", async ({ page }) => {
   await openUniverse(page, { width: 1280, height: 800 });
   await expect(page.locator("#langGraphModal")).toHaveCount(0);
