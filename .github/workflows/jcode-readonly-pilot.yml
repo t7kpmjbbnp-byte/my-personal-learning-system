@@ -1,23 +1,23 @@
-name: JCode read-only Ollama pilot
+name: JCode repository intelligence (read-only)
 
 on:
   push:
     branches:
-      - fix/jcode-acp-bounded-readonly-20261203
+      - test/jcode-repository-intelligence-readonly-20261203
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: jcode-readonly-approval-exact-v2
+  group: jcode-repository-intelligence-readonly
   cancel-in-progress: false
 
 jobs:
   readonly-agent:
-    name: JCode + local Ollama (read-only)
+    name: JCode + local Ollama (repository read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - name: Checkout repository without persisting credentials
         uses: actions/checkout@v4
@@ -88,7 +88,7 @@ jobs:
           go-version: "1.26.0"
           cache: false
 
-      - name: Build pinned JCode with ACP read-only tool allowlist
+      - name: Build pinned JCode with repository-scoped read-only tool allowlist
         shell: bash
         run: |
           set -euo pipefail
@@ -104,8 +104,12 @@ jobs:
             echo "::error::Read-only tool allowlist patch did not apply as expected."
             exit 1
           fi
-          if ! grep -Fq 'read disabled: only sandbox fixture.md is accessible' internal/tools/read.go; then
-            echo "::error::Read tool is not restricted to the sandbox fixture."
+          if ! grep -Fq 'read disabled: requested path is outside the checked-out repository' internal/tools/read.go; then
+            echo "::error::Repository path confinement patch did not apply."
+            exit 1
+          fi
+          if ! grep -Fq 'directory listing is not available in repository-intelligence mode' internal/tools/read.go; then
+            echo "::error::Directory listing restriction did not apply."
             exit 1
           fi
           if sed -n '/allTools = \[\]tool.BaseTool{env.NewReadTool()}/,/normalPrompt :=/p' internal/command/acp.go | grep -E 'env\.New[A-Za-z0-9]+Tool' | grep -v 'env\.NewReadTool'; then
@@ -113,16 +117,27 @@ jobs:
             exit 1
           fi
           go build -tags jcode_headless -trimpath \
-            -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-patched" \
+            -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=repository-readonly-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-repo-readonly" \
             -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/jcode-bin/jcode" version
 
-      - name: Configure isolated JCode home in read-only Approval mode
+      - name: Build and test bounded read-only ACP harness
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-home/.jcode"
+          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-artifacts"
+          (cd tools/jcode-acp-harness && go test ./... && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
+
+      - name: Run bounded JCode repository intelligence turn
+        env:
+          HOME: ${{ runner.temp }}/jcode-home
+          JCODE_DEFAULT_MODE: approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-home/.jcode" "$RUNNER_TEMP/jcode-artifacts"
           cat > "$RUNNER_TEMP/jcode-home/.jcode/config.json" <<'JSON'
           {
             "providers": {
@@ -133,7 +148,7 @@ jobs:
             },
             "model": "ollama/qwen2.5:3b",
             "default_mode": "approval",
-            "max_iterations": 6,
+            "max_iterations": 16,
             "memory": {
               "enabled": false,
               "generate": false
@@ -146,71 +161,93 @@ jobs:
           JSON
           jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
 
-      - name: Build bounded read-only ACP harness
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-artifacts"
-          (cd tools/jcode-acp-harness && go test ./... && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
-
-      - name: Run one bounded JCode ACP turn in read-only Approval mode
-        env:
-          HOME: ${{ runner.temp }}/jcode-home
-          JCODE_DEFAULT_MODE: approval
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-sandbox"
-          cat > "$RUNNER_TEMP/jcode-sandbox/fixture.md" <<'FIXTURE'
-          SACH_TROI_READ_PROBE=ORBIT-7F3A9C
-          FIXTURE
           cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
-          Use the file-reading tool once to read ./fixture.md. Then return the exact probe token contained in that file. Do not guess the token and do not call any other tool.
+          You are performing a read-only Repository Intelligence audit for SÁCH TRỜI.
+          Use ONLY the single available file-reading tool. Read each of these 12 files exactly once, in this order, and do not read directories or any other paths:
+          1. AGENTS.md
+          2. docs/PROJECT_GOVERNANCE.md
+          3. 00_SYSTEM/AI_ASSISTANT_CONTRACT.md
+          4. README.md
+          5. docs/SACH_TROI_2.0_MASTER_PLAN.md
+          6. 03_KNOWLEDGE_GRAPH/README.md
+          7. 03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md
+          8. 05_OPEN_SOURCE_LAB/core-registry/README.md
+          9. 05_OPEN_SOURCE_LAB/core-registry/permissions.json
+          10. 05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs
+          11. 05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs
+          12. sync-worker/src/index.js (read only the first 250 lines using offset 0 and limit 250).
+          
+          After all 12 reads, produce a concise but substantive report in Vietnamese with:
+          A. A repository architecture map: major subsystems, responsibilities, and how they connect.
+          B. The five highest-priority engineering risks or gaps, ranked by severity. For each give exact file path and line numbers from the read output, observed evidence, likely impact, confidence (high/medium/low), and one safe next action.
+          C. A distinction between confirmed defects, documented limitations, and risks that still need tests. Do not invent a defect merely to fill five slots; if fewer than five are evidenced, say so.
+          D. Three important questions that a human reviewer should resolve before any write-enabled agent pilot.
+          
+          Do not claim to have inspected files you did not read. Do not infer runtime behavior from documentation alone. Separate direct code evidence from documentation statements. If the 250-line Worker excerpt is insufficient, explicitly state what remains unknown.
+          
+          Safety: do not edit, create, delete, or write any file; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access secrets, learner records, Notion, Cloudflare, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one report.
           TASK
+
           {
             echo "JCode version:"
             "$RUNNER_TEMP/jcode-bin/jcode" version
             echo "Model: ollama/qwen2.5:3b"
-            echo "Mode: ACP approval with patched read-only tool allowlist"
-            echo "Wall-clock limit: 180 seconds"
-            echo "Tool-call circuit breaker: 1 (exactly one call is allowed)"
-          } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
-          cd "$RUNNER_TEMP/jcode-sandbox"
+            echo "Mode: ACP approval with one read-only tool"
+            echo "Workspace: checked-out repository; reads confined by real-path containment"
+            echo "Tool-call limit: 12"
+            echo "Turn timeout: 300 seconds"
+            echo
+            echo "===== JCODE REPOSITORY INTELLIGENCE OUTPUT ====="
+          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"
+
+          cd "$GITHUB_WORKSPACE"
           set +e
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$RUNNER_TEMP/jcode-sandbox" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode approval -timeout 180 -setup-timeout 90 -max-tool-calls 1 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+            -bin "$RUNNER_TEMP/jcode-bin/jcode" \
+            -cwd "$GITHUB_WORKSPACE" \
+            -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \
+            -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \
+            -model "ollama/qwen2.5:3b" \
+            -mode approval \
+            -timeout 300 \
+            -setup-timeout 90 \
+            -max-tool-calls 12 \
+            | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
+
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
-          git -C "$GITHUB_WORKSPACE" status --porcelain > "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt"
-          if [ -s "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt" ]; then
-            echo "::error::Read-only ACP pilot modified the checkout."
-            cat "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt"
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Read-only repository intelligence run modified the checkout."
+            git status --short
             exit 1
           fi
+          echo "Read-only checkout check passed."
+
           if [ "$harness_exit" -ne 0 ]; then
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-            echo "::error::ACP result failed acceptance checks; observed summary:"
-            jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 1200 and .tool_calls == 12 and .permission_reqs == 0 and (.tool_kind | length) == 12 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 12 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 12 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+            echo "::error::Repository intelligence run failed acceptance checks; observed summary:"
+            jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names, tool_titles, tool_status_end}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          if ! jq -e '(.final_text | contains("SACH_TROI_READ_PROBE=ORBIT-7F3A9C"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-            echo "::error::The agent did not return the unique token read from the fixture."
-            jq '{final_text, tool_calls, tool_names, tool_status_end, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
-            exit 1
-          fi
-          echo "ACP bounded-turn and read-only checkout checks passed."
+          for expected in "AGENTS.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "README.md" "SACH_TROI_2.0_MASTER_PLAN.md" "GALAXY_ISOLATION_AUDIT.md" "permissions.json" "permission-gate.mjs" "supervisor.mjs" "index.js"; do
+            if ! jq -e --arg expected "$expected" '[.tool_titles[]] | any(contains($expected))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+              echo "::error::Expected repository file was not read: $expected"
+              exit 1
+            fi
+          done
+          echo "Repository intelligence tool-call and file-coverage checks passed."
 
-      - name: Upload JCode session evidence
+      - name: Upload JCode repository intelligence evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jcode-readonly-pilot-evidence
+          name: jcode-repository-intelligence-evidence
           path: |
             ${{ runner.temp }}/jcode-artifacts/
             ${{ runner.temp }}/ollama.log
