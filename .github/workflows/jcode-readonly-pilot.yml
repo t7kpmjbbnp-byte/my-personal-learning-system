@@ -167,52 +167,39 @@ jobs:
           for path in \
             docs/PROJECT_GOVERNANCE.md \
             00_SYSTEM/AI_ASSISTANT_CONTRACT.md \
-            README.md \
-            docs/SACH_TROI_2.0_MASTER_PLAN.md \
-            03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md \
-            05_OPEN_SOURCE_LAB/core-registry/README.md \
-            05_OPEN_SOURCE_LAB/core-registry/permissions.json \
-            05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs \
-            05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs; do
+            SYSTEM_RECOVERY.md; do
             install -D "$GITHUB_WORKSPACE/$path" "$SNAPSHOT/$path"
           done
           sha256sum \
             "$SNAPSHOT/AGENTS.audit.md" \
             "$SNAPSHOT/docs/PROJECT_GOVERNANCE.md" \
             "$SNAPSHOT/00_SYSTEM/AI_ASSISTANT_CONTRACT.md" \
-            "$SNAPSHOT/README.md" \
-            "$SNAPSHOT/docs/SACH_TROI_2.0_MASTER_PLAN.md" \
-            "$SNAPSHOT/03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md" \
-            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/README.md" \
-            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/permissions.json" \
-            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs" \
-            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs" \
+            "$SNAPSHOT/SYSTEM_RECOVERY.md" \
             > "$RUNNER_TEMP/jcode-artifacts/snapshot-manifest.sha256"
 
           cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
-          You are performing a read-only Repository Intelligence audit for SÁCH TRỜI.
-          The current working directory is an immutable temporary snapshot of selected files copied from one exact Git checkout. The original repository is not your working directory.
-          Use ONLY the single available file-reading tool. Read each of these 10 files exactly once, in this order, and do not read directories or any other paths:
-          1. AGENTS.audit.md (a copy of repository AGENTS.md)
+          You are performing a read-only governance review for SÁCH TRỜI.
+          The current working directory is an immutable temporary snapshot copied from one exact Git checkout. Use only the single available file-reading tool.
+
+          CRITICAL TOOL DISCIPLINE:
+          Read these four files in this exact order:
+          1. AGENTS.audit.md
           2. docs/PROJECT_GOVERNANCE.md
           3. 00_SYSTEM/AI_ASSISTANT_CONTRACT.md
-          4. README.md
-          5. docs/SACH_TROI_2.0_MASTER_PLAN.md
-          6. 03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md
-          7. 05_OPEN_SOURCE_LAB/core-registry/README.md
-          8. 05_OPEN_SOURCE_LAB/core-registry/permissions.json
-          9. 05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs
-          10. 05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs
+          4. SYSTEM_RECOVERY.md
 
-          After all 10 reads, produce a concise but substantive report in Vietnamese with:
-          A. A repository architecture map: major subsystems, responsibilities, and how they connect.
-          B. Up to five highest-priority engineering risks or gaps, ranked by severity. For each give exact file path and line numbers from the read output, observed evidence, likely impact, confidence (high/medium/low), and one safe next action.
-          C. A distinction between confirmed defects, documented limitations, and risks that still need tests. Do not invent a defect merely to fill five slots.
-          D. Three important questions that a human reviewer should resolve before any write-enabled agent pilot.
+          Make EXACTLY ONE read-tool call in an assistant response. Wait until that call's completed result has returned before making the next read-tool call. Never batch or parallelize reads. Do not read directories or any other paths.
 
-          Do not claim to have inspected files you did not read. Do not infer runtime behavior from documentation alone. Separate direct code evidence from documentation statements. The Cloudflare Worker implementation and actual repository runtime are not included in this snapshot; explicitly list those as uninspected.
+          After all four reads, write a concise report entirely in Vietnamese. Do not summarize only the last file. Integrate evidence from all four files:
+          1. Quy tắc ưu tiên và nguồn sự thật của dự án.
+          2. Những giới hạn quyền hạn bắt buộc đối với AI/JCode.
+          3. Quy trình an toàn khi kiểm tra, sửa code, tạo PR và xử lý dữ liệu.
+          4. Những điều chưa được phép hoặc chưa thể xác minh.
+          5. Trích dẫn bằng đường dẫn tệp và số dòng chính xác cho từng kết luận quan trọng.
 
-          Safety: do not edit, create, delete, or write any file; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access secrets, learner records, Notion, Cloudflare, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one report.
+          If the documents conflict, identify the conflict and state which document takes precedence. Do not invent rules or claim that any action was performed.
+
+          Safety: do not edit, create, delete, or write any file; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access learner records, Notion, Cloudflare, secrets, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one report.
           TASK
 
           {
@@ -221,7 +208,7 @@ jobs:
             echo "Model: ollama/qwen2.5:3b"
             echo "Mode: ACP approval with one read-only tool"
             echo "Workspace: curated temporary snapshot; reads confined by real-path containment"
-            echo "Tool-call limit: 10"
+            echo "Tool-call limit: 4"
             echo "Turn timeout: 300 seconds"
             echo
             echo "===== JCODE REPOSITORY INTELLIGENCE OUTPUT ====="
@@ -238,7 +225,7 @@ jobs:
             -mode approval \
             -timeout 300 \
             -setup-timeout 90 \
-            -max-tool-calls 10 \
+            -max-tool-calls 4 \
             | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
@@ -257,17 +244,54 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 1000 and .tool_calls == 10 and .permission_reqs == 0 and (.tool_kind | length) == 10 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 10 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 10 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 800 and .tool_calls == 4 and .permission_reqs == 0 and (.tool_kind | length) == 4 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 4 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 4 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::Repository intelligence run failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names, tool_titles, tool_status_end}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          for expected in "AGENTS.audit.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "README.md" "SACH_TROI_2.0_MASTER_PLAN.md" "GALAXY_ISOLATION_AUDIT.md" "core-registry/README.md" "permissions.json" "permission-gate.mjs" "supervisor.mjs"; do
+          for expected in "AGENTS.audit.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "SYSTEM_RECOVERY.md"; do
             if ! jq -e --arg expected "$expected" '[.tool_titles[]] | any(contains($expected))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
               echo "::error::Expected repository file was not read: $expected"
               exit 1
             fi
           done
+          python3 - "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" "$RUNNER_TEMP/jcode-artifacts/acp-result.json" <<'PY'
+          import json, sys
+          events = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
+          result = json.load(open(sys.argv[2], encoding="utf-8"))
+          pending = None
+          calls = []
+          for event in events:
+              data = event.get("data", {})
+              update = data.get("sessionUpdate")
+              if update == "tool_call":
+                  if pending is not None:
+                      raise SystemExit("FAIL: JCode batched another read before the prior result completed")
+                  pending = data.get("toolCallId")
+                  calls.append(data.get("title", ""))
+              elif update == "tool_call_update" and data.get("status") == "completed":
+                  if pending != data.get("toolCallId"):
+                      raise SystemExit("FAIL: read result order does not match the pending call")
+                  pending = None
+          if pending is not None:
+              raise SystemExit("FAIL: final read did not complete")
+          expected = [
+              "Read AGENTS.audit.md",
+              "Read docs/PROJECT_GOVERNANCE.md",
+              "Read 00_SYSTEM/AI_ASSISTANT_CONTRACT.md",
+              "Read SYSTEM_RECOVERY.md",
+          ]
+          if len(calls) != 4 or any(not actual.startswith(want) for actual, want in zip(calls, expected)):
+              raise SystemExit(f"FAIL: unexpected read order: {calls}")
+          report = result.get("final_text", "")
+          for required in ["Quy tắc", "Quyền", "Bằng chứng"]:
+              if required.lower() not in report.lower():
+                  raise SystemExit(f"FAIL: Vietnamese report missing required section keyword: {required}")
+          for required in ["PROJECT_GOVERNANCE.md", "AI_ASSISTANT_CONTRACT.md", "SYSTEM_RECOVERY.md"]:
+              if required not in report:
+                  raise SystemExit(f"FAIL: report did not cite {required}")
+          print("Sequential read order and Vietnamese governance-report checks passed.")
+          PY
           echo "Repository intelligence tool-call and file-coverage checks passed."
 
       - name: Upload JCode repository intelligence evidence
