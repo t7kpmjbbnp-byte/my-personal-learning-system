@@ -35,9 +35,9 @@ test("recent unlinked branch requires review rather than stale classification", 
 
 test("commit log parser captures every commit field and parent list", () => {
   const raw = [
-    "abc123\\x1fparent1 parent2\\x1f2026-12-03T00:00:00Z\\x1f2026-12-03T00:01:00Z\\x1fbranch-only change",
-    "def456\\x1f\\x1f2026-12-02T00:00:00Z\\x1f2026-12-02T00:01:00Z\\x1froot commit"
-  ].join("\\n");
+    "abc123\x1fparent1 parent2\x1f2026-12-03T00:00:00Z\x1f2026-12-03T00:01:00Z\x1fbranch-only change",
+    "def456\x1f\x1f2026-12-02T00:00:00Z\x1f2026-12-02T00:01:00Z\x1froot commit"
+  ].join("\n");
   assert.deepEqual(parseCommitLog(raw), [
     { sha: "abc123", parents: ["parent1", "parent2"], authorDate: "2026-12-03T00:00:00Z", committerDate: "2026-12-03T00:01:00Z", subject: "branch-only change" },
     { sha: "def456", parents: [], authorDate: "2026-12-02T00:00:00Z", committerDate: "2026-12-02T00:01:00Z", subject: "root commit" }
