@@ -20,9 +20,14 @@
     const userPayload = source.userPayload && typeof source.userPayload === "object"
       ? source.userPayload
       : (source.cloudUserPayload && typeof source.cloudUserPayload === "object" ? source.cloudUserPayload : {});
-    const details = source.details && typeof source.details === "object"
+    const payloadDetails = userPayload.details && typeof userPayload.details === "object"
+      ? userPayload.details
+      : {};
+    const sourceDetails = source.details && typeof source.details === "object"
       ? source.details
-      : (userPayload.details && typeof userPayload.details === "object" ? userPayload.details : {});
+      : {};
+    // Preserve nested legacy details while allowing explicit outer fields to win.
+    const details = { ...payloadDetails, ...sourceDetails };
     const lessonId = details.lessonId || userPayload.lessonId || source.lessonId || null;
     const lessonBefore = firstLevel([
       source.lessonLevelBefore,
