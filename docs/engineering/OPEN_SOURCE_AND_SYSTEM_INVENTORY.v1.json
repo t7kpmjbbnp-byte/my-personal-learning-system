@@ -1690,14 +1690,15 @@
           }
         ],
         "compatibility": {
-          "sachtroiAuthority": "SÁCH TRỜI's 00_SYSTEM/LEARNING_RULES.md and 00_SYSTEM/SOCRATIC_TUTOR.md remain authoritative for in-app behavior.",
-          "mismatch": [
-            "The source skill uses per-subskill levels 0–5; SÁCH TRỜI has its own five-light mastery model and persistent event/history rules.",
-            "The source skill asks for a diagnostic before teaching; SÁCH TRỜI permits learner-selected branches and must not impose a forced topic order.",
-            "The source skill's default interaction is open-ended questioning; SÁCH TRỜI requires exam-style multiple-choice questions by default for the user's medical learning workflow.",
-            "The source skill does not define SÁCH TRỜI's forget-count policy, permanent achievement history, or integration with Topic State/Event Log."
+          "sourceSkill": "The external SKILL.md describes levels 0–5, one question per turn, hints through Socratic prompting, delayed direct explanation, spaced review, and final assessment.",
+          "currentInternalContract": "The checked main-branch 00_SYSTEM/SOCRATIC_TUTOR.md also defines skill levels 0–5 and one question at a time, with 2–3 unsuccessful attempts before explanation. Thus the external skill is broadly aligned with the current Socratic method rather than being a wholly separate teaching model.",
+          "productRequirementGaps": [
+            "The user's approved SÁCH TRỜI product requirement describes five light/mastery levels, while the current internal Socratic Tutor contract describes levels 0–5 (six values). The mapping between these models is unresolved and must be explicitly specified.",
+            "The user's approved requirement is multiple-choice exam-style questions by default for medical learning; the checked internal contract does not specify this default.",
+            "The user's approved requirement is free learner choice of learning branch without forced topic order; the checked internal contract does not explicitly encode this rule.",
+            "The user's approved forgetting rule (brightness reduction and more than three forgets triggering re-study) and permanent achievement/history protection are not fully specified in the checked Socratic Tutor file."
           ],
-          "decision": "Preserve as a reference/template; do not overwrite SÁCH TRỜI's internal Socratic Tutor contract or claim automatic runtime integration. Adapt only through an explicit, reviewed mapping."
+          "decision": "Preserve agent_skills as a reference/template. It is broadly aligned with the current Socratic Tutor method, but neither the external skill nor the current internal contract fully captures all approved SÁCH TRỜI product requirements. Do not claim runtime integration. First reconcile the level model and encode the missing product rules in the internal contract through a separate reviewed change."
         }
       }
     ],
@@ -1705,6 +1706,11 @@
       "A GitHub repository search scoped to user:t7kpmjbbnp-byte returned two public repositories at the time checked.",
       "The connected list_repositories endpoint returned only my-personal-learning-system, while repository search also found agent_skills. This connector discrepancy is recorded rather than silently treating the list endpoint as exhaustive.",
       "This does not prove there are no private, inaccessible, archived, or differently owned repositories. Do not claim a complete account-wide audit beyond the visible search results."
+    ],
+    "productGovernanceFindings": [
+      "Current main-branch 00_SYSTEM/SOCRATIC_TUTOR.md specifies levels 0–5 (six values) and one question at a time.",
+      "Current main-branch 00_SYSTEM/LEARNING_RULES.md does not explicitly specify the user's requested MCQ-by-default rule, free branch selection, five-light UI mapping, or the >3-forgets re-study rule.",
+      "The product requirement and current documentation are therefore not yet fully reconciled; do not silently modify or normalize these rules as part of this inventory PR."
     ]
   }
 }
