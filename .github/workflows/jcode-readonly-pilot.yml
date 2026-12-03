@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: jcode-readonly-approval-final
+  group: jcode-readonly-approval-exact-v2
   cancel-in-progress: false
 
 jobs:
@@ -204,7 +204,7 @@ jobs:
             exit 1
           fi
           expected="$(printf '%s\n' '# ACP Extraction Fixture' '- The learner chooses one topic at a time.' '- Ask one multiple-choice question per turn.' '- Do not invent evidence or claim unverified actions.')"
-          if ! jq -e --arg expected "$expected" '(.final_text | sub("\n$"; "")) == $expected and .tool_calls == 1 and (.tool_names | keys) == ["cat ./fixture.md"]' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          if ! jq -e --arg expected "$expected" '(.final_text | gsub("(?m)^[1-4] │ "; "") | sub("\\n$"; "")) == $expected and .tool_calls == 1 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::Exact-output or single-read acceptance check failed."
             jq '{final_text, tool_calls, tool_names, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
