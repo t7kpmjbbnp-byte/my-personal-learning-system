@@ -1,0 +1,30 @@
+diff --git a/internal/command/acp.go b/internal/command/acp.go
+--- a/internal/command/acp.go
++++ b/internal/command/acp.go
+@@ -612,7 +612,6 @@
+ 		env.NewReadTool(), env.NewEditTool(), env.NewWriteTool(),
+ 		env.NewExecuteTool(bgManager), env.NewGrepTool(),
+ 		env.NewTodoWriteTool(), env.NewTodoReadTool(),
+-		env.NewGoalSetTool(), env.NewGoalGetTool(), env.NewGoalUpdateTool(),
+ 		env.NewAutomationCreateTool(),
+ 		env.NewAutomationListTool(),
+ 		env.NewAutomationDeleteTool(),
+@@ -681,17 +680,10 @@
+-	// Plan mode tools: read-only subset. Goal tools are included — like the
+-	// todo tools they only mutate session metadata, and the continuation
+-	// guard runs in every mode, so the agent must be able to inspect and
+-	// complete/block an active goal here too.
++	// SÁCH TRỜI ACP pilot: expose only file reading in Plan mode. This
++	// intentionally excludes goal, todo, execution, automation, and computer
++	// tools so the model cannot call capabilities outside this test's scope.
+ 	planTools := []tool.BaseTool{
+ 		env.NewReadTool(),
+-		env.NewPlanExecuteTool(),
+-		env.NewGrepTool(),
+-		env.NewTodoWriteTool(), env.NewTodoReadTool(),
+-		env.NewGoalSetTool(), env.NewGoalGetTool(), env.NewGoalUpdateTool(),
+-		env.NewAutomationListTool(),
+ 	}
+-	planTools = append(planTools, env.NewComputerPlanTools()...)
+ 
+ 	normalPrompt := prompts.GetSystemPrompt(platform, pwd, "local", envInfo, skillLoader.Descriptions())
