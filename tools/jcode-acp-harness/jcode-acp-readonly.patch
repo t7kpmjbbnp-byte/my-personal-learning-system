@@ -63,7 +63,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -				Desc:     "The number of lines to read. Default 2000.",
 -				Required: false,
 -			},
-@@ -84,1 +70,17 @@
+@@ -84,1 +70,21 @@
  	input.FilePath = r.env.ResolvePath(input.FilePath)
 +
 +	// Keep the pilot interface path-only; ignore model-generated offsets.
