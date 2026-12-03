@@ -194,7 +194,7 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null;
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::ACP result failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
