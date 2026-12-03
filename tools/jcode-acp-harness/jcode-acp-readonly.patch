@@ -9,17 +9,17 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
  		env.NewAutomationCreateTool(),
  		env.NewAutomationListTool(),
  		env.NewAutomationDeleteTool(),
-@@ -679,15 +679,10 @@
+@@ -679,15 +678,10 @@
  	allTools = append(allTools, env.NewComputerTools()...)
  
-+	// SÁCH TRỜI ACP pilot: Approval mode normally exposes the broad tool set.
-+	// Replace it with a strict read-only allowlist before creating the agent.
++	// SÁCH TRỜI ACP pilot: Approval mode exposes only the repository-scoped read tool.
 +	allTools = []tool.BaseTool{env.NewReadTool()}
 +
-+	// Plan mode is also restricted to the same read-only file tool.
++	// Plan mode is restricted to the same read-only file tool.
 +	planTools := []tool.BaseTool{
 +		env.NewReadTool(),
 +	}
+-
 -	// Plan mode tools: read-only subset. Goal tools are included — like the
 -	// todo tools they only mutate session metadata, and the continuation
 -	// guard runs in every mode, so the agent must be able to inspect and
@@ -35,32 +35,52 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
 -	planTools = append(planTools, env.NewComputerPlanTools()...)
  
  	normalPrompt := prompts.GetSystemPrompt(platform, pwd, "local", envInfo, skillLoader.Descriptions())
-
 diff --git a/internal/tools/read.go b/internal/tools/read.go
 --- a/internal/tools/read.go
 +++ b/internal/tools/read.go
-@@ -6,5 +6,6 @@
+@@ -6,6 +6,7 @@
  	"fmt"
  	"os"
 +	"path/filepath"
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -83,4 +84,17 @@
+@@ -83,4 +84,24 @@
  	}
  	input.FilePath = r.env.ResolvePath(input.FilePath)
  
-+	// SÁCH TRỜI ACP pilot: allow exactly one fixture file in the sandbox.
-+	// Resolve symlinks before comparing so an in-sandbox symlink cannot expose
-+	// a file outside the sandbox. Approval mode is not itself a filesystem jail.
++	// SÁCH TRỜI repository-intelligence pilot: confine reads to the checked-out repository.
++	// Resolve symlinks before checking containment so an in-repository symlink cannot
++	// expose a file outside the checkout. The workflow provides no write/exec/network tools.
 +	root, err := filepath.EvalSymlinks(r.env.Pwd())
 +	if err != nil {
-+		return "", fmt.Errorf("resolve read sandbox: %w", err)
++		return "", fmt.Errorf("resolve repository read root: %w", err)
 +	}
 +	target, err := filepath.EvalSymlinks(input.FilePath)
-+	if err != nil || target != filepath.Join(root, "fixture.md") {
-+		return "", fmt.Errorf("read disabled: only sandbox fixture.md is accessible")
++	if err != nil {
++		return "", fmt.Errorf("resolve repository read target: %w", err)
++	}
++	rel, err := filepath.Rel(root, target)
++	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
++		return "", fmt.Errorf("read disabled: requested path is outside the checked-out repository")
 +	}
 +	input.FilePath = target
 +
  	// Binary detection by extension (before reading content).
+ 	if detectBinaryByExtension(input.FilePath) {
+ 		return "", fmt.Errorf("cannot read binary file %s (detected by extension %s)",
+@@ -105,11 +126,7 @@
+ 	}
+ 
+ 	if stat.IsDir {
+-		out, serr, err := ExecReadOnly(
+-			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
+-		)
+-		if err != nil {
+-			return "", fmt.Errorf("failed to list directory %s: %w\n%s", input.FilePath, err, serr)
+-		}
+-		return fmt.Sprintf("Path %s is a directory. Here is its structure:\n%s", input.FilePath, out), nil
++		return "", fmt.Errorf("read disabled: directory listing is not available in repository-intelligence mode")
+ 	}
+ 
+ 	content, err := r.env.Exec.ReadFile(ctx, input.FilePath)
