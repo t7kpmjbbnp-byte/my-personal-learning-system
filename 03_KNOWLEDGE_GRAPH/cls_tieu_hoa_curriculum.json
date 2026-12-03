@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-11-27",
+  "updated_at": "2026-12-02",
   "subject": {
     "id": "cls_tieu_hoa",
     "label": "Cận lâm sàng Tiêu hóa – Gan mật",
     "source_id": "SRC-001",
     "source_title": "CLS Tiêu hóa",
     "source_pages": 35,
-    "source_verification": "text_extraction_reviewed_visual_35_pages_not_yet_verified",
+    "source_verification": "visual_35_pages_reviewed_medical_validation_separate",
     "notion_note": "https://www.notion.so/4255a63d7bde816297caef1586c8b4a9"
   },
   "groups": [
@@ -207,7 +207,7 @@
     "Giữ nguyên liên kết SRC và vị trí trang đã xác minh; không đánh dấu thành thạo nội dung chưa được kiểm tra với tài liệu gốc."
   ],
   "caveats": [
-    "Đây là bản đồ khung từ nội dung đã trích xuất và học trong hội thoại, chưa phải bản xác minh đủ 35/35 trang PDF.",
+    "Đã kiểm tra trực quan đủ 35/35 trang PDF gốc ngày 2026-11-29; đây là xác minh độ phủ/truy xuất nguồn, không phải thẩm định y khoa.",
     "Không suy diễn số trang, ngưỡng xét nghiệm hoặc chi tiết chưa được xác nhận từ tài liệu gốc.",
     "Các mục con là cấu trúc để học và truy xuất, không phải khẳng định tất cả đều được trình bày đầy đủ trong PDF."
   ],

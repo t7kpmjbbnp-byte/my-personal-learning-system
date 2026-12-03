@@ -18,6 +18,17 @@ test("runtime inline JavaScript parses", () => {
   assert.doesNotThrow(() => new vm.Script(runtime));
 });
 
+test("CLS curriculum source-review metadata matches the page audit", () => {
+  const curriculum = readJson("cls_tieu_hoa_curriculum.json");
+  const audit = readJson("cls_tieu_hoa_source_audit.json");
+  assert.equal(audit.visual_page_review.status, "complete");
+  assert.equal(audit.visual_page_review.reviewed_pages, 35);
+  assert.equal(audit.visual_page_review.total_pages, 35);
+  assert.equal(curriculum.subject.source_verification,
+    "visual_35_pages_reviewed_medical_validation_separate");
+  assert.ok(curriculum.caveats.some(item => item.includes("35/35") && item.includes("không phải thẩm định y khoa")));
+});
+
 test("symptom curriculum is an independent 8-topic / 24-satellite catalog", () => {
   const symptom = readJson("trieu_chung_tieu_hoa_curriculum.json");
   const cls = readJson("cls_tieu_hoa_satellites.json");
