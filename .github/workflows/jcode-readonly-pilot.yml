@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: jcode-repository-intelligence-readonly
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   readonly-agent:
