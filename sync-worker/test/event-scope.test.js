@@ -131,3 +131,28 @@ test("hydrates legacy rows without appEvent while preserving event identity and 
   assert.equal(Object.hasOwn(restored, "cloudPayload"), false);
   assert.equal(Object.hasOwn(restored, "cloudUserPayload"), false);
 });
+
+
+test("preserves nested legacy details when an empty outer details object exists", () => {
+  const normalized = scope.normalizeEvent({
+    eventId: "legacy-empty-outer-details",
+    beforeLevel: 0,
+    afterLevel: 0,
+    details: {},
+    userPayload: {
+      details: {
+        lessonId: "legacy-lesson",
+        lessonBeforeLevel: 1,
+        lessonAfterLevel: 2,
+        evidence: "legacy evidence",
+        custom: "keep"
+      }
+    }
+  });
+  assert.equal(normalized.scope, "lesson");
+  assert.equal(normalized.lessonId, "legacy-lesson");
+  assert.equal(normalized.lessonLevelBefore, 1);
+  assert.equal(normalized.lessonLevelAfter, 2);
+  assert.equal(normalized.details.evidence, "legacy evidence");
+  assert.equal(normalized.details.custom, "keep");
+});
