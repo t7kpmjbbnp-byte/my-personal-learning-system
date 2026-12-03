@@ -40,5 +40,5 @@ jobs:
           DROPBOX_SOURCE_FOLDER: /File Ảnh Đề Nội
           NOTION_API_TOKEN: ${{ secrets.NOTION_API_TOKEN }}
           NOTION_DATA_SOURCE_ID: 4255a63d-7bde-81bb-8353-000b29d63cf3
-          DRY_RUN: ${{ github.event_name == 'schedule' || inputs.dry_run }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
         run: python 05_OPEN_SOURCE_LAB/scripts/dropbox_source_watcher.py

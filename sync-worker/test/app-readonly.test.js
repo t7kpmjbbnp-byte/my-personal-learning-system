@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
 const html = await readFile(new URL("../../03_KNOWLEDGE_GRAPH/universe.html", import.meta.url), "utf8");
+const eventScopeSource = await readFile(new URL("../../03_KNOWLEDGE_GRAPH/event-scope.js", import.meta.url), "utf8");
 
 test("universe app uses the owner login endpoint and signed session", () => {
   assert.match(html, /id="cloudSyncCheck"/);
@@ -67,7 +68,8 @@ test("new learning activity events are appended individually to the Notion event
   assert.match(html, /async function syncTopicActivityEvents\(topicId,record,meta\)/);
   assert.match(html, /eventId:event\.eventId/);
   assert.match(html, /baseRevision:Number\(meta\.revisions\[topicId\]\)\|\|0/);
-  assert.match(html, /payload:\{appEvent:event\}/);
+  assert.match(html, /payload:\{appEvent:scopedEvent\}/);
+  assert.match(html, /globalThis\.SachTroiEventScope\.normalizeEvent\(event\)/);
   assert.match(html, /writeSyncJson\(ACTIVITY_QUEUE_KEY,queue\)/);
   assert.match(html, /orphanedPending&&!events\.some/);
   assert.match(html, /await syncTopicActivityEvents\(id,state\.topics\[id\],meta\)/);
@@ -142,7 +144,7 @@ test("activity queue survives interruption between sequential events and resumes
     }
   };
   const helpers = source + "\nthis.runQueue = syncTopicActivityEvents;";
-  runInNewContext(helpers, sandbox);
+  runInNewContext(eventScopeSource + "\n" + helpers, sandbox);
   sandbox.getCloudActivityEvents = async () => requests.length >= 2 ? [{ eventId: "evt-1" }] : [];
   sandbox.deviceId = () => "test-device";
   const meta = { revisions: {} };
@@ -195,7 +197,7 @@ test("activity queue is not deleted when acknowledged revision cannot be persist
     }
   };
   const source = html.slice(start, end);
-  runInNewContext(source + "\nthis.runQueue = syncTopicActivityEvents;", sandbox);
+  runInNewContext(eventScopeSource + "\n" + source + "\nthis.runQueue = syncTopicActivityEvents;", sandbox);
   sandbox.getCloudActivityEvents = async () => [];
   sandbox.deviceId = () => "test-device";
   const meta = { revisions: {} };
