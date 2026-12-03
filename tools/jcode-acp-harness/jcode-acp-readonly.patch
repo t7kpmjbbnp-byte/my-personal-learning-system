@@ -65,7 +65,24 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 +	input.FilePath = target
 +
  	// Binary detection by extension (before reading content).
-@@ -100,9 +118,3 @@
+@@ -35,6 +35,7 @@
+ 		"file_path": {
+ 			Type:     schema.String,
+ 			Desc:     "The absolute path to the file to read (preferred). Relative paths are resolved against the working directory.",
+ 			Required: true,
+ 		},
++		// Offset/limit are intentionally omitted in this bounded pilot: one call returns the full small governance file.
+@@ -86,6 +87,10 @@
+ 	if input.FilePath == "" {
+ 		return "", toolErrf("missing_param", missingParamHint("file_path"), "file_path is required")
+ 	}
++	// Keep the pilot interface path-only. The model cannot invent character offsets
++	// and accidentally turn them into line offsets or fan out chunk reads.
++	input.Offset = 0
++	input.Limit = 2000
+ 	input.FilePath = r.env.ResolvePath(input.FilePath)
+
+@@ -100,9 +122,3 @@
  	if stat.IsDir {
 -		out, serr, err := ExecReadOnly(
 -			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
