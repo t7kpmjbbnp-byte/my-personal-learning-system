@@ -9,7 +9,7 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
  		env.NewAutomationCreateTool(),
  		env.NewAutomationListTool(),
  		env.NewAutomationDeleteTool(),
-@@ -679,15 +678,10 @@
+@@ -679,17 +678,11 @@
  	allTools = append(allTools, env.NewComputerTools()...)
  
 +	// SÁCH TRỜI ACP pilot: Approval mode exposes only the repository-scoped read tool.
@@ -19,7 +19,6 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
 +	planTools := []tool.BaseTool{
 +		env.NewReadTool(),
 +	}
--
 -	// Plan mode tools: read-only subset. Goal tools are included — like the
 -	// todo tools they only mutate session metadata, and the continuation
 -	// guard runs in every mode, so the agent must be able to inspect and
@@ -45,8 +44,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -83,4 +84,24 @@
- 	}
+@@ -84,3 +84,18 @@
  	input.FilePath = r.env.ResolvePath(input.FilePath)
  
 +	// SÁCH TRỜI repository-intelligence pilot: confine reads to the checked-out repository.
@@ -67,11 +65,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 +	input.FilePath = target
 +
  	// Binary detection by extension (before reading content).
- 	if detectBinaryByExtension(input.FilePath) {
- 		return "", fmt.Errorf("cannot read binary file %s (detected by extension %s)",
-@@ -105,11 +126,7 @@
- 	}
- 
+@@ -100,9 +115,3 @@
  	if stat.IsDir {
 -		out, serr, err := ExecReadOnly(
 -			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
@@ -82,5 +76,3 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -		return fmt.Sprintf("Path %s is a directory. Here is its structure:\n%s", input.FilePath, out), nil
 +		return "", fmt.Errorf("read disabled: directory listing is not available in repository-intelligence mode")
  	}
- 
- 	content, err := r.env.Exec.ReadFile(ctx, input.FilePath)
