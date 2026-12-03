@@ -1,0 +1,1658 @@
+{
+  "schemaVersion": 1,
+  "inventoryId": "sach-troi-open-source-and-system-inventory",
+  "reviewedAt": "2026-12-03",
+  "sourceOfTruth": "This inventory is a structured snapshot derived from the repository's existing Repository Registry, not a full scan of every GitHub repository accessible to the account.",
+  "counts": {
+    "total": 56,
+    "external": 39,
+    "internal": 17
+  },
+  "policy": {
+    "zeroCost": "No paid API, subscription, cloud credit, or payment card is assumed. Software being free/open-source does not make hosted inference, hosting, storage, compute, or usage limits free.",
+    "evidence": "CI/benchmark proves only the recorded test scope. It does not prove production readiness, real-device acceptance, installation on the user's laptop, or clinical content correctness.",
+    "installation": "Installation status is deliberately marked unverified unless explicit current evidence exists.",
+    "versioning": "Version is null where the registry does not pin a tested version. Verify upstream release, dependency tree, and license at the exact commit before adoption.",
+    "safety": "No automatic writes to Topic State/Event Log; no deployment, install, merge, or activation implied by this inventory."
+  },
+  "sources": [
+    {
+      "path": "03_KNOWLEDGE_GRAPH/repository-registry.html",
+      "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/repository-registry.html",
+      "role": "Primary source for 56 inventory records, status, license, cost, platform, evidence, and decision."
+    },
+    {
+      "path": "03_KNOWLEDGE_GRAPH/tool-evaluation.html",
+      "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/tool-evaluation.html",
+      "role": "Supplementary scoring and evaluation notes; scores are preliminary and do not equal approval."
+    },
+    {
+      "path": "05_OPEN_SOURCE_LAB/core-registry/cores.json",
+      "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/05_OPEN_SOURCE_LAB/core-registry/cores.json",
+      "role": "Separate core registry; intentionally retained as a separate governance layer."
+    }
+  ],
+  "statusDefinitions": {
+    "runtime": "Recorded as currently referenced/used in app or infrastructure; feature-level acceptance may still be incomplete.",
+    "pilot": "Isolated pilot only; not production runtime.",
+    "tested": "Has CI, benchmark, or test evidence; integration is not implied.",
+    "hold": "Evaluation paused or failed a gate; do not adopt until re-reviewed.",
+    "eval": "Assessed but not selected/approved for integration.",
+    "candidate": "Proposed or researched; evidence and adoption gates remain incomplete.",
+    "internal": "Internal project component; inspect evidence and limits before assuming active operation.",
+    "retired": "Retired from current workflow; retained for historical traceability.",
+    "disabled": "Code/workflow intentionally disabled; must remain off until separately approved."
+  },
+  "records": [
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "pilot",
+      "repo": "https://github.com/langchain-ai/langgraph",
+      "role": "Coordinator workflow có trạng thái, pause/resume, nhánh và human approval.",
+      "result": "Learning Core sandbox; CI Windows + Ubuntu đạt. PR #174, Open Source Lab run #194.",
+      "limit": "Chưa nối app học thật/kho tiến trình chuẩn; checkpoint sandbox in-memory; chưa có persistence adapter production.",
+      "license": "MIT theo dự án; xác minh version trước pin.",
+      "cost": "Mã nguồn miễn phí; model/provider có thể tính phí; pilot dùng TestModel offline.",
+      "platform": "Python 3.12; Windows + Ubuntu CI.",
+      "decision": "Ứng viên coordinator chính; chưa vào runtime người học.",
+      "evidence": "PR #162, #166–#168, #172, #174",
+      "links": [
+        {
+          "label": "PR #174",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/174"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Pilot cô lập; chưa phải runtime production."
+    },
+    {
+      "id": "pydantic",
+      "name": "Pydantic AI",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "pilot",
+      "repo": "https://github.com/pydantic/pydantic-ai",
+      "role": "Specialist tạo đầu ra có schema và kiểm tra kiểu dữ liệu.",
+      "result": "Kết hợp LangGraph trong pilot; TestModel offline; CI synthetic đạt.",
+      "limit": "Không phải coordinator thứ hai; chưa dùng model thật hoặc ghi dữ liệu người học.",
+      "license": "MIT; xác minh version.",
+      "cost": "SDK miễn phí; inference có thể tốn phí.",
+      "platform": "Python 3.12; Windows + Ubuntu CI.",
+      "decision": "Giữ làm specialist khi schema đem lại lợi ích.",
+      "evidence": "PR #162, #166–#168, #172, #174",
+      "links": [
+        {
+          "label": "PR #174",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/174"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Pilot cô lập; chưa phải runtime production."
+    },
+    {
+      "id": "agents",
+      "name": "OpenAI Agents SDK",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "tested",
+      "repo": "https://github.com/openai/openai-agents-python",
+      "role": "Tool handoff, guardrails và agent workflow.",
+      "result": "Offline approval/rejection 5/5 trên Windows và Ubuntu.",
+      "limit": "Không tích hợp app; chưa chứng minh durable process restart; không chạy song song như coordinator thứ hai.",
+      "license": "MIT; kiểm tra version.",
+      "cost": "SDK miễn phí; API model có thể tính phí.",
+      "platform": "Python; CI Windows + Ubuntu.",
+      "decision": "Giữ làm phương án thay thế/specialist cho use case cụ thể.",
+      "evidence": "PR #172; offline ScriptedModel",
+      "links": [
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "msagent",
+      "name": "Microsoft Agent Framework",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "hold",
+      "repo": "https://github.com/microsoft/agent-framework",
+      "role": "Workflow/agent orchestration, phù hợp đánh giá nếu có nhu cầu Microsoft/.NET.",
+      "result": "Đã có benchmark approval + checkpoint restore.",
+      "limit": "Benchmark thất bại ở test phase; bản sửa cần CI xác nhận; chưa có pass được công nhận.",
+      "license": "Cần xác minh version.",
+      "cost": "Mã nguồn; model/provider tùy chọn.",
+      "platform": "Python/.NET; Windows + Ubuntu benchmark.",
+      "decision": "Giữ hồ sơ, tạm dừng tích hợp.",
+      "evidence": "PR #172; initial benchmark fail, fix CI pending",
+      "links": [
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Tạm dừng; không tích hợp/cài mới."
+    },
+    {
+      "id": "crewai",
+      "name": "CrewAI",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "hold",
+      "repo": "https://github.com/crewAIInc/crewAI",
+      "role": "Phối hợp nhiều agent/role và Flow.",
+      "result": "Linear approval pass; parallel pause/join regression fail 5/5 trên Windows và Ubuntu.",
+      "limit": "Chưa xử lý được fanout/join trong benchmark; trùng vai trò coordinator với LangGraph.",
+      "license": "MIT theo dự án; xác minh version.",
+      "cost": "Framework miễn phí; model có thể tính phí.",
+      "platform": "Python; Windows + Ubuntu.",
+      "decision": "Giữ ứng viên, không chạy cạnh LangGraph.",
+      "evidence": "PR #172",
+      "links": [
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Tạm dừng; không tích hợp/cài mới."
+    },
+    {
+      "id": "autogen",
+      "name": "AutoGen",
+      "kind": "external",
+      "cat": "Điều phối AI",
+      "status": "candidate",
+      "repo": "https://github.com/microsoft/autogen",
+      "role": "Framework multi-agent.",
+      "result": "Có trong danh sách ứng viên; chưa thấy benchmark đủ điều kiện.",
+      "limit": "Chồng lấn LangGraph/CrewAI/Agents SDK.",
+      "license": "Rà soát upstream trước khi chọn.",
+      "cost": "Mã nguồn; model tùy chọn.",
+      "platform": "Chưa benchmark cấu hình SÁCH TRỜI.",
+      "decision": "Dự bị, không cài cùng coordinator chính.",
+      "evidence": "Ma trận orchestration",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/microsoft/autogen"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "openspec",
+      "name": "OpenSpec",
+      "kind": "external",
+      "cat": "Quản trị phát triển",
+      "status": "tested",
+      "repo": "https://github.com/Fission-AI/OpenSpec",
+      "role": "Đặc tả thay đổi, proposal/spec/tasks và kiểm soát yêu cầu.",
+      "result": "Hybrid SDD validation 2 pass / 0 fail trong PR #158.",
+      "limit": "Cần tránh nguồn spec mâu thuẫn; không thay thế review.",
+      "license": "MIT theo upstream; xác minh version.",
+      "cost": "Miễn phí.",
+      "platform": "CLI/dev workflow.",
+      "decision": "Giữ làm control plane đặc tả.",
+      "evidence": "PR #158; run 46702149450",
+      "links": [
+        {
+          "label": "PR #158",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "speckit",
+      "name": "GitHub Spec Kit",
+      "kind": "external",
+      "cat": "Quản trị phát triển",
+      "status": "tested",
+      "repo": "https://github.com/github/spec-kit",
+      "role": "Khung spec-driven development phối hợp OpenSpec.",
+      "result": "Được đưa vào hybrid SDD workflow/roadmap.",
+      "limit": "Phân vai rõ với OpenSpec để tránh nhân đôi yêu cầu.",
+      "license": "MIT theo upstream; xác minh version.",
+      "cost": "Miễn phí.",
+      "platform": "CLI/dev workflow.",
+      "decision": "Giữ; dùng theo vai trò phân định.",
+      "evidence": "PR #158; hybrid SDD validation",
+      "links": [
+        {
+          "label": "PR #158",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "backstage",
+      "name": "Backstage",
+      "kind": "external",
+      "cat": "Quản trị phát triển",
+      "status": "eval",
+      "repo": "https://github.com/backstage/backstage",
+      "role": "Developer portal, catalog, TechDocs, scaffolder và plugin ecosystem.",
+      "result": "Đã có fit assessment riêng.",
+      "limit": "Quá nặng quy mô hiện tại; GitHub + Open Source Lab + OpenSpec đủ làm control plane.",
+      "license": "Apache-2.0; xác minh version.",
+      "cost": "Mã nguồn miễn phí nhưng cần service/DB và công bảo trì.",
+      "platform": "Backend service; không phù hợp Pages-only.",
+      "decision": "Không cài lúc này.",
+      "evidence": "PR #171",
+      "links": [
+        {
+          "label": "PR #171",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/171"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Đã đánh giá sơ bộ; chưa phê duyệt tích hợp."
+    },
+    {
+      "id": "diagram",
+      "name": "Diagram Design",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "tested",
+      "repo": "https://github.com/cathrynlavery/diagram-design",
+      "role": "Ngữ pháp thiết kế sơ đồ: loại hình, ngữ nghĩa, connector, bố cục, màu và accessibility.",
+      "result": "Skill tham khảo .agents/skills/diagram-design/SKILL.md; license MIT; đã thử bằng sơ đồ kiến trúc và showcase.",
+      "limit": "Curated subset, không phải đủ 52 loại; skill/tài liệu chứ không phải editor tương tác trong app.",
+      "license": "MIT theo PR #136.",
+      "cost": "Miễn phí; không cần API trả phí.",
+      "platform": "ChatGPT/Codex; HTML/SVG.",
+      "decision": "Giữ làm chuẩn thiết kế sơ đồ.",
+      "evidence": "PR #136, #137, #149, #150, #151",
+      "links": [
+        {
+          "label": "PR #136",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/136"
+        },
+        {
+          "label": "PR #137",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/137"
+        },
+        {
+          "label": "Skill",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/.agents/skills/diagram-design/SKILL.md"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "three",
+      "name": "Three.js",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "runtime",
+      "repo": "https://github.com/mrdoob/three.js",
+      "role": "Engine WebGL/3D cho vũ trụ, hành tinh mẹ, vệ tinh và camera.",
+      "result": "universe.html có sử dụng THREE và three.min.js.",
+      "limit": "Cần xác minh version/CDN và nghiệm thu iPhone Safari; không có nghĩa mọi cảnh đã qua test thiết bị thật.",
+      "license": "MIT; xác minh version.",
+      "cost": "Miễn phí; tải thư viện/GPU thiết bị.",
+      "platform": "WebGL iOS Safari và desktop.",
+      "decision": "Đang là công nghệ 3D runtime cốt lõi.",
+      "evidence": "universe.html; PR #32, #64, #116–#119",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/mrdoob/three.js"
+        },
+        {
+          "label": "Universe source",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/universe.html"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "cyto",
+      "name": "Cytoscape.js",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/cytoscape/cytoscape.js",
+      "role": "Đồ họa mạng node-edge 2D, lọc và tương tác graph.",
+      "result": "Từng được nêu là ứng viên knowledge graph.",
+      "limit": "Chưa có bằng chứng package trong app; atlas hiện dùng SVG/JS riêng.",
+      "license": "MIT theo upstream; xác minh.",
+      "cost": "Miễn phí.",
+      "platform": "JavaScript browser.",
+      "decision": "Chỉ tích hợp nếu benchmark tốt hơn atlas hiện tại.",
+      "evidence": "Ứng viên đồ họa; chưa có PR tích hợp xác nhận",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/cytoscape/cytoscape.js"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "graphviz",
+      "name": "Graphviz",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://graphviz.org/",
+      "role": "Tự động bố trí node-edge từ DOT.",
+      "result": "Phát hiện lại trong rà soát hệ sinh thái sơ đồ.",
+      "limit": "Renderer/layout engine, không phải editor 3D hoặc trình học.",
+      "license": "EPL-1.0; xác minh thành phần.",
+      "cost": "Miễn phí.",
+      "platform": "CLI/server; browser cần renderer phù hợp.",
+      "decision": "Ứng viên cho sơ đồ tự động, chưa cài.",
+      "evidence": "Rà soát hệ sinh thái 02/12/2026",
+      "links": [
+        {
+          "label": "Website",
+          "url": "https://graphviz.org/"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "mermaid",
+      "name": "Mermaid",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/mermaid-js/mermaid",
+      "role": "Sơ đồ bằng văn bản trong Markdown: flowchart, sequence, state, mindmap.",
+      "result": "Có thể dùng cho tài liệu; chưa xác minh package app runtime.",
+      "limit": "Không thay sơ đồ 3D; không phù hợp mọi layout phức tạp.",
+      "license": "MIT; xác minh upstream.",
+      "cost": "Miễn phí.",
+      "platform": "JavaScript/Markdown.",
+      "decision": "Giữ ở lớp tài liệu; không thêm runtime nếu không cần.",
+      "evidence": "Rà soát sơ đồ; chưa có PR tích hợp",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/mermaid-js/mermaid"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "openflowkit",
+      "name": "OpenFlowKit",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/openflowkit/openflowkit",
+      "role": "Canvas sơ đồ local-first, import Mermaid/D2/Structurizr, AI/MCP và repo mapping có citation.",
+      "result": "Phát hiện trong đợt rà soát; chưa thấy bằng chứng từng benchmark/tích hợp.",
+      "limit": "Cần kiểm tra MCP permissions, dependency, import/export, local-first và license file.",
+      "license": "Repo mô tả MIT; cần xác minh license tại commit.",
+      "cost": "Core miễn phí theo mô tả; AI tùy chọn.",
+      "platform": "Local/desktop; chưa thử iPhone.",
+      "decision": "Ứng viên mới, chưa cài.",
+      "evidence": "Tìm thấy trong audit GitHub 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/openflowkit/openflowkit"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "gitdiagram",
+      "name": "GitDiagram",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/ahmedkhaleel2004/gitdiagram",
+      "role": "Sinh sơ đồ kiến trúc tương tác từ repo và liên kết node tới file.",
+      "result": "Ứng viên mới phát hiện khi rà soát web.",
+      "limit": "AI graph có thể bỏ sót; hosted/private repo cần cân nhắc token và dữ liệu riêng; không thay AST.",
+      "license": "Cần kiểm tra repo và điều khoản dịch vụ.",
+      "cost": "Có giới hạn miễn phí; API key có thể cần khi vượt hạn mức/tự host.",
+      "platform": "Web/Next.js; local setup có dịch vụ phụ trợ.",
+      "decision": "Chỉ dùng đọc repo công khai trước; không cấp token repo riêng.",
+      "evidence": "Audit web 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/ahmedkhaleel2004/gitdiagram"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "codeflow",
+      "name": "CodeFlow",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/braedonsaunders/codeflow",
+      "role": "Đồ thị kiến trúc/dependency tương tác, mode folder/layer/churn/blast.",
+      "result": "Ứng viên mới phát hiện; README công bố MIT và local browser analysis.",
+      "limit": "Cần xác minh bao phủ ngôn ngữ, độ chính xác AST, API limits và dữ liệu có rời máy không.",
+      "license": "MIT theo README; xác minh commit.",
+      "cost": "Miễn phí; GitHub API có rate limits.",
+      "platform": "Browser; local file mode theo README.",
+      "decision": "Đáng thử với allowlist, chưa tích hợp.",
+      "evidence": "Audit web 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/braedonsaunders/codeflow"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "reactflow",
+      "name": "React Flow",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/xyflow/xyflow",
+      "role": "UI node-edge editor/viewer có thể làm trình biên tập sơ đồ.",
+      "result": "Ứng viên phát hiện trong danh mục diagram.",
+      "limit": "Cần React và layout engine riêng; chưa tích hợp.",
+      "license": "MIT core; xác minh edition.",
+      "cost": "Core miễn phí; feature/service tùy chọn.",
+      "platform": "React web.",
+      "decision": "Chỉ xét nếu xây editor sơ đồ riêng.",
+      "evidence": "Audit hệ sinh thái 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/xyflow/xyflow"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "elk",
+      "name": "ELK.js",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/kieler/elkjs",
+      "role": "Thuật toán bố trí graph và định tuyến connector.",
+      "result": "Ứng viên layout engine, chưa tích hợp.",
+      "limit": "Không tự vẽ UI; cần SVG/React Flow renderer.",
+      "license": "EPL-2.0; xác minh.",
+      "cost": "Miễn phí.",
+      "platform": "JavaScript browser/Node.",
+      "decision": "Chỉ dùng khi layout atlas có vấn đề đo được.",
+      "evidence": "Audit hệ sinh thái 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/kieler/elkjs"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "excalidraw",
+      "name": "Excalidraw",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/excalidraw/excalidraw",
+      "role": "Whiteboard vẽ tay để brainstorm/phác thảo.",
+      "result": "Ứng viên mới phát hiện; chưa tích hợp.",
+      "limit": "Không phải source-of-truth hay 3D universe.",
+      "license": "MIT; xác minh.",
+      "cost": "Core miễn phí.",
+      "platform": "Web; embed/self-host cần đánh giá.",
+      "decision": "Không ưu tiên so với Diagram Design + SVG hiện có.",
+      "evidence": "Audit hệ sinh thái 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/excalidraw/excalidraw"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "drawio",
+      "name": "draw.io",
+      "kind": "external",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "candidate",
+      "repo": "https://github.com/jgraph/drawio",
+      "role": "Editor sơ đồ trực quan, file .drawio chỉnh sửa được.",
+      "result": "Ứng viên cho sơ đồ cần biên tập thủ công.",
+      "limit": "Cần quản lý version/file; không tự hiểu toàn bộ repo.",
+      "license": "Apache-2.0; xác minh.",
+      "cost": "Ứng dụng miễn phí.",
+      "platform": "Web/desktop.",
+      "decision": "Có thể dùng ngoài app để biên tập sơ đồ chính thức.",
+      "evidence": "Audit hệ sinh thái 02/12/2026",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/jgraph/drawio"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "docling",
+      "name": "Docling",
+      "kind": "external",
+      "cat": "OCR & học liệu",
+      "status": "hold",
+      "repo": "https://github.com/docling-project/docling",
+      "role": "Trích xuất/chuẩn hóa PDF, layout, bảng và hình.",
+      "result": "Có trong Open Source Lab; synthetic fixtures và security review notes.",
+      "limit": "Workflow smoke hard-disabled; advisory/dependency lock, SBOM, sandbox/security gates chưa đóng.",
+      "license": "MIT theo upstream; dependency tree cần rà soát.",
+      "cost": "Miễn phí; CPU/RAM/storage đáng kể.",
+      "platform": "Python; Windows cần benchmark.",
+      "decision": "HOLD cài/chạy nguồn thật.",
+      "evidence": "PR #88, #105; workflow disabled",
+      "links": [
+        {
+          "label": "PR #88",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/88"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/docling-project/docling"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Tạm dừng; không tích hợp/cài mới."
+    },
+    {
+      "id": "paddle",
+      "name": "PaddleOCR",
+      "kind": "external",
+      "cat": "OCR & học liệu",
+      "status": "candidate",
+      "repo": "https://github.com/PaddlePaddle/PaddleOCR",
+      "role": "OCR đa ngôn ngữ, layout/table/document parsing.",
+      "result": "Ứng viên trong roadmap sau khi cổng OCR được rà soát.",
+      "limit": "Chưa có benchmark chấp nhận cho ảnh y khoa tiếng Việt; không xử lý tài liệu riêng trong CI.",
+      "license": "Apache-2.0; model weights/dependencies cần kiểm tra riêng.",
+      "cost": "Miễn phí; model download và tài nguyên CPU/GPU.",
+      "platform": "Python Windows/Linux; không chạy trực tiếp trong PWA iPhone.",
+      "decision": "Chỉ benchmark synthetic/nguồn được phép.",
+      "evidence": "PR #158 và Open Source Lab roadmap",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/PaddlePaddle/PaddleOCR"
+        },
+        {
+          "label": "PR #158",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract OCR",
+      "kind": "external",
+      "cat": "OCR & học liệu",
+      "status": "tested",
+      "repo": "https://github.com/tesseract-ocr/tesseract",
+      "role": "Baseline OCR để đo CER/WER và khả năng đọc tiếng Việt.",
+      "result": "Synthetic Vietnamese baseline một trang và PDF ba trang; sensitivity mild/moderate/hard có báo cáo.",
+      "limit": "Synthetic-only; không phải benchmark Docling/PaddleOCR hoặc nguồn y khoa thật; sơ đồ/mũi tên còn yếu.",
+      "license": "Apache-2.0; xác minh.",
+      "cost": "Miễn phí; CPU + language data.",
+      "platform": "Windows/Linux local.",
+      "decision": "Giữ làm baseline đối chứng, không mặc định là engine cuối.",
+      "evidence": "PR #88/#105 benchmark reports",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/tesseract-ocr/tesseract"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "senocr",
+      "name": "SenOCR-Vi",
+      "kind": "external",
+      "cat": "OCR & học liệu",
+      "status": "candidate",
+      "repo": "https://github.com/search?q=SenOCR-Vi&type=repositories",
+      "role": "Ứng viên OCR tiếng Việt từng được nhắc trong đánh giá trước.",
+      "result": "Tên đã xuất hiện trong trao đổi; chưa tìm được upstream chính xác trong lượt kiểm tra hiện tại.",
+      "limit": "Chưa xác minh repo, license, model size/INT8; con số 1.56 GB chưa được xác thực độc lập.",
+      "license": "Chưa xác minh.",
+      "cost": "Chưa xác minh.",
+      "platform": "Chưa xác minh.",
+      "decision": "Chờ xác nhận đúng repo.",
+      "evidence": "Lịch sử trao đổi; tìm kiếm GitHub 02/12 không có kết quả khớp",
+      "links": [
+        {
+          "label": "Tìm repo",
+          "url": "https://github.com/search?q=SenOCR-Vi&type=repositories"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "ragflow",
+      "name": "RAGFlow",
+      "kind": "external",
+      "cat": "Truy xuất tri thức",
+      "status": "hold",
+      "repo": "https://github.com/infiniflow/ragflow",
+      "role": "RAG/document understanding pipeline.",
+      "result": "Có trong Open Source Lab candidate register.",
+      "limit": "PR #88 ghi elevated-risk hold do unresolved issues/advisories; chưa benchmark đủ điều kiện.",
+      "license": "Apache-2.0 core; kiểm tra version/dependencies.",
+      "cost": "Mã nguồn miễn phí; server/vector DB/model tốn tài nguyên.",
+      "platform": "Self-host server.",
+      "decision": "HOLD, không triển khai.",
+      "evidence": "PR #88",
+      "links": [
+        {
+          "label": "PR #88",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/88"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/infiniflow/ragflow"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Tạm dừng; không tích hợp/cài mới."
+    },
+    {
+      "id": "pageindex",
+      "name": "PageIndex",
+      "kind": "external",
+      "cat": "Truy xuất tri thức",
+      "status": "hold",
+      "repo": "https://github.com/VectifyAI/PageIndex",
+      "role": "Index/retrieval theo cấu trúc trang/tài liệu.",
+      "result": "Có trong Open Source Lab candidate register.",
+      "limit": "Elevated-risk hold trong PR #88; phải xử lý issues/advisories trước.",
+      "license": "Chưa xác minh version/dependency.",
+      "cost": "Mã nguồn; model/provider có thể tính phí.",
+      "platform": "Chưa benchmark.",
+      "decision": "HOLD, chưa cài.",
+      "evidence": "PR #88",
+      "links": [
+        {
+          "label": "PR #88",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/88"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/VectifyAI/PageIndex"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Tạm dừng; không tích hợp/cài mới."
+    },
+    {
+      "id": "llama",
+      "name": "LlamaIndex",
+      "kind": "external",
+      "cat": "Truy xuất tri thức",
+      "status": "candidate",
+      "repo": "https://github.com/run-llama/llama_index",
+      "role": "Framework ingestion/index/retrieval cho RAG.",
+      "result": "Được ghi nhận là một trong hai lựa chọn retrieval.",
+      "limit": "Chưa benchmark recall/citation/latency trên nguồn CTUMP; không cài song song Haystack.",
+      "license": "MIT; kiểm tra package cụ thể.",
+      "cost": "Core miễn phí; model/vector DB/API có thể tính phí.",
+      "platform": "Python; storage/service tùy cấu hình.",
+      "decision": "Chờ benchmark ground truth, so với Haystack.",
+      "evidence": "Ma trận capability #172",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/run-llama/llama_index"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "haystack",
+      "name": "Haystack",
+      "kind": "external",
+      "cat": "Truy xuất tri thức",
+      "status": "candidate",
+      "repo": "https://github.com/deepset-ai/haystack",
+      "role": "Pipeline RAG/retrieval có component graph.",
+      "result": "Phương án thay thế LlamaIndex.",
+      "limit": "Chưa benchmark tài liệu y khoa có citation; chỉ chọn một framework RAG.",
+      "license": "Apache-2.0; xác minh.",
+      "cost": "Core miễn phí; service/model tùy chọn.",
+      "platform": "Python.",
+      "decision": "Chờ benchmark với LlamaIndex; không cài cả hai.",
+      "evidence": "Ma trận capability #172",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/deepset-ai/haystack"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "fsrs",
+      "name": "FSRS / py-fsrs",
+      "kind": "external",
+      "cat": "Học tập & sư phạm",
+      "status": "pilot",
+      "repo": "https://github.com/open-spaced-repetition/py-fsrs",
+      "role": "Thuật toán lịch ôn tập thích nghi.",
+      "result": "Py-FSRS 6.3.4 là optional review input trong LangGraph pilot; recommendation proposal sau approval.",
+      "limit": "Chưa là nguồn quyết định tiến trình thật; chưa nối mastery/forgetting production.",
+      "license": "MIT; xác minh.",
+      "cost": "Miễn phí.",
+      "platform": "Python.",
+      "decision": "Giữ làm scheduler; không thay 5 mức ánh sáng và event history.",
+      "evidence": "PR #174",
+      "links": [
+        {
+          "label": "PR #174",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/174"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/open-spaced-repetition/py-fsrs"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Pilot cô lập; chưa phải runtime production."
+    },
+    {
+      "id": "socratic",
+      "name": "Socratic Tutor",
+      "kind": "internal",
+      "cat": "Học tập & sư phạm",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/.agents/skills/socratic-tutor",
+      "role": "Policy dạy một câu hỏi dẫn dắt/lượt, gợi ý trước đáp án, đánh giá năng lực và ôn lỗi.",
+      "result": "Policy được đưa vào LangGraph pilot: một MCQ/lượt, hint trước, giải thích sau ba lần sai.",
+      "limit": "Không phải framework agent; câu hỏi y khoa phải có nguồn và kiểm duyệt.",
+      "license": "Nội bộ; theo license repo.",
+      "cost": "Không cần dịch vụ riêng.",
+      "platform": "Skill/policy và pilot.",
+      "decision": "Giữ làm phương pháp dạy cốt lõi.",
+      "evidence": "Socratic Tutor skill; PR #174",
+      "links": [
+        {
+          "label": "Skill",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/.agents/skills/socratic-tutor"
+        },
+        {
+          "label": "PR #174",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/174"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "opentutor",
+      "name": "OpenTutor",
+      "kind": "external",
+      "cat": "Học tập & sư phạm",
+      "status": "candidate",
+      "repo": "https://github.com/search?q=OpenTutor&type=repositories",
+      "role": "Tên dự án tham khảo trợ giảng/học tập.",
+      "result": "Có trong danh sách đánh giá cũ; nhiều repo trùng tên.",
+      "limit": "Chưa xác định upstream chính xác; chưa benchmark/tích hợp; không thay Socratic Tutor.",
+      "license": "Chưa xác minh.",
+      "cost": "Chưa xác minh.",
+      "platform": "Chưa xác minh.",
+      "decision": "Cần disambiguate repo trước khi shortlist.",
+      "evidence": "Lịch sử trao đổi; tìm kiếm trả về nhiều repo",
+      "links": [
+        {
+          "label": "Tìm repo",
+          "url": "https://github.com/search?q=OpenTutor&type=repositories"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "kind": "external",
+      "cat": "Kiểm thử & tự động hóa",
+      "status": "tested",
+      "repo": "https://github.com/microsoft/playwright",
+      "role": "Browser automation và smoke/e2e UI checks.",
+      "result": "PR #161 merged; Chromium smoke desktop, phone-width/overflow và fullscreen; chạy isolated CI.",
+      "limit": "Không thay manual acceptance iPhone Safari thật.",
+      "license": "Apache-2.0; xác minh.",
+      "cost": "Miễn phí; CI runner minutes.",
+      "platform": "Windows/Linux/macOS; browser engines.",
+      "decision": "Giữ cho browser testing, không thêm app runtime.",
+      "evidence": "PR #161 merged commit 1072c49a...",
+      "links": [
+        {
+          "label": "PR #161",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/161"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/microsoft/playwright"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "langfuse",
+      "name": "Langfuse",
+      "kind": "external",
+      "cat": "Quan sát & đánh giá AI",
+      "status": "candidate",
+      "repo": "https://github.com/langfuse/langfuse",
+      "role": "Tracing, prompt/version management và AI observability.",
+      "result": "Được giữ trong capability matrix như công cụ tương lai.",
+      "limit": "Chưa tích hợp; telemetry có thể nhạy cảm; trùng lặp Phoenix.",
+      "license": "MIT core theo ma trận; xác minh edition/version.",
+      "cost": "Self-host có chi phí vận hành; cloud có gói phí.",
+      "platform": "Backend service.",
+      "decision": "Chưa triển khai; chỉ bật khi có nhu cầu đo lỗi/chất lượng.",
+      "evidence": "Ma trận #172",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/langfuse/langfuse"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "phoenix",
+      "name": "Arize Phoenix",
+      "kind": "external",
+      "cat": "Quan sát & đánh giá AI",
+      "status": "candidate",
+      "repo": "https://github.com/Arize-ai/phoenix",
+      "role": "LLM tracing/evaluation/observability.",
+      "result": "Được giữ trong ma trận như lựa chọn monitoring.",
+      "limit": "Chưa tích hợp; chồng lấn Langfuse; không cần chạy cả hai.",
+      "license": "Apache-2.0 theo upstream; xác minh edition.",
+      "cost": "Open-source; hosting/cloud tùy chọn.",
+      "platform": "Backend service.",
+      "decision": "Chờ nhu cầu; so với Langfuse rồi chọn một.",
+      "evidence": "Ma trận #172",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/Arize-ai/phoenix"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "kind": "external",
+      "cat": "Mô hình cục bộ",
+      "status": "candidate",
+      "repo": "https://github.com/ollama/ollama",
+      "role": "Chạy model local giảm phụ thuộc API ngoài.",
+      "result": "Được giữ làm phương án tùy chọn.",
+      "limit": "Chưa benchmark laptop; model size/RAM/GPU/điện năng có thể không phù hợp.",
+      "license": "Runtime và từng model có license riêng.",
+      "cost": "Runtime miễn phí; model storage/phần cứng là chi phí.",
+      "platform": "Windows/macOS/Linux; không mặc định iPhone.",
+      "decision": "Không bật mặc định; thử sau khi đo phần cứng.",
+      "evidence": "Ma trận #172",
+      "links": [
+        {
+          "label": "Upstream",
+          "url": "https://github.com/ollama/ollama"
+        },
+        {
+          "label": "PR #172",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/172"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "graphify",
+      "name": "Graphify",
+      "kind": "external",
+      "cat": "Phân tích code",
+      "status": "tested",
+      "repo": "https://github.com/Graphify-Labs/graphify",
+      "role": "Đồ thị code/AST nhẹ để truy vấn cấu trúc repository.",
+      "result": "CLI 0.9.124 trên Windows + Linux CI; 20 file, 143 nodes, 322 edges; query pass; refined build khoảng 4.8–5.0s.",
+      "limit": "Code-only/no-cluster; 2 test files không có AST symbols; chưa thử laptop thật, incremental rebuild, MCP/ChatGPT; không đọc PDF/HTML/learner data.",
+      "license": "Kiểm tra license upstream tại commit sử dụng.",
+      "cost": "Không dùng paid API trong pilot.",
+      "platform": "Python 3.12; Windows + Linux CI.",
+      "decision": "Ưu tiên code graph nhẹ; chưa xác nhận cài laptop hoặc app runtime.",
+      "evidence": "PR #158, #159",
+      "links": [
+        {
+          "label": "PR #159",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/159"
+        },
+        {
+          "label": "PR #158",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158"
+        },
+        {
+          "label": "Upstream",
+          "url": "https://github.com/Graphify-Labs/graphify"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "gitnexus",
+      "name": "GitNexus",
+      "kind": "external",
+      "cat": "Phân tích code",
+      "status": "tested",
+      "repo": "https://github.com/search?q=GitNexus&type=repositories",
+      "role": "Code knowledge graph sâu hơn, clusters và flows.",
+      "result": "Cùng corpus: 528 nodes / 1,319 edges, 31 clusters / 17 flows; Windows 169.58s, Linux 27.33s. PR #165 thêm maintenance check thủ công, 4 lệnh GitNexus không lỗi trên baseline.",
+      "limit": "Chậm hơn Graphify; FTS/BM25 unavailable; license PolyForm Noncommercial 1.0.0, không phù hợp thương mại nếu chưa có quyền khác.",
+      "license": "PolyForm Noncommercial 1.0.0 theo PR #158.",
+      "cost": "Mã nguồn nhưng hạn chế license; compute cao hơn trong pilot.",
+      "platform": "Windows/Linux CI.",
+      "decision": "Giữ cho phân tích chuyên sâu phi thương mại; Graphify dùng thường ngày.",
+      "evidence": "PR #158 comparative corpus; PR #165 optional manual maintenance check",
+      "links": [
+        {
+          "label": "PR #158",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/158"
+        },
+        {
+          "label": "Tìm repo",
+          "url": "https://github.com/search?q=GitNexus&type=repositories"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Có bằng chứng CI/benchmark; không đồng nghĩa đã tích hợp runtime."
+    },
+    {
+      "id": "source",
+      "name": "Source Engine",
+      "kind": "internal",
+      "cat": "OCR & học liệu",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/05_OPEN_SOURCE_LAB",
+      "role": "Reader cục bộ, manifest, JSONL units, hash/fingerprint và provenance.",
+      "result": "Reader giới hạn byte/page/pixel/DPI/image candidates; adapter nối output vào OCR review report/sidecar; synthetic CI pass.",
+      "limit": "Không tự OCR; figure/table cần review; không tự xuất bản tri thức hay tạo câu hỏi.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Python local; xử lý PDF cục bộ.",
+      "platform": "Windows/Linux Python.",
+      "decision": "Giữ làm nền tiếp nhận nguồn có kiểm soát.",
+      "evidence": "PR #163, #169; commit 7c253560",
+      "links": [
+        {
+          "label": "PR #163",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/163"
+        },
+        {
+          "label": "PR #169",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/169"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "ocrbridge",
+      "name": "OCR Review Bridge",
+      "kind": "internal",
+      "cat": "OCR & học liệu",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/05_OPEN_SOURCE_LAB",
+      "role": "Chuyển Source Engine manifest + JSONL thành report theo trang và audit sidecar.",
+      "result": "Fail-closed với extraction fail, source/version mismatch, duplicate IDs, missing provenance, empty text; output PENDING_HUMAN.",
+      "limit": "Không chạy OCR engine, không gọi Notion, không ghi question bank/progress; reviewer identity trong pilot chưa authenticated.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Không cần API.",
+      "platform": "Python local/CI.",
+      "decision": "Giữ làm cầu nối kiểm duyệt, không gọi nó là OCR engine.",
+      "evidence": "PR #169 merged",
+      "links": [
+        {
+          "label": "PR #169",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/169"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "lab",
+      "name": "Open Source Lab",
+      "kind": "internal",
+      "cat": "Quản trị phát triển",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/05_OPEN_SOURCE_LAB",
+      "role": "Registry ứng viên, synthetic fixtures, validator, benchmark và adoption gates.",
+      "result": "Nhiều workflow kiểm định riêng; LangGraph sandbox validation run #194 pass.",
+      "limit": "CI chỉ chứng minh phạm vi test chạy; không tự phê duyệt cài đặt hoặc dữ liệu thật.",
+      "license": "Thành phần nội bộ.",
+      "cost": "GitHub Actions minutes; synthetic tests không cần API trả phí.",
+      "platform": "GitHub Actions Windows/Ubuntu.",
+      "decision": "Giữ làm trung tâm đánh giá repo trước tích hợp.",
+      "evidence": "PR #88, #105, #158–#174",
+      "links": [
+        {
+          "label": "Open Source Lab",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/05_OPEN_SOURCE_LAB"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "atlas",
+      "name": "Architecture Intelligence / Knowledge Atlas",
+      "kind": "internal",
+      "cat": "Đồ họa & sơ đồ",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/command-center.html",
+      "role": "Bản đồ kiến trúc nội bộ, 6 chặng, component explorer, search/filter và source links.",
+      "result": "PR #143 ghi 29 nodes, 44 relationships và 96-file categorized inventory; #145/#146 cải tiến explorer.",
+      "limit": "Mô tả kiến trúc theo bằng chứng, không phải live telemetry hoặc repo registry tự đồng bộ.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Static HTML/SVG/JS trên GitHub Pages.",
+      "platform": "iPhone + desktop browser.",
+      "decision": "Giữ; Registry mới bổ sung lớp quản trị repo/công cụ.",
+      "evidence": "PR #140–#146",
+      "links": [
+        {
+          "label": "Architecture Intelligence",
+          "url": "https://t7kpmjbbnp-byte.github.io/my-personal-learning-system/command-center.html"
+        },
+        {
+          "label": "PR #143",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/143"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "sync",
+      "name": "Progress Sync Plane",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "runtime",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/sync-worker",
+      "role": "Pages local state + explicit Cloudflare Worker API + Notion Topic State/Event Log; sync iPhone/laptop.",
+      "result": "Owner auth, explicit sync, backup-before-sync, revision/event safeguards và history hydration.",
+      "limit": "Sync chủ động; Worker deploy thủ công; conflict không tự chọn winner.",
+      "license": "Thành phần nội bộ; Cloudflare/Notion theo tài khoản.",
+      "cost": "Free-tier/usage limits cần theo dõi.",
+      "platform": "iPhone + Windows + Cloudflare/Notion.",
+      "decision": "Giữ; agent không ghi thẳng vào kho dữ liệu.",
+      "evidence": "PR #14–#65; sync contract",
+      "links": [
+        {
+          "label": "Sync contract",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/docs/SACH_TROI_SYNC_CONTRACT_V1.md"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "events",
+      "name": "Topic State + Event Log / 5 mức ánh sáng",
+      "kind": "internal",
+      "cat": "Học tập & sư phạm",
+      "status": "runtime",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system",
+      "role": "Lưu tiến trình, lịch sử append-only, mastery, forgetting, assessment events và backup.",
+      "result": "Cloud history hydration, append-only events, conflict safeguards và sync contract.",
+      "limit": "Không tạo dữ liệu học giả, reset lịch sử hoặc nâng mastery chỉ từ gợi ý AI.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Notion + Worker usage.",
+      "platform": "iPhone/Windows + Notion.",
+      "decision": "Nguồn dữ liệu chuẩn; chỉ ghi qua luồng được ủy quyền.",
+      "evidence": "PR #30, #31, #50–#56",
+      "links": [
+        {
+          "label": "PR #56",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/56"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "questionbank",
+      "name": "Question Bank API",
+      "kind": "internal",
+      "cat": "Học tập & sư phạm",
+      "status": "runtime",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/sync-worker",
+      "role": "API riêng cho ngân hàng câu hỏi và đánh giá.",
+      "result": "Có PR private question-bank API và diagnostics.",
+      "limit": "Câu hỏi cần provenance/kiểm duyệt; không nhập nội dung y khoa chưa xác thực.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Cloudflare/Notion usage.",
+      "platform": "Worker + Notion.",
+      "decision": "Giữ API boundary; agent không ghi tự do.",
+      "evidence": "PR #96–#100; PR #121",
+      "links": [
+        {
+          "label": "PR #96",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/96"
+        },
+        {
+          "label": "PR #121",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/121"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "notion",
+      "name": "Notion integration",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "runtime",
+      "repo": "https://www.notion.so/",
+      "role": "Kho Topic State, Event Log, source notes và review queue.",
+      "result": "Một phần data plane; Worker thực hiện thao tác xác thực.",
+      "limit": "Không public; secret không đưa vào repo/dashboard; sandbox không tự ghi.",
+      "license": "Dịch vụ proprietary.",
+      "cost": "Theo gói và API limits.",
+      "platform": "Cloud service.",
+      "decision": "Giữ nguồn dữ liệu hiện hữu; ghi qua Worker được phép.",
+      "evidence": "Sync contract; Worker routes",
+      "links": [
+        {
+          "label": "Notion API",
+          "url": "https://developers.notion.com/"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "worker",
+      "name": "Cloudflare Worker",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "runtime",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/sync-worker",
+      "role": "Auth/session, sync API, revision checks, serialized writes và private question bank endpoints.",
+      "result": "Worker health/auth/sync flow được xây dựng và kiểm thử qua PR.",
+      "limit": "Deploy manual-only; không deploy trong đợt tạo registry.",
+      "license": "Cloudflare platform; code nội bộ.",
+      "cost": "Free/paid usage tier.",
+      "platform": "Cloudflare Workers + Durable Objects.",
+      "decision": "Giữ; không tự deploy.",
+      "evidence": "PR #14–#50",
+      "links": [
+        {
+          "label": "Worker code",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/sync-worker"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "dropbox",
+      "name": "Dropbox source archive",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "internal",
+      "repo": "https://www.dropbox.com/",
+      "role": "Lưu nguồn tài liệu riêng; watcher mô tả ở mức metadata intake.",
+      "result": "Có source archive workflow và metadata registration design.",
+      "limit": "Private Dropbox OCR workflow hard-disabled; metadata watcher không đồng nghĩa OCR đã chạy.",
+      "license": "Dịch vụ proprietary.",
+      "cost": "Theo dung lượng/gói.",
+      "platform": "Cloud + local clients.",
+      "decision": "Giữ kho nguồn; không bật workflow OCR bị khóa.",
+      "evidence": "PR #55, #88, #105, #153",
+      "links": [
+        {
+          "label": "PR #55",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/55"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "actions",
+      "name": "GitHub Actions / Pages",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "runtime",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system",
+      "role": "CI, static hosting, validation, Windows/Ubuntu synthetic test matrix.",
+      "result": "Chạy workflow kiểm thử và publish Pages; project Pages host.",
+      "limit": "CI pass chỉ cho test cụ thể; Worker deploy manual-only; không thay nghiệm thu thiết bị thật.",
+      "license": "GitHub service.",
+      "cost": "Free quota/minutes và plan limits.",
+      "platform": "GitHub cloud runners; iPhone/desktop Pages.",
+      "decision": "Giữ làm control plane và hosting.",
+      "evidence": "PR #24–#26, #88, #105, #159–#174",
+      "links": [
+        {
+          "label": "Actions",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Được ghi nhận đang dùng trong app/hạ tầng; xem evidence và limit, chưa mặc định nghiệm thu mọi chức năng."
+    },
+    {
+      "id": "mcp",
+      "name": "Model Context Protocol (MCP)",
+      "kind": "external",
+      "cat": "Kết nối công cụ",
+      "status": "candidate",
+      "repo": "https://github.com/modelcontextprotocol",
+      "role": "Giao thức chuẩn hóa kết nối agent với tools/resources/prompts.",
+      "result": "Đã được nhắc trong định hướng kết nối công cụ; chưa xác minh server MCP production nào đang kết nối SÁCH TRỜI.",
+      "limit": "Mỗi MCP server cần review quyền, scope, secrets, network và hành vi ghi dữ liệu; không cài server không rõ nguồn.",
+      "license": "Protocol/spec và từng server có license riêng.",
+      "cost": "Giao thức miễn phí; service/model/API có thể tốn phí.",
+      "platform": "Tùy server/runtime; cần đánh giá Windows/iPhone riêng.",
+      "decision": "Giữ làm chuẩn tích hợp tương lai; chưa coi là kết nối đã hoạt động.",
+      "evidence": "Trao đổi về MCP/tool integration; chưa có PR runtime xác nhận",
+      "links": [
+        {
+          "label": "MCP organization",
+          "url": "https://github.com/modelcontextprotocol"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "openspace",
+      "name": "OpenSpace (tên repo chưa xác định)",
+      "kind": "external",
+      "cat": "Quản trị phát triển",
+      "status": "candidate",
+      "repo": "https://github.com/search?q=OpenSpace&type=repositories",
+      "role": "Tên repo từng được nhắc cùng Spec Kit trong trao đổi về workflow phát triển.",
+      "result": "Có dấu vết nhắc tên OpenSpace; có khả năng là nhầm/biến thể cách gọi OpenSpec, nhưng chưa đủ bằng chứng kết luận.",
+      "limit": "Chưa xác định upstream repository chính xác, chức năng, license hay trạng thái thử nghiệm.",
+      "license": "Chưa xác minh.",
+      "cost": "Chưa xác minh.",
+      "platform": "Chưa xác minh.",
+      "decision": "Để chờ đối chiếu; không tự gộp vào OpenSpec.",
+      "evidence": "Lịch sử trao đổi về OpenSpace + Spec Kit; chưa tìm được repo chính xác",
+      "links": [
+        {
+          "label": "Tìm repo GitHub",
+          "url": "https://github.com/search?q=OpenSpace&type=repositories"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    },
+    {
+      "id": "notebooklm",
+      "name": "NotebookLM / workflow cũ",
+      "kind": "internal",
+      "cat": "Hạ tầng & dữ liệu",
+      "status": "retired",
+      "repo": "https://notebooklm.google.com/",
+      "role": "Công cụ notebook nguồn bên thứ ba từng xuất hiện trong quy trình cũ.",
+      "result": "PR #55 ghi nhận đã loại bỏ workflow notebook bên thứ ba khỏi kiến trúc hiện tại.",
+      "limit": "Không còn được coi là pipeline hiện hành; không khôi phục workflow tự động cũ.",
+      "license": "Dịch vụ proprietary của Google.",
+      "cost": "Theo chính sách/gói dịch vụ Google.",
+      "platform": "Web.",
+      "decision": "Đã nghỉ khỏi luồng hiện tại; giữ lịch sử để tránh nhầm.",
+      "evidence": "PR #55 remove retired third-party notebook workflow",
+      "links": [
+        {
+          "label": "PR #55",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/55"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Đã nghỉ khỏi luồng hiện tại; giữ lịch sử."
+    },
+    {
+      "id": "dropboxocr",
+      "name": "Private Dropbox OCR workflow",
+      "kind": "internal",
+      "cat": "OCR & học liệu",
+      "status": "disabled",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system",
+      "role": "Workflow thử nghiệm OCR tài liệu riêng từ Dropbox.",
+      "result": "PR #88/#105 ghi rõ workflow hard-disabled bằng if:false; không checkout, install, đọc secret hoặc gọi Dropbox API.",
+      "limit": "Chưa được phép bật; phải có quota file/page/pixel/time, sandbox, token scope, privacy review và idempotency.",
+      "license": "Workflow nội bộ; OCR dependencies chưa được phê duyệt.",
+      "cost": "Chưa phát sinh chi phí chạy vì bị khóa.",
+      "platform": "GitHub Actions; không chạy trong app iPhone.",
+      "decision": "Giữ mã/tài liệu nhưng tiếp tục khóa; không kích hoạt.",
+      "evidence": "PR #88, #105; private-dropbox-exam-ocr.yml",
+      "links": [
+        {
+          "label": "PR #88",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/88"
+        },
+        {
+          "label": "PR #105",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/105"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Đang khóa; không kích hoạt."
+    },
+    {
+      "id": "ai-contract",
+      "name": "AI Assistant Contract & Agent Skills",
+      "kind": "internal",
+      "cat": "Quản trị phát triển",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/tree/main/00_SYSTEM",
+      "role": "Hợp đồng vận hành chung cho ChatGPT/coding agents và các skill tái sử dụng.",
+      "result": "PR #120 thêm AGENTS.md, AI_ASSISTANT_CONTRACT.md, session-start guide và skills dạy học/bảo trì repo.",
+      "limit": "Là lớp hướng dẫn/guardrails, không tự thực thi quyền truy cập hay thay thế kiểm soát kỹ thuật.",
+      "license": "Thành phần nội bộ.",
+      "cost": "Không cần API hoặc dependency.",
+      "platform": "Repository-native; compatible coding agents/ChatGPT handover.",
+      "decision": "Giữ làm chuẩn vận hành xuyên agent.",
+      "evidence": "PR #120; .agents/skills/",
+      "links": [
+        {
+          "label": "PR #120",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/120"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "learning-validator",
+      "name": "Learning Update Evidence Validator",
+      "kind": "internal",
+      "cat": "Học tập & sư phạm",
+      "status": "internal",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system",
+      "role": "Node validator đối chiếu Topic ID/Source ID/Source Note và yêu cầu bằng chứng trước khi lưu learning update.",
+      "result": "PR #121 thêm source-map resolution, mastery evidence thresholds, satellite mapping và tests.",
+      "limit": "Không phải bộ đánh giá y khoa; kiểm tra tính hợp lệ của record/evidence, không xác nhận nội dung y khoa đúng.",
+      "license": "Thành phần nội bộ; dependency-free theo PR.",
+      "cost": "Không cần API/dependency bên ngoài.",
+      "platform": "Node.js/GitHub Actions.",
+      "decision": "Giữ làm cổng chống record giả/không có chứng cứ.",
+      "evidence": "PR #121",
+      "links": [
+        {
+          "label": "PR #121",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/121"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Thành phần nội bộ được ghi nhận; không đồng nghĩa mọi workflow đang hoạt động."
+    },
+    {
+      "id": "iphone-intake",
+      "name": "Private iPhone Source Intake Design",
+      "kind": "internal",
+      "cat": "OCR & học liệu",
+      "status": "candidate",
+      "repo": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system",
+      "role": "Thiết kế tiếp nhận ảnh/PDF riêng tư từ iPhone, ưu tiên on-device OCR và giữ nguyên bản gốc.",
+      "result": "PR #170 định nghĩa source/page/hash/result contract, retry và human-review gates.",
+      "limit": "Docs-only; chưa có OCR engine, R2 bucket, upload endpoint, UI, laptop agent hoặc end-to-end flow.",
+      "license": "Thiết kế nội bộ.",
+      "cost": "Chưa phát sinh dịch vụ triển khai.",
+      "platform": "iPhone Safari/PWA dự kiến; laptop/server fallback tùy chọn.",
+      "decision": "Giữ làm blueprint; chưa tuyên bố intake/OCR đã chạy.",
+      "evidence": "PR #170",
+      "links": [
+        {
+          "label": "PR #170",
+          "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/170"
+        }
+      ],
+      "version": null,
+      "versionStatus": "Chưa có phiên bản được pin/ghi nhận trong Repository Registry; cần xác minh tại upstream trước khi cài hoặc nâng cấp.",
+      "installationStatus": "Chưa xác minh cài đặt trên laptop hiện tại; status trong registry không đồng nghĩa package đã cài.",
+      "integrationStatus": "Ứng viên; chưa tích hợp."
+    }
+  ],
+  "supplementaryCoreRegistry": {
+    "source": "05_OPEN_SOURCE_LAB/core-registry/cores.json",
+    "records": [
+      {
+        "id": "rea",
+        "name": "REA Agents",
+        "version": "7.0.0",
+        "status": "evaluated",
+        "license": "MIT declared for package; bundled third-party notices remain applicable",
+        "cost": "Basic local static analysis does not require API; external tools may have separate licenses",
+        "evidence": [
+          "274 MCP tools catalogued",
+          "9 tools annotated readOnlyHint=true; annotation is not sandbox enforcement"
+        ],
+        "integration": {
+          "adapter": false,
+          "sandboxVerified": false,
+          "approved": false,
+          "active": false
+        },
+        "decision": "Not deployed; do not enable HTTP listener or process/network-capable tools without verified sandbox and approval."
+      },
+      {
+        "id": "gitnexus",
+        "name": "GitNexus",
+        "version": null,
+        "status": "candidate in core-registry; tested in Repository Registry",
+        "license": "Unverified in core-registry; Repository Registry records PolyForm Noncommercial 1.0.0 per PR #158",
+        "cost": "Unknown until workflow reviewed; comparative benchmark had higher Windows runtime",
+        "integration": {
+          "adapter": false,
+          "sandboxVerified": false,
+          "approved": false,
+          "active": false
+        },
+        "decision": "Resolve registry mismatch and verify exact upstream/version/license before any adoption."
+      },
+      {
+        "id": "graphify",
+        "name": "Graphify",
+        "version": null,
+        "status": "candidate in core-registry; tested in Repository Registry",
+        "license": "Unverified in core-registry; Repository Registry says verify upstream license at pinned commit",
+        "cost": "No paid API used in pilot",
+        "integration": {
+          "adapter": false,
+          "sandboxVerified": false,
+          "approved": false,
+          "active": false
+        },
+        "decision": "Resolve registry mismatch; previous benchmark does not prove current laptop installation or runtime integration."
+      }
+    ],
+    "reconciliation": "Core Registry approval/integration status is stricter than Repository Registry research status. Therefore Graphify/GitNexus can be benchmarked ('tested') yet remain unapproved/unintegrated ('candidate') in the Core Registry. This distinction should be preserved."
+  },
+  "caveats": [
+    "This file covers the 56 records already present in the current Repository Registry (39 external and 17 internal); it is not proof that the linked GitHub account has only these repositories.",
+    "The current Registry includes ambiguous upstream placeholders for SenOCR-Vi, OpenTutor, GitNexus, and OpenSpace; these must not be treated as confirmed upstream repositories.",
+    "A number of third-party services (Notion, Dropbox, GitHub, Cloudflare) have account plans, usage quotas, and proprietary terms; do not assume unlimited zero-cost operation.",
+    "The local Ollama/Qwen installation is a user-device fact but not proof that Ollama is an approved or performant SÁCH TRỜI runtime; current Registry keeps it as an optional candidate.",
+    "Latest known workflow failure on 2026-12-03 in Dropbox source revision registration remains unresolved until a fresh run confirms otherwise."
+  ]
+}
