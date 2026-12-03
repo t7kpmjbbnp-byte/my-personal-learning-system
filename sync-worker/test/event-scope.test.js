@@ -117,3 +117,58 @@ test("rejects explicit lesson scope when no stable lesson ID exists", () => {
   assert.equal(normalized.topicLevelBefore, 1);
   assert.equal(normalized.topicLevelAfter, 2);
 });
+
+
+test("restores schema v2 cloud events without losing identity or lesson scope", () => {
+  const original = scope.createEvent({
+    eventId: "roundtrip-v2-lesson", occurredAt: "2026-12-02T15:00:00.000Z",
+    topicId: "cls.morphology.x-quang-bung-khong-chuan-bi", type: "satellite_assessment",
+    beforeLevel: 0, afterLevel: 0,
+    details: { lessonId: "cls-xray-free-air-1", lessonBeforeLevel: 1, lessonAfterLevel: 3,
+      result: "progress", evidence: "Synthetic round-trip evidence" }
+  });
+  const payload = JSON.parse(JSON.stringify({ userPayload: { appEvent: original }, state: { lightLevel: 0 }, topicId: original.topicId }));
+  const restored = scope.restoreCloudEvent({ eventId: original.eventId, occurredAt: original.occurredAt,
+    topicId: original.topicId, payload }, original.topicId);
+  assert.equal(restored.eventId, original.eventId);
+  assert.equal(restored.scope, "lesson");
+  assert.equal(restored.lessonId, "cls-xray-free-air-1");
+  assert.equal(restored.topicLevelBefore, 0);
+  assert.equal(restored.topicLevelAfter, 0);
+  assert.equal(restored.lessonLevelBefore, 1);
+  assert.equal(restored.lessonLevelAfter, 3);
+  assert.equal(restored.details.result, "progress");
+  assert.equal(restored.details.evidence, "Synthetic round-trip evidence");
+});
+
+test("restores legacy cloud rows and keeps nested lesson evidence without copying snapshot payload", () => {
+  const restored = scope.restoreCloudEvent({
+    eventId: "legacy-row-42", occurredAt: "2026-11-29T06:00:00.000Z",
+    type: "Đánh giá đạt", beforeLevel: 0, afterLevel: 0, evidence: "Legacy satellite evidence",
+    payload: { userPayload: { lessonId: "schilling-test", lessonBeforeLevel: 1, lessonAfterLevel: 2,
+      details: { result: "review", evidence: "payload evidence", customLegacyField: "preserve-me" } } }
+  }, "cls.function.ruot-non");
+  assert.equal(restored.eventId, "legacy-row-42");
+  assert.equal(restored.topicId, "cls.function.ruot-non");
+  assert.equal(restored.scope, "lesson");
+  assert.equal(restored.lessonId, "schilling-test");
+  assert.equal(restored.lessonLevelBefore, 1);
+  assert.equal(restored.lessonLevelAfter, 2);
+  assert.equal(restored.details.result, "review");
+  assert.equal(restored.details.evidence, "Legacy satellite evidence");
+  assert.equal(restored.details.customLegacyField, "preserve-me");
+  assert.equal(Object.hasOwn(restored, "cloudPayload"), false);
+  assert.equal(Object.hasOwn(restored, "cloudUserPayload"), false);
+});
+
+test("merges nested legacy details when reconstructed outer details is empty", () => {
+  const restored = scope.normalizeEvent({ eventId: "legacy-empty-outer-details", beforeLevel: 0, afterLevel: 0,
+    details: {}, userPayload: { details: { lessonId: "legacy-lesson", lessonBeforeLevel: 1,
+      lessonAfterLevel: 2, evidence: "legacy evidence", custom: "keep" } } });
+  assert.equal(restored.scope, "lesson");
+  assert.equal(restored.lessonId, "legacy-lesson");
+  assert.equal(restored.lessonLevelBefore, 1);
+  assert.equal(restored.lessonLevelAfter, 2);
+  assert.equal(restored.details.evidence, "legacy evidence");
+  assert.equal(restored.details.custom, "keep");
+});
