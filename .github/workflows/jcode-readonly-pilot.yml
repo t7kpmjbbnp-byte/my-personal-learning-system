@@ -1,0 +1,175 @@
+name: JCode read-only Ollama pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
+        required: true
+        type: string
+        default: "Read AGENTS.md and docs/PROJECT_GOVERNANCE.md. Inspect the repository structure and relevant engineering workflows. Summarize the current agent-execution boundaries and propose a minimal, evidence-backed next step for SÁCH TRỜI. Read-only: do not edit files, run deployments, change GitHub issues/PRs, or access external services."
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-readonly-pilot
+  cancel-in-progress: false
+
+jobs:
+  readonly-agent:
+    name: JCode + local Ollama (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository without persisting credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Ollama and start temporary local server
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          if ! curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
+            nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          fi
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen2.5:3b
+
+      - name: Verify Qwen tool-calling before starting JCode
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
+          {
+            "model": "qwen2.5:3b",
+            "messages": [
+              {
+                "role": "user",
+                "content": "You must call the probe function exactly once with value ready. Do not answer in plain text."
+              }
+            ],
+            "tools": [
+              {
+                "type": "function",
+                "function": {
+                  "name": "probe",
+                  "description": "Return a simple readiness value.",
+                  "parameters": {
+                    "type": "object",
+                    "required": ["value"],
+                    "properties": {
+                      "value": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            ],
+            "stream": false
+          }
+          JSON
+          curl --fail --silent --show-error \
+            http://127.0.0.1:11434/api/chat \
+            -H 'Content-Type: application/json' \
+            --data-binary @"$RUNNER_TEMP/ollama-tool-probe.json" \
+            > "$RUNNER_TEMP/ollama-tool-probe-response.json"
+          jq -e '.message.tool_calls | length > 0' \
+            "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
+          echo "Qwen tool-calling probe passed."
+
+      - name: Install checksum-verified JCode release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-bin"
+          curl -fsSL \
+            https://raw.githubusercontent.com/cnjack/jcode/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac/script/install.sh \
+            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" sh
+          echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/jcode-bin/jcode" version
+
+      - name: Configure isolated JCode home in read-only Plan mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-home/.jcode"
+          cat > "$RUNNER_TEMP/jcode-home/.jcode/config.json" <<'JSON'
+          {
+            "providers": {
+              "ollama": {
+                "api_key": "not-needed",
+                "base_url": "http://127.0.0.1:11434/v1"
+              }
+            },
+            "model": "ollama/qwen2.5:3b",
+            "default_mode": "plan",
+            "max_iterations": 5,
+            "memory": {
+              "enabled": false,
+              "generate": false
+            },
+            "subagent": {
+              "max_parallel": 1,
+              "max_depth": 1
+            }
+          }
+          JSON
+          jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
+
+      - name: Run JCode in read-only Plan mode
+        env:
+          HOME: ${{ runner.temp }}/jcode-home
+          JCODE_DEFAULT_MODE: plan
+          JCODE_TASK: ${{ inputs.task }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-artifacts"
+          {
+            echo "JCode version:"
+            jcode version
+            echo
+            echo "Model: ollama/qwen2.5:3b"
+            echo "Mode: plan (read-only)"
+            echo
+            echo "===== JCODE SESSION OUTPUT ====="
+          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          timeout 25m jcode -p "$JCODE_TASK" 2>&1 \
+            | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          {
+            echo
+            echo "===== SESSION INDEX ====="
+            jcode sessions
+          } 2>&1 | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          if [ -d "$HOME/.jcode/sessions" ]; then
+            cp -R "$HOME/.jcode/sessions" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -f "$HOME/.jcode/debug.log" ]; then
+            cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Read-only pilot modified the checkout; refusing to treat this run as safe."
+            git status --short
+            exit 1
+          fi
+          echo "Read-only checkout check passed."
+
+      - name: Upload JCode session evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-readonly-pilot-evidence
+          path: |
+            ${{ runner.temp }}/jcode-artifacts/
+            ${{ runner.temp }}/ollama.log
+            ${{ runner.temp }}/ollama-tool-probe-response.json
+          if-no-files-found: warn
+          retention-days: 7
