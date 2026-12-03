@@ -13,7 +13,8 @@
     "evidence": "CI/benchmark proves only the recorded test scope. It does not prove production readiness, real-device acceptance, installation on the user's laptop, or clinical content correctness.",
     "installation": "Installation status is deliberately marked unverified unless explicit current evidence exists.",
     "versioning": "Version is null where the registry does not pin a tested version. Verify upstream release, dependency tree, and license at the exact commit before adoption.",
-    "safety": "No automatic writes to Topic State/Event Log; no deployment, install, merge, or activation implied by this inventory."
+    "safety": "No automatic writes to Topic State/Event Log; no deployment, install, merge, or activation implied by this inventory.",
+    "repositoryCoverage": "Repository inventory is based on visible GitHub repository search results for the owner, not an assumption that a single connected listing endpoint is exhaustive."
   },
   "sources": [
     {
@@ -1654,5 +1655,56 @@
     "A number of third-party services (Notion, Dropbox, GitHub, Cloudflare) have account plans, usage quotas, and proprietary terms; do not assume unlimited zero-cost operation.",
     "The local Ollama/Qwen installation is a user-device fact but not proof that Ollama is an approved or performant SÁCH TRỜI runtime; current Registry keeps it as an optional candidate.",
     "Latest known workflow failure on 2026-12-03 in Dropbox source revision registration remains unresolved until a fresh run confirms otherwise."
-  ]
+  ],
+  "repositoryCoverage": {
+    "checkedAt": "2026-12-03",
+    "searchMethod": "GitHub repository search scoped to owner:t7kpmjbbnp-byte; results cross-checked with the connected GitHub repository listing.",
+    "discoveredPublicRepositories": [
+      {
+        "fullName": "t7kpmjbbnp-byte/my-personal-learning-system",
+        "defaultBranch": "main",
+        "visibility": "public",
+        "role": "Primary SÁCH TRỜI application, data/sync, governance, and tooling repository.",
+        "assessment": "Primary project repository; 56 registry records are catalogued in this inventory.",
+        "url": "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system"
+      },
+      {
+        "fullName": "t7kpmjbbnp-byte/agent_skills",
+        "defaultBranch": "master",
+        "visibility": "public",
+        "role": "Separate repository containing the Socratic Tutor skill.",
+        "assessment": "Source/reference asset only; not evidence that the skill is automatically loaded by SÁCH TRỜI runtime.",
+        "url": "https://github.com/t7kpmjbbnp-byte/agent_skills",
+        "files": [
+          {
+            "path": "README.md",
+            "finding": "Describes a collection of agent skills and explains manual copy/paste or installation into an agent's skill folder."
+          },
+          {
+            "path": "socratic-tutor/SKILL.md",
+            "finding": "Contains Socratic teaching instructions, diagnostic placement, subskill levels 0–5, spaced review, and final assessment."
+          },
+          {
+            "path": "LICENSE",
+            "finding": "No LICENSE file found at repository root in the checked branch; do not assume a license. Verify repository-level and source provenance terms before redistribution or adaptation."
+          }
+        ],
+        "compatibility": {
+          "sachtroiAuthority": "SÁCH TRỜI's 00_SYSTEM/LEARNING_RULES.md and 00_SYSTEM/SOCRATIC_TUTOR.md remain authoritative for in-app behavior.",
+          "mismatch": [
+            "The source skill uses per-subskill levels 0–5; SÁCH TRỜI has its own five-light mastery model and persistent event/history rules.",
+            "The source skill asks for a diagnostic before teaching; SÁCH TRỜI permits learner-selected branches and must not impose a forced topic order.",
+            "The source skill's default interaction is open-ended questioning; SÁCH TRỜI requires exam-style multiple-choice questions by default for the user's medical learning workflow.",
+            "The source skill does not define SÁCH TRỜI's forget-count policy, permanent achievement history, or integration with Topic State/Event Log."
+          ],
+          "decision": "Preserve as a reference/template; do not overwrite SÁCH TRỜI's internal Socratic Tutor contract or claim automatic runtime integration. Adapt only through an explicit, reviewed mapping."
+        }
+      }
+    ],
+    "coverageLimits": [
+      "A GitHub repository search scoped to user:t7kpmjbbnp-byte returned two public repositories at the time checked.",
+      "The connected list_repositories endpoint returned only my-personal-learning-system, while repository search also found agent_skills. This connector discrepancy is recorded rather than silently treating the list endpoint as exhaustive.",
+      "This does not prove there are no private, inaccessible, archived, or differently owned repositories. Do not claim a complete account-wide audit beyond the visible search results."
+    ]
+  }
 }
