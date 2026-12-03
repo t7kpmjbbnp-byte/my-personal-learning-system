@@ -1,6 +1,6 @@
 // Adapted from cnjack/jcode agent-eval/harness/main.go (MIT License).
-// Local changes: deny all permission requests, default to Plan mode, enforce
-// a tool-call circuit breaker, and use a short bounded timeout.
+// Local changes: deny all permission requests, enforce a tool-call circuit breaker,
+// and use a short bounded timeout.
 // Command jcode-acp-harness is a headless ACP client that drives a single
 // `jcode acp` subprocess through one prompt turn, records the entire streamed
 // event trajectory to a JSONL log, auto-approves permission requests, and
@@ -215,6 +215,13 @@ func (c *client) UnstableDisconnectMcp(context.Context, acp.UnstableDisconnectMc
 	return acp.UnstableDisconnectMcpResponse{}, nil
 }
 
+// exceedsToolCallLimit permits exactly limit tool calls and trips only when
+// the agent attempts an additional call. Using >= would cancel the first call
+// when the configured limit is 1, before its result can be returned.
+func exceedsToolCallLimit(calls, limit int) bool {
+	return calls > limit
+}
+
 func main() {
 	var (
 		bin        = flag.String("bin", "", "path to jcode binary")
@@ -319,7 +326,7 @@ func main() {
 			case <-ticker.C:
 				rec.mu.Lock()
 				calls := rec.toolCalls
-				if calls >= *maxToolCalls {
+				if exceedsToolCallLimit(calls, *maxToolCalls) {
 					rec.loopGuardTriggered = true
 					rec.mu.Unlock()
 					rec.line("loop_guard", map[string]any{"tool_calls": calls, "limit": *maxToolCalls})
