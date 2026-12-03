@@ -63,15 +63,13 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -				Desc:     "The number of lines to read. Default 2000.",
 -				Required: false,
 -			},
-@@ -81,5 +67,23 @@
- 	if input.FilePath == "" {
- 		return "", toolErrf("missing_param", missingParamHint("file_path"), "file_path is required")
- 	}
+@@ -84,1 +70,17 @@
+ 	input.FilePath = r.env.ResolvePath(input.FilePath)
++
 +	// Keep the pilot interface path-only; ignore model-generated offsets.
 +	input.Offset = 0
 +	input.Limit = 2000
- 	input.FilePath = r.env.ResolvePath(input.FilePath)
- 
++
 +	// Confine reads to the checked-out repository and resolve symlinks before containment.
 +	root, err := filepath.EvalSymlinks(r.env.Pwd())
 +	if err != nil {
