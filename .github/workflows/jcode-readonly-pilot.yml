@@ -104,6 +104,8 @@ jobs:
             | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
           cd "$RUNNER_TEMP/jcode-src"
           patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
+          echo "Generate pinned JCode registries and theme assets..."
+          go generate ./internal/model/... ./internal/theme/...
           if grep -Eq 'NewGoal(Set|Get|Update)Tool' internal/command/acp.go; then
             echo "::error::ACP goal tools remain registered after applying the read-only patch."
             exit 1
