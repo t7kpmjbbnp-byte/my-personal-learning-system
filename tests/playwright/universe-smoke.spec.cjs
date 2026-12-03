@@ -88,6 +88,25 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   }
 });
 
+test("Scene 1 releases its WebGL renderer when entering Scene 2 and rebuilds on return", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  const originalCanvas = await page.locator("#universe3DCanvas").elementHandle();
+  expect(originalCanvas).toBeTruthy();
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect.poll(() => originalCanvas.evaluate((element) => element.isConnected)).toBe(false);
+  await expect(page.locator("#universeView")).not.toHaveClass(/universe-3d-ready/);
+
+  await page.locator("#galaxyBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveCount(1);
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
+});
+
 test("Scene 3 releases the hidden mother-system WebGL renderer and rebuilds it on return", async ({ page }) => {
   await openUniverse(page, { width: 1280, height: 800 });
   await page.waitForFunction(() => window.THREE?.REVISION === "149");
