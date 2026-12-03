@@ -1,15 +1,7 @@
 name: Graphify code-only pilot
 
 on:
-  pull_request:
-    paths:
-      - .github/workflows/graphify-code-only-pilot.yml
-      - 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py
-      - 03_KNOWLEDGE_GRAPH/*.js
-      - 04_SOURCE_ENGINE/*.py
-      - sync-worker/src/*.js
-      - sync-worker/test/*.js
-      - sync-worker/package.json
+  workflow_dispatch:
 
 permissions:
   contents: read
