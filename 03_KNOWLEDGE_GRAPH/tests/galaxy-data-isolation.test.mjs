@@ -94,6 +94,28 @@ test("CLS data remains isolated and unchanged in scope", () => {
   assert.ok(clsCoverage.topics.every(topic => topic.topic_id.startsWith("cls.")));
 });
 
+test("CLS coverage source references stay consistent with the canonical source map", () => {
+  const source = readJson("cls_tieu_hoa_source_map.json");
+  const coverage = readJson("cls_tieu_hoa_coverage.json");
+  const notesById = new Map(source.notes.map(note => [note.note_id, note]));
+  let links = 0;
+  for (const topic of coverage.topics) {
+    for (const satellite of topic.satellites) {
+      for (const ref of satellite.source_refs) {
+        links++;
+        const canonical = notesById.get(ref.note_id);
+        assert.ok(canonical, "coverage references an unknown source note: " + ref.note_id);
+        for (const field of ["title", "note_url", "page_locator", "evidence_type", "verification_status"]) {
+          assert.equal(ref[field], canonical[field], ref.note_id + " has stale " + field + " in coverage");
+        }
+        assert.ok(canonical.universe_satellite_ids.includes(satellite.satellite_id),
+          "coverage contains an edge absent from the source map: " + ref.note_id);
+      }
+    }
+  }
+  assert.equal(links, coverage.summary.source_link_count);
+});
+
 test("runtime uses galaxy-scoped catalogs, source maps, and coverage", () => {
   assert.match(runtime, /function catalogForTopic\(topic\)/);
   assert.match(runtime, /function sourceMapForTopic\(id\)/);
