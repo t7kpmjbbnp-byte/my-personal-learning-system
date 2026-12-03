@@ -58,6 +58,41 @@ export function classifyBranch({ isDefault = false, hasOpenPR = false, hasMerged
   return "local-ref-unavailable";
 }
 
+export function parseCommitLog(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  return raw.trim().split(/\\r?\\n/).map(line => {
+    const [sha, parentsRaw, authorDate, committerDate, subject] = line.split("\\x1f");
+    if (!sha) return null;
+    return {
+      sha,
+      parents: parentsRaw ? parentsRaw.split(" ").filter(Boolean) : [],
+      authorDate: authorDate ?? null,
+      committerDate: committerDate ?? null,
+      subject: subject ?? ""
+    };
+  }).filter(Boolean);
+}
+
+function localCommitInventory(defaultBranch) {
+  const mainRef = `refs/remotes/origin/${defaultBranch}`;
+  const mainLog = git(["log", mainRef, "--format=%H%x1f%P%x1f%aI%x1f%cI%x1f%s"]);
+  const branchOnlyLog = git(["log", "--remotes", "--not", mainRef, "--format=%H%x1f%P%x1f%aI%x1f%cI%x1f%s"]);
+  if (mainLog === null || branchOnlyLog === null) {
+    return { localRefsAvailable: false, mainReachableCount: null, branchOnlyCommitCount: null, allRemoteReachableCount: null, commits: [] };
+  }
+  const mainCommits = parseCommitLog(mainLog).map(commit => ({ ...commit, reachableFromMain: true }));
+  const branchOnlyCommits = parseCommitLog(branchOnlyLog).map(commit => ({ ...commit, reachableFromMain: false }));
+  const commits = [...mainCommits, ...branchOnlyCommits]
+    .sort((a, b) => (Date.parse(b.committerDate ?? "") || 0) - (Date.parse(a.committerDate ?? "") || 0));
+  return {
+    localRefsAvailable: true,
+    mainReachableCount: mainCommits.length,
+    branchOnlyCommitCount: branchOnlyCommits.length,
+    allRemoteReachableCount: commits.length,
+    commits
+  };
+}
+
 export function findDuplicateOpenPRs(pulls) {
   const seen = new Map();
   const duplicates = [];
@@ -150,6 +185,7 @@ export async function runAudit({ repo, token, now = new Date() }) {
   });
   const issueAudit = inspectEngineeringIssues(issues);
   const duplicateOpenPRs = findDuplicateOpenPRs(openPulls);
+  const commitInventory = localCommitInventory(meta.default_branch);
   const prefixCounts = {};
   for (const branch of branchRows) {
     const prefix = branch.name.includes("/") ? branch.name.split("/")[0] : "(root)";
@@ -166,6 +202,7 @@ export async function runAudit({ repo, token, now = new Date() }) {
     branchPrefixCounts: prefixCounts,
     branchStatusCounts: Object.fromEntries([...new Set(branchRows.map(row => row.status))].map(status => [status, branchRows.filter(row => row.status === status).length])),
     branches: branchRows,
+    commitInventory,
     pullRequests: pulls.map(pr => ({
       number: pr.number, title: pr.title, state: pr.state, merged: Boolean(pr.merged_at),
       head: pr.head?.ref, headSha: pr.head?.sha, base: pr.base?.ref,
