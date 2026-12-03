@@ -88,6 +88,15 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   }
 });
 
+test("learner map does not load the laptop-only LangGraph bridge", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await expect(page.locator("#langGraphModal")).toHaveCount(0);
+  const hasBridge = await page.evaluate(() =>
+    [...document.scripts].some(script => script.src.includes("langgraph-app-bridge.js"))
+  );
+  expect(hasBridge).toBe(false);
+});
+
 test("login gate is static, immediate, and does not initialize WebGL", async ({ page }) => {
   const threeRequests = [];
   page.on("request", request => {
