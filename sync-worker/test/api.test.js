@@ -120,7 +120,7 @@ test("event write appends the event and advances the Notion snapshot revision", 
       return notionResponse({ results: [], has_more: false });
     }
     if (method === "POST" && url.pathname === "/v1/pages") {
-      writes.push("write");
+      writes.push(JSON.parse(init.body));
       return notionResponse({ id: "created-page" });
     }
     return notionResponse({ id: "created-page" });
@@ -139,6 +139,8 @@ test("event write appends the event and advances the Notion snapshot revision", 
     afterLevel: 1,
     evidence: "Kiểm thử tích hợp giả lập",
     appVersion: "1",
+    payload: { appEvent: { schemaVersion: 2, scope: "lesson", lessonId: "lesson-1",
+      topicLevelBefore: 0, topicLevelAfter: 0, lessonLevelBefore: 1, lessonLevelAfter: 2 } },
     state: {
       title: "Chủ đề A",
       map: "Nhóm A",
@@ -162,6 +164,10 @@ test("event write appends the event and advances the Notion snapshot revision", 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, eventId: "event-1", revision: 1 });
   assert.equal(writes.length, 2);
+  const eventRow = writes.find(write => write.parent.data_source_id === EVENT_SOURCE);
+  assert.ok(eventRow, "Worker must append an Event Log row");
+  const persisted = JSON.parse(eventRow.properties["Payload JSON"].rich_text.map(item => item.text.content).join(""));
+  assert.deepEqual(persisted.userPayload.appEvent, input.payload.appEvent);
 });
 
 
