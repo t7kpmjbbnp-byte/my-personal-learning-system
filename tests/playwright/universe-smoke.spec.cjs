@@ -88,18 +88,29 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   }
 });
 
-test("login lobby render loop is gated by visibility and reduced-motion preferences", async ({ request }) => {
-  const response = await request.get("/03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js");
-  expect(response.ok()).toBeTruthy();
-  const source = await response.text();
-
-  // Static regression guard: the login module must own one cancellable RAF,
-  // stop it while hidden, and avoid scheduling continuous frames for reduced motion.
-  expect(source).toContain("function scheduleAnimationFrame()");
-  expect(source).toContain("if (reducedMotion || !pageVisible || animationFrameId) return;");
-  expect(source).toContain("cancelAnimationFrame(animationFrameId)");
-  expect(source).toContain("clock.elapsedTime = elapsedBeforePause;");
-  expect(source).toContain("if (reducedMotion) {\n    // Render one stable frame; user-triggered state changes render explicitly.");
+test("login gate is static, immediate, and does not initialize WebGL", async ({ page }) => {
+  const threeRequests = [];
+  page.on("request", request => {
+    if (/three(\\.module)?\\.js|three\\.min\\.js/i.test(request.url())) threeRequests.push(request.url());
+  });
+  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
+  const login = page.locator("#cosmicLoginButton");
+  await expect(login).toBeVisible();
+  await expect(login).toBeEnabled();
+  await expect(page.locator("#cosmic3DScene")).toHaveCount(0);
+  const runtime = await page.evaluate(() => ({
+    lobbyModule: [...document.scripts].some(script => script.src.includes("cosmic-lobby-3d.js")),
+    canvas: Boolean(document.querySelector("#cosmic3DScene")),
+    buttonLabel: document.querySelector("#cosmicLoginButton")?.textContent.trim(),
+  }));
+  expect(runtime.lobbyModule).toBe(false);
+  expect(runtime.canvas).toBe(false);
+  expect(runtime.buttonLabel).toContain("MỞ SÁCH TRỜI");
+  expect(threeRequests).toHaveLength(0);
+  await login.click();
+  await expect(page.locator("#ownerLoginDialog")).toBeVisible();
+  await page.locator("#ownerLoginCancel").click();
+  await expect(page.locator("#ownerLoginDialog")).toBeHidden();
 });
 
 test("planet scene has resize observers and WebGL context recovery hooks", async ({ request }) => {
