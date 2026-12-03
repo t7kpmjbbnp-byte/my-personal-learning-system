@@ -52,7 +52,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -Total output is capped at 200KB; when hit, a message tells you which offset to use to continue reading.
 -Binary files (images, executables, etc.) are detected and rejected.`,
 +		Desc: `Reads one complete text file with line numbers. Path-only interface: no offset or pagination. Output is capped at 2000 lines; long lines are truncated. Binary files are rejected.`,
-@@ -50,10 +51,0 @@
+@@ -50,10 +46,0 @@
 -			"offset": {
 -				Type:     schema.Integer,
 -				Desc:     "The line number to start reading from (0-indexed).",
@@ -63,7 +63,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 -				Desc:     "The number of lines to read. Default 2000.",
 -				Required: false,
 -			},
-@@ -81,4 +73,23 @@
+@@ -81,4 +67,23 @@
  	if input.FilePath == "" {
  		return "", toolErrf("missing_param", missingParamHint("file_path"), "file_path is required")
  	}
@@ -87,7 +87,7 @@ diff --git a/internal/tools/read.go b/internal/tools/read.go
 +	}
 +	input.FilePath = target
 +
-@@ -100,9 +111,3 @@
+@@ -100,9 +105,3 @@
  	if stat.IsDir {
 -		out, serr, err := ExecReadOnly(
 -			ctx, r.env.Exec, fmt.Sprintf("ls -la %s", ShellQuote(input.FilePath)), "", 10*time.Second,
