@@ -107,6 +107,49 @@ test("runtime uses galaxy-scoped catalogs, source maps, and coverage", () => {
   assert.match(runtime, /if\(Array\.isArray\(r\.lessons\)&&r\.lessons\.length\)return r;/);
 });
 
+test("topic progress IDs and source routing are galaxy-scoped", () => {
+  const cls = { id: "cls", groups: [{ id: "morphology", topics: ["Siêu âm bụng"] }] };
+  const symptom = { id: "trieuchung", groups: [{ id: "symptoms", topics: ["Siêu âm bụng"] }] };
+  const clsId = "cls.morphology.sieu-am-bung";
+  const symptomId = "trieuchung.symptoms.sieu-am-bung";
+  const clsSource = readJson("cls_tieu_hoa_source_map.json");
+  const symptomSource = readJson("trieu_chung_tieu_hoa_source_map.json");
+  const clsCoverage = readJson("cls_tieu_hoa_coverage.json");
+  const symptomCoverage = readJson("trieu_chung_tieu_hoa_coverage.json");
+  const context = vm.createContext({
+    state: { topics: { [clsId]: { level: 3 }, [symptomId]: { level: 1 } } },
+    allTopics: () => [
+      { id: clsId, g: cls },
+      { id: symptomId, g: symptom }
+    ],
+    sourceMapsByGalaxy: { cls: clsSource, trieuchung: symptomSource },
+    coverageMapsByGalaxy: { cls: clsCoverage, trieuchung: symptomCoverage }
+  });
+  vm.runInContext(
+    runtime.slice(runtime.indexOf("function topicId(g,gr,t)"),
+      runtime.indexOf("function lessonCompletedForPriority")),
+    context
+  );
+  vm.runInContext(
+    runtime.slice(runtime.indexOf("function sourceMapForTopic"),
+      runtime.indexOf("function galaxyContent")),
+    context
+  );
+  assert.equal(vm.runInContext('topicId({id:"cls"},{id:"morphology"},"Siêu âm bụng")', context), clsId);
+  assert.equal(vm.runInContext('topicId({id:"trieuchung"},{id:"symptoms"},"Siêu âm bụng")', context), symptomId);
+  assert.notEqual(clsId, symptomId);
+  assert.equal(vm.runInContext('rec("' + clsId + '").level', context), 3);
+  assert.equal(vm.runInContext('rec("' + symptomId + '").level', context), 1);
+  assert.equal(vm.runInContext('sourceMapForTopic("' + clsId + '").source_id', context), clsSource.source_id);
+  assert.equal(vm.runInContext('sourceMapForTopic("' + symptomId + '").source_id', context), symptomSource.source_id);
+  assert.equal(vm.runInContext('coverageMapForTopic("' + clsId + '").summary.satellite_count', context), 57);
+  assert.equal(vm.runInContext('coverageMapForTopic("' + symptomId + '").summary.satellite_count', context), 24);
+  assert.match(runtime, /topicId:id,baseRevision:remote\?\.revision\|\|0/,
+    "snapshot sync must send the full galaxy-scoped topic ID");
+  assert.match(runtime, /function getCloudActivityEvents\(topicId\)[\s\S]*?\?topicId="\+encodeURIComponent\(topicId\)/,
+    "Event Log reads must filter by the same galaxy-scoped topic ID");
+});
+
 test("source and coverage fetch failures are isolated symmetrically", async () => {
   const helperStart = runtime.indexOf("async function fetchGalaxyJson");
   const helperEnd = runtime.indexOf("async function loadSourceNoteMap", helperStart);
