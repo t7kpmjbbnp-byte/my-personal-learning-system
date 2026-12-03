@@ -1,5 +1,5 @@
 name: JCode repository intelligence (read-only)
-# Re-run after correcting the pinned JCode read-tool patch anchor.
+# Re-run after correcting the repository confinement hunk length.
 
 on:
   push:
