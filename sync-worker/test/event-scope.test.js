@@ -179,3 +179,20 @@ test("recovers nested legacy lesson fields when the reconstructed outer details 
   assert.equal(normalized.lessonLevelAfter, 4);
   assert.equal(normalized.details.evidence, "Recovered from nested payload");
 });
+
+
+test("rejects explicit lesson scope when no stable lesson ID exists", () => {
+  const normalized = scope.normalizeEvent({
+    eventId: "malformed-lesson-scope",
+    scope: "lesson",
+    beforeLevel: 1,
+    afterLevel: 2,
+    details: { lessonLevelBefore: 1, lessonLevelAfter: 2 }
+  });
+  assert.equal(normalized.scope, "topic");
+  assert.equal(normalized.lessonId, null);
+  assert.equal(normalized.lessonLevelBefore, null);
+  assert.equal(normalized.lessonLevelAfter, null);
+  assert.equal(normalized.topicLevelBefore, 1);
+  assert.equal(normalized.topicLevelAfter, 2);
+});
