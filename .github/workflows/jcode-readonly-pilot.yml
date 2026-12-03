@@ -142,7 +142,8 @@ jobs:
             echo
             echo "===== JCODE SESSION OUTPUT ====="
           } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
-          timeout 25m jcode -p "$JCODE_TASK" 2>&1 \
+          # JCode v0.13.11 initializes Bubble Tea even for -p; provide a PTY in CI.
+          timeout 25m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
             | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
           {
             echo
