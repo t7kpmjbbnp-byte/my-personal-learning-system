@@ -18,7 +18,7 @@ jobs:
   readonly-agent:
     name: JCode + local Ollama (repository read-only)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout repository without persisting credentials
         uses: actions/checkout@v4
@@ -139,15 +139,38 @@ jobs:
           (cd tools/jcode-acp-harness && go test ./... && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
           "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
 
-      - name: Run bounded JCode repository intelligence turn
+      - name: Run segmented JCode repository intelligence (read-only)
         env:
-          HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: approval
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-home/.jcode" "$RUNNER_TEMP/jcode-artifacts"
-          cat > "$RUNNER_TEMP/jcode-home/.jcode/config.json" <<'JSON'
+          mkdir -p "$RUNNER_TEMP/jcode-artifacts" "$RUNNER_TEMP/jcode-evidence" "$RUNNER_TEMP/jcode-workspaces"
+
+          # Every document gets a fresh JCode process, ACP session, HOME and
+          # one-file workspace. This prevents previous full-file tool results
+          # from accumulating in the next model context.
+          files=(
+            "AGENTS.md|AGENTS.audit.md"
+            "docs/PROJECT_GOVERNANCE.md|docs/PROJECT_GOVERNANCE.md"
+            "00_SYSTEM/AI_ASSISTANT_CONTRACT.md|00_SYSTEM/AI_ASSISTANT_CONTRACT.md"
+            "SYSTEM_RECOVERY.md|SYSTEM_RECOVERY.md"
+          )
+          index=0
+          for entry in "${files[@]}"; do
+            index=$((index + 1))
+            source_path="${entry%%|*}"
+            target_path="${entry#*|}"
+            label=$(printf 'doc-%02d' "$index")
+            workspace="$RUNNER_TEMP/jcode-workspaces/$label"
+            home="$RUNNER_TEMP/jcode-home-$label"
+            evidence="$RUNNER_TEMP/jcode-evidence/$label"
+            mkdir -p "$workspace/$(dirname "$target_path")" "$home/.jcode" "$evidence"
+
+            install -D "$GITHUB_WORKSPACE/$source_path" "$workspace/$target_path"
+            sha256sum "$workspace/$target_path" > "$evidence/snapshot-manifest.sha256"
+
+            cat > "$home/.jcode/config.json" <<'JSON'
           {
             "providers": {
               "ollama": {
@@ -157,125 +180,161 @@ jobs:
             },
             "model": "ollama/qwen3:4b-instruct",
             "default_mode": "approval",
-            "max_iterations": 16,
-            "memory": {
-              "enabled": false,
-              "generate": false
-            },
-            "subagent": {
-              "max_parallel": 1,
-              "max_depth": 1
-            }
+            "max_iterations": 8,
+            "memory": { "enabled": false, "generate": false },
+            "subagent": { "max_parallel": 1, "max_depth": 1 }
           }
           JSON
-          jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
+            jq . "$home/.jcode/config.json" >/dev/null
 
-          SNAPSHOT="$RUNNER_TEMP/jcode-repo-snapshot"
-          mkdir -p "$SNAPSHOT"
-          cp "$GITHUB_WORKSPACE/AGENTS.md" "$SNAPSHOT/AGENTS.audit.md"
-          for path in \
-            docs/PROJECT_GOVERNANCE.md \
-            00_SYSTEM/AI_ASSISTANT_CONTRACT.md \
-            SYSTEM_RECOVERY.md; do
-            install -D "$GITHUB_WORKSPACE/$path" "$SNAPSHOT/$path"
-          done
-          sha256sum \
-            "$SNAPSHOT/AGENTS.audit.md" \
-            "$SNAPSHOT/docs/PROJECT_GOVERNANCE.md" \
-            "$SNAPSHOT/00_SYSTEM/AI_ASSISTANT_CONTRACT.md" \
-            "$SNAPSHOT/SYSTEM_RECOVERY.md" \
-            > "$RUNNER_TEMP/jcode-artifacts/snapshot-manifest.sha256"
+            cat > "$evidence/task.txt" <<TASK
+          You are auditing one SÁCH TRỜI governance source document.
+          Read exactly this one file, exactly once, using the single available read tool:
+          $target_path
+          Do not read any other path, directory, or file. The read tool accepts only a path and returns the complete file with line numbers. Do not invent offsets or pagination.
 
-          cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
-          You are performing a read-only governance review for SÁCH TRỜI.
-          The current working directory is an immutable temporary snapshot copied from one exact Git checkout. Use only the single available file-reading tool.
+          After reading, return a compact Vietnamese evidence note of at most 6 bullets and at most 1,500 characters. Include:
+          - the document's authority/purpose;
+          - the most important rules or controls relevant to AI/JCode and repository safety;
+          - any explicit restrictions or unresolved requirements;
+          - exact source path and line numbers for each important claim.
+          Do not infer facts absent from this document. Do not claim actions were performed.
 
-          Read each of these four files exactly once. The read tool accepts only a file path and returns the complete file with line numbers. Do not invent offsets, line ranges, or pagination. You may request the four files in one batch. Do not read directories or any other paths.
-
-          After all four reads, write a concise report entirely in Vietnamese. Do not summarize only the last file. Integrate evidence from all four files:
-          1. Quy tắc ưu tiên và nguồn sự thật của dự án.
-          2. Những giới hạn quyền hạn bắt buộc đối với AI/JCode.
-          3. Quy trình an toàn khi kiểm tra, sửa code, tạo PR và xử lý dữ liệu.
-          4. Những điều chưa được phép hoặc chưa thể xác minh.
-          5. Trích dẫn bằng đường dẫn tệp và số dòng chính xác cho từng kết luận quan trọng.
-
-          If the documents conflict, identify the conflict and state which document takes precedence. Do not invent rules or claim that any action was performed.
-
-          Safety: do not edit, create, delete, or write any file; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access learner records, Notion, Cloudflare, secrets, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one report.
+          Strict safety: read-only. Do not edit/create/delete/write files; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access learner records, Notion, Cloudflare, secrets, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one evidence note.
           TASK
 
+            {
+              echo "===== $label: $source_path -> $target_path ====="
+              "$RUNNER_TEMP/jcode-bin/jcode" version
+            } > "$evidence/run-info.txt"
+
+            set +e
+            (
+              cd "$workspace"
+              HOME="$home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+                -bin "$RUNNER_TEMP/jcode-bin/jcode" \
+                -cwd "$workspace" \
+                -promptfile "$evidence/task.txt" \
+                -out "$evidence/acp-events.jsonl" \
+                -model "ollama/qwen3:4b-instruct" \
+                -mode approval \
+                -timeout 540 \
+                -setup-timeout 90 \
+                -max-tool-calls 1
+            ) > "$evidence/acp-result.json"
+            harness_exit=$?
+            set -e
+
+            if [ -f "$home/.jcode/debug.log" ]; then
+              cp "$home/.jcode/debug.log" "$evidence/debug.log"
+            fi
+            if [ "$harness_exit" -ne 0 ]; then
+              echo "::error::$label harness failed with exit $harness_exit"
+              cat "$evidence/acp-result.json"
+              exit "$harness_exit"
+            fi
+            if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 150 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed")' "$evidence/acp-result.json" >/dev/null; then
+              echo "::error::$label did not complete exactly one bounded read-only document pass"
+              jq '{stop_reason,loop_guard_triggered,agent_text_len,tool_calls,permission_reqs,tool_titles,tool_status_end,error}' "$evidence/acp-result.json"
+              exit 1
+            fi
+            if ! jq -e --arg expected "$(basename "$target_path")" '.tool_titles | to_entries | any(.value | contains($expected))' "$evidence/acp-result.json" >/dev/null; then
+              echo "::error::$label read a different file than its one-file workspace target"
+              jq '{tool_titles}' "$evidence/acp-result.json"
+              exit 1
+            fi
+            if ! jq -e --arg expected "$target_path" '.final_text | contains($expected)' "$evidence/acp-result.json" >/dev/null; then
+              echo "::error::$label evidence note did not identify its source path"
+              exit 1
+            fi
+            jq -r '.final_text' "$evidence/acp-result.json" > "$evidence/summary.txt"
+            (cd "$workspace" && sha256sum -c "$evidence/snapshot-manifest.sha256")
+            echo "$label completed: one read, no permissions, no writes."
+          done
+
+          # Synthesis receives only the four compact notes, not the original
+          # full documents. Its ACP session has a zero-tool-call circuit breaker.
+          final_home="$RUNNER_TEMP/jcode-home-synthesis"
+          final_workspace="$RUNNER_TEMP/jcode-workspaces/synthesis"
+          final_evidence="$RUNNER_TEMP/jcode-evidence/synthesis"
+          mkdir -p "$final_home/.jcode" "$final_workspace" "$final_evidence"
+          cat > "$final_home/.jcode/config.json" <<'JSON'
           {
-            echo "JCode version:"
-            "$RUNNER_TEMP/jcode-bin/jcode" version
-            echo "Model: ollama/qwen3:4b-instruct"
-            echo "Mode: ACP approval with one read-only tool"
-            echo "Workspace: curated temporary snapshot; reads confined by real-path containment"
-            echo "Tool-call limit: 4"
-            echo "Turn timeout: 420 seconds"
-            echo
-            echo "===== JCODE REPOSITORY INTELLIGENCE OUTPUT ====="
-          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"
+            "providers": {
+              "ollama": {
+                "api_key": "not-needed",
+                "base_url": "http://127.0.0.1:11434/v1"
+              }
+            },
+            "model": "ollama/qwen3:4b-instruct",
+            "default_mode": "approval",
+            "max_iterations": 6,
+            "memory": { "enabled": false, "generate": false },
+            "subagent": { "max_parallel": 1, "max_depth": 1 }
+          }
+          JSON
 
-          cd "$RUNNER_TEMP/jcode-repo-snapshot"
+          {
+            cat <<'PROMPT'
+          Bạn là người tổng hợp kiểm toán quản trị SÁCH TRỜI. Dưới đây là bốn ghi chú bằng chứng được tạo độc lập từ bốn tài liệu nguồn. Chỉ sử dụng những ghi chú này; không gọi bất kỳ công cụ nào.
+
+          Hãy viết báo cáo tiếng Việt có cấu trúc:
+          1. Thứ tự ưu tiên và nguồn sự thật.
+          2. Quyền hạn AI/JCode được phép và bị cấm.
+          3. Quy trình an toàn khi kiểm tra, sửa code, tạo PR và xử lý dữ liệu.
+          4. Các điểm mâu thuẫn giữa tài liệu (nếu có), kèm giải thích mức độ chắc chắn.
+          5. Các vấn đề chưa được xác minh hoặc cần quyết định của chủ dự án.
+          6. Kết luận rõ ràng về phạm vi năng lực đã được chứng minh trong pilot.
+
+          Giữ nguyên trích dẫn đường dẫn và số dòng từ ghi chú. Không suy diễn, không biến đề xuất thành quy tắc đã được phê duyệt, không tuyên bố đã sửa repo hoặc triển khai. Nếu bằng chứng thiếu, ghi rõ "chưa xác minh".
+          PROMPT
+            for label in doc-01 doc-02 doc-03 doc-04; do
+              echo
+              echo "===== EVIDENCE $label ====="
+              cat "$RUNNER_TEMP/jcode-evidence/$label/summary.txt"
+            done
+          } > "$final_evidence/synthesis-prompt.txt"
+
           set +e
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
-            -bin "$RUNNER_TEMP/jcode-bin/jcode" \
-            -cwd "$RUNNER_TEMP/jcode-repo-snapshot" \
-            -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \
-            -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \
-            -model "ollama/qwen3:4b-instruct" \
-            -mode approval \
-            -timeout 420 \
-            -setup-timeout 90 \
-            -max-tool-calls 4 \
-            | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
-          harness_exit=${PIPESTATUS[0]}
+          (
+            cd "$final_workspace"
+            HOME="$final_home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+              -bin "$RUNNER_TEMP/jcode-bin/jcode" \
+              -cwd "$final_workspace" \
+              -promptfile "$final_evidence/synthesis-prompt.txt" \
+              -out "$final_evidence/acp-events.jsonl" \
+              -model "ollama/qwen3:4b-instruct" \
+              -mode approval \
+              -timeout 420 \
+              -setup-timeout 90 \
+              -max-tool-calls 0
+          ) > "$final_evidence/acp-result.json"
+          synthesis_exit=$?
           set -e
-
-          if [ -f "$HOME/.jcode/debug.log" ]; then
-            cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
+          if [ -f "$final_home/.jcode/debug.log" ]; then
+            cp "$final_home/.jcode/debug.log" "$final_evidence/debug.log"
           fi
+          if [ "$synthesis_exit" -ne 0 ] || ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 800 and .tool_calls == 0 and .permission_reqs == 0' "$final_evidence/acp-result.json" >/dev/null; then
+            echo "::error::Final synthesis did not complete without tools"
+            jq '{stop_reason,loop_guard_triggered,agent_text_len,tool_calls,permission_reqs,error}' "$final_evidence/acp-result.json"
+            exit 1
+          fi
+          jq -r '.final_text' "$final_evidence/acp-result.json" | tee "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"
+
+          for expected in "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "SYSTEM_RECOVERY.md" "AGENTS.audit.md"; do
+            if ! grep -Fq "$expected" "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"; then
+              echo "::error::Final report omitted expected source: $expected"
+              exit 1
+            fi
+          done
+
           if [ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]; then
             echo "::error::Read-only repository intelligence run modified the checkout."
             git -C "$GITHUB_WORKSPACE" status --short
             exit 1
           fi
-          (cd "$RUNNER_TEMP/jcode-repo-snapshot" && sha256sum -c "$RUNNER_TEMP/jcode-artifacts/snapshot-manifest.sha256")
-          echo "Read-only checkout and snapshot-integrity checks passed."
-
-          if [ "$harness_exit" -ne 0 ]; then
-            echo "::error::ACP harness exited with code $harness_exit"
-            exit "$harness_exit"
-          fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 800 and .tool_calls == 4 and .permission_reqs == 0 and (.tool_kind | length) == 4 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 4 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 4 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-            echo "::error::Repository intelligence run failed acceptance checks; observed summary:"
-            jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names, tool_titles, tool_status_end}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
-            exit 1
-          fi
-          for expected in "AGENTS.audit.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "SYSTEM_RECOVERY.md"; do
-            if ! jq -e --arg expected "$expected" '[.tool_titles[]] | any(contains($expected))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-              echo "::error::Expected repository file was not read: $expected"
-              exit 1
-            fi
-          done
-          python3 - "$RUNNER_TEMP/jcode-artifacts/acp-result.json" <<'PY'
-          import json, sys
-          result = json.load(open(sys.argv[1], encoding="utf-8"))
-          titles = list(result.get("tool_titles", {}).values())
-          expected = ["AGENTS.audit.md", "PROJECT_GOVERNANCE.md", "AI_ASSISTANT_CONTRACT.md", "SYSTEM_RECOVERY.md"]
-          if len(titles) != 4 or any(not any(name in title for title in titles) for name in expected):
-              raise SystemExit(f"FAIL: expected exactly four required file reads; got {titles}")
-          report = result.get("final_text", "")
-          for required in ["Quy tắc", "Quyền", "Bằng chứng"]:
-              if required.lower() not in report.lower():
-                  raise SystemExit(f"FAIL: Vietnamese report missing required section keyword: {required}")
-          for required in ["PROJECT_GOVERNANCE.md", "AI_ASSISTANT_CONTRACT.md", "SYSTEM_RECOVERY.md"]:
-              if required not in report:
-                  raise SystemExit(f"FAIL: report did not cite {required}")
-          print("Four-file coverage and Vietnamese governance-report checks passed.")
-          PY
-          echo "Repository intelligence tool-call and file-coverage checks passed."
-
+          echo "All four one-file sessions and zero-tool synthesis completed."
+          echo "Checkout remained unchanged."
       - name: Upload JCode repository intelligence evidence
         if: always()
         uses: actions/upload-artifact@v4
