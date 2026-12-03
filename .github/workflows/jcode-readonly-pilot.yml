@@ -114,7 +114,7 @@ jobs:
             },
             "model": "ollama/qwen2.5:3b",
             "default_mode": "plan",
-            "max_iterations": 5,
+            "max_iterations": 2,
             "memory": {
               "enabled": false,
               "generate": false
@@ -149,7 +149,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\\n' "$JCODE_TASK" > "$RUNNER_TEMP/jcode-artifacts/task.txt"
+          printf '%s' "$JCODE_TASK" > "$RUNNER_TEMP/jcode-artifacts/task.txt"
           {
             echo "JCode version:"
             "$RUNNER_TEMP/jcode-bin/jcode" version
@@ -159,22 +159,14 @@ jobs:
             echo "Tool-call circuit breaker: 12"
           } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
           set +e
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \\
-            -bin "$RUNNER_TEMP/jcode-bin/jcode" \\
-            -cwd "$GITHUB_WORKSPACE" \\
-            -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \\
-            -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \\
-            -model "ollama/qwen2.5:3b" \\
-            -mode plan -timeout 180 -setup-timeout 90 -max-tool-calls 12 \\
-            | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$GITHUB_WORKSPACE" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode plan -timeout 180 -setup-timeout 90 -max-tool-calls 12 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
           if [ "$harness_exit" -ne 0 ]; then
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12' \\
-            "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
