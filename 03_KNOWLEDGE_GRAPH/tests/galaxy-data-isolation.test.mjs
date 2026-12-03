@@ -219,3 +219,56 @@ test("source and coverage fetch failures are isolated symmetrically", async () =
   assert.equal(symptomFails.sourceMapsByGalaxy.cls.notes.length, 38);
   assert.equal(symptomFails.coverageMapsByGalaxy.cls.summary.satellite_count, 57);
 });
+
+
+test("screen-space picking chooses the nearest visible target instead of overlapping 3D hit volumes", () => {
+  const helperStart = runtime.indexOf("function nearestScreenTarget(");
+  const helperEnd = runtime.indexOf("function showMotherSystem3D(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "screen-space picker helper must be present");
+  const context = vm.createContext({});
+  vm.runInContext(runtime.slice(helperStart, helperEnd), context);
+  const pick = vm.runInContext("nearestScreenTarget", context);
+  const first = { id: "first" };
+  const second = { id: "second" };
+  assert.equal(pick([
+    { x: 100, y: 100, z: 0.4, target: first },
+    { x: 108, y: 100, z: -0.2, target: second }
+  ], 106, 100, 48), second, "closest projected center wins when target zones overlap");
+  assert.equal(pick([
+    { x: 100, y: 100, z: -0.2, target: first },
+    { x: 100, y: 100, z: 0.4, target: second }
+  ], 100, 100, 48), first, "depth breaks exact screen-distance ties in favor of the nearer target");
+  assert.equal(pick([{ x: 200, y: 200, z: 0, target: first }], 100, 100, 48), null, "distant taps do not select a planet");
+  assert.equal(pick([{ x: 100, y: 100, z: 1.2, target: first }], 100, 100, 48), null, "targets behind the camera are ignored");
+});
+
+test("mother planets and satellites use screen-space target selection without oversized invisible hit spheres", () => {
+  assert.match(runtime, /nearestScreenTarget\(candidates,clientX,clientY,48\)/);
+  assert.match(runtime, /p\.mesh\.getWorldPosition\(point\)/);
+  assert.match(runtime, /s\.getWorldPosition\(point\)/);
+  assert.doesNotMatch(runtime, /hitRadius=Math\.max\(\.92,size\*4\.2\)/);
+  assert.doesNotMatch(runtime, /new THREE\.SphereGeometry\(radius\*2\.4,20,16\)/);
+  assert.match(runtime, /\[halo,core\]=s\.children/);
+  assert.doesNotMatch(runtime, /\[hit,halo,core\]=s\.children/);
+  assert.match(runtime, /function fitMotherOrbitCameraDistance\(maxOrbit,aspect,fovDegrees=48\)/);
+  assert.match(runtime, /distance=fitMotherOrbitCameraDistance\(3\+\(topics\.length-1\)\*\.52,host\.clientWidth\/Math\.max\(1,host\.clientHeight\)\)/);
+  assert.match(runtime, /distance=Math\.max\(13,Math\.min\(84,distance\)\)/);
+  assert.match(runtime, /function resize\(\).*fitMotherOrbitCameraDistance/s);
+});
+
+test("responsive mother-system camera fits the outer CLS orbit on narrow phone viewports", () => {
+  const start = runtime.indexOf("function fitMotherOrbitCameraDistance(");
+  const end = runtime.indexOf("function showMotherSystem3D(", start);
+  assert.ok(start >= 0 && end > start, "responsive camera fit helper must exist");
+  const context = vm.createContext({});
+  vm.runInContext(runtime.slice(start, end), context);
+  const fit = vm.runInContext("fitMotherOrbitCameraDistance", context);
+  const outerOrbit = 3 + (17 - 1) * 0.52;
+  for (const aspect of [390 / 844, 320 / 844, 844 / 390, 1280 / 800]) {
+    const distance = fit(outerOrbit, aspect);
+    const nearDepth = distance - outerOrbit * Math.cos(1.42);
+    const horizontalHalfView = nearDepth * Math.tan(48 * Math.PI / 360) * aspect;
+    assert.ok(outerOrbit / horizontalHalfView < 0.92, "outer orbit should retain screen margin at aspect " + aspect);
+    assert.ok(distance <= 84, "camera fit must stay within the supported zoom range");
+  }
+});
