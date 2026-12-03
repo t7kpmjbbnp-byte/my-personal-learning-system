@@ -52,9 +52,9 @@
       source.topicLevelAfter,
       source.afterLevel
     ]);
-    const scope = source.scope === "lesson" || source.scope === "topic"
-      ? source.scope
-      : (lessonId ? "lesson" : "topic");
+    // A lesson-scoped event is valid only with a stable lesson ID.
+    // Malformed explicit lesson scope falls back to topic scope.
+    const scope = source.scope === "topic" ? "topic" : (lessonId ? "lesson" : "topic");
 
     return {
       ...source,
