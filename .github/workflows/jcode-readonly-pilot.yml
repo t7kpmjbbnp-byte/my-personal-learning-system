@@ -24,15 +24,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Ollama and start temporary local server
+      - name: Install Ollama and start temporary local server with 16K context
         shell: bash
         run: |
           set -euo pipefail
-          export OLLAMA_CONTEXT_LENGTH=8192
           curl -fsSL https://ollama.com/install.sh | sh
-          if ! curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
-            nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
-          fi
+          # The installer may start a systemd service without this shell's environment.
+          # Stop it and launch an isolated server that inherits the explicit context settings.
+          sudo systemctl stop ollama.service || true
+          pkill -x ollama || true
+          nohup env OLLAMA_CONTEXT_LENGTH=16384 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
               break
@@ -71,7 +72,8 @@ jobs:
                 }
               }
             ],
-            "stream": false
+            "stream": false,
+            "options": { "num_ctx": 16384 }
           }
           JSON
           curl --fail --silent --show-error \
@@ -82,6 +84,11 @@ jobs:
           jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' \
             "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
           echo "Qwen tool-calling probe passed."
+          ollama ps | tee "$RUNNER_TEMP/ollama-ps.txt"
+          if ! grep -Eq '(^|[[:space:]])16384([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"; then
+            echo "::error::Ollama model did not load with the required 16K context."
+            exit 1
+          fi
 
       - name: Set up Go for the bounded ACP client
         uses: actions/setup-go@v5
@@ -234,12 +241,13 @@ jobs:
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
-          if [ -n "$(git status --porcelain)" ]; then
+          if [ -n "$(git -C "$GITHUB_WORKSPACE" status --porcelain)" ]; then
             echo "::error::Read-only repository intelligence run modified the checkout."
-            git status --short
+            git -C "$GITHUB_WORKSPACE" status --short
             exit 1
           fi
-          echo "Read-only checkout check passed."
+          (cd "$RUNNER_TEMP/jcode-repo-snapshot" && sha256sum -c "$RUNNER_TEMP/jcode-artifacts/snapshot-manifest.sha256")
+          echo "Read-only checkout and snapshot-integrity checks passed."
 
           if [ "$harness_exit" -ne 0 ]; then
             echo "::error::ACP harness exited with code $harness_exit"
@@ -305,5 +313,6 @@ jobs:
             ${{ runner.temp }}/jcode-repo-snapshot/
             ${{ runner.temp }}/ollama.log
             ${{ runner.temp }}/ollama-tool-probe-response.json
+            ${{ runner.temp }}/ollama-ps.txt
           if-no-files-found: warn
           retention-days: 7
