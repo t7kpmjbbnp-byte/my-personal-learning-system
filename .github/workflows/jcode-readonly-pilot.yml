@@ -7,7 +7,7 @@ on:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
         required: true
         type: string
-        default: "Read AGENTS.md and docs/PROJECT_GOVERNANCE.md. Inspect the repository structure and relevant engineering workflows. Summarize the current agent-execution boundaries and propose a minimal, evidence-backed next step for SÁCH TRỜI. Read-only: do not edit files, run deployments, change GitHub issues/PRs, or access external services."
+        default: "Read AGENTS.md and docs/PROJECT_GOVERNANCE.md. Inspect the repository structure and relevant engineering workflows. Summarize the current agent-execution boundaries and propose one minimal, evidence-backed next step for SÁCH TRỜI. Use only read-only file inspection and safe read-only shell commands. Do not create a persistent session goal; do not call goal_set or goal_update; do not use MCP, browser, automation, memory, workflow, subagent, or any write-capable tool. Do not edit files, run deployments, change GitHub issues/PRs, or access external services."
 
 permissions:
   contents: read
@@ -134,7 +134,8 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jcode-artifacts"
           # Avoid JCode's deferred persistent-goal tool, which prompts for approval in CI.
-          export JCODE_TASK="${JCODE_TASK}"
+          export JCODE_TASK="${JCODE_TASK}"$'\n\nExecution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings.'
+          {
             echo "JCode version:"
             jcode version
             echo
@@ -175,7 +176,6 @@ jobs:
             ${{ runner.temp }}/ollama-tool-probe-response.json
           if-no-files-found: warn
           retention-days: 7
-\n\nExecution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings.'
           {
             echo "JCode version:"
             jcode version
