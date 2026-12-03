@@ -108,7 +108,7 @@ jobs:
             echo "::error::ACP goal tools remain registered after applying the read-only patch."
             exit 1
           fi
-          go build -trimpath \
+          go build -tags jcode_headless -trimpath \
             -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-patched" \
             -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
