@@ -35,3 +35,32 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
 -	planTools = append(planTools, env.NewComputerPlanTools()...)
  
  	normalPrompt := prompts.GetSystemPrompt(platform, pwd, "local", envInfo, skillLoader.Descriptions())
+
+diff --git a/internal/tools/read.go b/internal/tools/read.go
+--- a/internal/tools/read.go
++++ b/internal/tools/read.go
+@@ -6,6 +6,7 @@
+ 	"fmt"
+ 	"os"
++	"path/filepath"
+ 	"strings"
+ 	"time"
+ 	"unicode/utf8"
+@@ -81,7 +82,17 @@
+ 	}
+ 	input.FilePath = r.env.ResolvePath(input.FilePath)
+ 
++	// SÁCH TRỜI ACP pilot: allow exactly one fixture file in the sandbox.
++	// Resolve symlinks before comparing so an in-sandbox symlink cannot expose
++	// a file outside the sandbox. Approval mode is not itself a filesystem jail.
++	root, err := filepath.EvalSymlinks(r.env.Pwd())
++	if err != nil {
++		return "", fmt.Errorf("resolve read sandbox: %w", err)
++	}
++	target, err := filepath.EvalSymlinks(input.FilePath)
++	if err != nil || target != filepath.Join(root, "fixture.md") {
++		return "", fmt.Errorf("read disabled: only sandbox fixture.md is accessible")
++	}
++	input.FilePath = target
++
+ 	// Binary detection by extension (before reading content).
