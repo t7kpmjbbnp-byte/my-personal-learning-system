@@ -88,14 +88,23 @@ jobs:
             "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
           echo "Qwen tool-calling probe passed."
 
-      - name: Install checksum-verified JCode release
+      - name: Build pinned JCode with ACP read-only tool allowlist
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/jcode-bin"
+          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-src"
           curl -fsSL \
-            https://raw.githubusercontent.com/cnjack/jcode/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac/script/install.sh \
-            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_VERSION="v0.13.11" sh
+            https://codeload.github.com/cnjack/jcode/tar.gz/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac \
+            | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
+          cd "$RUNNER_TEMP/jcode-src"
+          patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
+          if grep -Eq 'NewGoal(Set|Get|Update)Tool' internal/command/acp.go; then
+            echo "::error::ACP goal tools remain registered after applying the read-only patch."
+            exit 1
+          fi
+          go build -trimpath \
+            -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-pilot -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-patched" \
+            -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/jcode-bin/jcode" version
 
@@ -130,7 +139,7 @@ jobs:
       - name: Set up Go for the bounded ACP client
         uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "1.26.0"
           cache: false
 
       - name: Build bounded read-only ACP harness
@@ -166,7 +175,7 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12 and (.tool_names.goal_get // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
