@@ -42,7 +42,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:1.7b
+          ollama pull qwen3:4b-instruct
 
       - name: Verify Qwen tool-calling before starting JCode
         shell: bash
@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
           {
-            "model": "qwen3:1.7b",
+            "model": "qwen3:4b-instruct",
             "think": false,
             "messages": [
               {
@@ -201,7 +201,7 @@ jobs:
             cat > "$home/.jcode/config.json" <<'JSON'
           {
             "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:1.7b",
+            "model":"ollama/qwen3:4b-instruct",
             "default_mode":"approval",
             "max_iterations":8,
             "memory":{"enabled":false,"generate":false},
@@ -229,7 +229,7 @@ jobs:
                 -cwd "$workspace" \
                 -promptfile "$evidence/task.txt" \
                 -out "$evidence/acp-events.jsonl" \
-                -model "ollama/qwen3:1.7b" \
+                -model "ollama/qwen3:4b-instruct" \
                 -mode approval \
                 -timeout 600 \
                 -setup-timeout 90 \
@@ -257,7 +257,7 @@ jobs:
           cat > "$final_home/.jcode/config.json" <<'JSON'
           {
             "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:1.7b",
+            "model":"ollama/qwen3:4b-instruct",
             "default_mode":"approval",
             "max_iterations":6,
             "memory":{"enabled":false,"generate":false},
@@ -305,7 +305,7 @@ jobs:
               -cwd "$final_workspace" \
               -promptfile "$final_evidence/synthesis-prompt.txt" \
               -out "$final_evidence/acp-events.jsonl" \
-              -model "ollama/qwen3:1.7b" \
+              -model "ollama/qwen3:4b-instruct" \
               -mode approval \
               -timeout 900 \
               -setup-timeout 90 \
