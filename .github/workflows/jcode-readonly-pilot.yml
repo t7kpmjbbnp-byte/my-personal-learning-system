@@ -8,7 +8,7 @@ on:
     inputs:
       task:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
-         required: false
+        required: false
         type: string
         default: "Read only AGENTS.md. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools."
 
@@ -184,7 +184,7 @@ jobs:
             exit 1
           fi
           echo "ACP bounded-turn and read-only checkout checks passed."
-      
+
       - name: Upload JCode session evidence
         if: always()
         uses: actions/upload-artifact@v4
