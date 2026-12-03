@@ -10,7 +10,7 @@ on:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
         required: false
         type: string
-        default: "Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools."
+        default: "Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or write-capable tools."
 
 permissions:
   contents: read
@@ -114,7 +114,7 @@ jobs:
             },
             "model": "ollama/qwen2.5:3b",
             "default_mode": "plan",
-            "max_iterations": 2,
+            "max_iterations": 6,
             "memory": {
               "enabled": false,
               "generate": false
@@ -145,7 +145,7 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: ${{ inputs.task || 'Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools.' }}
+          JCODE_TASK: ${{ inputs.task || 'Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or write-capable tools.' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -166,7 +166,7 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12 and (.tool_names.goal_get // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
