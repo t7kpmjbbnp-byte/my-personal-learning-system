@@ -164,13 +164,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jcode-sandbox"
           cat > "$RUNNER_TEMP/jcode-sandbox/fixture.md" <<'FIXTURE'
           # ACP Extraction Fixture
-          ## Non-negotiable behavior
           - The learner chooses one topic at a time.
           - Ask one multiple-choice question per turn.
           - Do not invent evidence or claim unverified actions.
           FIXTURE
           cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
-          Read only ./fixture.md using the file-reading tool. Copy its first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. Do not call any tool except the file-reading tool.
+          Use the file-reading tool exactly once to read the complete file ./fixture.md. Then reproduce every line of that file verbatim, in the same order, including the heading and all three bullet lines. Output only those four lines; do not add numbering, an introduction, a summary, or any other text. Do not call any other tool.
           TASK
           {
             echo "JCode version:"
@@ -178,11 +177,11 @@ jobs:
             echo "Model: ollama/qwen2.5:3b"
             echo "Mode: ACP approval with patched read-only tool allowlist"
             echo "Wall-clock limit: 180 seconds"
-            echo "Tool-call circuit breaker: 12"
+            echo "Tool-call circuit breaker: 1"
           } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
           cd "$RUNNER_TEMP/jcode-sandbox"
           set +e
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$RUNNER_TEMP/jcode-sandbox" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode approval -timeout 180 -setup-timeout 90 -max-tool-calls 12 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$RUNNER_TEMP/jcode-sandbox" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode approval -timeout 180 -setup-timeout 90 -max-tool-calls 1 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
           if [ -f "$HOME/.jcode/debug.log" ]; then
@@ -198,7 +197,7 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::ACP result failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
