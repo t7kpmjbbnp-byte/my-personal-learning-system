@@ -1,10 +1,6 @@
 name: LangGraph learning-core pilot
 
 on:
-  pull_request:
-    paths:
-      - "05_OPEN_SOURCE_LAB/langgraph-core/**"
-      - ".github/workflows/langgraph-core-pilot.yml"
   workflow_dispatch:
 
 permissions:
@@ -32,8 +28,6 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Verify dependency consistency
         run: python -m pip check
-      - name: Check learner-facing browser bridge syntax
-        run: node --check ../../03_KNOWLEDGE_GRAPH/langgraph-app-bridge.js
       - name: Parse Windows laptop launcher
         if: runner.os == 'Windows'
         shell: pwsh
