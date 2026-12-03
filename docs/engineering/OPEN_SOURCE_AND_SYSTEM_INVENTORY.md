@@ -58,3 +58,31 @@ The JSON record for every item contains: identity, type, category, status, upstr
 - [Repository Registry source](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/repository-registry.html)
 - [Tool Evaluation source](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/03_KNOWLEDGE_GRAPH/tool-evaluation.html)
 - [Core Registry source](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/05_OPEN_SOURCE_LAB/core-registry/cores.json)
+
+## Repository coverage beyond the 56 Registry records
+
+A GitHub repository search scoped to `user:t7kpmjbbnp-byte` returned two public repositories on 2026-12-03:
+
+| Repository | Role | Assessment |
+|---|---|---|
+| [my-personal-learning-system](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system) | Main SÁCH TRỜI project | Contains the app, sync/data architecture, governance, and the 56 records catalogued above |
+| [agent_skills](https://github.com/t7kpmjbbnp-byte/agent_skills) | Separate agent-skill collection | Contains `socratic-tutor/SKILL.md`; preserve as a reference asset, not proof of runtime integration |
+
+### `agent_skills` / Socratic Tutor findings
+
+The checked `master` branch README says skills are installed by copying the skill directory into a compatible agent's skill folder, or by pasting the skill into a plain chatbot prompt. This is a manual integration path; it does not prove SÁCH TRỜI currently loads the skill automatically.
+
+The checked `socratic-tutor/SKILL.md` provides useful teaching patterns, but it is not identical to SÁCH TRỜI's governing rules:
+
+- Source skill: per-subskill levels 0–5; SÁCH TRỜI: its own five-light mastery model and persistent learning-event rules.
+- Source skill: diagnostic placement before teaching; SÁCH TRỜI: free branch selection, without a forced topic sequence.
+- Source skill: open-ended Socratic questions by default; SÁCH TRỜI: exam-style multiple-choice questions by default for the user's medical study workflow.
+- Source skill does not define SÁCH TRỜI's forget-count policy, permanent achievement history, or Topic State/Event Log integration.
+
+**Decision:** preserve `agent_skills` as a reference/template. The SÁCH TRỜI internal contracts in `00_SYSTEM/LEARNING_RULES.md` and `00_SYSTEM/SOCRATIC_TUTOR.md` remain authoritative. Do not overwrite them or claim the external skill is loaded at runtime. Any adaptation must be explicit and reviewed.
+
+A root `LICENSE` file was not found in the checked `agent_skills` branch. Do not assume redistribution/adaptation rights; verify provenance and applicable terms before copying or publishing modified content.
+
+### Coverage limitations
+
+The owner-scoped repository search returned two public repositories. The connected `list_repositories` endpoint returned only `my-personal-learning-system`, while repository search also found `agent_skills`. This discrepancy is recorded rather than treating one listing endpoint as exhaustive. The search does not prove there are no private, inaccessible, archived, or differently owned repositories.
