@@ -1,0 +1,203 @@
+name: JCode galaxy isolation analysis (read-only)
+
+on:
+  push:
+    branches:
+      - test/jcode-repository-intelligence-readonly-20261203
+    paths:
+      - .github/workflows/jcode-galaxy-analysis-readonly.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-galaxy-analysis-readonly-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    name: JCode multi-file evidence review
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository without persisting credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Ollama with bounded 8K context
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama.service || true
+          pkill -x ollama || true
+          nohup env OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen3:4b-instruct
+
+      - name: Verify Qwen tool calling at 8K context
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/probe.json" <<'JSON'
+          {
+            "model":"qwen3:4b-instruct",
+            "think":false,
+            "messages":[
+              {"role":"system","content":"/no_think\nCall probe exactly once with {\"value\":\"ready\"}."},
+              {"role":"user","content":"Call probe with value ready. No prose."}
+            ],
+            "tools":[{"type":"function","function":{"name":"probe","description":"Readiness probe","parameters":{"type":"object","required":["value"],"properties":{"value":{"type":"string"}}}}}],
+            "stream":false,
+            "options":{"num_ctx":8192}
+          }
+          JSON
+          curl --fail --silent --show-error http://127.0.0.1:11434/api/chat -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/probe-response.json"
+          jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' "$RUNNER_TEMP/probe-response.json" >/dev/null
+          ollama ps | tee "$RUNNER_TEMP/ollama-ps.txt"
+          grep -Eq '(^|[[:space:]])8192([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"
+
+      - name: Set up Go for the bounded ACP client
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.0"
+          cache: false
+
+      - name: Build pinned JCode with repository-scoped read-only tool allowlist
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-src"
+          curl -fsSL https://codeload.github.com/cnjack/jcode/tar.gz/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac | tar -xz --strip-components=1 -C "$RUNNER_TEMP/jcode-src"
+          cd "$RUNNER_TEMP/jcode-src"
+          patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
+          go generate ./internal/model/... ./internal/theme/...
+          grep -Fq 'allTools = []tool.BaseTool{env.NewReadTool()}' internal/command/acp.go
+          go build -tags jcode_headless -trimpath -ldflags "-s -w -X github.com/cnjack/jcode/internal/command.Version=v0.13.11 -X github.com/cnjack/jcode/internal/command.BuildTime=readonly-galaxy-analysis -X github.com/cnjack/jcode/internal/command.GitCommit=24aba5d-repo-readonly" -o "$RUNNER_TEMP/jcode-bin/jcode" ./cmd/jcode
+          cd "$GITHUB_WORKSPACE/tools/jcode-acp-harness"
+          go test ./...
+          go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .
+
+      - name: Prepare immutable multi-file evidence packet
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/galaxy-analysis"
+          workspace="$root/workspace"
+          mkdir -p "$workspace/evidence" "$root/evidence"
+
+          {
+            echo "REPOSITORY SOURCE: 03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md"
+            echo "SOURCE LINES: 1-68"
+            nl -ba "$GITHUB_WORKSPACE/03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md"
+          } > "$workspace/evidence/01-existing-audit.txt"
+
+          {
+            echo "REPOSITORY SOURCE: 03_KNOWLEDGE_GRAPH/universe.html"
+            echo "ORIGINAL LINE RANGES: 361-363, 1060-1075, 1638"
+            echo "----- lines 361-363 -----"
+            nl -ba "$GITHUB_WORKSPACE/03_KNOWLEDGE_GRAPH/universe.html" | sed -n '361,363p'
+            echo "----- lines 1060-1075 -----"
+            nl -ba "$GITHUB_WORKSPACE/03_KNOWLEDGE_GRAPH/universe.html" | sed -n '1060,1075p'
+            echo "----- line 1638 -----"
+            nl -ba "$GITHUB_WORKSPACE/03_KNOWLEDGE_GRAPH/universe.html" | sed -n '1638p'
+          } > "$workspace/evidence/02-runtime-excerpts.txt"
+
+          {
+            echo "REPOSITORY SOURCE: 03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs"
+            echo "ORIGINAL LINE RANGES: 33-207"
+            nl -ba "$GITHUB_WORKSPACE/03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs" | sed -n '33,207p'
+          } > "$workspace/evidence/03-contract-tests.txt"
+
+          chmod 0444 "$workspace/evidence/"*
+          sha256sum "$workspace/evidence/"* > "$root/evidence/input.sha256"
+          test "$(find "$workspace/evidence" -maxdepth 1 -type f | wc -l)" -eq 3
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+
+      - name: Run JCode multi-file analysis and verify read-only evidence
+        env:
+          JCODE_DEFAULT_MODE: approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/galaxy-analysis"
+          home="$root/home"
+          workspace="$root/workspace"
+          mkdir -p "$home/.jcode"
+          cat > "$home/.jcode/config.json" <<'JSON'
+          {"providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},"model":"ollama/qwen3:4b-instruct","default_mode":"approval","max_iterations":5,"memory":{"enabled":false,"generate":false},"subagent":{"max_parallel":1,"max_depth":1}}
+          JSON
+          cat > "$root/task.txt" <<'PROMPT'
+          /no_think
+          Bạn đang thực hiện một cuộc phản biện kỹ thuật độc lập cho SÁCH TRỜI. Đây là nhiệm vụ phân tích, không phải sửa code.
+
+          BẮT BUỘC:
+          - Dùng đúng 3 lần công cụ read, mỗi tệp đúng một lần:
+            1) evidence/01-existing-audit.txt
+            2) evidence/02-runtime-excerpts.txt
+            3) evidence/03-contract-tests.txt
+          - Chỉ dùng công cụ read. Không xin quyền, không chạy lệnh, không ghi/sửa/xóa, không truy cập mạng/dịch vụ.
+          - Đọc chéo ba nguồn. Không chỉ chép lại báo cáo audit.
+          - Mọi kết luận phải có đường dẫn repository và số dòng gốc được in trong evidence. Không bịa số dòng.
+          - Nếu bằng chứng chưa đủ, ghi rõ "chưa được chứng minh"; không biến giả thuyết thành sự thật.
+
+          CÂU HỎI:
+          Báo cáo GALAXY_ISOLATION_AUDIT.md kết luận rằng Triệu chứng học tiêu hóa đã được tách dữ liệu khỏi CLS Tiêu hóa. Hãy kiểm tra độc lập kết luận đó bằng runtime và contract tests:
+          1) Ranh giới dữ liệu nào thực sự độc lập? Ranh giới nào vẫn dùng chung có chủ đích?
+          2) Runtime có định tuyến catalog, source map và coverage theo galaxy ID không? Cơ chế cô lập lỗi tải dữ liệu có đối xứng không?
+          3) Kiểm thử chứng minh được những gì về topic ID, tiến độ người học, source mapping, Event Log và bảo toàn lessons đã lưu?
+          4) Nêu tối đa 3 lỗ hổng/rủi ro còn lại mà bằng chứng hiện có chưa loại trừ. Phân biệt rõ rủi ro được ghi nhận trong audit với rủi ro do bạn suy luận.
+          5) Đưa ra khuyến nghị ưu tiên và 3 kiểm thử tiếp theo cụ thể. Không đề xuất viết lại toàn bộ hệ thống nếu không có bằng chứng.
+
+          ĐẦU RA BẰNG TIẾNG VIỆT, theo đúng cấu trúc:
+          # Báo cáo phản biện kỹ thuật
+          ## Kết luận ngắn
+          ## Bằng chứng đã xác nhận
+          ## Điểm audit nói đúng / chưa đủ bằng chứng
+          ## Rủi ro còn lại
+          ## Khuyến nghị và kiểm thử tiếp theo
+          ## Giới hạn của lần phân tích
+
+          Phải nêu rõ khi nào "shared engine" là dùng chung có chủ đích chứ không phải ghép chặt dữ liệu. Không khẳng định đã kiểm tra Worker hay dữ liệu production vì packet này không chứa chúng. Báo cáo tối đa 900 từ. Không thêm phần giới thiệu chung.
+          PROMPT
+
+          (
+            cd "$workspace"
+            HOME="$home" "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
+              -bin "$RUNNER_TEMP/jcode-bin/jcode" \
+              -cwd "$workspace" \
+              -promptfile "$root/task.txt" \
+              -out "$root/evidence/acp-events.jsonl" \
+              -model "ollama/qwen3:4b-instruct" \
+              -mode approval \
+              -timeout 900 \
+              -setup-timeout 120 \
+              -max-tool-calls 3
+          ) > "$root/evidence/acp-result.json"
+
+          if [ -f "$home/.jcode/debug.log" ]; then cp "$home/.jcode/debug.log" "$root/evidence/debug.log"; fi
+          jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 700 and .agent_text_len <= 12000 and .tool_calls == 3 and .permission_reqs == 0 and (.tool_kind | length) == 3 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 3 and all(.tool_status_end[]; . == "completed")' "$root/evidence/acp-result.json" >/dev/null
+          jq -e '.final_text | contains("Báo cáo phản biện kỹ thuật") and contains("Bằng chứng đã xác nhận") and contains("Rủi ro còn lại") and contains("Giới hạn của lần phân tích")' "$root/evidence/acp-result.json" >/dev/null
+          jq -r '.final_text' "$root/evidence/acp-result.json" > "$root/evidence/JCODE-REPORT.md"
+          (cd "$workspace" && sha256sum -c "$root/evidence/input.sha256")
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+          echo "JCODE ANALYSIS PASSED: 3 independent reads, report generated, zero permissions, immutable checkout."
+
+      - name: Upload report and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-galaxy-isolation-analysis
+          path: |
+            ${{ runner.temp }}/galaxy-analysis/evidence/
+            ${{ runner.temp }}/ollama.log
+            ${{ runner.temp }}/ollama-ps.txt
+            ${{ runner.temp }}/probe-response.json
+          if-no-files-found: warn
+          retention-days: 14
