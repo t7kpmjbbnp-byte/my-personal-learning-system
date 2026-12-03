@@ -39,14 +39,14 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
 diff --git a/internal/tools/read.go b/internal/tools/read.go
 --- a/internal/tools/read.go
 +++ b/internal/tools/read.go
-@@ -6,6 +6,7 @@
+@@ -6,5 +6,6 @@
  	"fmt"
  	"os"
 +	"path/filepath"
  	"strings"
  	"time"
  	"unicode/utf8"
-@@ -81,7 +82,17 @@
+@@ -81,4 +82,17 @@
  	}
  	input.FilePath = r.env.ResolvePath(input.FilePath)
  
