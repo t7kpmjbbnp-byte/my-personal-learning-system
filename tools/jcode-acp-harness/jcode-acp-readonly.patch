@@ -9,7 +9,7 @@ diff --git a/internal/command/acp.go b/internal/command/acp.go
  		env.NewAutomationCreateTool(),
  		env.NewAutomationListTool(),
  		env.NewAutomationDeleteTool(),
-@@ -681,17 +680,10 @@
+@@ -681,15 +680,8 @@
 -	// Plan mode tools: read-only subset. Goal tools are included — like the
 -	// todo tools they only mutate session metadata, and the continuation
 -	// guard runs in every mode, so the agent must be able to inspect and
