@@ -110,6 +110,27 @@ test("Scene 3 releases the hidden mother-system WebGL renderer and rebuilds it o
   await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
 });
 
+
+test("Scene 3 releases its WebGL renderer on exit and recreates it when reopened", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#planetVisual")).toHaveClass(/webgl-ready/, { timeout: 8000 });
+  const originalCanvas = await page.locator("#planet3d").elementHandle();
+  expect(originalCanvas).toBeTruthy();
+  await page.locator("#planetBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect.poll(() => originalCanvas.evaluate((element) => element.isConnected)).toBe(false);
+  await expect(page.locator("#planetVisual")).not.toHaveClass(/webgl-ready/);
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#planetVisual")).toHaveClass(/webgl-ready/, { timeout: 8000 });
+  await expect(page.locator("#planet3d")).toHaveCount(1);
+});
+
 test("learner map does not load the laptop-only LangGraph bridge", async ({ page }) => {
   await openUniverse(page, { width: 1280, height: 800 });
   await expect(page.locator("#langGraphModal")).toHaveCount(0);
@@ -156,6 +177,9 @@ test("planet scene has resize observers and WebGL context recovery hooks", async
   expect(source).toContain('canvas.addEventListener("webglcontextlost",onContextLost,false)');
   expect(source).toContain('canvas.addEventListener("webglcontextrestored",onContextRestored,false)');
   expect(source).toContain('planet3dState.onResize?.()');
+  expect(source).toContain("function disposePlanet3D()");
+  expect(source).toContain('disposePlanet3D();mapScene="galaxy"');
+  expect(source).toContain('disposePlanet3D();$("planetVisual").style.removeProperty("visibility")');
   expect(source).toContain('const animate=now=>{if(!motherSystem3D)return;motherSystem3D.raf=0;if(document.hidden||$("motherSystem3D").style.display==="none")return;motherSystem3D.raf=requestAnimationFrame(animate);');
 });
 
