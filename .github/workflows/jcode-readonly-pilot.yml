@@ -1,4 +1,5 @@
 name: JCode repository intelligence (read-only)
+# Re-run after correcting the pinned JCode read-tool patch anchor.
 
 on:
   push:
