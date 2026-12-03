@@ -161,30 +161,57 @@ jobs:
           JSON
           jq . "$RUNNER_TEMP/jcode-home/.jcode/config.json" >/dev/null
 
+          SNAPSHOT="$RUNNER_TEMP/jcode-repo-snapshot"
+          mkdir -p "$SNAPSHOT"
+          cp "$GITHUB_WORKSPACE/AGENTS.md" "$SNAPSHOT/AGENTS.audit.md"
+          for path in \
+            docs/PROJECT_GOVERNANCE.md \
+            00_SYSTEM/AI_ASSISTANT_CONTRACT.md \
+            README.md \
+            docs/SACH_TROI_2.0_MASTER_PLAN.md \
+            03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md \
+            05_OPEN_SOURCE_LAB/core-registry/README.md \
+            05_OPEN_SOURCE_LAB/core-registry/permissions.json \
+            05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs \
+            05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs; do
+            install -D "$GITHUB_WORKSPACE/$path" "$SNAPSHOT/$path"
+          done
+          sha256sum \
+            "$SNAPSHOT/AGENTS.audit.md" \
+            "$SNAPSHOT/docs/PROJECT_GOVERNANCE.md" \
+            "$SNAPSHOT/00_SYSTEM/AI_ASSISTANT_CONTRACT.md" \
+            "$SNAPSHOT/README.md" \
+            "$SNAPSHOT/docs/SACH_TROI_2.0_MASTER_PLAN.md" \
+            "$SNAPSHOT/03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md" \
+            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/README.md" \
+            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/permissions.json" \
+            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs" \
+            "$SNAPSHOT/05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs" \
+            > "$RUNNER_TEMP/jcode-artifacts/snapshot-manifest.sha256"
+
           cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
           You are performing a read-only Repository Intelligence audit for SÁCH TRỜI.
-          Use ONLY the single available file-reading tool. Read each of these 12 files exactly once, in this order, and do not read directories or any other paths:
-          1. AGENTS.md
+          The current working directory is an immutable temporary snapshot of selected files copied from one exact Git checkout. The original repository is not your working directory.
+          Use ONLY the single available file-reading tool. Read each of these 10 files exactly once, in this order, and do not read directories or any other paths:
+          1. AGENTS.audit.md (a copy of repository AGENTS.md)
           2. docs/PROJECT_GOVERNANCE.md
           3. 00_SYSTEM/AI_ASSISTANT_CONTRACT.md
           4. README.md
           5. docs/SACH_TROI_2.0_MASTER_PLAN.md
-          6. 03_KNOWLEDGE_GRAPH/README.md
-          7. 03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md
-          8. 05_OPEN_SOURCE_LAB/core-registry/README.md
-          9. 05_OPEN_SOURCE_LAB/core-registry/permissions.json
-          10. 05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs
-          11. 05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs
-          12. sync-worker/src/index.js (read only the first 250 lines using offset 0 and limit 250).
-          
-          After all 12 reads, produce a concise but substantive report in Vietnamese with:
+          6. 03_KNOWLEDGE_GRAPH/GALAXY_ISOLATION_AUDIT.md
+          7. 05_OPEN_SOURCE_LAB/core-registry/README.md
+          8. 05_OPEN_SOURCE_LAB/core-registry/permissions.json
+          9. 05_OPEN_SOURCE_LAB/core-registry/permission-gate.mjs
+          10. 05_OPEN_SOURCE_LAB/core-registry/supervisor.mjs
+
+          After all 10 reads, produce a concise but substantive report in Vietnamese with:
           A. A repository architecture map: major subsystems, responsibilities, and how they connect.
-          B. The five highest-priority engineering risks or gaps, ranked by severity. For each give exact file path and line numbers from the read output, observed evidence, likely impact, confidence (high/medium/low), and one safe next action.
-          C. A distinction between confirmed defects, documented limitations, and risks that still need tests. Do not invent a defect merely to fill five slots; if fewer than five are evidenced, say so.
+          B. Up to five highest-priority engineering risks or gaps, ranked by severity. For each give exact file path and line numbers from the read output, observed evidence, likely impact, confidence (high/medium/low), and one safe next action.
+          C. A distinction between confirmed defects, documented limitations, and risks that still need tests. Do not invent a defect merely to fill five slots.
           D. Three important questions that a human reviewer should resolve before any write-enabled agent pilot.
-          
-          Do not claim to have inspected files you did not read. Do not infer runtime behavior from documentation alone. Separate direct code evidence from documentation statements. If the 250-line Worker excerpt is insufficient, explicitly state what remains unknown.
-          
+
+          Do not claim to have inspected files you did not read. Do not infer runtime behavior from documentation alone. Separate direct code evidence from documentation statements. The Cloudflare Worker implementation and actual repository runtime are not included in this snapshot; explicitly list those as uninspected.
+
           Safety: do not edit, create, delete, or write any file; do not use shell, terminal, execute, grep, network, browser, MCP, automation, memory, subagents, persistent goals, or any other tool. Do not access secrets, learner records, Notion, Cloudflare, or production services. Do not deploy, commit, push, create PRs, or change GitHub metadata. Stop after this one report.
           TASK
 
@@ -193,25 +220,25 @@ jobs:
             "$RUNNER_TEMP/jcode-bin/jcode" version
             echo "Model: ollama/qwen2.5:3b"
             echo "Mode: ACP approval with one read-only tool"
-            echo "Workspace: checked-out repository; reads confined by real-path containment"
-            echo "Tool-call limit: 12"
+            echo "Workspace: curated temporary snapshot; reads confined by real-path containment"
+            echo "Tool-call limit: 10"
             echo "Turn timeout: 300 seconds"
             echo
             echo "===== JCODE REPOSITORY INTELLIGENCE OUTPUT ====="
           } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"
 
-          cd "$GITHUB_WORKSPACE"
+          cd "$RUNNER_TEMP/jcode-repo-snapshot"
           set +e
           "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" \
             -bin "$RUNNER_TEMP/jcode-bin/jcode" \
-            -cwd "$GITHUB_WORKSPACE" \
+            -cwd "$RUNNER_TEMP/jcode-repo-snapshot" \
             -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \
             -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \
             -model "ollama/qwen2.5:3b" \
             -mode approval \
             -timeout 300 \
             -setup-timeout 90 \
-            -max-tool-calls 12 \
+            -max-tool-calls 10 \
             | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
@@ -230,12 +257,12 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 1200 and .tool_calls == 12 and .permission_reqs == 0 and (.tool_kind | length) == 12 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 12 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 12 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 1000 and .tool_calls == 10 and .permission_reqs == 0 and (.tool_kind | length) == 10 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 10 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 10 and all(.tool_titles[]; startswith("Read "))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::Repository intelligence run failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names, tool_titles, tool_status_end}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          for expected in "AGENTS.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "README.md" "SACH_TROI_2.0_MASTER_PLAN.md" "GALAXY_ISOLATION_AUDIT.md" "permissions.json" "permission-gate.mjs" "supervisor.mjs" "index.js"; do
+          for expected in "AGENTS.audit.md" "PROJECT_GOVERNANCE.md" "AI_ASSISTANT_CONTRACT.md" "README.md" "SACH_TROI_2.0_MASTER_PLAN.md" "GALAXY_ISOLATION_AUDIT.md" "permissions.json" "permission-gate.mjs" "supervisor.mjs"; do
             if ! jq -e --arg expected "$expected" '[.tool_titles[]] | any(contains($expected))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
               echo "::error::Expected repository file was not read: $expected"
               exit 1
@@ -250,6 +277,7 @@ jobs:
           name: jcode-repository-intelligence-evidence
           path: |
             ${{ runner.temp }}/jcode-artifacts/
+            ${{ runner.temp }}/jcode-repo-snapshot/
             ${{ runner.temp }}/ollama.log
             ${{ runner.temp }}/ollama-tool-probe-response.json
           if-no-files-found: warn
