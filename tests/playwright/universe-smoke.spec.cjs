@@ -91,7 +91,7 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
 test("login gate is static, immediate, and does not initialize WebGL", async ({ page }) => {
   const threeRequests = [];
   page.on("request", request => {
-    if (/three(\\.module)?\\.js|three\\.min\\.js/i.test(request.url())) threeRequests.push(request.url());
+    if (request.url().includes("three.module.js") || request.url().includes("three.min.js")) threeRequests.push(request.url());
   });
   await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
   const login = page.locator("#cosmicLoginButton");
