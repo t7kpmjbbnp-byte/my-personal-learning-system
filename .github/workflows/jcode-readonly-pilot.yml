@@ -5,12 +5,6 @@ on:
     branches:
       - fix/jcode-acp-bounded-readonly-20261203
   workflow_dispatch:
-    inputs:
-      task:
-        description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
-        required: false
-        type: string
-        default: "Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool."
 
 permissions:
   contents: read
@@ -106,8 +100,8 @@ jobs:
           patch --forward -p1 < "$GITHUB_WORKSPACE/tools/jcode-acp-harness/jcode-acp-readonly.patch"
           echo "Generate pinned JCode registries and theme assets..."
           go generate ./internal/model/... ./internal/theme/...
-          if grep -Eq 'NewGoal(Set|Get|Update)Tool' internal/command/acp.go; then
-            echo "::error::ACP goal tools remain registered after applying the read-only patch."
+          if ! grep -Fq 'allTools = []tool.BaseTool{env.NewReadTool()}' internal/command/acp.go; then
+            echo "::error::Read-only tool allowlist patch did not apply as expected."
             exit 1
           fi
           go build -tags jcode_headless -trimpath \
@@ -116,7 +110,7 @@ jobs:
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/jcode-bin/jcode" version
 
-      - name: Configure isolated JCode home in read-only Plan mode
+      - name: Configure isolated JCode home in read-only Approval mode
         shell: bash
         run: |
           set -euo pipefail
@@ -130,7 +124,7 @@ jobs:
               }
             },
             "model": "ollama/qwen2.5:3b",
-            "default_mode": "plan",
+            "default_mode": "approval",
             "max_iterations": 6,
             "memory": {
               "enabled": false,
@@ -152,31 +146,40 @@ jobs:
           (cd tools/jcode-acp-harness && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
           "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
 
-      - name: Run one bounded JCode ACP turn in read-only Plan mode
+      - name: Run one bounded JCode ACP turn in read-only Approval mode
         env:
           HOME: ${{ runner.temp }}/jcode-home
-          JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: "${{ inputs.task || 'Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool.' }}"
+          JCODE_DEFAULT_MODE: approval
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s' "$JCODE_TASK" > "$RUNNER_TEMP/jcode-artifacts/task.txt"
+          mkdir -p "$RUNNER_TEMP/jcode-sandbox"
+          cat > "$RUNNER_TEMP/jcode-sandbox/fixture.md" <<'FIXTURE'
+          # ACP Extraction Fixture
+          ## Non-negotiable behavior
+          - The learner chooses one topic at a time.
+          - Ask one multiple-choice question per turn.
+          - Do not invent evidence or claim unverified actions.
+          FIXTURE
+          cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
+          Read only ./fixture.md using the file-reading tool. Copy its first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. Do not call any tool except the file-reading tool.
+          TASK
           {
             echo "JCode version:"
             "$RUNNER_TEMP/jcode-bin/jcode" version
             echo "Model: ollama/qwen2.5:3b"
-            echo "Mode: ACP plan (read-only)"
+            echo "Mode: ACP approval with patched read-only tool allowlist"
             echo "Wall-clock limit: 180 seconds"
             echo "Tool-call circuit breaker: 12"
           } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
           set +e
-          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$GITHUB_WORKSPACE" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode plan -timeout 180 -setup-timeout 90 -max-tool-calls 12 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -bin "$RUNNER_TEMP/jcode-bin/jcode" -cwd "$RUNNER_TEMP/jcode-sandbox" -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" -model "ollama/qwen2.5:3b" -mode approval -timeout 180 -setup-timeout 90 -max-tool-calls 12 | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
           harness_exit=${PIPESTATUS[0]}
           set -e
           if [ -f "$HOME/.jcode/debug.log" ]; then
             cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
           fi
-          git status --porcelain > "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt"
+          git -C "$GITHUB_WORKSPACE" status --porcelain > "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt"
           if [ -s "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt" ]; then
             echo "::error::Read-only ACP pilot modified the checkout."
             cat "$RUNNER_TEMP/jcode-artifacts/checkout-status.txt"
@@ -191,9 +194,10 @@ jobs:
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          if ! jq -e '.final_text as $t | ($t | contains("# SÁCH TRỜI — Agent Operating Rules")) and ($t | contains("- Default to Vietnamese and a supportive teacher–learner tone.")) and ($t | contains("- The learner chooses the subject and topic. Never force a fixed curriculum order.")) and ($t | contains("- For study questions, use multiple-choice clinical/competency questions by default, especially for CTUMP/Răng Hàm Mặt. Ask exactly one question per turn."))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-            echo "::error::JCode did not return the exact requested heading and first three rules."
-            jq -r '.final_text' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          expected="$(printf '%s\\n' '# ACP Extraction Fixture' '- The learner chooses one topic at a time.' '- Ask one multiple-choice question per turn.' '- Do not invent evidence or claim unverified actions.')"
+          if ! jq -e --arg expected "$expected" '(.final_text | sub("\\n$"; "")) == $expected and .tool_calls == 1 and (.tool_names | keys) == ["cat ./fixture.md"]' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+            echo "::error::Exact-output or single-read acceptance check failed."
+            jq '{final_text, tool_calls, tool_names, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
           echo "ACP bounded-turn and read-only checkout checks passed."
