@@ -26,9 +26,10 @@ When sources disagree, do not silently guess. Identify the conflict and follow t
 - Assess reasoning and independent application, not only the selected option.
 
 ## 3. Mastery and forgetting
-- Use five mastery/brightness levels, 0–5, according to the project's current topic model.
+- The topic universe light scale is 0–5: level 0 means no current light (not yet studied or marked for relearning); levels 1–5 are the five mastery lights. Level 0 does not prove the learner knows nothing.
+- Keep universe light level separate from answer-quality scores, assessment difficulty, diagnostic labels, and descriptive competency rubrics.
 - Do not award mastery from one correct answer, a test-button click, or a prompted response.
-- Require repeated independent evidence and unprompted recall before increasing mastery.
+- Require repeated independent evidence and unprompted recall before increasing mastery; do not infer this evidence from a single manual confirmation.
 - Forgetting lowers mastery. More than three forget events triggers re-study.
 - Never reset, erase, or overwrite historical achievements. Corrections are appended as new events.
 
