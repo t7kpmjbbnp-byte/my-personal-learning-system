@@ -1,4 +1,4 @@
-name: Deploy isolated OCR preview
+name: Build isolated OCR preview artifact
 
 on:
   push:
@@ -7,50 +7,36 @@ on:
     paths:
       - ".github/workflows/ocr-preview-pages.yml"
       - "03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: knowledge-graph-pages
+  group: ocr-preview-artifact-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-preview-artifact:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
-      pages: write
     steps:
       - name: Checkout preview branch
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Assemble existing site plus isolated OCR preview
+      - name: Assemble isolated preview package
         run: |
           mkdir -p site/ocr-preview
           cp -R 03_KNOWLEDGE_GRAPH/. site/
           cp 03_KNOWLEDGE_GRAPH/source-intake-local-ocr.html site/ocr-preview/index.html
           sed -i 's|./source-intake.html|../source-intake.html|g' site/ocr-preview/index.html
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload downloadable preview artifact (no Pages deployment)
+        uses: actions/upload-artifact@v4
         with:
-          path: site
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy isolated preview without merging PR
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: ocr-preview-${{ github.sha }}
+          path: site/
+          if-no-files-found: error
+          retention-days: 7
