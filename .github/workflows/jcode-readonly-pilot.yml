@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: jcode-repository-intelligence-readonly
-  cancel-in-progress: true
+  group: jcode-repository-intelligence-readonly-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   readonly-agent:
@@ -42,7 +42,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:4b-instruct
+          ollama pull qwen3:1.7b
 
       - name: Verify Qwen tool-calling before starting JCode
         shell: bash
@@ -50,7 +50,7 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
           {
-            "model": "qwen3:4b-instruct",
+            "model": "qwen3:1.7b",
             "messages": [
               {
                 "role": "user",
@@ -196,7 +196,7 @@ jobs:
             cat > "$home/.jcode/config.json" <<'JSON'
           {
             "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:4b-instruct",
+            "model":"ollama/qwen3:1.7b",
             "default_mode":"approval",
             "max_iterations":8,
             "memory":{"enabled":false,"generate":false},
@@ -209,7 +209,7 @@ jobs:
           You are a specialist auditor for one SÁCH TRỜI evidence packet.
           Read exactly this one file exactly once with the only available read tool: $packet
           The packet contains numbered excerpts from original repository sources. Preserve the ORIGINAL paths and line numbers.
-          Return a Vietnamese evidence note of 6–9 bullets, maximum 2,200 characters.
+          Return a Vietnamese evidence note of 4–6 bullets, maximum 1,200 characters.
           First line must be exactly: SOURCE PACKET: $packet
           Separate direct observations, reasonable but unproven implications, and missing evidence.
           Do not call missing information a contradiction. For code, identify functions, event types, mutations, persistence/sync calls and test assertions when present.
@@ -223,9 +223,9 @@ jobs:
                 -cwd "$workspace" \
                 -promptfile "$evidence/task.txt" \
                 -out "$evidence/acp-events.jsonl" \
-                -model "ollama/qwen3:4b-instruct" \
+                -model "ollama/qwen3:1.7b" \
                 -mode approval \
-                -timeout 420 \
+                -timeout 600 \
                 -setup-timeout 90 \
                 -max-tool-calls 1
             ) > "$evidence/acp-result.json"
@@ -251,7 +251,7 @@ jobs:
           cat > "$final_home/.jcode/config.json" <<'JSON'
           {
             "providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},
-            "model":"ollama/qwen3:4b-instruct",
+            "model":"ollama/qwen3:1.7b",
             "default_mode":"approval",
             "max_iterations":6,
             "memory":{"enabled":false,"generate":false},
@@ -298,9 +298,9 @@ jobs:
               -cwd "$final_workspace" \
               -promptfile "$final_evidence/synthesis-prompt.txt" \
               -out "$final_evidence/acp-events.jsonl" \
-              -model "ollama/qwen3:4b-instruct" \
+              -model "ollama/qwen3:1.7b" \
               -mode approval \
-              -timeout 600 \
+              -timeout 900 \
               -setup-timeout 90 \
               -max-tool-calls 0
           ) > "$final_evidence/acp-result.json"
