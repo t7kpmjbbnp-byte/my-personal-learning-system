@@ -28,6 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export OLLAMA_CONTEXT_LENGTH=8192
           curl -fsSL https://ollama.com/install.sh | sh
           if ! curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null; then
             nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
@@ -39,7 +40,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen2.5:3b
+          ollama pull qwen3:4b-instruct
 
       - name: Verify Qwen tool-calling before starting JCode
         shell: bash
@@ -47,7 +48,7 @@ jobs:
           set -euo pipefail
           cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
           {
-            "model": "qwen2.5:3b",
+            "model": "qwen3:4b-instruct",
             "messages": [
               {
                 "role": "user",
@@ -146,7 +147,7 @@ jobs:
                 "base_url": "http://127.0.0.1:11434/v1"
               }
             },
-            "model": "ollama/qwen2.5:3b",
+            "model": "ollama/qwen3:4b-instruct",
             "default_mode": "approval",
             "max_iterations": 16,
             "memory": {
@@ -205,11 +206,11 @@ jobs:
           {
             echo "JCode version:"
             "$RUNNER_TEMP/jcode-bin/jcode" version
-            echo "Model: ollama/qwen2.5:3b"
+            echo "Model: ollama/qwen3:4b-instruct"
             echo "Mode: ACP approval with one read-only tool"
             echo "Workspace: curated temporary snapshot; reads confined by real-path containment"
             echo "Tool-call limit: 4"
-            echo "Turn timeout: 300 seconds"
+            echo "Turn timeout: 420 seconds"
             echo
             echo "===== JCODE REPOSITORY INTELLIGENCE OUTPUT ====="
           } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-repository-intelligence.log"
@@ -221,9 +222,9 @@ jobs:
             -cwd "$RUNNER_TEMP/jcode-repo-snapshot" \
             -promptfile "$RUNNER_TEMP/jcode-artifacts/task.txt" \
             -out "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" \
-            -model "ollama/qwen2.5:3b" \
+            -model "ollama/qwen3:4b-instruct" \
             -mode approval \
-            -timeout 300 \
+            -timeout 420 \
             -setup-timeout 90 \
             -max-tool-calls 4 \
             | tee "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
