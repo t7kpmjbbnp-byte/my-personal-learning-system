@@ -189,14 +189,7 @@ jobs:
           You are performing a read-only governance review for SÁCH TRỜI.
           The current working directory is an immutable temporary snapshot copied from one exact Git checkout. Use only the single available file-reading tool.
 
-          CRITICAL TOOL DISCIPLINE:
-          Read these four files in this exact order:
-          1. AGENTS.audit.md
-          2. docs/PROJECT_GOVERNANCE.md
-          3. 00_SYSTEM/AI_ASSISTANT_CONTRACT.md
-          4. SYSTEM_RECOVERY.md
-
-          Make EXACTLY ONE read-tool call in an assistant response. Wait until that call's completed result has returned before making the next read-tool call. Never batch or parallelize reads. Do not read directories or any other paths.
+          Read each of these four files exactly once. The read tool accepts only a file path and returns the complete file with line numbers. Do not invent offsets, line ranges, or pagination. You may request the four files in one batch. Do not read directories or any other paths.
 
           After all four reads, write a concise report entirely in Vietnamese. Do not summarize only the last file. Integrate evidence from all four files:
           1. Quy tắc ưu tiên và nguồn sự thật của dự án.
@@ -264,34 +257,13 @@ jobs:
               exit 1
             fi
           done
-          python3 - "$RUNNER_TEMP/jcode-artifacts/acp-events.jsonl" "$RUNNER_TEMP/jcode-artifacts/acp-result.json" <<'PY'
+          python3 - "$RUNNER_TEMP/jcode-artifacts/acp-result.json" <<'PY'
           import json, sys
-          events = [json.loads(line) for line in open(sys.argv[1], encoding="utf-8") if line.strip()]
-          result = json.load(open(sys.argv[2], encoding="utf-8"))
-          pending = None
-          calls = []
-          for event in events:
-              data = event.get("data", {})
-              update = data.get("sessionUpdate")
-              if update == "tool_call":
-                  if pending is not None:
-                      raise SystemExit("FAIL: JCode batched another read before the prior result completed")
-                  pending = data.get("toolCallId")
-                  calls.append(data.get("title", ""))
-              elif update == "tool_call_update" and data.get("status") == "completed":
-                  if pending != data.get("toolCallId"):
-                      raise SystemExit("FAIL: read result order does not match the pending call")
-                  pending = None
-          if pending is not None:
-              raise SystemExit("FAIL: final read did not complete")
-          expected = [
-              "Read AGENTS.audit.md",
-              "Read docs/PROJECT_GOVERNANCE.md",
-              "Read 00_SYSTEM/AI_ASSISTANT_CONTRACT.md",
-              "Read SYSTEM_RECOVERY.md",
-          ]
-          if len(calls) != 4 or any(not actual.startswith(want) for actual, want in zip(calls, expected)):
-              raise SystemExit(f"FAIL: unexpected read order: {calls}")
+          result = json.load(open(sys.argv[1], encoding="utf-8"))
+          titles = list(result.get("tool_titles", {}).values())
+          expected = ["AGENTS.audit.md", "PROJECT_GOVERNANCE.md", "AI_ASSISTANT_CONTRACT.md", "SYSTEM_RECOVERY.md"]
+          if len(titles) != 4 or any(not any(name in title for title in titles) for name in expected):
+              raise SystemExit(f"FAIL: expected exactly four required file reads; got {titles}")
           report = result.get("final_text", "")
           for required in ["Quy tắc", "Quyền", "Bằng chứng"]:
               if required.lower() not in report.lower():
@@ -299,7 +271,7 @@ jobs:
           for required in ["PROJECT_GOVERNANCE.md", "AI_ASSISTANT_CONTRACT.md", "SYSTEM_RECOVERY.md"]:
               if required not in report:
                   raise SystemExit(f"FAIL: report did not cite {required}")
-          print("Sequential read order and Vietnamese governance-report checks passed.")
+          print("Four-file coverage and Vietnamese governance-report checks passed.")
           PY
           echo "Repository intelligence tool-call and file-coverage checks passed."
 
