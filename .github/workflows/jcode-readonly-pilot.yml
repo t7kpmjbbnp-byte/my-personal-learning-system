@@ -10,7 +10,7 @@ on:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
         required: false
         type: string
-        default: "Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or write-capable tools."
+        default: "Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool."
 
 permissions:
   contents: read
@@ -156,7 +156,7 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: ${{ inputs.task || 'Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or write-capable tools.' }}
+          JCODE_TASK: ${{ inputs.task || 'Open only ./AGENTS.md using the file-reading tool. Do not inspect any other file. Copy the first Markdown heading, then copy verbatim the first three bullet rules under the heading ## Non-negotiable behavior. Output exactly four lines and nothing else: line 1 is the first heading; lines 2–4 are those three bullet rules, including their leading hyphens. Do not summarize, explain, add a plan, or mention other sections. If the file cannot be read, report the exact tool error and stop. Do not call goal_get, goal_set, goal_update, todo tools, subagents, MCP, browser, automation, or any write-capable tool.' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -189,6 +189,11 @@ jobs:
           if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 12 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
             echo "::error::ACP result failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+            exit 1
+          fi
+          if ! jq -e '.final_text as $t | ($t | contains("# SÁCH TRỜI — Agent Operating Rules")) and ($t | contains("- Default to Vietnamese and a supportive teacher–learner tone.")) and ($t | contains("- The learner chooses the subject and topic. Never force a fixed curriculum order.")) and ($t | contains("- For study questions, use multiple-choice clinical/competency questions by default, especially for CTUMP/Răng Hàm Mặt. Ask exactly one question per turn."))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+            echo "::error::JCode did not return the exact requested heading and first three rules."
+            jq -r '.final_text' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
           echo "ACP bounded-turn and read-only checkout checks passed."
