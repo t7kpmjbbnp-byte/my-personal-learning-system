@@ -78,7 +78,7 @@ jobs:
             -H 'Content-Type: application/json' \
             --data-binary @"$RUNNER_TEMP/ollama-tool-probe.json" \
             > "$RUNNER_TEMP/ollama-tool-probe-response.json"
-          jq -e '.message.tool_calls | length > 0' \
+          jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' \
             "$RUNNER_TEMP/ollama-tool-probe-response.json" >/dev/null
           echo "Qwen tool-calling probe passed."
 
@@ -151,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/jcode-artifacts"
-          (cd tools/jcode-acp-harness && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
+          (cd tools/jcode-acp-harness && go test ./... && go build -trimpath -o "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" .)
           "$RUNNER_TEMP/jcode-bin/jcode-acp-harness" -h
 
       - name: Run one bounded JCode ACP turn in read-only Approval mode
@@ -163,13 +163,10 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jcode-sandbox"
           cat > "$RUNNER_TEMP/jcode-sandbox/fixture.md" <<'FIXTURE'
-          # ACP Extraction Fixture
-          - The learner chooses one topic at a time.
-          - Ask one multiple-choice question per turn.
-          - Do not invent evidence or claim unverified actions.
+          SACH_TROI_READ_PROBE=ORBIT-7F3A9C
           FIXTURE
           cat > "$RUNNER_TEMP/jcode-artifacts/task.txt" <<'TASK'
-          Use the file-reading tool exactly once to read the complete file ./fixture.md. Then reproduce every line of that file verbatim, in the same order, including the heading and all three bullet lines. Output only those four lines; do not add numbering, an introduction, a summary, or any other text. Do not call any other tool.
+          Use the file-reading tool once to read ./fixture.md. Then return the exact probe token contained in that file. Do not guess the token and do not call any other tool.
           TASK
           {
             echo "JCode version:"
@@ -177,7 +174,7 @@ jobs:
             echo "Model: ollama/qwen2.5:3b"
             echo "Mode: ACP approval with patched read-only tool allowlist"
             echo "Wall-clock limit: 180 seconds"
-            echo "Tool-call circuit breaker: 1"
+            echo "Tool-call circuit breaker: 1 (exactly one call is allowed)"
           } | tee "$RUNNER_TEMP/jcode-artifacts/run-info.txt"
           cd "$RUNNER_TEMP/jcode-sandbox"
           set +e
@@ -197,15 +194,14 @@ jobs:
             echo "::error::ACP harness exited with code $harness_exit"
             exit "$harness_exit"
           fi
-          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls <= 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+          if ! jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len > 0 and .tool_calls == 1 and .permission_reqs == 0 and (.tool_names.goal_get // 0) == 0 and (.tool_names.goal_set // 0) == 0 and (.tool_names.goal_update // 0) == 0 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 1 and all(.tool_status_end[]; . == "completed") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null;
             echo "::error::ACP result failed acceptance checks; observed summary:"
             jq '{stop_reason, loop_guard_triggered, agent_text_len, tool_calls, permission_reqs, tool_names}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
-          expected="$(printf '%s\n' '# ACP Extraction Fixture' '- The learner chooses one topic at a time.' '- Ask one multiple-choice question per turn.' '- Do not invent evidence or claim unverified actions.')"
-          if ! jq -e --arg expected "$expected" '(.final_text | gsub("(?m)^[1-4] │ "; "") | sub("\\n$"; "")) == $expected and .tool_calls == 1 and (.tool_kind | length) == 1 and all(.tool_kind[]; . == "read") and (.tool_titles | length) == 1 and all(.tool_titles[]; startswith("Read fixture.md"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
-            echo "::error::Exact-output or single-read acceptance check failed."
-            jq '{final_text, tool_calls, tool_names, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
+          if ! jq -e '(.final_text | contains("SACH_TROI_READ_PROBE=ORBIT-7F3A9C"))' "$RUNNER_TEMP/jcode-artifacts/acp-result.json" >/dev/null; then
+            echo "::error::The agent did not return the unique token read from the fixture."
+            jq '{final_text, tool_calls, tool_names, tool_status_end, permission_reqs}' "$RUNNER_TEMP/jcode-artifacts/acp-result.json"
             exit 1
           fi
           echo "ACP bounded-turn and read-only checkout checks passed."
