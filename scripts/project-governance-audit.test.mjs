@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { classifyBranch, findDuplicateOpenPRs, inspectEngineeringIssues } from "./project-governance-audit.mjs";
+import { classifyBranch, findDuplicateOpenPRs, inspectEngineeringIssues, parseCommitLog } from "./project-governance-audit.mjs";
 
 test("default branch is never marked stale", () => {
   assert.equal(classifyBranch({ isDefault: true, ageDays: 900, ahead: 20 }), "default");
@@ -31,6 +31,21 @@ test("old divergent unlinked branch is only a stale candidate", () => {
 
 test("recent unlinked branch requires review rather than stale classification", () => {
   assert.equal(classifyBranch({ ahead: 2, behind: 4, ageDays: 4 }), "unlinked-needs-review");
+});
+
+test("commit log parser captures every commit field and parent list", () => {
+  const raw = [
+    "abc123\\x1fparent1 parent2\\x1f2026-12-03T00:00:00Z\\x1f2026-12-03T00:01:00Z\\x1fbranch-only change",
+    "def456\\x1f\\x1f2026-12-02T00:00:00Z\\x1f2026-12-02T00:01:00Z\\x1froot commit"
+  ].join("\\n");
+  assert.deepEqual(parseCommitLog(raw), [
+    { sha: "abc123", parents: ["parent1", "parent2"], authorDate: "2026-12-03T00:00:00Z", committerDate: "2026-12-03T00:01:00Z", subject: "branch-only change" },
+    { sha: "def456", parents: [], authorDate: "2026-12-02T00:00:00Z", committerDate: "2026-12-02T00:01:00Z", subject: "root commit" }
+  ]);
+});
+
+test("commit log parser returns an empty list for an empty log", () => {
+  assert.deepEqual(parseCommitLog(""), []);
 });
 
 test("duplicate open PR head/base pair is detected", () => {
