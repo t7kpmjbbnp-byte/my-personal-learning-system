@@ -51,10 +51,15 @@ jobs:
           cat > "$RUNNER_TEMP/ollama-tool-probe.json" <<'JSON'
           {
             "model": "qwen3:1.7b",
+            "think": false,
             "messages": [
               {
+                "role": "system",
+                "content": "/no_think\nYou are a strict function caller. The tool schema is authoritative. Call probe exactly once with arguments {\"value\":\"ready\"}. Never omit required arguments."
+              },
+              {
                 "role": "user",
-                "content": "You must call the probe function exactly once with value ready. Do not answer in plain text."
+                "content": "Call probe(value=ready) exactly once. No prose."
               }
             ],
             "tools": [
@@ -204,6 +209,7 @@ jobs:
           }
           JSON
             cat > "$evidence/task.txt" <<TASK
+          /no_think
           TASK-ID: ST-P1-LEARNING-001
           GitHub task: Issue #221. This is a read-only pilot execution; do not change issue state.
           You are a specialist auditor for one SÁCH TRỜI evidence packet.
@@ -260,6 +266,7 @@ jobs:
           JSON
           {
             cat <<'PROMPT'
+          /no_think
           Bạn là auditor cấp cao được giao thực hiện ST-P1-LEARNING-001 / GitHub Issue #221. Đây là audit kỹ thuật read-only trên commit checkout. Không sửa code, không chạy test, không truy cập dữ liệu thật. Chỉ dùng 5 ghi chú bằng chứng bên dưới; không gọi công cụ.
           TẠO SẢN PHẨM BÀN GIAO: báo cáo Markdown tiếng Việt tối thiểu 2.500 ký tự, có đủ các mục:
           # BÁO CÁO KIỂM TOÁN LEARNING ENGINE
