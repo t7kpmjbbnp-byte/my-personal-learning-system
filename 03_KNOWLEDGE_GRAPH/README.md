@@ -121,3 +121,8 @@ The site root is the graph viewer because the workflow uploads only this folder.
 - Existing saved lesson arrays are authoritative. Catalog loading does not replace a saved lesson or its progress/history.
 - All eight symptom source notes remain `in_progress`. The 24/24 coverage result means a direct provenance note is mapped to each satellite; it is not medical validation or mastery.
 - Contract tests: `node --test 03_KNOWLEDGE_GRAPH/tests/galaxy-data-isolation.test.mjs`. CI workflow: `.github/workflows/galaxy-data-validation.yml`.
+
+
+## Symptom-galaxy source-link semantics — 2026-12-02
+
+The eight symptom-galaxy source records (N01–N08) are logical sections of one Notion page, **“Chỉ mục tri thức theo trang – Triệu chứng học tiêu hóa”**; they are not eight separate Notion pages. The source map declares `note_link_mode: "shared_index"` and the index title explicitly. The Universe renderer deduplicates the shared destination and displays one truthful index link with the applicable page locators. Do not fabricate individual Notion URLs. The records remain `in_progress`; provenance links are not medical validation or learner mastery.
