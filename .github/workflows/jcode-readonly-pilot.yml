@@ -193,7 +193,7 @@ jobs:
           $target_path
           Do not read any other path, directory, or file. The read tool accepts only a path and returns the complete file with line numbers. Do not invent offsets or pagination.
 
-          After reading, return a compact Vietnamese evidence note of at most 6 bullets and at most 1,500 characters. Include:
+          After reading, return a compact Vietnamese evidence note of at most 6 bullets and at most 1,500 characters. The FIRST line must be exactly "SOURCE: $target_path". Include:
           - the document's authority/purpose;
           - the most important rules or controls relevant to AI/JCode and repository safety;
           - any explicit restrictions or unresolved requirements;
@@ -243,8 +243,9 @@ jobs:
               jq '{tool_titles}' "$evidence/acp-result.json"
               exit 1
             fi
-            if ! jq -e --arg expected "$target_path" '.final_text | contains($expected)' "$evidence/acp-result.json" >/dev/null; then
+            if ! jq -e --arg expected "SOURCE: $target_path" '.final_text | contains($expected)' "$evidence/acp-result.json" >/dev/null; then
               echo "::error::$label evidence note did not identify its source path"
+              jq -r '.final_text // "(no final text)"' "$evidence/acp-result.json"
               exit 1
             fi
             jq -r '.final_text' "$evidence/acp-result.json" > "$evidence/summary.txt"
@@ -342,6 +343,7 @@ jobs:
           name: jcode-repository-intelligence-evidence
           path: |
             ${{ runner.temp }}/jcode-artifacts/
+            ${{ runner.temp }}/jcode-evidence/
             ${{ runner.temp }}/jcode-repo-snapshot/
             ${{ runner.temp }}/ollama.log
             ${{ runner.temp }}/ollama-tool-probe-response.json
