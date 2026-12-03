@@ -7,10 +7,7 @@ on:
     paths:
       - "05_OPEN_SOURCE_LAB/**"
       - ".github/workflows/open-source-lab-validation.yml"
-      - "03_KNOWLEDGE_GRAPH/**"
       - "04_SOURCE_ENGINE/**"
-      - "tests/playwright/**"
-      - "playwright.config.cjs"
   workflow_dispatch:
 
 permissions:
