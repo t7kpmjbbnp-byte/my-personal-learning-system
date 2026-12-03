@@ -95,7 +95,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jcode-bin"
           curl -fsSL \
             https://raw.githubusercontent.com/cnjack/jcode/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac/script/install.sh \
-            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" sh
+            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_VERSION="v0.13.11" sh
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/jcode-bin/jcode" version
 
