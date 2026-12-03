@@ -10,7 +10,7 @@ on:
         description: "Read-only task for JCode. Public repository: do not enter secrets, patient data, or private learner records."
         required: false
         type: string
-        default: "Read only AGENTS.md. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools."
+        default: "Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools."
 
 permissions:
   contents: read
@@ -145,7 +145,7 @@ jobs:
         env:
           HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: plan
-          JCODE_TASK: ${{ inputs.task || 'Read only AGENTS.md. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools.' }}
+          JCODE_TASK: ${{ inputs.task || 'Read only the exact file path ./AGENTS.md (uppercase filename; do not try ./agents.md or any lowercase variant). Use the file-reading tool to open that exact path. Return its first heading and exactly three repository rules, quoting or paraphrasing each rule with its section heading. If the exact path cannot be opened, report the tool error and stop; do not guess another path. Do not inspect other files. Do not use todos, goals, subagents, MCP, browser, automation, or write-capable tools.' }}
         shell: bash
         run: |
           set -euo pipefail
