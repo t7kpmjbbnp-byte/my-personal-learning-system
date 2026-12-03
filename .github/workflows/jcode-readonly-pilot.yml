@@ -104,7 +104,7 @@ jobs:
             echo "::error::Read-only tool allowlist patch did not apply as expected."
             exit 1
           fi
-          if sed -n '/allTools = \\[\\]tool.BaseTool{env.NewReadTool()}/,/normalPrompt :=/p' internal/command/acp.go | grep -E 'env\\.New[A-Za-z0-9]+Tool' | grep -v 'env\\.NewReadTool'; then
+          if sed -n '/allTools = \[\]tool.BaseTool{env.NewReadTool()}/,/normalPrompt :=/p' internal/command/acp.go | grep -E 'env\.New[A-Za-z0-9]+Tool' | grep -v 'env\.NewReadTool'; then
             echo "::error::Unexpected non-read tool found in the effective ACP pilot tool lists."
             exit 1
           fi
