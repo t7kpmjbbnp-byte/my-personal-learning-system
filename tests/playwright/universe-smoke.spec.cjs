@@ -88,18 +88,100 @@ test("mother-system scene can be opened and closed repeatedly without retaining 
   }
 });
 
-test("login lobby render loop is gated by visibility and reduced-motion preferences", async ({ request }) => {
-  const response = await request.get("/03_KNOWLEDGE_GRAPH/cosmic-lobby-3d.js");
-  expect(response.ok()).toBeTruthy();
-  const source = await response.text();
+test("Scene 1 releases its WebGL renderer when entering Scene 2 and rebuilds on return", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  const originalCanvas = await page.locator("#universe3DCanvas").elementHandle();
+  expect(originalCanvas).toBeTruthy();
 
-  // Static regression guard: the login module must own one cancellable RAF,
-  // stop it while hidden, and avoid scheduling continuous frames for reduced motion.
-  expect(source).toContain("function scheduleAnimationFrame()");
-  expect(source).toContain("if (reducedMotion || !pageVisible || animationFrameId) return;");
-  expect(source).toContain("cancelAnimationFrame(animationFrameId)");
-  expect(source).toContain("clock.elapsedTime = elapsedBeforePause;");
-  expect(source).toContain("if (reducedMotion) {\n    // Render one stable frame; user-triggered state changes render explicitly.");
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect.poll(() => originalCanvas.evaluate((element) => element.isConnected)).toBe(false);
+  await expect(page.locator("#universeView")).not.toHaveClass(/universe-3d-ready/);
+
+  await page.locator("#galaxyBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#universe3DCanvas")).toHaveCount(1);
+  await expect(page.locator("#universe3DCanvas")).toHaveAttribute("data-cosmic-backdrop", "ready");
+});
+
+test("Scene 3 releases the hidden mother-system WebGL renderer and rebuilds it on return", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#motherSystemExplore")).toBeEnabled();
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#universeView")).toHaveClass(/scene3-active/);
+
+  // Allow the existing 960 ms scene transition to finish before checking release.
+  await expect(page.locator("#motherSystem3D")).toBeHidden({ timeout: 5000 });
+  await expect(page.locator("#universeView")).not.toHaveClass(/mother-3d-ready/);
+
+  await page.locator("#planetBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect(page.locator("#motherSystem3D")).toBeVisible();
+  await expect(page.locator("#motherSystemCanvas")).toHaveCount(1);
+});
+
+
+test("Scene 3 releases its WebGL renderer on exit and recreates it when reopened", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await page.waitForFunction(() => window.THREE?.REVISION === "149");
+  await expect(page.locator("#universeView")).toHaveClass(/universe-3d-ready/, { timeout: 8000 });
+  const galaxy = page.locator("#galaxies [data-galaxy]").first();
+  await galaxy.evaluate((element) => element.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#planetVisual")).toHaveClass(/webgl-ready/, { timeout: 8000 });
+  const originalCanvas = await page.locator("#planet3d").elementHandle();
+  expect(originalCanvas).toBeTruthy();
+  await page.locator("#planetBack").click();
+  await expect(page.locator("#universeView")).toHaveClass(/mother-3d-ready/, { timeout: 8000 });
+  await expect.poll(() => originalCanvas.evaluate((element) => element.isConnected)).toBe(false);
+  await expect(page.locator("#planetVisual")).not.toHaveClass(/webgl-ready/);
+  await page.locator("#motherSystemExplore").click();
+  await expect(page.locator("#planetVisual")).toHaveClass(/webgl-ready/, { timeout: 8000 });
+  await expect(page.locator("#planet3d")).toHaveCount(1);
+});
+
+test("learner map does not load the laptop-only LangGraph bridge", async ({ page }) => {
+  await openUniverse(page, { width: 1280, height: 800 });
+  await expect(page.locator("#langGraphModal")).toHaveCount(0);
+  const hasBridge = await page.evaluate(() =>
+    [...document.scripts].some(script => script.src.includes("langgraph-app-bridge.js"))
+  );
+  expect(hasBridge).toBe(false);
+});
+
+test("login gate is static, immediate, and does not initialize WebGL", async ({ page }) => {
+  const threeRequests = [];
+  page.on("request", request => {
+    if (request.url().includes("three.module.js") || request.url().includes("three.min.js")) threeRequests.push(request.url());
+  });
+  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
+  const login = page.locator("#cosmicLoginButton");
+  await expect(login).toBeVisible();
+  await expect(login).toBeEnabled();
+  await expect(page.locator("#cosmic3DScene")).toHaveCount(0);
+  const runtime = await page.evaluate(() => ({
+    lobbyModule: [...document.scripts].some(script => script.src.includes("cosmic-lobby-3d.js")),
+    canvas: Boolean(document.querySelector("#cosmic3DScene")),
+    buttonLabel: document.querySelector("#cosmicLoginButton")?.textContent.trim(),
+  }));
+  expect(runtime.lobbyModule).toBe(false);
+  expect(runtime.canvas).toBe(false);
+  expect(runtime.buttonLabel).toContain("MỞ SÁCH TRỜI");
+  expect(threeRequests).toHaveLength(0);
+  await login.click();
+  await expect(page.locator("#ownerLoginDialog")).toBeVisible();
+  await page.locator("#ownerLoginCancel").click();
+  await expect(page.locator("#ownerLoginDialog")).toBeHidden();
 });
 
 test("planet scene has resize observers and WebGL context recovery hooks", async ({ request }) => {
@@ -114,6 +196,10 @@ test("planet scene has resize observers and WebGL context recovery hooks", async
   expect(source).toContain('canvas.addEventListener("webglcontextlost",onContextLost,false)');
   expect(source).toContain('canvas.addEventListener("webglcontextrestored",onContextRestored,false)');
   expect(source).toContain('planet3dState.onResize?.()');
+  expect(source).toContain("function disposePlanet3D()");
+  expect(source).toContain('disposePlanet3D();mapScene="galaxy"');
+  expect(source).toContain('disposePlanet3D();$("planetVisual").style.removeProperty("visibility")');
+  expect(source).toContain('const animate=now=>{if(!motherSystem3D)return;motherSystem3D.raf=0;if(document.hidden||$("motherSystem3D").style.display==="none")return;motherSystem3D.raf=requestAnimationFrame(animate);');
 });
 
 
