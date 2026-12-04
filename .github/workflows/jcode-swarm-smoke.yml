@@ -136,16 +136,15 @@ jobs:
           cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
           /no_think
           /effort swarm
-          You are the ROOT COORDINATOR. Do not read either target file yourself.
-          Your first actions MUST be exactly two native swarm tool calls with action="spawn", in this order, before any other tool call.
-          The swarm tool schema requires action and label. Use working_dir and prompt exactly as shown; do not invent fields:
-          1) {"action":"spawn","label":"worker-a-read-readme","working_dir":"__WORKSPACE__","prompt":"Read ONLY README.md. Return the exact first H1 heading and all five numbered layer names under 'Các lớp chính'. Include exact file path and 1-based line numbers. Do not read any other file."}
-          2) {"action":"spawn","label":"worker-b-read-learning-rules","working_dir":"__WORKSPACE__","prompt":"Read ONLY 00_SYSTEM/LEARNING_RULES.md. Return the exact two bullet rules under section 1 'Learner control', with exact 1-based line numbers. Do not read any other file."}
-          Both workers must be spawned by the root in this same turn. Do not perform their file reads in the root session.
-          After the two spawn tool results return two distinct session IDs, call swarm action="await_members" once with session_ids containing both IDs, mode="all", target_status=["completed","failed","stopped"], timeout_minutes=4, notify=true, wake=true.
-          IMPORTANT: await_members is asynchronous and returns promptly. It does NOT mean the workers have completed. Continue coordinating: inspect both worker statuses and request a summary for each session. Allow completion notifications to arrive. Do not finish until both worker outputs are available or the timeout/failure is explicit.
-          The final report must clearly separate each worker's actual result, include the exact file citations/line numbers, and state whether both workers completed. Never fabricate a worker, session ID, tool call, read, or finding. If either worker is missing or incomplete, report FAIL.
-          Read-only task. No edits, shell commands by agents, external browsing, MCP, GitHub writes, commits, push, merge, deploy, or secrets.
+          ROOT COORDINATOR. This is a tool-use test, not a prose question.
+          Do not call read. Do not answer from memory.
+          Call the native tool named swarm twice immediately, both with action="spawn":
+          A: label="worker-a", working_dir="__WORKSPACE__", prompt="Use read with file_path README.md only. Return the exact H1 and the five numbered entries under Các lớp chính, each with 1-based line numbers."
+          B: label="worker-b", working_dir="__WORKSPACE__", prompt="Use read with file_path 00_SYSTEM/LEARNING_RULES.md only. Return the two bullets under 1. Learner control with 1-based line numbers."
+          These must be two actual tool calls, not JSON in your text. Never read either file in the root.
+          After both calls return distinct session IDs, call swarm once: action="await_members", session_ids=[both IDs], mode="all", target_status=["completed","failed","stopped"], timeout_minutes=4, notify=true, wake=true.
+          This wait is asynchronous. Keep working until both worker reports are received; verify each report and cite only lines the worker actually read. If either worker is absent or failed, report FAIL.
+          Read-only. No shell, edits, external browsing, MCP, GitHub writes, commits, push, merge, deploy, or secrets.
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
