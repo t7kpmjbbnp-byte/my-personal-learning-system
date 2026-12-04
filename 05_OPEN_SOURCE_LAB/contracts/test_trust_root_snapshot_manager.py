@@ -16,11 +16,11 @@ def public_b64(key):
     return b64(key.public_key().public_bytes(encoding=serialization.Encoding.Raw,
                                              format=serialization.PublicFormat.Raw))
 
-def make_snapshot(key,payload,sequence,snapshot_id=None):
+def make_snapshot(key,payload,sequence,snapshot_id=None,expires_at="2026-12-05T16:00:00Z"):
     header={"alg":"EdDSA","kid":"bootstrap-root-v1","typ":"sach-troi-trust-snapshot+jws","v":1}
     claims={"schemaVersion":1,"issuer":ISSUER,"audience":AUDIENCE,
             "snapshotId":snapshot_id or f"trust-snapshot-{sequence}","sequence":sequence,
-            "issuedAt":NOW,"notBefore":NOW,"expiresAt":"2026-12-05T16:00:00Z",
+            "issuedAt":NOW,"notBefore":NOW,"expiresAt":expires_at,
             "payload":payload,"payloadDigest":digest(payload)}
     h,p=b64(canonical_bytes(header)),b64(canonical_bytes(claims))
     return h+"."+p+"."+b64(key.sign((h+"."+p).encode("ascii")))
@@ -98,12 +98,12 @@ class TrustRootSnapshotManagerTests(unittest.TestCase):
     def test_revoked_key_cannot_be_resolved(self):
         payload=dict(self.payload,revokedKeyIds=["registry-key-v1"])
         self.store.install(make_snapshot(self.root,payload,1),NOW)
-        self.assertEqual(self.store.key_for("registry-key-v1","registry-signing",NOW)["reasonCode"],
+        self.assertEqual(self.store.key_for("registry-key-v1","registry-signing",NOW,artifact_issued_at=NOW)["reasonCode"],
                          "TRUST_KEY_REVOKED")
 
     def test_wrong_purpose_key_cannot_be_resolved(self):
         self.store.install(self.token1,NOW)
-        self.assertEqual(self.store.key_for("registry-key-v1","policy-signing",NOW)["reasonCode"],
+        self.assertEqual(self.store.key_for("registry-key-v1","policy-signing",NOW,artifact_issued_at=NOW)["reasonCode"],
                          "TRUST_KEY_PURPOSE_MISMATCH")
 
     def test_key_rotation_adds_new_version_and_retires_old(self):
@@ -112,11 +112,32 @@ class TrustRootSnapshotManagerTests(unittest.TestCase):
         rotated=sample_payload(next_registry,self.policy)
         rotated["trustVersion"]="trust-v2"
         rotated["keys"][0]["status"]="verify-only"
+        rotated["keys"][0]["notAfter"]="2027-02-01T00:00:00Z"
         rotated["keys"].append({**rotated["keys"][0],"keyId":"registry-key-v2",
                                 "publicKey":public_b64(next_registry),"status":"active"})
-        self.assertTrue(self.store.install(make_snapshot(self.root,rotated,2),NOW)["accepted"])
-        self.assertTrue(self.store.key_for("registry-key-v2","registry-signing",NOW)["accepted"])
-        self.assertTrue(self.store.key_for("registry-key-v1","registry-signing",NOW)["accepted"])
+        token=make_snapshot(self.root,rotated,2,expires_at="2027-02-02T00:00:00Z")
+        self.assertTrue(self.store.install(token,NOW)["accepted"])
+        self.assertTrue(self.store.key_for("registry-key-v2","registry-signing",NOW,artifact_issued_at=NOW)["accepted"])
+        self.assertTrue(self.store.key_for("registry-key-v1","registry-signing",NOW,artifact_issued_at=NOW)["accepted"])
+
+    def test_verify_only_key_rejects_artifact_after_signing_window(self):
+        self.store.install(self.token1,NOW)
+        rotated=sample_payload(Ed25519PrivateKey.generate(),self.policy)
+        rotated["trustVersion"]="trust-v2"
+        rotated["keys"][0]["status"]="verify-only"
+        rotated["keys"][0]["notAfter"]="2027-02-01T00:00:00Z"
+        token=make_snapshot(self.root,rotated,2,expires_at="2027-02-02T00:00:00Z")
+        self.assertTrue(self.store.install(token,NOW)["accepted"])
+        result=self.store.key_for("registry-key-v1","registry-signing",
+            "2027-01-02T00:00:00Z",artifact_issued_at="2027-01-01T00:00:00Z")
+        self.assertEqual(result["reasonCode"],"TRUST_KEY_SIGNING_WINDOW_CLOSED")
+
+    def test_revoked_artifact_is_rejected(self):
+        payload=dict(self.payload,revokedArtifactIds=["policy-decision-17"])
+        self.store.install(make_snapshot(self.root,payload,1),NOW)
+        self.assertEqual(self.store.artifact_is_revoked("policy-decision-17",NOW)["reasonCode"],
+                         "TRUST_ARTIFACT_REVOKED")
+        self.assertTrue(self.store.artifact_is_revoked("policy-decision-18",NOW)["accepted"])
 
     def test_malformed_payload_fails_closed(self):
         self.assertFalse(validate_snapshot_payload({"keys":[]})["accepted"])
