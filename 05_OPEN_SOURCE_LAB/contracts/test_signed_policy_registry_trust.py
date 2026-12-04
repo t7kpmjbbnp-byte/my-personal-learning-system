@@ -160,7 +160,11 @@ class SignedPolicyRegistryTrustTests(unittest.TestCase):
         token=make_token(self.rkey,"registry","registry-key",REG_ISS,reg,"disabled",5)
         verified=verify_signed_registry_snapshot(token,NOW,trust_snapshot=self.rtrust,
             expected_issuer=REG_ISS,expected_audience=AUD)
-        policy=verify_signed_policy_decision(self.ptoken,self.task,self.plan,
+        payload=copy.deepcopy(self.policy_payload)
+        payload["registrySnapshotDigest"]=digest(reg)
+        policy_token=make_token(self.pkey,"policy","policy-key",POL_ISS,
+                                payload,"policy-for-disabled-registry")
+        policy=verify_signed_policy_decision(policy_token,self.task,self.plan,
             verified,self.bundle,NOW,trust_snapshot=self.ptrust,
             expected_issuer=POL_ISS,expected_audience=AUD)
         self.assertEqual(policy["reasonCode"],"CAPABILITY_NOT_ACTIVE_IN_SIGNED_REGISTRY")
