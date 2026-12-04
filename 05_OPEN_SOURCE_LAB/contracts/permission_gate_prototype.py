@@ -96,9 +96,12 @@ def evaluate_policy(
 ) -> dict[str, Any]:
     """Evaluate a plan against declared synthetic policy; fail closed by default."""
     requested = task.get("requestedCapabilities", [])
-    requested_set = set(requested) if isinstance(requested, list) else set()
+    requested_set = {item for item in requested if isinstance(item, str)} if isinstance(requested, list) else set()
     steps = plan.get("steps", [])
-    step_caps = {s.get("capability") for s in steps if isinstance(s, dict)}
+    step_caps = {
+        s.get("capability") for s in steps
+        if isinstance(s, dict) and isinstance(s.get("capability"), str)
+    } if isinstance(steps, list) else set()
     reasons: list[str] = []
     allowed: list[str] = []
     denied: list[str] = []
@@ -132,6 +135,9 @@ def evaluate_policy(
         capability = step.get("capability")
         resource_id = step.get("resourceId")
         operation = step.get("operation")
+        if not all(isinstance(value, str) and value for value in (capability, resource_id, operation)):
+            reasons.append("INVALID_PLAN_STEP")
+            continue
         if capability not in requested_set:
             reasons.append("CAPABILITY_NOT_REQUESTED")
             denied.append(str(capability))
@@ -140,7 +146,7 @@ def evaluate_policy(
         declared_resources = {
             item.get("resourceId")
             for item in task.get("resources", [])
-            if isinstance(item, dict)
+            if isinstance(item, dict) and isinstance(item.get("resourceId"), str)
         }
         if resource_id not in declared_resources:
             reasons.append("RESOURCE_OUT_OF_SCOPE")
