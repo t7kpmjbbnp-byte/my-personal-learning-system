@@ -1,0 +1,162 @@
+name: JCode native Swarm smoke test (read-only)
+
+on:
+  push:
+    branches:
+      - feat/jcode-cloud-swarm-control-plane
+    paths:
+      - ".github/workflows/jcode-swarm-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-native-swarm-smoke
+  cancel-in-progress: false
+
+jobs:
+  swarm-smoke:
+    name: Upstream JCode + Ollama two-worker smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DO_NOT_TRACK: "1"
+      JCODE_NO_TELEMETRY: "1"
+      OLLAMA_CONTEXT_LENGTH: "4096"
+      OLLAMA_NUM_PARALLEL: "2"
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Create isolated runner-local homes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-home" "$RUNNER_TEMP/jcode-config" "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/swarm-evidence"
+          echo "HOME=$RUNNER_TEMP/jcode-home" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/jcode-config" >> "$GITHUB_ENV"
+          echo "JCODE_HOME=$RUNNER_TEMP/jcode-home/.jcode" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
+
+      - name: Install Ollama and pull Qwen3 4B
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama.service || true
+          pkill -x ollama || true
+          nohup env OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT_LENGTH" OLLAMA_NUM_PARALLEL="$OLLAMA_NUM_PARALLEL" ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen3:4b-instruct
+          ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
+
+      - name: Install upstream JCode from pinned installer source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/1jehuang/jcode/57ef87ac5efc7c53a1b66b5b884ef4104798623e/scripts/install.sh \
+            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s -- --stable
+          jcode --quiet --no-update --no-selfdev version --json | tee "$RUNNER_TEMP/swarm-evidence/jcode-version.json"
+
+      - name: Configure local Ollama provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          jcode provider add ollama-local \
+            --base-url http://127.0.0.1:11434/v1 \
+            --model qwen3:4b-instruct \
+            --no-api-key \
+            --set-default \
+            --json | tee "$RUNNER_TEMP/swarm-evidence/provider-setup.json"
+          jcode --quiet --provider-profile ollama-local auth-test --no-tool-smoke \
+            | tee "$RUNNER_TEMP/swarm-evidence/provider-auth-test.txt"
+
+      - name: Verify upstream JCode can call the local model
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 5m \
+            jcode --quiet --no-update --no-selfdev --provider-profile ollama-local --model qwen3:4b-instruct \
+            run --json "Reply with exactly JCODE_SMOKE_OK and nothing else." \
+            | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
+          grep -q "JCODE_SMOKE_OK" "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
+
+      - name: Run exactly two native read-only Swarm workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/swarm-prompt.txt" <<'PROMPT'
+          This is a bounded native JCode Swarm smoke test. Use the native swarm capability, not simulated role-play.
+          Spawn exactly TWO worker agents and wait for both to finish:
+          - Worker A: read README.md only; report its first main heading and the names of the four main system layers.
+          - Worker B: read 00_SYSTEM/LEARNING_RULES.md only; report two explicit learning rules with exact line references.
+          The root coordinator must receive both actual worker outputs and combine them into a short report.
+          Do not edit, create, or delete any file. Do not run deployment, network browsing, external services, MCP, or GitHub write operations.
+          If native worker spawning is unavailable, say so plainly and stop. Never pretend that workers ran.
+          PROMPT
+          PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
+          timeout --signal=TERM --kill-after=15s 18m \
+            jcode --quiet --no-update --no-selfdev --provider-profile ollama-local --model qwen3:4b-instruct \
+            run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
+            | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          evidence_dir = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence"
+          p = evidence_dir / "jcode-swarm.ndjson"
+          events = []
+          for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+              try:
+                  events.append(json.loads(line))
+              except json.JSONDecodeError:
+                  continue
+          tool_events = [e for e in events if e.get("type") in {"tool_start", "tool_input", "tool_exec", "tool_done"}]
+          serialized = json.dumps(tool_events, ensure_ascii=False).lower()
+          final_events = [e for e in events if e.get("type") == "done"]
+          final_text = json.dumps(final_events, ensure_ascii=False).lower()
+          evidence = {
+              "event_count": len(events),
+              "tool_event_count": len(tool_events),
+              "tool_events_mention_swarm": "swarm" in serialized,
+              "tool_events_mention_spawn": "spawn" in serialized,
+              "final_event_count": len(final_events),
+              "final_mentions_both_files": "readme.md" in final_text and "learning_rules.md" in final_text,
+          }
+          (evidence_dir / "swarm-validation.json").write_text(
+              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(evidence, indent=2))
+          if not (evidence["tool_events_mention_swarm"] and evidence["tool_events_mention_spawn"] and evidence["final_event_count"]):
+              raise SystemExit("No verifiable native Swarm spawn event was observed; do not count this as a Swarm pass.")
+          PY
+
+      - name: Verify repository checkout remained unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::The smoke test modified the checkout; inspect evidence."
+            git status --short
+            exit 1
+          fi
+          echo "Read-only checkout verification passed."
+
+      - name: Upload Swarm evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jcode-native-swarm-smoke-evidence
+          path: |
+            ${{ runner.temp }}/swarm-evidence/
+            ${{ runner.temp }}/ollama.log
+          if-no-files-found: warn
+          retention-days: 7
