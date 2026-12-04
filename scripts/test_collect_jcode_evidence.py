@@ -9,7 +9,8 @@ class EvidenceCollectorTests(unittest.TestCase):
     def test_collects_only_allowlisted_sources_with_real_line_numbers_and_hashes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name, body in zip(ALLOWED_SOURCES, ('alpha\\nbeta\\n', 'gamma\\n')):
+            fixtures = ('alpha\nbeta\n', 'gamma\n')
+            for name, body in zip(ALLOWED_SOURCES, fixtures):
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(body, encoding='utf-8')
