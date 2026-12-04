@@ -59,3 +59,16 @@ This file is append-only. Add a new dated entry; never rewrite an earlier run to
 **Fix committed:** make the prompt specify two separate `action="spawn"` calls with explicit labels and short prompts; prohibit todo/plan creation; cap the Swarm step at five minutes and the job at 15 minutes; cancel superseded smoke runs; validate two distinct successful spawn session IDs rather than searching log text for the words `swarm` and `spawn`.
 
 **Next gate:** run the revised smoke and require two distinct successful spawn events plus a root completion. This validation is still a smoke-level gate; worker completion/lifecycle events must be inspected before claiming production-grade team readiness.
+
+
+## 2026-12-04 — ST-AGENT-TEAM-004 — Qwen3 0.6B spawned incompletely; coordinator burned retries
+
+**Status:** verified observation from cancelled Run #47277868272; not a Swarm pass.
+
+- Ollama reported no NVIDIA/AMD GPU; inference ran CPU-only. Qwen3 0.6B and the JCode model-call preflight both succeeded.
+- The root made two malformed Swarm tool calls (first missing `action`, second missing required `label`) before one valid spawn. Only one worker session was confirmed: `session_gorilla_1796364513871_a85ac506ad16a6aa`. No second worker spawn was observed.
+- The root then spent three additional model turns on an unchanged incomplete todo. Its final text claimed both workers had read their files, but supplied none of the requested file facts or line references. Treat that final text as unsupported, not worker evidence.
+- The previous Qwen3 4B run showed that the model could issue two valid spawn calls in one response, but then used status polling instead of the documented `await_members` action. It was also cancelled before worker completion was proven.
+- Upstream JCode's pinned Swarm architecture says worker output is automatically forwarded to the owning coordinator, and the coordinator should use `await_members` rather than polling status. The `spawn` action requires both `action: "spawn"` and a non-empty `label`; `prompt` is extra context, not the todo lane itself.
+
+**Lesson:** The bottleneck is not only CPU inference. Invalid tool arguments, status polling, and unchanged-todo auto-pokes multiply model calls. Use a compact `/no_think` prompt with the exact spawn schema, spawn both workers in one turn, call `await_members` once with the returned session IDs, and validate two distinct spawn IDs plus actual file facts and line references. A generic final summary is never proof of worker completion.
