@@ -199,5 +199,35 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         self.assertEqual(result["reasonCode"], "POLICY_NOT_ALLOW")
 
 
+    def test_malformed_plan_step_fails_closed_without_crashing(self):
+        task, plan, registry, _ = fixtures()
+        plan["steps"][0]["capability"] = []
+        plan["planHash"] = canonical_plan_hash(plan)
+        result = evaluate_policy(task, plan, registry, NOW)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("INVALID_PLAN_CONTRACT", result["reasonCodes"])
+
+    def test_malformed_registry_fails_closed(self):
+        task, plan, _, _ = fixtures()
+        result = evaluate_policy(task, plan, None, NOW)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("INVALID_REGISTRY", result["reasonCodes"])
+
+    def test_invalid_clock_fails_closed_with_schema_valid_decision(self):
+        task, plan, registry, _ = fixtures()
+        result = evaluate_policy(task, plan, registry, "not-a-time")
+        self.assertEqual(result["decision"], "deny")
+        self.assertEqual(result["evaluatedAt"], "1970-01-01T00:00:00Z")
+        from jsonschema import Draft202012Validator, FormatChecker
+        import json
+        from pathlib import Path
+        schema = json.loads(Path(__file__).with_name("agent-contracts.v1.schema.json").read_text(encoding="utf-8"))
+        validator = Draft202012Validator(
+            {"$schema": schema["$schema"], "$ref": "#/$defs/PolicyDecision", "$defs": schema["$defs"]},
+            format_checker=FormatChecker(),
+        )
+        validator.validate(result)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
