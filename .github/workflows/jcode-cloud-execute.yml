@@ -131,7 +131,7 @@ jobs:
           done=[x for x in ev if x.get("type")=="done"]
           report="\n".join(str(x.get("text","")) for x in done).strip()
           if not done or not report: raise SystemExit("No non-empty JCode completion event.")
-          Path(__import__("os").environ["RUNNER_TEMP"]) / "cloud-task" / "task-report.md".write_text(report+"\n")
+          (evidence_dir / "task-report.md").write_text(report + chr(10))
           PY
       - name: Ensure repository unchanged
         if: always()
