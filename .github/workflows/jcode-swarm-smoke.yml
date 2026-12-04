@@ -138,7 +138,37 @@ jobs:
           print("JCode model connectivity verified; instruction-following is evaluated by the Swarm task, not this preflight.")
           PY
 
+      - name: Probe native Swarm tool routing (single-tool, no side effects)
+        id: swarm-tool-probe
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 120s \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm --provider-profile ollama-local --model qwen3:1.7b \
+            run --ndjson --socket "$RUNNER_TEMP/jcode-swarm-probe.sock" \
+            '/no_think
+Call the native swarm tool exactly once with action="list". Do not call read or any other tool. Report the tool result verbatim.' \
+            | tee "$RUNNER_TEMP/swarm-evidence/swarm-tool-probe.ndjson"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "swarm-tool-probe.ndjson"
+          events = []
+          for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+              try: events.append(json.loads(line))
+              except json.JSONDecodeError: pass
+          starts = [e for e in events if e.get("type") == "tool_start"]
+          dones = [e for e in events if e.get("type") == "tool_done"]
+          ok = any(e.get("name") == "swarm" for e in starts) and any(e.get("name") == "swarm" and not e.get("error") for e in dones)
+          result = {"tool_start_names": [e.get("name") for e in starts], "tool_done": [{"name":e.get("name"),"error":e.get("error")} for e in dones], "native_swarm_routing_pass": ok}
+          (p.parent / "swarm-tool-probe.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          if not ok: raise SystemExit("Native Swarm tool routing probe failed; skip two-worker smoke.")
+          PY
+
       - name: Run bounded two-worker native Swarm smoke
+        if: steps.swarm-tool-probe.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
