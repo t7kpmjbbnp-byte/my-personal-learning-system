@@ -12,13 +12,13 @@ permissions:
 
 concurrency:
   group: jcode-native-swarm-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
@@ -121,55 +121,62 @@ jobs:
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           grep -q "JCODE_SMOKE_OK" "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
 
-      - name: Run exactly two native read-only Swarm workers
+      - name: Run bounded two-worker native Swarm smoke
         shell: bash
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/swarm-prompt.txt" <<'PROMPT'
           /effort swarm
-          This is a bounded native JCode Swarm smoke test. Use the native swarm capability, not simulated role-play. Use swarms to get things done in parallel.
-          Spawn exactly TWO worker agents and wait for both to finish:
-          - Worker A: read README.md only; report its first main heading and the names of the four main system layers.
-          - Worker B: read 00_SYSTEM/LEARNING_RULES.md only; report two explicit learning rules with exact line references.
-          The root coordinator must receive both actual worker outputs and combine them into a short report.
-          Do not edit, create, or delete any file. Do not run deployment, network browsing, external services, MCP, or GitHub write operations.
-          If native worker spawning is unavailable, say so plainly and stop. Never pretend that workers ran.
+          Use native JCode Swarm. Do not simulate workers. Do not create todos, plans, or follow-up tasks.
+          Make exactly TWO separate swarm tool calls with action="spawn".
+          First call: label="Worker A", prompt="Read README.md only. Return its first main heading and the names of its four main system layers. Do not edit files."
+          Second call: label="Worker B", prompt="Read 00_SYSTEM/LEARNING_RULES.md only. Return two explicit learning rules with exact line references. Do not edit files."
+          Wait for both spawned workers to finish and use their actual returned outputs. If either spawn fails, report the error; never invent a worker or its findings.
+          Do not edit, create, or delete files. No deployment, network browsing, MCP, or GitHub writes.
+          /no_think
           PROMPT
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=15s 18m \
+          timeout --signal=TERM --kill-after=10s 5m \
             jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm,read --provider-profile ollama-local --model qwen3:0.6b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
 
           evidence_dir = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence"
-          p = evidence_dir / "jcode-swarm.ndjson"
           events = []
-          for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+          for line in (evidence_dir / "jcode-swarm.ndjson").read_text(encoding="utf-8", errors="replace").splitlines():
               try:
                   events.append(json.loads(line))
               except json.JSONDecodeError:
                   continue
-          tool_events = [e for e in events if e.get("type") in {"tool_start", "tool_input", "tool_exec", "tool_done"}]
-          serialized = json.dumps(tool_events, ensure_ascii=False).lower()
-          final_events = [e for e in events if e.get("type") == "done"]
-          final_text = json.dumps(final_events, ensure_ascii=False).lower()
+
+          # Count only successful native spawn tool results, not prompt text or attempted calls.
+          successful_spawns = []
+          for event in events:
+              if event.get("type") != "tool_done" or event.get("name") != "swarm" or event.get("error"):
+                  continue
+              output = str(event.get("output", ""))
+              match = re.search(r"Spawned new agent: (session_[A-Za-z0-9_-]+)", output)
+              if match:
+                  successful_spawns.append({"session_id": match.group(1), "output": output[:1200]})
+
+          unique_sessions = sorted({item["session_id"] for item in successful_spawns})
+          done_events = [event for event in events if event.get("type") == "done"]
+          final_text = " ".join(str(event.get("text", "")) for event in done_events)
           evidence = {
               "event_count": len(events),
-              "tool_event_count": len(tool_events),
-              "tool_events_mention_swarm": "swarm" in serialized,
-              "tool_events_mention_spawn": "spawn" in serialized,
-              "final_event_count": len(final_events),
-              "final_mentions_both_files": "readme.md" in final_text and "learning_rules.md" in final_text,
+              "successful_spawn_count": len(successful_spawns),
+              "unique_worker_sessions": unique_sessions,
+              "distinct_worker_sessions": len(unique_sessions) == 2,
+              "root_done_event_count": len(done_events),
+              "root_mentions_both_workers": "Worker A" in final_text and "Worker B" in final_text,
           }
-          (evidence_dir / "swarm-validation.json").write_text(
-              json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
-          )
+          (evidence_dir / "swarm-validation.json").write_text(json.dumps(evidence, indent=2) + "\\n", encoding="utf-8")
           print(json.dumps(evidence, indent=2))
-          if not (evidence["tool_events_mention_swarm"] and evidence["tool_events_mention_spawn"] and evidence["final_event_count"]):
-              raise SystemExit("No verifiable native Swarm spawn event was observed; do not count this as a Swarm pass.")
+          if not (evidence["distinct_worker_sessions"] and evidence["root_done_event_count"] and evidence["root_mentions_both_workers"]):
+              raise SystemExit("Native two-worker Swarm was not proven: require two distinct successful spawn sessions and a root completion.")
           PY
 
       - name: Verify repository checkout remained unchanged
