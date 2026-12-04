@@ -94,6 +94,7 @@ def evaluate_policy(
     registry: list[dict[str, Any]],
     now: str,
     policy_version: str = "permission-gate-prototype-v1",
+    registry_verifier: Callable[[list[dict[str, Any]]], bool] | None = None,
 ) -> dict[str, Any]:
     """Evaluate a plan against declared synthetic policy; fail closed by default."""
     if not isinstance(task, dict):
@@ -111,6 +112,14 @@ def evaluate_policy(
         if isinstance(s, dict) and isinstance(s.get("capability"), str)
     } if isinstance(steps, list) else set()
     reasons: list[str] = ["INVALID_REGISTRY"] if invalid_registry else []
+    if registry_verifier is None:
+        reasons.append("REGISTRY_VERIFIER_UNAVAILABLE")
+    else:
+        try:
+            if registry_verifier(registry) is not True:
+                reasons.append("REGISTRY_EVIDENCE_NOT_AUTHENTIC")
+        except Exception:
+            reasons.append("REGISTRY_VERIFIER_ERROR")
     allowed: list[str] = []
     denied: list[str] = []
 
