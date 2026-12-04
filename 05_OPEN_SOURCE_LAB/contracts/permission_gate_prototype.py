@@ -106,12 +106,18 @@ def evaluate_policy(
         registry = []
     requested = task.get("requestedCapabilities", [])
     requested_set = {item for item in requested if isinstance(item, str)} if isinstance(requested, list) else set()
+    task_resources = task.get("resources", [])
+    invalid_task_resources = not isinstance(task_resources, list)
+    if invalid_task_resources:
+        task_resources = []
     steps = plan.get("steps", [])
     step_caps = {
         s.get("capability") for s in steps
         if isinstance(s, dict) and isinstance(s.get("capability"), str)
     } if isinstance(steps, list) else set()
     reasons: list[str] = ["INVALID_REGISTRY"] if invalid_registry else []
+    if invalid_task_resources:
+        reasons.append("INVALID_TASK_RESOURCES")
     if registry_verifier is None:
         reasons.append("REGISTRY_VERIFIER_UNAVAILABLE")
     else:
@@ -163,7 +169,7 @@ def evaluate_policy(
             continue
 
         declared_entries = [
-            item for item in task.get("resources", [])
+            item for item in task_resources
             if isinstance(item, dict) and item.get("resourceId") == resource_id
         ]
         if not declared_entries:
@@ -191,12 +197,26 @@ def evaluate_policy(
             denied.append(str(capability))
             continue
 
-        if operation not in entry.get("allowedOperations", []):
+        allowed_operations = entry.get("allowedOperations")
+        if not isinstance(allowed_operations, list) or not all(
+            isinstance(item, str) for item in allowed_operations
+        ):
+            reasons.append("INVALID_REGISTRY_OPERATIONS")
+            denied.append(str(capability))
+            continue
+        if operation not in allowed_operations:
             reasons.append("OPERATION_NOT_ALLOWLISTED")
             denied.append(str(capability))
             continue
 
-        allowed_scopes = set(entry.get("allowedScopes", []))
+        raw_allowed_scopes = entry.get("allowedScopes")
+        if not isinstance(raw_allowed_scopes, list) or not all(
+            isinstance(item, str) for item in raw_allowed_scopes
+        ):
+            reasons.append("INVALID_REGISTRY_SCOPES")
+            denied.append(str(capability))
+            continue
+        allowed_scopes = set(raw_allowed_scopes)
         requested_scopes = {
             item.get("scope") for item in declared_entries
             if isinstance(item.get("scope"), str)
