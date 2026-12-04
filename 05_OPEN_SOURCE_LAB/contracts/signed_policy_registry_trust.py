@@ -127,7 +127,7 @@ def _verify_jws(token, kind, now, trust, issuer, audience, revoked_ids):
         return _deny("SIGNATURE_INVALID")
     except Exception as exc:
         # Fail closed while preserving a bounded diagnostic class for synthetic CI.
-        return _deny("MALFORMED_SIGNED_ARTIFACT:" + type(exc).__name__)
+        return {"valid": False, "reasonCode": "MALFORMED_SIGNED_ARTIFACT", "diagnostic": type(exc).__name__}
 
 def verify_signed_registry_snapshot(token, now, *, trust_snapshot,
                                     expected_issuer, expected_audience,
