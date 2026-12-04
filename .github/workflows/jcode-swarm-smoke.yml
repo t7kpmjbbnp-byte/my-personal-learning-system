@@ -18,12 +18,12 @@ jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 18
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
-      OLLAMA_CONTEXT_LENGTH: "6144"
-      OLLAMA_NUM_PARALLEL: "2"
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_NUM_PARALLEL: "1"
     steps:
       - name: Checkout without persisted credentials
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -41,7 +41,7 @@ jobs:
           echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
 
-      - name: Install Ollama and pull Qwen3 0.6B
+      - name: Install Ollama and pull Qwen3 1.7B
         shell: bash
         run: |
           set -euo pipefail
@@ -54,7 +54,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:0.6b
+          ollama pull qwen3:1.7b
           ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
 
       - name: Install upstream JCode from pinned installer source
@@ -88,7 +88,7 @@ jobs:
           # Do not add a fake key: it can hide a routing/auth-header defect.
           jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
-            --model qwen3:0.6b \
+            --model qwen3:1.7b \
             --no-api-key \
             --auth none \
             --set-default \
@@ -115,8 +115,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 90s \
-            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:0.6b \
+          timeout --signal=TERM --kill-after=10s 120s \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:1.7b \
             run --json "/no_think\\nReply briefly to confirm that the model is ready." \
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           python - <<'PY'
@@ -136,19 +136,21 @@ jobs:
           cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
           /no_think
           /effort swarm
-          Use native JCode Swarm. Exactly two read-only workers, spawned in parallel in this same turn.
-          Each spawn MUST use action="spawn", intent="read", a non-empty label, working_dir, and prompt. Use these exact argument shapes:
-          {"action":"spawn","intent":"read","label":"worker-a-read-readme","working_dir":"__WORKSPACE__","prompt":"Read ONLY README.md. Return the exact first H1 heading and ALL five layer names under Các lớp chính."}
-          {"action":"spawn","intent":"read","label":"worker-b-read-learning-rules","working_dir":"__WORKSPACE__","prompt":"Read ONLY 00_SYSTEM/LEARNING_RULES.md. Quote the two first rules under section 1 and give exact 1-based line numbers."}
-          Issue both spawn calls in ONE assistant turn. Do not omit action or label. Do not create root todo items, plans, or follow-up tasks.
-          After both spawn calls return their distinct session IDs, invoke swarm action="await_members" exactly once with session_ids=[both IDs], mode="all", timeout_minutes=3, target_status=["completed","failed","stopped"]. Do not use status polling.
-          Worker outputs are automatically forwarded to the root. Final report must contain the actual H1, all five layer names, two quoted learning rules, and exact line numbers. If a worker is missing or no real output arrives, say so.
-          Read-only: no file edits, deploy, external browsing, MCP, or GitHub writes.
+          You are the ROOT COORDINATOR. Do not read either target file yourself.
+          Your first actions MUST be exactly two native swarm tool calls with action="spawn", in this order, before any other tool call.
+          The swarm tool schema requires action and label. Use working_dir and prompt exactly as shown; do not invent fields:
+          1) {"action":"spawn","label":"worker-a-read-readme","working_dir":"__WORKSPACE__","prompt":"Read ONLY README.md. Return the exact first H1 heading and all five numbered layer names under 'Các lớp chính'. Include exact file path and 1-based line numbers. Do not read any other file."}
+          2) {"action":"spawn","label":"worker-b-read-learning-rules","working_dir":"__WORKSPACE__","prompt":"Read ONLY 00_SYSTEM/LEARNING_RULES.md. Return the exact two bullet rules under section 1 'Learner control', with exact 1-based line numbers. Do not read any other file."}
+          Both workers must be spawned by the root in this same turn. Do not perform their file reads in the root session.
+          After the two spawn tool results return two distinct session IDs, call swarm action="await_members" once with session_ids containing both IDs, mode="all", target_status=["completed","failed","stopped"], timeout_minutes=4, notify=true, wake=true.
+          IMPORTANT: await_members is asynchronous and returns promptly. It does NOT mean the workers have completed. Continue coordinating: inspect both worker statuses and request a summary for each session. Allow completion notifications to arrive. Do not finish until both worker outputs are available or the timeout/failure is explicit.
+          The final report must clearly separate each worker's actual result, include the exact file citations/line numbers, and state whether both workers completed. Never fabricate a worker, session ID, tool call, read, or finding. If either worker is missing or incomplete, report FAIL.
+          Read-only task. No edits, shell commands by agents, external browsing, MCP, GitHub writes, commits, push, merge, deploy, or secrets.
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=10s 5m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm,read --provider-profile ollama-local --model qwen3:0.6b \
+          timeout --signal=TERM --kill-after=10s 7m \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm,read --provider-profile ollama-local --model qwen3:1.7b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
