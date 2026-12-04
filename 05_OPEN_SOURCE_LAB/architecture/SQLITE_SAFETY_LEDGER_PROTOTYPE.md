@@ -9,7 +9,7 @@
 
 - `approval_records`: immutable approval binding (approval ID, task ID, plan hash, capability set, resource scopes, approver label, timestamps, and a SHA-256 digest of the nonce). The raw nonce is not stored.
 - `nonce_reservations`: unique nonce digest and approval ID. The approval record and nonce reservation are inserted in one `BEGIN IMMEDIATE` transaction.
-- `execution_claims`: one claim per idempotency key, bound to an existing approval, task, plan hash, capability, resource ID, and operation. Reusing the same key with the same binding returns `replay`; reusing it with a different binding returns `conflict`.
+- `execution_claims`: one claim per idempotency key, bound to an existing approval, task, plan hash, approved capability, approved resource ID/scope, and an operation label. Reusing the same key with the same binding returns `replay`; reusing it with a different binding returns `conflict`.
 - `ledger_events`: append-only event records for approval reservation and claim state transitions. Event details intentionally omit raw nonce and operation input payloads.
 
 ## State and crash behavior
@@ -20,7 +20,7 @@
 - Identity fields on claims cannot be updated; claim rows cannot be deleted.
 - Approval, nonce-reservation, and audit-event rows reject update/delete operations.
 - `recover_inflight(now)` moves any remaining `claimed` or `running` claim to `uncertain`. It never automatically retries work. An uncertain claim requires human reconciliation before any future system could consider another attempt.
-- Claim creation is a ledger write only. There is no executor, callback, shell, network, plugin, file writer, or side effect.
+- Claim creation is a ledger write only. The operation label is recorded, not authorized or checked against a production operation allowlist. A separate trusted policy/plan verifier must validate the operation before any future executor could act. There is no executor, callback, shell, network, plugin, file writer, or side effect.
 
 ## Atomicity and local durability
 
