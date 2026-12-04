@@ -62,8 +62,17 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL https://raw.githubusercontent.com/1jehuang/jcode/57ef87ac5efc7c53a1b66b5b884ef4104798623e/scripts/install.sh \
-            | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s -- --stable
+            | env JCODE_VERSION=v1.4.0 JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s
           jcode --quiet --no-update --no-selfdev version --json | tee "$RUNNER_TEMP/swarm-evidence/jcode-version.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "jcode-version.json"
+          version = json.loads(p.read_text(encoding="utf-8"))
+          if version.get("semver") != "1.4.0" or version.get("git_hash") != "bd3c2a497":
+              raise SystemExit(f"Unexpected JCode binary build: {version}")
+          print("Pinned JCode release binary verified:", version["semver"], version["git_hash"])
+          PY
 
       - name: Install compact runner-local JCode system prompt
         shell: bash
@@ -137,8 +146,9 @@ jobs:
           /no_think
           /effort swarm
           ROOT COORDINATOR. This is a tool-use test, not a prose question.
-          Do not call read. Do not answer from memory.
-          Call the native tool named swarm twice immediately, both with action="spawn":
+          Your session exposes ONLY the native tool named swarm. Worker sessions have their own read tool.
+          Do not attempt read, do not answer from memory, and do not output JSON as prose.
+          Call swarm twice immediately, both with action="spawn":
           A: label="worker-a", working_dir="__WORKSPACE__", prompt="Use read with file_path README.md only. Return the exact H1 and the five numbered entries under Các lớp chính, each with 1-based line numbers."
           B: label="worker-b", working_dir="__WORKSPACE__", prompt="Use read with file_path 00_SYSTEM/LEARNING_RULES.md only. Return the two bullets under 1. Learner control with 1-based line numbers."
           These must be two actual tool calls, not JSON in your text. Never read either file in the root.
@@ -149,7 +159,7 @@ jobs:
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
           timeout --signal=TERM --kill-after=10s 7m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm,read --provider-profile ollama-local --model qwen3:1.7b \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm --provider-profile ollama-local --model qwen3:1.7b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
@@ -164,19 +174,27 @@ jobs:
               except json.JSONDecodeError:
                   continue
 
+          tool_names = {e.get('id'): e.get('name') for e in events if e.get('type') == 'tool_start'}
           inputs = [e for e in events if e.get('type') == 'tool_input']
-          tool_done = [e for e in events if e.get('type') == 'tool_done' and e.get('name') == 'swarm']
+          tool_done = [e for e in events if e.get('type') == 'tool_done']
           spawn_labels, await_calls, worker_ids, tool_errors = set(), [], set(), []
+          swarm_call_ids = set()
           for event in inputs:
+              if tool_names.get(event.get('id')) not in ('swarm', 'communicate'):
+                  continue
               try:
                   args = json.loads(event.get('delta', '{}'))
               except json.JSONDecodeError:
                   continue
               if args.get('action') == 'spawn' and args.get('label'):
                   spawn_labels.add(args['label'])
+                  swarm_call_ids.add(event.get('id'))
               if args.get('action') == 'await_members':
                   await_calls.append(args)
+                  swarm_call_ids.add(event.get('id'))
           for event in tool_done:
+              if event.get('id') not in swarm_call_ids:
+                  continue
               if event.get('error'):
                   tool_errors.append(str(event['error']))
               output = str(event.get('output', ''))
