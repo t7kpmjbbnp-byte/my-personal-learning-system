@@ -121,6 +121,7 @@ class SQLiteSafetyLedger:
                     plan_hash TEXT NOT NULL,
                     capability TEXT NOT NULL,
                     resource_id TEXT NOT NULL,
+                    resource_scope TEXT NOT NULL,
                     operation TEXT NOT NULL,
                     state TEXT NOT NULL CHECK (
                         state IN ('claimed', 'running', 'succeeded', 'failed', 'uncertain', 'blocked')
@@ -167,7 +168,7 @@ class SQLiteSafetyLedger:
 
                 CREATE TRIGGER IF NOT EXISTS claims_identity_immutable
                 BEFORE UPDATE OF claim_id, idempotency_key, approval_id, task_id,
-                    plan_hash, capability, resource_id, operation, claimed_at
+                    plan_hash, capability, resource_id, resource_scope, operation, claimed_at
                 ON execution_claims
                 BEGIN SELECT RAISE(ABORT, 'claim identity fields are immutable'); END;
 
@@ -203,11 +204,13 @@ class SQLiteSafetyLedger:
         if not isinstance(approval, dict):
             raise ValueError("approval must be an object")
         required = (
-            "approvalId", "taskId", "planHash", "capabilities", "resources",
+            "schemaVersion", "approvalId", "taskId", "planHash", "capabilities", "resources",
             "approverId", "approvedAt", "expiresAt", "nonce",
         )
         if any(key not in approval for key in required):
             raise ValueError("approval is missing required fields")
+        if approval["schemaVersion"] != 1:
+            raise ValueError("unsupported approval schemaVersion")
         if not isinstance(approval["approvalId"], str) or not _APPROVAL_ID.fullmatch(approval["approvalId"]):
             raise ValueError("invalid approvalId")
         if not isinstance(approval["taskId"], str) or not _TASK_ID.fullmatch(approval["taskId"]):
@@ -304,6 +307,7 @@ class SQLiteSafetyLedger:
         plan_hash: str,
         capability: str,
         resource_id: str,
+        resource_scope: str,
         operation: str,
         now: str,
     ) -> dict[str, Any]:
@@ -314,7 +318,7 @@ class SQLiteSafetyLedger:
             raise ValueError("invalid task ID")
         if not isinstance(plan_hash, str) or not _PLAN_HASH.fullmatch(plan_hash):
             raise ValueError("invalid plan hash")
-        if not all(isinstance(v, str) and v for v in (approval_id, capability, resource_id, operation)):
+        if not all(isinstance(v, str) and v for v in (approval_id, capability, resource_id, resource_scope, operation)):
             raise ValueError("claim binding fields must be non-empty strings")
         claimed_at = _iso(_timestamp(now))
         with self._transaction() as connection:
@@ -326,7 +330,8 @@ class SQLiteSafetyLedger:
                 same_binding = all(existing[key] == value for key, value in {
                     "approval_id": approval_id, "task_id": task_id,
                     "plan_hash": plan_hash, "capability": capability,
-                    "resource_id": resource_id, "operation": operation,
+                    "resource_id": resource_id, "resource_scope": resource_scope,
+                    "operation": operation,
                 }.items())
                 return {
                     "status": "replay" if same_binding else "conflict",
@@ -341,6 +346,25 @@ class SQLiteSafetyLedger:
                 return {"status": "denied", "reasonCode": "APPROVAL_NOT_RECORDED"}
             if approval["task_id"] != task_id or approval["plan_hash"] != plan_hash:
                 return {"status": "denied", "reasonCode": "APPROVAL_BINDING_MISMATCH"}
+            approved_capabilities = set(json.loads(
+                connection.execute(
+                    "SELECT capabilities_json FROM approval_records WHERE approval_id = ?",
+                    (approval_id,),
+                ).fetchone()["capabilities_json"]
+            ))
+            if capability not in approved_capabilities:
+                return {"status": "denied", "reasonCode": "CAPABILITY_NOT_APPROVED"}
+            approved_resources = json.loads(
+                connection.execute(
+                    "SELECT resources_json FROM approval_records WHERE approval_id = ?",
+                    (approval_id,),
+                ).fetchone()["resources_json"]
+            )
+            if not any(
+                item.get("resourceId") == resource_id and item.get("scope") == resource_scope
+                for item in approved_resources
+            ):
+                return {"status": "denied", "reasonCode": "RESOURCE_SCOPE_NOT_APPROVED"}
             if _timestamp(approval["expires_at"]) <= _timestamp(now):
                 return {"status": "denied", "reasonCode": "APPROVAL_EXPIRED"}
 
@@ -349,12 +373,12 @@ class SQLiteSafetyLedger:
                 """
                 INSERT INTO execution_claims(
                     claim_id, idempotency_key, approval_id, task_id, plan_hash,
-                    capability, resource_id, operation, state, claimed_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
+                    capability, resource_id, resource_scope, operation, state, claimed_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'claimed', ?, ?)
                 """,
                 (
                     claim_id, idempotency_key, approval_id, task_id, plan_hash,
-                    capability, resource_id, operation, claimed_at, claimed_at,
+                    capability, resource_id, resource_scope, operation, claimed_at, claimed_at,
                 ),
             )
             self._append_event(
