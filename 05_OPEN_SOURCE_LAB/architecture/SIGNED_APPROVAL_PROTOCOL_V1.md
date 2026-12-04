@@ -52,8 +52,8 @@ status service; stale or unavailable trust/revocation state must deny.
 5. Enforce not-before, expiry, issue time and approval revocation.
 6. Compare approver, approval ID, Task ID, recomputed Plan hash, exact
    capabilities, resources, timestamps and nonce.
-7. Only after success may a separate adapter atomically reserve the nonce in
-   the existing SQLite ledger.
+7. Only after success does the synthetic signed-approval ledger adapter atomically
+   reserve the nonce in the existing SQLite ledger.
 
 A valid signature alone is not authorization to execute. The Permission Gate,
 Approval Verifier, atomic nonce ledger and Executor remain separate controls.
