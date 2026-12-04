@@ -6,7 +6,7 @@
 
 ## Components
 
-- `permission_gate_prototype.py` — deterministic policy decision function. It validates Task/Plan contracts, checks task/plan identity and canonical plan hash, verifies each requested capability against an active registry entry, rejects stale registry evidence, checks operation allowlists and resource scopes, and sends high/critical risk tasks to human review. Any reason code causes a deny or needs-review result; unknown capability and malformed input fail closed.
+- `permission_gate_prototype.py` — deterministic policy decision function. It validates Task/Plan contracts, checks task/plan identity and canonical plan hash, requires an independent registry-evidence verifier, verifies each requested capability against an active registry entry, rejects stale registry evidence, checks operation allowlists and resource scopes, and sends high/critical risk tasks to human review. Any reason code causes a deny or needs-review result; unknown capability and malformed input fail closed.
 - `verify_approval` — separate verifier function. It requires an allow PolicyDecision and exact Task ID, canonical Plan hash, capability set, resource scopes, approval time window, and a successful injected identity verifier. It then requires an injected atomic nonce-reservation adapter.
 - `test_permission_gate_prototype.py` — synthetic adversarial fixtures only.
 
@@ -14,9 +14,10 @@
 
 The two injected callbacks are interfaces, not implementations:
 
-1. `policy_decision_verifier(policy_decision)` must authenticate an attestation from the independently operated Permission Gate. A JSON object with `decision: allow` is forgeable by itself; the current prototype does not define or verify production signatures/attestations.
-2. `identity_verifier(approver_id, approval_id, nonce)` must be backed by a trusted authenticated approval channel. A non-empty `approverId`, a plan hash, a chat message, or a callback supplied by the Coordinator is not identity proof.
-3. `reserve_nonce(approval_id, nonce)` must atomically reserve a nonce exactly once in a durable store. A read-then-write check is race-prone. The current tests use an in-memory set only and do not prove persistence or concurrent correctness.
+1. `registry_verifier(registry)` must authenticate registry provenance, integrity, and freshness. The current tests inject a synthetic verifier; they do not prove signed registry evidence or trusted provenance.
+2. `policy_decision_verifier(policy_decision)` must authenticate an attestation from the independently operated Permission Gate. A JSON object with `decision: allow` is forgeable by itself; the current prototype does not define or verify production signatures/attestations.
+3. `identity_verifier(approver_id, approval_id, nonce)` must be backed by a trusted authenticated approval channel. A non-empty `approverId`, a plan hash, a chat message, or a callback supplied by the Coordinator is not identity proof.
+4. `reserve_nonce(approval_id, nonce)` must atomically reserve a nonce exactly once in a durable store. A read-then-write check is race-prone. The current tests use an in-memory set only and do not prove persistence or concurrent correctness.
 
 Both callbacks are absent by default, and the verifier fails closed. The test callbacks are deliberately synthetic and must never be wired to real execution.
 
