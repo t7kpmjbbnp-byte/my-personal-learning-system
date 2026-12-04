@@ -18,11 +18,11 @@ jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
-      OLLAMA_CONTEXT_LENGTH: "32768"
+      OLLAMA_CONTEXT_LENGTH: "16384"
       OLLAMA_NUM_PARALLEL: "2"
     steps:
       - name: Checkout without persisted credentials
@@ -64,6 +64,21 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/1jehuang/jcode/57ef87ac5efc7c53a1b66b5b884ef4104798623e/scripts/install.sh \
             | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s -- --stable
           jcode --quiet --no-update --no-selfdev version --json | tee "$RUNNER_TEMP/swarm-evidence/jcode-version.json"
+
+      - name: Install compact runner-local JCode system prompt
+        shell: bash
+        run: |
+          set -euo pipefail
+          # JCode's default base prompt is large for CPU-only hosted runners.
+          # This ephemeral override keeps the smoke test focused; it does not touch the repo or user config.
+          cat > "$JCODE_HOME/system-prompt.md" <<'PROMPT'
+          You are JCode, a careful software engineering agent.
+          Follow the user's scope exactly. Use available tools to inspect evidence and complete the task.
+          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, or test results.
+          For parallel work, use native Swarm tools when explicitly requested; workers report results to the root coordinator.
+          Preserve repository state unless edits are explicitly requested. Respect all safety and approval boundaries.
+          PROMPT
+          wc -c "$JCODE_HOME/system-prompt.md" | tee "$RUNNER_TEMP/swarm-evidence/system-prompt-bytes.txt"
 
       - name: Configure local Ollama provider without authentication
         shell: bash
@@ -111,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/swarm-prompt.txt" <<'PROMPT'
-          This is a bounded native JCode Swarm smoke test. Use the native swarm capability, not simulated role-play.
+          This is a bounded native JCode Swarm smoke test. Use the native swarm capability, not simulated role-play. Use swarms to get things done in parallel.
           Spawn exactly TWO worker agents and wait for both to finish:
           - Worker A: read README.md only; report its first main heading and the names of the four main system layers.
           - Worker B: read 00_SYSTEM/LEARNING_RULES.md only; report two explicit learning rules with exact line references.
