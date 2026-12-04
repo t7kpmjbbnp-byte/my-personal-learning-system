@@ -7,6 +7,7 @@ SQLite transaction. It does not authenticate real identities or policies.
 """
 from __future__ import annotations
 
+import copy
 from typing import Any, Callable
 
 from permission_gate_prototype import verify_approval
@@ -33,19 +34,26 @@ def verify_and_persist_approval(
     if not isinstance(ledger, SQLiteSafetyLedger):
         return {"valid": False, "reasonCode": "SQLITE_LEDGER_UNAVAILABLE"}
 
+    # Snapshot mutable inputs once so the values verified are exactly the
+    # values persisted by the callback (no caller-side mutation/TOCTOU gap).
+    approval_snapshot = copy.deepcopy(approval)
+    task_snapshot = copy.deepcopy(task)
+    plan_snapshot = copy.deepcopy(plan)
+    policy_snapshot = copy.deepcopy(policy_decision)
+
     def reserve_verified_nonce(approval_id: str, nonce: str) -> bool:
         if (
-            approval_id != approval.get("approvalId")
-            or nonce != approval.get("nonce")
+            approval_id != approval_snapshot.get("approvalId")
+            or nonce != approval_snapshot.get("nonce")
         ):
             return False
-        return ledger.reserve_approval(approval, now) is True
+        return ledger.reserve_approval(approval_snapshot, now) is True
 
     return verify_approval(
-        approval,
-        task,
-        plan,
-        policy_decision,
+        approval_snapshot,
+        task_snapshot,
+        plan_snapshot,
+        policy_snapshot,
         now,
         policy_decision_verifier=policy_decision_verifier,
         identity_verifier=identity_verifier,
