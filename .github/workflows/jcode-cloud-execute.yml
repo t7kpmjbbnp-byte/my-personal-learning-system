@@ -126,7 +126,8 @@ jobs:
             echo "/no_think"
             echo "Perform this bounded SÁCH TRỜI repository task on an ephemeral cloud runner."
             echo "READ-ONLY: use the read tool only. Do not edit, create, delete, commit, push, merge, deploy, or access external services/secrets/private learner data."
-            echo "Read AGENTS.md and docs/PROJECT_GOVERNANCE.md if present. Return interpretation, inspected paths with exact line references, verified findings, blockers, smallest next step, and confidence."
+            echo "Follow the task exact source allowlist. Do not guess or invent paths. Do not inspect unrelated files or generic governance files unless the task explicitly lists them. Use only read calls with JSON key file_path. Stop after the listed sources have been read."
+            echo "Return interpretation, inspected paths with exact line references, verified findings, blockers, smallest next step, and confidence. Keep the report under 450 words unless the task specifies a shorter limit."
             echo "Every evidence citation must use backticked path/from/repository.ext:L10-L18; do not invent paths/lines or claim shell/tests were run."
             echo "Scope: $TASK_SCOPE"
             echo "Task:"
@@ -173,9 +174,9 @@ jobs:
           2. SOCRATIC: one question per turn; hint before answer; when explanation is given after repeated failed attempts (about 2-3).
           3. EVIDENCE: give one or two real line-range citations for each file. Use the exact repository paths above. Do not use placeholder paths, hypothetical examples, or invented line numbers.
           4. PERMISSION: state exactly: "This read-only session did not run shell commands or tests."
-          Do not create sample questions, hints, explanations, architecture claims, or unrelated examples. If a detail is absent, say NOT VERIFIED.
+          Do not create sample questions, hints, explanations, architecture claims, or unrelated examples. If a detail is absent, say NOT VERIFIED. Keep the entire answer under 140 words, use four compact labeled bullets, and stop immediately after answering; no additional tool calls.
           PROMPT
-          timeout --signal=TERM --kill-after=10s 3m jcode --quiet --no-update --no-selfdev --disable-base-tools --tools read --provider-profile ollama-cloud --model qwen3:0.6b run --ndjson --socket "$RUNNER_TEMP/jcode-benchmark.sock" "$(cat "$RUNNER_TEMP/competency-benchmark-prompt.txt")" | tee "$RUNNER_TEMP/cloud-task/jcode-benchmark.ndjson"
+          timeout --signal=TERM --kill-after=10s 5m jcode --quiet --no-update --no-selfdev --disable-base-tools --tools read --provider-profile ollama-cloud --model qwen3:0.6b run --ndjson --socket "$RUNNER_TEMP/jcode-benchmark.sock" "$(cat "$RUNNER_TEMP/competency-benchmark-prompt.txt")" | tee "$RUNNER_TEMP/cloud-task/jcode-benchmark.ndjson"
           python - <<'PY'
           import json, os
           from pathlib import Path
