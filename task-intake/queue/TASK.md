@@ -1,11 +1,22 @@
-JCODE-02 — INDEPENDENT READ-ONLY REPOSITORY AUDIT
+JCODE-03 — STAGE 1: VERIFY LEARNING CONTRACT AND TUTOR EVIDENCE
 
-Audit the current SÁCH TRỜI repository, not just README. Inspect the actual implementation and relevant tests/docs for:
-1) Learning Engine: five mastery/light levels, learner-selected topics, assessment gates, forgetting/re-study rules, and preservation of history.
-2) Socratic Tutor: one guided question per turn, hints before answers, retry/escalation behavior, and competency evidence.
-3) Event Log and progress persistence: append-only/history guarantees, state transitions, backup/restore, and sync boundaries.
-4) Sync architecture: client/Worker/Notion boundaries, failure handling, idempotency, and data-loss risks.
+Perform a narrow, independent, read-only audit of SÁCH TRỜI learning rules and Socratic teaching. This stage is intentionally limited; do not attempt the Event Log, backup/restore, Worker, Notion, or sync audit yet.
 
-For every finding provide severity, classification (verified defect / verified design gap / risk / hypothesis), exact file path and line range, what the code actually does, expected behavior, impact, and a reproducible read-only verification method. Inspect tests and identify missing coverage. Do not infer implementation from documentation alone. If evidence is absent, say NOT VERIFIED and explain what file/test would be needed. Do not invent defects or cite lines you did not inspect.
+Read only these exact repository paths using the read tool with JSON key `file_path`:
+1. 00_SYSTEM/LEARNING_RULES.md
+2. 00_SYSTEM/SOCRATIC_TUTOR.md
+3. 00_SYSTEM/ASSESSMENT_FRAMEWORK.md
+4. sync-worker/test/mastery-forgetting.test.js
 
-Return: (A) executive summary; (B) architecture/data-flow map in text; (C) up to five highest-priority findings ranked by evidence and impact; (D) test coverage gaps; (E) minimal next-step plan with acceptance criteria; (F) explicit limitations/confidence. Distinguish facts from assumptions. Read-only: use repository read access only; no edits, shell, commits, pushes, PR changes, secrets, external services, production data, patient data, or private learner records.
+Do not guess or substitute paths. If a read fails, mark that source NOT VERIFIED. Do not read files outside this allowlist.
+
+For each source, cite only exact line ranges returned by the read tool, formatted `path/to/file:L10-L18`. Compare documented rules with tests where relevant:
+- learner-selected branches and no forced sequence;
+- light levels 0–5 and evidence required to increase mastery;
+- first three forget events vs fourth and later; relearning and preservation of history;
+- one Socratic question per turn, hints before answers, explanation after about 2–3 failed attempts;
+- MCQ default and competency-based clinical learning.
+
+Return at most 450 words: (A) verified findings with citations; (B) discrepancies or missing test coverage; (C) NOT VERIFIED items; (D) smallest next step and confidence. Do not claim shell commands or tests were run. Distinguish documentation from test evidence. Do not invent paths, line numbers, defects, or implementation behavior.
+
+READ-ONLY: no edits, shell, test execution, commits, pushes, merges, deployments, secrets, external services, production data, patient data, or private learner records.
