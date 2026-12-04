@@ -147,9 +147,21 @@ def evaluate_policy(
         safe_now = "1970-01-01T00:00:00Z"
         reasons.append("INVALID_EVALUATION_TIME")
 
-    registry_by_capability = {
-        item.get("capability"): item for item in registry if isinstance(item, dict)
-    }
+    registry_by_capability: dict[str, dict[str, Any]] = {}
+    duplicate_registry_capabilities: set[str] = set()
+    for item in registry:
+        if not isinstance(item, dict):
+            continue
+        capability_id = item.get("capability")
+        if not isinstance(capability_id, str):
+            continue
+        if capability_id in registry_by_capability:
+            duplicate_registry_capabilities.add(capability_id)
+        else:
+            registry_by_capability[capability_id] = item
+    if duplicate_registry_capabilities:
+        # Never let registry ordering decide which policy record wins.
+        reasons.append("DUPLICATE_REGISTRY_CAPABILITY")
     if not steps:
         reasons.append("EMPTY_PLAN")
 
