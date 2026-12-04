@@ -41,7 +41,7 @@ def collect(repo_root: Path) -> str:
         ])
         sections.extend(f"{number:04d} | {line}" for number, line in enumerate(lines, 1))
         sections.extend([chr(96) * 3, ""])
-    return "\\n".join(sections) + "\\n"
+    return "\n".join(sections) + "\n"
 
 def main() -> int:
     parser = argparse.ArgumentParser()
