@@ -101,6 +101,13 @@ class TrustRootSnapshotManagerTests(unittest.TestCase):
         self.assertEqual(self.store.key_for("registry-key-v1","registry-signing",NOW,artifact_issued_at=NOW)["reasonCode"],
                          "TRUST_KEY_REVOKED")
 
+    def test_duplicate_public_key_across_roles_is_rejected(self):
+        payload = sample_payload(self.registry, self.policy)
+        payload["keys"].append({**payload["keys"][0], "keyId": "policy-key-alias",
+                                "purpose": "policy-signing"})
+        result = validate_snapshot_payload(payload)
+        self.assertEqual(result["reasonCode"], "DUPLICATE_TRUST_PUBLIC_KEY")
+
     def test_wrong_purpose_key_cannot_be_resolved(self):
         self.store.install(self.token1,NOW)
         self.assertEqual(self.store.key_for("registry-key-v1","policy-signing",NOW,artifact_issued_at=NOW)["reasonCode"],
