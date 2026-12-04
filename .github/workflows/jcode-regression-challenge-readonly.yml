@@ -110,12 +110,13 @@ jobs:
           const { normalizeLegacyNotionJson } = await import(moduleUrl.href);
           console.log("EXECUTED MATRIX: production normalizer function, synthetic JSON strings only.");
           console.log("Expected parsed value: floor(backslash_count / 2) literal backslashes followed by the special character.");
+          const slash = String.fromCharCode(92);
           for (const character of ["{", "}", "[", "]", "_"]) {
             for (let count = 1; count <= 4; count += 1) {
-              const raw = '{"value":"' + "\\\\".repeat(count) + character + '"}';
+              const raw = '{"value":"' + slash.repeat(count) + character + '"}';
               const decoded = normalizeLegacyNotionJson(raw);
               assert.equal(decoded.valid, true, `normalizer rejected ${count} slashes before ${character}`);
-              const expected = { value: "\\\\".repeat(Math.floor(count / 2)) + character };
+              const expected = { value: slash.repeat(Math.floor(count / 2)) + character };
               assert.deepEqual(JSON.parse(decoded.normalized), expected);
               let directParse = "valid";
               try { assert.deepEqual(JSON.parse(raw), expected); }
