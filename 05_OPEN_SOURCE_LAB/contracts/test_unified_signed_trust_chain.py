@@ -255,6 +255,85 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_ARTIFACT_REVOKED")
 
+    def _install_revocation_and_reopen(self, *, revoked_keys=None, revoked_artifacts=None):
+        payload = copy.deepcopy(self.manager.current(NOW)["payload"])
+        payload["revokedKeyIds"] = list(revoked_keys or [])
+        payload["revokedArtifactIds"] = list(revoked_artifacts or [])
+        token = make_root_snapshot(self.root, payload, sequence=2)
+        installed = self.manager.install(token, NOW)
+        self.assertTrue(installed["accepted"], installed)
+        # Recreate the manager from the same file-backed database, simulating
+        # a process restart rather than reusing in-memory object state.
+        self.manager = TrustSnapshotManager(
+            Path(self.temp.name) / "chain.sqlite",
+            pinned_root_key_id="bootstrap-root-v1",
+            pinned_root_public_key=raw_public(self.root),
+            expected_issuer=ROOT_ISS, expected_audience=AUD,
+        )
+        self.assertEqual(self.manager.current(NOW)["sequence"], 2)
+
+    def test_approval_revocation_survives_manager_restart(self):
+        self._install_revocation_and_reopen(
+            revoked_artifacts=["approval_chain_0001"])
+        result = self.verify()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_ARTIFACT_REVOKED")
+
+    def test_policy_revocation_survives_manager_restart(self):
+        self._install_revocation_and_reopen(
+            revoked_artifacts=["policy-decision-chain-1"])
+        result = self.verify()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_ARTIFACT_REVOKED")
+
+    def test_approval_signing_key_revocation_survives_manager_restart(self):
+        self._install_revocation_and_reopen(revoked_keys=["approval-k1"])
+        result = self.verify()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_KEY_REVOKED")
+
+    def test_policy_signing_key_revocation_survives_manager_restart(self):
+        self._install_revocation_and_reopen(revoked_keys=["policy-k1"])
+        result = self.verify()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_KEY_REVOKED")
+
+    def test_v2_approval_nonce_replay_is_rejected_after_ledger_reopen(self):
+        from sqlite_safety_ledger import SQLiteSafetyLedger
+        ledger_path = Path(self.temp.name) / "approval-v2-replay.sqlite"
+        # The existing generic ledger stores the common approval binding and
+        # nonce digest. The signed v2 verifier independently checks the
+        # policyDecisionId and policyDecisionDigest before this callback.
+        ledger_approval = {k: v for k, v in self.approval.items()
+                           if k not in {"policyDecisionId", "policyDecisionDigest"}}
+        ledger_approval["schemaVersion"] = 1
+        first_ledger = SQLiteSafetyLedger(ledger_path)
+
+        def reserve_first(approval_id, nonce):
+            return (approval_id == self.approval["approvalId"]
+                    and nonce == self.approval["nonce"]
+                    and first_ledger.reserve_approval(ledger_approval, NOW))
+
+        first = self.verify(reserve_nonce=reserve_first)
+        self.assertTrue(first["valid"], first)
+
+        # Reopen from disk; the second verifier call must not rely on the
+        # original process's in-memory nonce set.
+        reopened_ledger = SQLiteSafetyLedger(ledger_path)
+
+        def reserve_after_restart(approval_id, nonce):
+            return (approval_id == self.approval["approvalId"]
+                    and nonce == self.approval["nonce"]
+                    and reopened_ledger.reserve_approval(ledger_approval, NOW))
+
+        replay = self.verify(reserve_nonce=reserve_after_restart)
+        self.assertFalse(replay["valid"])
+        self.assertEqual(
+            replay["reasonCode"],
+            "PERMISSION_GATE_NONCE_ALREADY_USED_OR_RESERVATION_FAILED",
+        )
+        self.assertEqual(len(reopened_ledger.list_events("approval")), 1)
+
     def test_wrong_root_signature_cannot_replace_snapshot(self):
         payload = self.manager.current(NOW)["payload"]
         attacker = Ed25519PrivateKey.generate()
