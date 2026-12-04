@@ -150,8 +150,14 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          python -m unittest discover -s scripts -p 'test_*.py' -v
-          python scripts/validate_jcode_report.py "$RUNNER_TEMP/cloud-task/task-report.md" --json-out "$RUNNER_TEMP/cloud-task/evidence-validation.json"
+          TEST_EXIT=0
+          EVIDENCE_EXIT=0
+          python -m unittest discover -s scripts -p 'test_*.py' -v || TEST_EXIT=$?
+          python scripts/validate_jcode_report.py "$RUNNER_TEMP/cloud-task/task-report.md" --json-out "$RUNNER_TEMP/cloud-task/evidence-validation.json" || EVIDENCE_EXIT=$?
+          if [[ "$TEST_EXIT" -ne 0 || "$EVIDENCE_EXIT" -ne 0 ]]; then
+            echo "Unit tests exit: $TEST_EXIT; report evidence exit: $EVIDENCE_EXIT"
+            exit 1
+          fi
       - name: Run JCode competency benchmark v1
         if: always() && steps.verify_model.outcome == 'success'
         run: |
@@ -183,8 +189,10 @@ jobs:
               raise SystemExit("Benchmark model returned no completion.")
           (out / "benchmark-report.md").write_text(report + "\n", encoding="utf-8")
           PY
-          python -m unittest discover -s scripts -p 'test_*.py' -v
-          python scripts/validate_jcode_benchmark.py "$RUNNER_TEMP/cloud-task/benchmark-report.md" --json-out "$RUNNER_TEMP/cloud-task/benchmark-score.json"
+          TEST_EXIT=0
+          SCORE_EXIT=0
+          python -m unittest discover -s scripts -p 'test_*.py' -v || TEST_EXIT=$?
+          python scripts/validate_jcode_benchmark.py "$RUNNER_TEMP/cloud-task/benchmark-report.md" --json-out "$RUNNER_TEMP/cloud-task/benchmark-score.json" || SCORE_EXIT=$?
           python - <<'PY'
           import json, os
           from pathlib import Path
@@ -199,6 +207,10 @@ jobs:
           }
           p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
+          if [[ "$TEST_EXIT" -ne 0 || "$SCORE_EXIT" -ne 0 ]]; then
+            echo "Unit tests exit: $TEST_EXIT; benchmark score exit: $SCORE_EXIT"
+            exit 1
+          fi
       - name: Ensure repository unchanged
         if: always()
         run: |
