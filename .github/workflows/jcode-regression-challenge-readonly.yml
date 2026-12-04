@@ -41,7 +41,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull qwen3:4b-instruct
 
-      - name: Verify Qwen tool calling at 8K context
+      - name: Verify Qwen tool calling at 4K context
         shell: bash
         run: |
           set -euo pipefail
@@ -94,17 +94,43 @@ jobs:
 
           {
             echo "REPOSITORY SOURCE: sync-worker/src/legacy-notion-payload-audit.js (targeted original line ranges)"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/src/legacy-notion-payload-audit.js" | sed -n '3,23p;29,44p'
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/src/legacy-notion-payload-audit.js" | sed -n '3,23p;30,43p'
           } > "$workspace/evidence/01-normalizer-source.txt"
 
           {
             echo "REPOSITORY SOURCE: sync-worker/test/legacy-notion-payload-audit.test.js (targeted original line ranges)"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/test/legacy-notion-payload-audit.test.js" | sed -n '13,25p;39,46p;64,89p'
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/test/legacy-notion-payload-audit.test.js" | sed -n '39,46p;64,89p'
           } > "$workspace/evidence/02-regression-tests.txt"
+
+          node --input-type=module <<'NODE' > "$workspace/evidence/02-regression-tests.txt.matrix"
+          import assert from "node:assert/strict";
+          import { resolve } from "node:path";
+          import { pathToFileURL } from "node:url";
+          const moduleUrl = pathToFileURL(resolve(process.env.GITHUB_WORKSPACE, "sync-worker/src/legacy-notion-payload-audit.js"));
+          const { normalizeLegacyNotionJson } = await import(moduleUrl.href);
+          console.log("EXECUTED MATRIX: production normalizer function, synthetic JSON strings only.");
+          console.log("Expected parsed value: floor(backslash_count / 2) literal backslashes followed by the special character.");
+          for (const character of ["{", "}", "[", "]", "_"]) {
+            for (let count = 1; count <= 4; count += 1) {
+              const raw = '{"value":"' + "\\\\".repeat(count) + character + '"}';
+              const decoded = normalizeLegacyNotionJson(raw);
+              assert.equal(decoded.valid, true, `normalizer rejected ${count} slashes before ${character}`);
+              const expected = { value: "\\\\".repeat(Math.floor(count / 2)) + character };
+              assert.deepEqual(JSON.parse(decoded.normalized), expected);
+              let directParse = "valid";
+              try { assert.deepEqual(JSON.parse(raw), expected); }
+              catch { directParse = "invalid"; }
+              assert.equal(directParse, count % 2 === 0 ? "valid" : "invalid");
+              console.log(JSON.stringify({ character, slashCount: count, raw, normalized: decoded.normalized, parsedValue: decoded.value.value, directJSONParse: directParse, result: "PASS" }));
+            }
+          }
+          console.log("MATRIX RESULT: 20/20 PASS; no repository files or learner data written.");
+          NODE
+          cat "$workspace/evidence/02-regression-tests.txt.matrix" >> "$workspace/evidence/02-regression-tests.txt"
 
           {
             echo "REPOSITORY SOURCE: sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md (targeted original line ranges)"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md" | sed -n '17,29p;39,60p'
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md" | sed -n '39,60p'
           } > "$workspace/evidence/03-dry-run-contract.txt"
 
           chmod 0444 "$workspace/evidence/"*
@@ -127,21 +153,23 @@ jobs:
           JSON
           cat > "$root/task.txt" <<'PROMPT'
           /no_think
-          Phản biện độc lập bộ giải mã legacy Notion của SÁCH TRỜI. Chỉ đọc 3 tệp evidence, mỗi tệp đúng một lần bằng read. Không chạy lệnh, không ghi, không mạng, không xin quyền. Dùng đúng số dòng gốc có trong evidence.
+          Phản biện bộ giải mã legacy Notion SÁCH TRỜI. Chỉ đọc đúng 3 tệp evidence, mỗi tệp một lần bằng read. Không chạy lệnh, không ghi, không mạng, không xin quyền. Trích số dòng gốc.
 
-          Trả lời ngắn, dựa trên bằng chứng:
-          1. Thuật toán xử lý chuỗi backslash chẵn/lẻ trước {}[]_ chính xác ra sao? Trích dòng.
-          2. Test hiện có chứng minh điều gì và còn thiếu ma trận nào cho 1/2/3/4 backslash?
-          3. Đưa ví dụ tối thiểu phân biệt legacy escape với backslash hợp lệ trong giá trị JSON; giải thích rõ từng lớp escaping.
-          4. Kết luận thận trọng: bug đã được chứng minh, chỉ thiếu test, hay chưa đủ dữ liệu? Nêu rủi ro learner data nhưng không khẳng định production đã hỏng.
+          Dựa vào mã nguồn và ma trận đã chạy thực tế:
+          1. Giải thích thuật toán chẵn/lẻ và đối chiếu đủ 20 ca: 1/2/3/4 backslash trước {}, [], _.
+          2. Phân biệt JSON.parse(raw) với JSON.parse(normalized); giải thích lớp escape JSON và legacy Notion. Không tự tạo ví dụ mơ hồ.
+          3. Nêu test hiện có chứng minh gì, còn thiếu gì. Ma trận mới là thí nghiệm của workflow, không phải test đã có trong repo.
+          4. Kết luận bug đã được chứng minh hay chưa; không suy diễn production hỏng/an toàn tuyệt đối. Nêu rủi ro learner data.
 
-          Đầu ra tiếng Việt, tối đa 300 từ, đúng các mục:
+          Trả lời tiếng Việt, tối đa 220 từ. Dùng đúng các tiêu đề:
           # Báo cáo phản biện hồi quy
           ## Kết luận
-          ## Ví dụ và đối chiếu mã
+          ## Cơ chế lỗi và ví dụ tái hiện
           ## Độ phủ kiểm thử
           ## Rủi ro và giới hạn
-          ## Kiểm thử bổ sung
+          ## Kiểm thử bổ sung đề xuất
+
+          Bắt buộc nêu: kết quả ma trận 20/20; số dòng nguồn; ít nhất một ca lẻ và một ca chẵn; giới hạn rằng ma trận chỉ kiểm tra hàm normalizer với chuỗi tổng hợp.
           PROMPT
 
           (
@@ -160,7 +188,7 @@ jobs:
 
           if [ -f "$home/.jcode/debug.log" ]; then cp "$home/.jcode/debug.log" "$root/evidence/debug.log"; fi
           jq -e '.stop_reason == "end_turn" and .loop_guard_triggered == false and .agent_text_len >= 700 and .agent_text_len <= 12000 and .tool_calls == 3 and .permission_reqs == 0 and (.tool_kind | length) == 3 and all(.tool_kind[]; . == "read") and (.tool_status_end | length) == 3 and all(.tool_status_end[]; . == "completed")' "$root/evidence/acp-result.json" >/dev/null
-          jq -e '.final_text | contains("Báo cáo phản biện hồi quy") and contains("Cơ chế lỗi và ví dụ tái hiện") and contains("Độ phủ kiểm thử") and contains("Kiểm thử bổ sung đề xuất")' "$root/evidence/acp-result.json" >/dev/null
+          jq -e '.final_text | contains("Báo cáo phản biện hồi quy") and contains("## Cơ chế lỗi và ví dụ tái hiện") and contains("## Độ phủ kiểm thử") and contains("## Rủi ro và giới hạn") and contains("## Kiểm thử bổ sung đề xuất") and contains("20/20") and contains("JSON.parse")' "$root/evidence/acp-result.json" >/dev/null
           jq -r '.final_text' "$root/evidence/acp-result.json" > "$root/evidence/JCODE-REPORT.md"
           (cd "$workspace" && sha256sum -c "$root/evidence/input.sha256")
           test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
@@ -173,6 +201,7 @@ jobs:
           name: jcode-regression-challenge
           path: |
             ${{ runner.temp }}/regression-challenge/evidence/
+            ${{ runner.temp }}/regression-challenge/workspace/evidence/
             ${{ runner.temp }}/ollama.log
             ${{ runner.temp }}/ollama-ps.txt
             ${{ runner.temp }}/probe-response.json
