@@ -135,3 +135,10 @@ GitHub's manual `workflow_dispatch` interface requires the workflow file to exis
 3. Measure runner startup, model pull, model preflight, task duration, token/context errors, and actual JCode completion events.
 4. If the 0.6B model cannot reliably complete read-only tasks, stop and compare free provider options only after checking current terms, quotas, and data handling. Do not use paid inference without separate explicit approval.
 5. Only after read-only execution is reliable, design a separately gated write-mode branch/PR workflow. Native Swarm, self-improvement, and persistent background scheduling remain disabled until their own evidence gates pass.
+
+
+### Pre-merge iPhone task submission
+
+To preserve Draft status while still allowing an iPhone-triggered test, the workflow also watches `task-intake/queue/TASK.md` on the feature branch. The owner can create/edit that file in GitHub Mobile and commit it to `feat/jcode-cloud-swarm-control-plane`; the push event starts the bounded read-only cloud task workflow. Instructions are in `task-intake/queue/README.md`.
+
+The manual Actions dispatch UI still requires the workflow to exist on the default branch. The branch-queue path is the pre-merge alternative; it does not require merging or writing to `main`.
