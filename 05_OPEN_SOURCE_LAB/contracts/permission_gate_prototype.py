@@ -274,6 +274,17 @@ def verify_approval(
         return reject("POLICY_TASK_MISMATCH")
     if policy_decision.get("planHash") != plan.get("planHash"):
         return reject("POLICY_PLAN_MISMATCH")
+    # A signed "allow" must authorize precisely the capabilities used by this
+    # plan, with no denied capabilities or residual policy reason codes.
+    # Binding only taskId + planHash is insufficient if the decision payload
+    # itself contains contradictory capability fields.
+    expected_capabilities = sorted({step["capability"] for step in plan["steps"]})
+    if sorted(policy_decision.get("allowedCapabilities", [])) != expected_capabilities:
+        return reject("POLICY_ALLOWED_CAPABILITIES_MISMATCH")
+    if policy_decision.get("deniedCapabilities") != []:
+        return reject("POLICY_CONTAINS_DENIED_CAPABILITIES")
+    if policy_decision.get("reasonCodes") != []:
+        return reject("POLICY_DECISION_HAS_REASON_CODES")
     if plan.get("taskId") != task.get("taskId"):
         return reject("TASK_MISMATCH")
     if plan.get("planHash") != canonical_plan_hash(plan):
