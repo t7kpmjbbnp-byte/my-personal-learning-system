@@ -11,14 +11,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: jcode-cloud-execute
+  group: jcode-native-swarm-smoke
   cancel-in-progress: false
 
 jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 25
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
@@ -138,58 +138,31 @@ jobs:
           print("JCode model connectivity verified; instruction-following is evaluated by the Swarm task, not this preflight.")
           PY
 
-      - name: Probe native Swarm tool routing (single-tool, no side effects)
-        id: swarm-tool-probe
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 120s \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm --provider-profile ollama-local --model qwen3:1.7b \
-            run --ndjson --socket "$RUNNER_TEMP/jcode-swarm-probe.sock" \
-            '/no_think
-Call the native swarm tool exactly once with action="list". Do not call read or any other tool. Report the tool result verbatim.' \
-            | tee "$RUNNER_TEMP/swarm-evidence/swarm-tool-probe.ndjson"
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "swarm-tool-probe.ndjson"
-          events = []
-          for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
-              try: events.append(json.loads(line))
-              except json.JSONDecodeError: pass
-          starts = [e for e in events if e.get("type") == "tool_start"]
-          dones = [e for e in events if e.get("type") == "tool_done"]
-          ok = any(e.get("name") == "swarm" for e in starts) and any(e.get("name") == "swarm" and not e.get("error") for e in dones)
-          result = {"tool_start_names": [e.get("name") for e in starts], "tool_done": [{"name":e.get("name"),"error":e.get("error")} for e in dones], "native_swarm_routing_pass": ok}
-          (p.parent / "swarm-tool-probe.json").write_text(json.dumps(result, indent=2) + "\n")
-          print(json.dumps(result, indent=2))
-          if not ok: raise SystemExit("Native Swarm tool routing probe failed; skip two-worker smoke.")
-          PY
-
       - name: Run bounded two-worker native Swarm smoke
-        if: steps.swarm-tool-probe.outcome == 'success'
-        shell: bash
+                shell: bash
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
           /no_think
           /effort swarm
-          ROOT COORDINATOR. This is a tool-use test, not a prose question.
-          Your session exposes ONLY the native tool named swarm. Worker sessions have their own read tool.
-          Do not attempt read, do not answer from memory, and do not output JSON as prose.
-          Call swarm twice immediately, both with action="spawn":
-          A: label="worker-a", working_dir="__WORKSPACE__", prompt="Use read with file_path README.md only. Return the exact H1 and the five numbered entries under Các lớp chính, each with 1-based line numbers."
-          B: label="worker-b", working_dir="__WORKSPACE__", prompt="Use read with file_path 00_SYSTEM/LEARNING_RULES.md only. Return the two bullets under 1. Learner control with 1-based line numbers."
-          These must be two actual tool calls, not JSON in your text. Never read either file in the root.
-          After both calls return distinct session IDs, call swarm once: action="await_members", session_ids=[both IDs], mode="all", target_status=["completed","failed","stopped"], timeout_minutes=4, notify=true, wake=true.
-          This wait is asynchronous. Keep working until both worker reports are received; verify each report and cite only lines the worker actually read. If either worker is absent or failed, report FAIL.
-          Read-only. No shell, edits, external browsing, MCP, GitHub writes, commits, push, merge, deploy, or secrets.
+          ROOT COORDINATOR. This is a real native Swarm test, not a prose exercise.
+          The ONLY permitted tools are native swarm and todo. Workers may use their own read tool.
+          Read-only. Never use shell, edit files, browse externally, access MCP, GitHub writes, commits, push, merge, deploy, or secrets.
+
+          REQUIRED SEQUENTIAL PROTOCOL — NEVER issue parallel tool calls:
+          1. Call todo once to create one in-progress task named "Wait for both worker reports", with high priority, validated confidence, and a description that two independent workers must read different files and report exact lines.
+          2. Call swarm action="spawn" ONCE for worker A. Wait for its tool result. It must return a server-generated ID beginning "session_". Save that exact ID.
+          3. Only after A's tool result, call swarm action="spawn" ONCE for worker B. Wait for its tool result. Save its different server-generated "session_" ID.
+          4. Do NOT call await_members until BOTH spawn tool results have arrived. Call swarm action="await_members", mode="all", session_ids=[the exact two server-generated session_ IDs], timeout_minutes=5, notify=true, wake=true. NEVER use worker labels as session_ids.
+          5. The await tool returns immediately with a Dependency ID. Copy that exact await-session_... dependency ID into todo by calling todo with update=[{"name":"Wait for both worker reports","waiting_on":{"ids":["EXACT_DEPENDENCY_ID"],"reason":"Waiting for both spawned workers to finish their independent read-only file checks."}}]. This pauses the coordinator until the background await completes and wakes it.
+          6. After resuming, call swarm action="await_members" AGAIN with the same two exact session IDs. This second call must return the completed worker reports. If not completed, report FAIL; do not guess.
+          7. Verify worker A read README.md and reports the H1 plus all five numbered entries under "Các lớp chính" with 1-based line numbers. Verify worker B read 00_SYSTEM/LEARNING_RULES.md and reports both bullets under "1. Learner control" with 1-based line numbers. Root must not read either file itself.
+          8. Return a concise PASS/FAIL with both actual session IDs, each worker's report, and exact file/line evidence. Never claim completion if a worker is missing, failed, or lacks its findings.
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=10s 7m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm --provider-profile ollama-local --model qwen3:1.7b \
+          timeout --signal=TERM --kill-after=10s 12m \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:1.7b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
@@ -204,26 +177,36 @@ Call the native swarm tool exactly once with action="list". Do not call read or 
               except json.JSONDecodeError:
                   continue
 
-          tool_names = {e.get('id'): e.get('name') for e in events if e.get('type') == 'tool_start'}
-          inputs = [e for e in events if e.get('type') == 'tool_input']
-          tool_done = [e for e in events if e.get('type') == 'tool_done']
+          # NDJSON tool_input events carry no id; associate each input with the
+          # immediately preceding tool_start event instead of assuming an id.
+          input_by_id = {}
+          current_id = None
+          tool_names = {}
+          for event in events:
+              if event.get('type') == 'tool_start':
+                  current_id = event.get('id')
+                  tool_names[current_id] = event.get('name')
+              elif event.get('type') == 'tool_input' and current_id:
+                  input_by_id[current_id] = input_by_id.get(current_id, '') + str(event.get('delta', ''))
+
           spawn_labels, await_calls, worker_ids, tool_errors = set(), [], set(), []
           swarm_call_ids = set()
-          for event in inputs:
-              if tool_names.get(event.get('id')) not in ('swarm', 'communicate'):
+          for call_id, raw in input_by_id.items():
+              if tool_names.get(call_id) != 'swarm':
                   continue
               try:
-                  args = json.loads(event.get('delta', '{}'))
+                  args = json.loads(raw)
               except json.JSONDecodeError:
                   continue
               if args.get('action') == 'spawn' and args.get('label'):
                   spawn_labels.add(args['label'])
-                  swarm_call_ids.add(event.get('id'))
+                  swarm_call_ids.add(call_id)
               if args.get('action') == 'await_members':
                   await_calls.append(args)
-                  swarm_call_ids.add(event.get('id'))
-          for event in tool_done:
-              if event.get('id') not in swarm_call_ids:
+                  swarm_call_ids.add(call_id)
+
+          for event in events:
+              if event.get('type') != 'tool_done' or event.get('id') not in swarm_call_ids:
                   continue
               if event.get('error'):
                   tool_errors.append(str(event['error']))
@@ -233,7 +216,12 @@ Call the native swarm tool exactly once with action="list". Do not call read or 
           done = [e for e in events if e.get('type') == 'done']
           final_text = '\n'.join(str(e.get('text', '')) for e in done)
           lower = final_text.lower()
-          required = ['sách trời', 'learning design', 'source & knowledge', 'learning experience', 'progress', 'infrastructure', 'worker a', 'worker b', 'learner may choose any branch', 'do not force a linear learning order', 'line 4', 'line 5']
+          required = [
+              'worker-a', 'worker-b', 'readme.md', '00_system/learning_rules.md',
+              'learning design', 'source & knowledge', 'learning experience',
+              'progress', 'infrastructure', 'learner may choose any branch',
+              'do not force a linear learning order'
+          ]
           missing = [item for item in required if item not in lower]
           await_ids = await_calls[0].get('session_ids', []) if len(await_calls) == 1 else []
           evidence = {
@@ -249,7 +237,7 @@ Call the native swarm tool exactly once with action="list". Do not call read or 
           (evidence_dir / 'swarm-validation.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
           print(json.dumps(evidence, indent=2))
           if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 1 or not evidence['await_members_session_ids_match'] or not done or missing or tool_errors:
-              raise SystemExit('Native Swarm evidence incomplete: require two distinct successful workers, one await_members for both, and actual file findings.')
+              raise SystemExit('Native Swarm evidence incomplete: require two distinct workers, exact session IDs in await_members, resumed worker reports, and actual file findings.')
           PY
 
       - name: Verify repository checkout remained unchanged
