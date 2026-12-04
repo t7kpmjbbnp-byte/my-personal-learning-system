@@ -26,16 +26,20 @@ expansion or mismatch is rejected. No wildcard resource scope is defined.
 ## Trust snapshot and key lifecycle
 
 The verifier receives an explicit trust snapshot from its caller. Each key
-record contains a base64url-encoded raw Ed25519 public key, status and
-not_before/not_after timestamps. Only active and verify-only keys are accepted.
+record contains a base64url-encoded raw Ed25519 public key, status,
+not_before, signing_not_after and not_after timestamps. The signing cutoff
+must not exceed the verification cutoff. Tokens issued at or after the signing
+cutoff are rejected even when the key remains verify-only for older tokens.
+Only active and verify-only keys are accepted.
 Unknown, malformed, revoked or out-of-window keys fail closed.
 
 Rotation:
 1. Publish the next public key in an independently authenticated trust
    snapshot before signing with its new unique kid.
 2. Switch the signer to the new private key.
-3. Keep the previous key verify-only for the bounded lifetime of approvals
-   already issued under it.
+3. Set the previous key's signing_not_after to the rotation instant, then keep
+   it verify-only until its bounded not_after verification deadline for
+   approvals already issued under it.
 4. Remove the old key after those approvals expire.
 5. On suspected compromise, revoke the key immediately; all its approvals fail.
 
