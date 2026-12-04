@@ -1,5 +1,10 @@
 name: JCode cloud task execution (read-only)
 on:
+  push:
+    branches:
+      - feat/jcode-cloud-swarm-control-plane
+    paths:
+      - .github/workflows/jcode-cloud-execute.yml
   workflow_dispatch:
     inputs:
       task:
@@ -33,8 +38,8 @@ jobs:
           persist-credentials: false
       - name: Validate task
         env:
-          TASK_TEXT: ${{ inputs.task }}
-          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_TEXT: ${{ inputs.task || 'Read README.md and report its main heading and the documented project purpose. Read-only only.' }}
+          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -84,8 +89,8 @@ jobs:
           grep -q CLOUD_MODEL_READY "$RUNNER_TEMP/model-preflight.json"
       - name: Execute task (read-only)
         env:
-          TASK_TEXT: ${{ inputs.task }}
-          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_TEXT: ${{ inputs.task || 'Read README.md and report its main heading and the documented project purpose. Read-only only.' }}
+          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           set -euo pipefail
           mkdir -p cloud-task
@@ -119,7 +124,7 @@ jobs:
       - name: Summary
         if: always()
         env:
-          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           {
             echo "## JCode cloud task"
