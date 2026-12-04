@@ -31,7 +31,7 @@ def validator_for(schema, name):
         {"$schema": schema["$schema"], "$ref": f"#/$defs/{name}", "$defs": schema["$defs"]},
         format_checker=FormatChecker(),
     )
-    validator.check_schema()
+    Draft202012Validator.check_schema(schema)
     return validator
 
 
