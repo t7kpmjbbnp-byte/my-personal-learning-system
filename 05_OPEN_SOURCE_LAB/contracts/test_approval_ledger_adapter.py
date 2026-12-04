@@ -137,7 +137,22 @@ class ApprovalLedgerAdapterTests(unittest.TestCase):
 
     def test_task_plan_capability_and_resource_mismatches_do_not_persist(self):
         bad_task = dict(self.task, taskId="task_synthetic_other")
-        result = self.verify(task=bad_task)
+        bad_plan = dict(self.plan, taskId=bad_task["taskId"])
+        bad_plan.pop("planHash", None)
+        bad_plan["planHash"] = canonical_plan_hash(bad_plan)
+        bad_policy = evaluate_policy(
+            bad_task, bad_plan,
+            [{
+                "capability": "fixture.read",
+                "status": "active",
+                "evidenceExpiresAt": FRESH,
+                "allowedOperations": ["fixture.read"],
+                "allowedScopes": ["metadata-read"],
+            }],
+            NOW,
+            registry_verifier=lambda _: True,
+        )
+        result = self.verify(task=bad_task, plan=bad_plan, policy_decision=bad_policy)
         self.assertEqual(result["reasonCode"], "APPROVAL_TASK_MISMATCH")
         self.assertIsNone(self.ledger.get_approval(self.approval["approvalId"]))
 
