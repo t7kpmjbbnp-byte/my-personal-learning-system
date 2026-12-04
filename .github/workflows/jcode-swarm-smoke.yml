@@ -116,7 +116,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 5m \
-            jcode --quiet --no-update --no-selfdev --provider-profile ollama-local --model qwen3:4b-instruct \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:4b-instruct \
             run --json "Reply with exactly JCODE_SMOKE_OK and nothing else." \
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           grep -q "JCODE_SMOKE_OK" "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
@@ -126,6 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/swarm-prompt.txt" <<'PROMPT'
+          /effort swarm
           This is a bounded native JCode Swarm smoke test. Use the native swarm capability, not simulated role-play. Use swarms to get things done in parallel.
           Spawn exactly TWO worker agents and wait for both to finish:
           - Worker A: read README.md only; report its first main heading and the names of the four main system layers.
@@ -136,7 +137,7 @@ jobs:
           PROMPT
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
           timeout --signal=TERM --kill-after=15s 18m \
-            jcode --quiet --no-update --no-selfdev --provider-profile ollama-local --model qwen3:4b-instruct \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tools swarm,read --provider-profile ollama-local --model qwen3:4b-instruct \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
