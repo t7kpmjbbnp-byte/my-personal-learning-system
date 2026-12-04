@@ -39,6 +39,7 @@ jobs:
       JCODE_NO_TELEMETRY: "1"
       OLLAMA_CONTEXT_LENGTH: "8192"
       OLLAMA_NUM_PARALLEL: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -204,7 +205,8 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          test -z "$(git status --porcelain)" || { git status --short; exit 1; }
+          git status --porcelain --untracked-files=all
+          test -z "$(git status --porcelain --untracked-files=all)" || { git status --short; exit 1; }
       - name: Summary
         if: always()
         env:
