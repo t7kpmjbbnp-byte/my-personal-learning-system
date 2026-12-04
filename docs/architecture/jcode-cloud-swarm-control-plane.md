@@ -102,3 +102,36 @@ Initial pilot:
 The repository currently has a read-only Ollama pilot, but no verified current-upstream Swarm workflow and no confirmed reliable model credential/provider for cloud execution. Do not advertise the system as deployed until Gate B has passed.
 
 The next implementation step is to add the dry-run mobile dispatch workflow, then run the upstream JCode read-only Swarm smoke test with the selected model backend.
+
+
+## 9. Selected deployment model — Cloud execution from iPhone (2026-12-04)
+
+The owner selected **Option B: iPhone control, cloud execution** because the available Windows laptop is underpowered. Do not require the laptop for task execution.
+
+### First implementation lane
+
+- Added `.github/workflows/jcode-cloud-execute.yml`, a manual-dispatch workflow for bounded repository-audit, documentation, and synthetic-swarm-test tasks.
+- Runs on a standard ephemeral GitHub-hosted `ubuntu-latest` runner; installs pinned upstream JCode and Ollama locally on that runner.
+- Uses Qwen3 0.6B as a no-paid-API experiment. The runner is expected to be CPU-bound; latency and tool-call reliability are not yet verified.
+- Read-only only: `contents: read`, checkout credentials are not persisted, JCode is restricted to the `read` tool, checkout must remain unchanged, and evidence is uploaded as a seven-day artifact.
+- No native multi-worker Swarm is claimed by this task-execution lane. The separate Swarm smoke gate remains required.
+- No model provider API key, paid inference, persistent server, Worker deployment, Notion access, learning-record mutation, repository write, PR creation, merge, or deployment is enabled.
+
+### Free-tier and provider constraints
+
+- The repository is public. GitHub documents standard GitHub-hosted runner usage as free for public repositories; larger runners are not included in this guarantee. Use only `ubuntu-latest`, not larger runners.
+- GitHub Models was fully retired on 2026-07-30. Do not design this implementation around the former GitHub Models inference API.
+- Ollama on the ephemeral runner is the current no-paid-inference experiment, not a guaranteed fast or persistent AI host. A failed or timed-out run must be reported as such; do not silently fall back to paid services.
+- GitHub-hosted runners are temporary. Tasks must finish within the job limit or persist sanitized evidence to artifacts for a later manually dispatched continuation.
+
+### Mobile dispatch caveat while this PR remains Draft
+
+GitHub's manual `workflow_dispatch` interface requires the workflow file to exist on the repository's default branch. This PR is intentionally kept Draft and unmerged, so the new workflow cannot yet be relied on as an iPhone-launchable workflow until the owner approves merging it. Do not work around this by pushing directly to `main` or merging automatically. The workflow can be reviewed in this branch now; mobile dispatch becomes available after an explicitly approved merge.
+
+### Next validation gates
+
+1. Validate workflow syntax and action pins.
+2. After owner-approved merge only, dispatch a synthetic, non-sensitive read-only task from iPhone.
+3. Measure runner startup, model pull, model preflight, task duration, token/context errors, and actual JCode completion events.
+4. If the 0.6B model cannot reliably complete read-only tasks, stop and compare free provider options only after checking current terms, quotas, and data handling. Do not use paid inference without separate explicit approval.
+5. Only after read-only execution is reliable, design a separately gated write-mode branch/PR workflow. Native Swarm, self-improvement, and persistent background scheduling remain disabled until their own evidence gates pass.
