@@ -18,7 +18,7 @@ jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
@@ -54,7 +54,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:1.7b
+          ollama pull qwen3:4b
           ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
 
       - name: Install upstream JCode from pinned installer source
@@ -97,7 +97,7 @@ jobs:
           # Do not add a fake key: it can hide a routing/auth-header defect.
           jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
-            --model qwen3:1.7b \
+            --model qwen3:4b \
             --no-api-key \
             --auth none \
             --set-default \
@@ -125,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 120s \
-            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:1.7b \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:4b \
             run --json "/no_think\\nReply briefly to confirm that the model is ready." \
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           python - <<'PY'
@@ -149,6 +149,8 @@ jobs:
           The ONLY permitted tools are native swarm and todo. Workers may use their own read tool.
           Read-only. Never use shell, edit files, browse externally, access MCP, GitHub writes, commits, push, merge, deploy, or secrets.
 
+          HARD TOOL-CALL GATE: emit AT MOST ONE tool call in each assistant response. After a tool call, stop and wait until its tool_done result is returned before deciding the next call. Never pre-emit, batch, or speculate a later call. If you violate this gate, the smoke test fails.
+
           REQUIRED SEQUENTIAL PROTOCOL — NEVER issue parallel tool calls:
           1. Call todo once to create one in-progress task named "Wait for both worker reports", with high priority, validated confidence, and a description that two independent workers must read different files and report exact lines.
           2. Call swarm action="spawn" ONCE for worker A with label="worker-a", working_dir set to the repository checkout, and prompt="Use your read tool with file_path README.md only. Return the exact H1 and all five numbered entries under the heading Các lớp chính, each with 1-based line numbers. Do not read any other file." Wait for its tool result. It must return a server-generated ID beginning "session_". Save that exact ID.
@@ -161,8 +163,8 @@ jobs:
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=10s 12m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:1.7b \
+          timeout --signal=TERM --kill-after=10s 18m \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:4b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
@@ -223,20 +225,20 @@ jobs:
               'do not force a linear learning order'
           ]
           missing = [item for item in required if item not in lower]
-          await_ids = await_calls[0].get('session_ids', []) if len(await_calls) == 1 else []
+          await_ids_match = all(len(call.get('session_ids', [])) == 2 and set(call.get('session_ids', [])) == worker_ids for call in await_calls)
           evidence = {
               'event_count': len(events),
               'successful_spawn_labels': sorted(spawn_labels),
               'distinct_worker_session_ids': sorted(worker_ids),
               'await_members_call_count': len(await_calls),
-              'await_members_session_ids_match': len(await_ids) == 2 and set(await_ids) == worker_ids,
+              'await_members_session_ids_match': bool(await_calls) and await_ids_match,
               'root_done_event_count': len(done),
               'missing_substantive_findings': missing,
               'tool_errors': tool_errors,
           }
           (evidence_dir / 'swarm-validation.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
           print(json.dumps(evidence, indent=2))
-          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 1 or not evidence['await_members_session_ids_match'] or not done or missing or tool_errors:
+          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 2 or not evidence['await_members_session_ids_match'] or not done or missing or tool_errors:
               raise SystemExit('Native Swarm evidence incomplete: require two distinct workers, exact session IDs in await_members, resumed worker reports, and actual file findings.')
           PY
 
