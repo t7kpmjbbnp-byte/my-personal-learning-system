@@ -1,5 +1,7 @@
 """Synthetic Ed25519 trust tests; ephemeral keys only."""
 import base64, copy, json, unittest
+from pathlib import Path
+from jsonschema import Draft202012Validator, FormatChecker
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from permission_gate_prototype import canonical_plan_hash
@@ -170,6 +172,23 @@ class SignedPolicyRegistryTrustTests(unittest.TestCase):
             trust_snapshot=self.ptrust,expected_registry_issuer=REG_ISS,
             expected_issuer=POL_ISS,expected_audience=AUD)
         self.assertEqual(policy["reasonCode"],"CAPABILITY_NOT_ACTIVE_IN_SIGNED_REGISTRY")
+
+    def test_artifact_payload_schemas_are_valid_and_match_fixtures(self):
+        schema=json.loads(Path(__file__).with_name("trust-artifacts.v1.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator({"$schema":schema["$schema"],"$ref":"#/$defs/RegistryPayload","$defs":schema["$defs"]},
+                             format_checker=FormatChecker()).validate(self.registry)
+        Draft202012Validator({"$schema":schema["$schema"],"$ref":"#/$defs/PolicyDecisionPayload","$defs":schema["$defs"]},
+                             format_checker=FormatChecker()).validate(self.policy_payload)
+
+    def test_malformed_registry_evidence_timestamp_fails_closed(self):
+        reg=copy.deepcopy(self.registry)
+        reg["capabilities"][0]["evidenceExpiresAt"]={"not":"a timestamp"}
+        token=make_token(self.rkey,"registry","registry-key",REG_ISS,reg,"bad-expiry",5)
+        result=verify_signed_registry_snapshot(token,NOW,trust_snapshot=self.rtrust,
+            expected_issuer=REG_ISS,expected_audience=AUD)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"],"INVALID_EVIDENCE_EXPIRY")
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
