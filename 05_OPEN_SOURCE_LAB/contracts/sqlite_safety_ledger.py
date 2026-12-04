@@ -258,8 +258,16 @@ class SQLiteSafetyLedger:
         """
         values = self._validate_approval(approval, now)
         with self._transaction() as connection:
-            try:
-                connection.execute(
+            duplicate = connection.execute(
+                """
+                SELECT 1 FROM approval_records
+                WHERE approval_id = ? OR nonce_hash = ?
+                """,
+                (values["approval_id"], values["nonce_hash"]),
+            ).fetchone()
+            if duplicate is not None:
+                return False
+            connection.execute(
                     """
                     INSERT INTO approval_records(
                         approval_id, task_id, plan_hash, capabilities_json,
@@ -273,15 +281,13 @@ class SQLiteSafetyLedger:
                     """,
                     values,
                 )
-                connection.execute(
-                    """
-                    INSERT INTO nonce_reservations(nonce_hash, approval_id, reserved_at)
-                    VALUES (?, ?, ?)
-                    """,
-                    (values["nonce_hash"], values["approval_id"], values["recorded_at"]),
-                )
-            except sqlite3.IntegrityError:
-                return False
+            connection.execute(
+                """
+                INSERT INTO nonce_reservations(nonce_hash, approval_id, reserved_at)
+                VALUES (?, ?, ?)
+                """,
+                (values["nonce_hash"], values["approval_id"], values["recorded_at"]),
+            )
             self._append_event(
                 connection, "approval_reserved", "approval",
                 values["approval_id"], values["recorded_at"],
