@@ -74,11 +74,31 @@ jobs:
           printf 'ollama-local-placeholder\n' | jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
             --model qwen3:4b-instruct \
+            --api-key-env OPENAI_COMPAT_API_KEY \
             --api-key-stdin \
             --set-default \
             --json | tee "$RUNNER_TEMP/swarm-evidence/provider-setup.json"
           jcode --quiet --provider-profile ollama-local auth-test --no-tool-smoke \
             | tee "$RUNNER_TEMP/swarm-evidence/provider-auth-test.txt"
+
+      - name: Verify Ollama OpenAI-compatible endpoint directly
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Bypass all proxies for loopback and capture status/body without exposing credentials.
+          code="$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/swarm-evidence/ollama-models-no-auth.json" --write-out '%{http_code}' http://127.0.0.1:11434/v1/models)"
+          echo "Ollama /v1/models without auth: HTTP $code"
+          code_with_auth="$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/swarm-evidence/ollama-models-with-auth.json" --write-out '%{http_code}' -H 'Authorization: Bearer ollama-local-placeholder' http://127.0.0.1:11434/v1/models)"
+          echo "Ollama /v1/models with bearer: HTTP $code_with_auth"
+          test "$code_with_auth" = "200"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "ollama-models-with-auth.json"
+          data = json.loads(p.read_text())
+          assert isinstance(data.get("data"), list) and data["data"], "Ollama returned no model catalog"
+          print("Direct Ollama model catalog verified; model count:", len(data["data"]))
+          PY
 
       - name: Verify upstream JCode can call the local model
         shell: bash
