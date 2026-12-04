@@ -267,9 +267,11 @@ def verify_signed_policy_and_registry(policy_token, registry_token, task, plan,
     if not registry["valid"]:
         return {"valid":False,"reasonCode":"REGISTRY_"+registry["reasonCode"]}
     policy=verify_signed_policy_decision(
-        policy_token,task,plan,registry,policy_bundle,now,
-        trust_snapshot=policy_trust,expected_issuer=policy_issuer,
-        expected_audience=audience,revoked_decision_ids=revoked_policy_ids)
+        policy_token,task,plan,registry_token,policy_bundle,now,
+        registry_trust=registry_trust,trust_snapshot=policy_trust,
+        expected_registry_issuer=registry_issuer,expected_issuer=policy_issuer,
+        expected_audience=audience,minimum_registry_sequence=minimum_registry_sequence,
+        revoked_registry_ids=revoked_registry_ids,revoked_decision_ids=revoked_policy_ids)
     if not policy["valid"]:
         return policy
     return {"valid":True,"reasonCode":"SIGNED_POLICY_AND_REGISTRY_VERIFIED",
