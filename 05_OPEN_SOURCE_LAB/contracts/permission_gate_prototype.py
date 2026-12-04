@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Any
@@ -51,12 +52,12 @@ def canonical_plan_hash(plan: dict[str, Any]) -> str:
 
 def _safe_task_id(task: dict[str, Any]) -> str:
     candidate = task.get("taskId", "")
-    return candidate if isinstance(candidate, str) and len(candidate) >= 14 else "task_invalid_0000"
+    return candidate if isinstance(candidate, str) and re.fullmatch(r"task_[A-Za-z0-9_-]{8,80}", candidate) else "task_invalid_0000"
 
 
 def _safe_plan_hash(plan: dict[str, Any]) -> str:
     candidate = plan.get("planHash", "")
-    return candidate if isinstance(candidate, str) and len(candidate) == 71 and candidate.startswith("sha256:") else _HASH_ZERO
+    return candidate if isinstance(candidate, str) and re.fullmatch(r"sha256:[a-f0-9]{64}", candidate) else _HASH_ZERO
 
 
 def _decision(
@@ -95,6 +96,13 @@ def evaluate_policy(
     policy_version: str = "permission-gate-prototype-v1",
 ) -> dict[str, Any]:
     """Evaluate a plan against declared synthetic policy; fail closed by default."""
+    if not isinstance(task, dict):
+        task = {}
+    if not isinstance(plan, dict):
+        plan = {}
+    invalid_registry = not isinstance(registry, list)
+    if invalid_registry:
+        registry = []
     requested = task.get("requestedCapabilities", [])
     requested_set = {item for item in requested if isinstance(item, str)} if isinstance(requested, list) else set()
     steps = plan.get("steps", [])
@@ -102,7 +110,7 @@ def evaluate_policy(
         s.get("capability") for s in steps
         if isinstance(s, dict) and isinstance(s.get("capability"), str)
     } if isinstance(steps, list) else set()
-    reasons: list[str] = []
+    reasons: list[str] = ["INVALID_REGISTRY"] if invalid_registry else []
     allowed: list[str] = []
     denied: list[str] = []
 
@@ -114,12 +122,14 @@ def evaluate_policy(
         reasons.append("TASK_MISMATCH")
     if plan.get("planHash") != canonical_plan_hash(plan):
         reasons.append("PLAN_HASH_MISMATCH")
+    safe_now = now
     try:
         current = _parse_time(now)
         if current.tzinfo is None:
             raise ValueError("timezone required")
     except (TypeError, ValueError):
         current = None
+        safe_now = "1970-01-01T00:00:00Z"
         reasons.append("INVALID_EVALUATION_TIME")
 
     registry_by_capability = {
@@ -195,12 +205,12 @@ def evaluate_policy(
     else:
         decision = "allow"
 
-    result = _decision(task, plan, decision, allowed, denied, reasons, policy_version, now)
+    result = _decision(task, plan, decision, allowed, denied, reasons, policy_version, safe_now)
     # Never return an invalid policy-decision contract as an authorization signal.
     if not _valid("PolicyDecision", result):
         return _decision(
             task, plan, "deny", [], sorted(step_caps),
-            ["INVALID_POLICY_DECISION"], policy_version, now
+            ["INVALID_POLICY_DECISION"], policy_version, safe_now
         )
     return result
 
