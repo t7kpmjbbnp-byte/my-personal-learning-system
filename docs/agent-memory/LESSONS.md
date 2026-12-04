@@ -18,3 +18,16 @@ This file is append-only. Add a new dated entry; never rewrite an earlier run to
 **Next experiment:** Compare a direct no-proxy request to the local Ollama `/v1/models` endpoint with JCode's provider-discovery request. Record only HTTP status and sanitized response; never print credentials.
 
 - 2026-12-04 — The no-auth Ollama endpoint returned HTTP 200 and exposed one model; JCode provider configuration also succeeded. JCode's first chat request failed with HTTP 400 because the generated prompt was 11,441 tokens while Ollama was serving a 4,096-token context. This is a context-window mismatch, not an authentication or endpoint-connectivity failure. Next experiment: raise `OLLAMA_CONTEXT_LENGTH` to 32,768, repeat the JCode chat round-trip, then verify native worker spawn events and distinct worker outputs before claiming Swarm readiness.
+
+
+## 2026-12-04 — ST-AGENT-TEAM-002 — CPU-only prompt prefill is the current bottleneck
+
+**Status:** verified observation; compact-prompt retry queued by commit.
+
+- Run #47274275489 verified the unauthenticated Ollama `/v1/models` endpoint returned HTTP 200 and exposed the Qwen3 4B model.
+- JCode v1.4.0 successfully started the local model server and submitted a chat completion with 11,639 prompt tokens.
+- The CPU-only hosted runner processed about 8,192 prompt tokens over roughly five minutes before the JCode smoke step hit its timeout (exit 124). Ollama logged HTTP 500 after the client timeout; this is not evidence of a worker-spawn or Swarm failure.
+- No Swarm step ran and no worker sessions were created. The repository checkout remained unchanged.
+- The next experiment installs a minimal, runner-local `~/.jcode/system-prompt.md` override (per upstream configuration documentation), reduces Ollama context to 16,384, and extends the JCode round-trip timeout to eight minutes. This override is ephemeral and does not change repository or user configuration.
+
+**Lesson:** Raising context capacity alone does not solve CPU prefill latency. Reduce the assembled base prompt in the isolated smoke environment, then verify an actual JCode completion before attempting Swarm. Do not lower the model quality or claim Swarm readiness merely to make the smoke test green.
