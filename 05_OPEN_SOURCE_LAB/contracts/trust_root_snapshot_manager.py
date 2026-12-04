@@ -95,6 +95,7 @@ def validate_snapshot_payload(payload: Any) -> dict:
         return _deny("INVALID_TRUST_VERSION")
     if not isinstance(payload["keys"],list): return _deny("INVALID_TRUST_KEYS")
     seen=set()
+    seen_public_keys=set()
     for item in payload["keys"]:
         if not isinstance(item,dict) or set(item) != {
             "keyId","purpose","status","publicKey","notBefore","signingNotAfter","notAfter"}:
@@ -107,8 +108,12 @@ def validate_snapshot_payload(payload: Any) -> dict:
                 or not isinstance(item["status"], str) or item["status"] not in _STATUSES):
             return _deny("INVALID_TRUST_KEY_ROLE_OR_STATUS")
         try:
-            if len(_b64decode(item["publicKey"])) != 32:
+            public_key=_b64decode(item["publicKey"])
+            if len(public_key) != 32:
                 return _deny("INVALID_TRUST_PUBLIC_KEY")
+            if public_key in seen_public_keys:
+                return _deny("DUPLICATE_TRUST_PUBLIC_KEY")
+            seen_public_keys.add(public_key)
             start, signing_end, end = tuple(_time(item[k]) for k in
                 ("notBefore","signingNotAfter","notAfter"))
             if not start < signing_end <= end: return _deny("INVALID_TRUST_KEY_LIFETIME")
