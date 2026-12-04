@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/jcode-cloud-execute.yml
       - task-intake/queue/TASK.md
+      - scripts/collect_jcode_evidence.py
       - scripts/validate_jcode_report.py
       - scripts/test_validate_jcode_report.py
       - scripts/validate_jcode_benchmark.py
@@ -61,6 +62,12 @@ jobs:
           if any(re.search(p,t) for p in pats): raise SystemExit("Credential-like input rejected.")
           if os.environ["TASK_SCOPE"] not in {"repository-audit","documentation","synthetic-swarm-test"}: raise SystemExit("Unsupported scope.")
           PY
+      - name: Collect deterministic source evidence
+        run: |
+          set -euo pipefail
+          python scripts/collect_jcode_evidence.py --repo-root "$GITHUB_WORKSPACE" --output "$GITHUB_WORKSPACE/.jcode-evidence.md"
+          mkdir -p "$RUNNER_TEMP/cloud-task"
+          cp "$GITHUB_WORKSPACE/.jcode-evidence.md" "$RUNNER_TEMP/cloud-task/source-evidence-pack.md"
       - name: Isolate cloud runtime
         run: |
           set -euo pipefail
@@ -122,13 +129,14 @@ jobs:
           if [[ -z "${TASK_TEXT:-}" ]]; then TASK_TEXT="Read README.md and report its main heading and the documented project purpose. Read-only only."; fi
           TASK_SCOPE="${TASK_SCOPE:-repository-audit}"
           mkdir -p "$RUNNER_TEMP/cloud-task"
+          trap 'rm -f "$GITHUB_WORKSPACE/.jcode-evidence.md"' EXIT
           {
             echo "/no_think"
             echo "Perform this bounded SÁCH TRỜI repository task on an ephemeral cloud runner."
             echo "READ-ONLY: use the read tool only. Do not edit, create, delete, commit, push, merge, deploy, or access external services/secrets/private learner data."
-            echo "Follow the task exact source allowlist. Do not guess or invent paths. Do not inspect unrelated files or generic governance files unless the task explicitly lists them. Use only read calls with JSON key file_path. Stop after the listed sources have been read."
+            echo "A trusted deterministic collector has prepared .jcode-evidence.md from the exact canonical source allowlist. Make exactly one read-tool call with JSON key file_path and value .jcode-evidence.md. Wait for the complete result, inspect it, and do not call read again."
             echo "Return interpretation, inspected paths with exact line references, verified findings, blockers, smallest next step, and confidence. Keep the report under 450 words unless the task specifies a shorter limit."
-            echo "Every evidence citation must use backticked path/from/repository.ext:L10-L18; do not invent paths/lines or claim shell/tests were run."
+            echo "Cite original source paths and line numbers exactly as shown in the numbered evidence pack, e.g. 00_SYSTEM/LEARNING_RULES.md:L10-L18. Never cite .jcode-evidence.md. Do not invent paths/lines or claim shell/tests were run."
             echo "Scope: $TASK_SCOPE"
             echo "Task:"
             printf '%s\n' "$TASK_TEXT"
