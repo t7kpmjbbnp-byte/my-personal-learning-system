@@ -4,7 +4,7 @@
 
 **Disposition: prototype-only; not approved for production execution.**
 
-The reviewed chain establishes useful fail-closed contracts and a narrow synthetic read-only execution path. The current evidence supports deterministic contract behavior and local SQLite concurrency from threads. It does not establish authenticated human approval, cryptographic policy provenance, OS-level isolation, tamper-evident audit, multi-process/multi-host durability, or safe execution of external side effects.
+The reviewed chain establishes useful fail-closed contracts and a narrow synthetic read-only execution path. The current evidence supports deterministic contract behavior and local SQLite concurrency from threads and independent processes. It does not establish authenticated human approval, cryptographic policy provenance, OS-level isolation, tamper-evident audit, network-filesystem or multi-host durability, or safe execution of external side effects.
 
 No production runtime, learner data, Notion records, Cloudflare Worker, secrets, or deployed services were changed during this audit.
 
@@ -16,7 +16,7 @@ No production runtime, learner data, Notion records, Cloudflare Worker, secrets,
 - SQLite Approval / Execution Claim ledgers: `sqlite_safety_ledger.py`
 - Approval-to-ledger adapter: `approval_ledger_adapter.py`
 - Fixture-only executor: `fixture_executor_sandbox.py`
-- Synthetic, adversarial, and cross-platform CI tests in the same contracts directory
+- Synthetic, adversarial, cross-platform, and independent-process CI tests in the same contracts directory
 - Validation workflow: `.github/workflows/open-source-lab-validation.yml`
 
 This was a source-and-test review, not a formal penetration test, cryptographic review, production deployment review, or operating-system sandbox assessment.
@@ -59,21 +59,21 @@ The ledger can claim an idempotency key once and conservatively move in-flight c
 
 **Required before write-capable execution:** use downstream idempotency keys or a transactional outbox/receiver protocol, explicit reconciliation for uncertain outcomes, and tests that inject crashes before and after every side-effect boundary. Until then, keep operations read-only or synthetic.
 
-### F-05 — Concurrency evidence is limited to same-host threads
+### F-05 — Concurrency evidence is limited to same-host local SQLite
 
 **Severity: Medium; evidence gap.**
 
-The adversarial tests exercise concurrent threads using independent SQLite connections. They do not prove multi-process behavior, network-filesystem behavior, multi-host coordination, power-loss durability, or recovery under storage corruption.
+PR #276 now adds six-process races for duplicate nonce reservation and idempotency-claim creation, each using independent SQLite connections. This is useful same-host process-level evidence. It does not prove network-filesystem behavior, multi-host coordination, power-loss durability, or recovery under storage corruption.
 
-**Required before production:** add independent-process tests on supported local filesystems, crash/restart tests, backup/restore tests, and a documented single-host deployment constraint. Do not infer multi-host safety from thread tests.
+**Required before production:** retain the documented single-host/local-filesystem constraint; add crash/restart and backup/restore tests, storage-corruption recovery tests, and repeat concurrency tests on every supported deployment filesystem. Do not infer multi-host safety from local process tests.
 
 ### F-06 — Registry provenance and schema enforcement remain adapter-dependent
 
 **Severity: High before production.**
 
-The Permission Gate checks registry status, expiry, operations, and scopes and fails closed when the registry verifier is absent or false. The verifier callback is still an injected trust root, and the registry is not yet a signed, versioned, independently administered production registry. Duplicate capability entries and provenance conflict resolution need an explicit deterministic rejection rule.
+The Permission Gate checks registry status, expiry, operations, and scopes and fails closed when the registry verifier is absent or false. The verifier callback is still an injected trust root, and the registry is not yet a signed, versioned, independently administered production registry. PR #275 adds a fail-closed rejection for duplicate capability identifiers; that closes the order-dependent last-record-wins behavior in this prototype, but does not authenticate registry provenance.
 
-**Required before production:** version and schema-validate registry entries, reject duplicate capability identifiers, verify signed provenance and issuer, define revocation and expiry, and bind the decision to an immutable registry snapshot/version digest.
+**Required before production:** version and schema-validate registry entries, verify signed provenance and issuer, define revocation and expiry, and bind the decision to an immutable registry snapshot/version digest.
 
 ### F-07 — UI end-to-end verification was not run by this CI workflow
 
@@ -93,6 +93,8 @@ The workflow's Playwright job is gated to a dedicated branch-name prefix and was
 - Idempotency-key conflicts and replay are tested.
 - In-flight claims are recovered as `uncertain`, not silently retried.
 - The executor is currently limited to one synthetic read-only fixture operation.
+- PR #275 rejects duplicate registry capability IDs instead of resolving conflicts by input order.
+- PR #276 tests duplicate nonce and idempotency-claim races across six independent processes on one host.
 - CI uses read-only repository permissions for the validation workflow and does not deploy.
 
 ## CI evidence at audit time
@@ -100,6 +102,8 @@ The workflow's Playwright job is gated to a dedicated branch-name prefix and was
 - PR #271 adversarial concurrency suite: 83 tests passed on Ubuntu and Windows.
 - PR #272 policy binding / uncertain outcome suite: 87 tests passed on Ubuntu and Windows.
 - PR #273 malformed-input / fixture validation suite: 93 tests passed on Ubuntu and Windows.
+- PR #275 duplicate-registry rejection suite: 94 tests passed on Ubuntu and Windows.
+- PR #276 independent-process SQLite concurrency suite: 96 tests passed on Ubuntu and Windows.
 - Source Engine and metadata-only Dropbox watcher validation passed on the PR #273 run.
 - Playwright universe smoke was skipped by the workflow path condition on these PRs.
 
@@ -113,11 +117,11 @@ Do not merge the stacked prototype chain as production authorization or enable a
 2. Independent, authenticated human approval UX and revocation.
 3. A separately isolated Executor with a documented threat model.
 4. Tamper-evident audit and backup/restore verification.
-5. Process-level concurrency and crash-recovery evidence.
+5. Crash/restart, backup/restore, and storage-corruption recovery evidence beyond the now-passing same-host process concurrency tests.
 6. Explicit uncertain-outcome reconciliation and downstream idempotency for any side effect.
 7. Dedicated app-level integration and device tests.
 8. Human security review of the final integrated diff.
 
 ## Current disposition
 
-Keep PRs #264–#273 as Draft and unmerged. Continue only with isolated tests and documentation until the release gates above are met. No Worker, secrets, production learning data, or deployed application changes are authorized by this audit.
+Keep PRs #264–#276 as Draft and unmerged. Continue only with isolated tests and documentation until the release gates above are met. No Worker, secrets, production learning data, or deployed application changes are authorized by this audit.
