@@ -139,7 +139,7 @@ jobs:
           PY
 
       - name: Run bounded two-worker native Swarm smoke
-                shell: bash
+        shell: bash
         run: |
           set -euo pipefail
           cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
