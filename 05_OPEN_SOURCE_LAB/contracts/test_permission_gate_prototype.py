@@ -105,7 +105,10 @@ class PermissionGatePrototypeTests(unittest.TestCase):
     def test_missing_identity_adapter_fails_closed(self):
         task, plan, registry, approval = fixtures()
         policy = evaluate_policy(task, plan, registry, NOW)
-        result = verify_approval(approval, task, plan, policy, NOW)
+        result = verify_approval(
+            approval, task, plan, policy, NOW,
+            policy_decision_verifier=lambda _: True,
+        )
         self.assertEqual(result["reasonCode"], "IDENTITY_VERIFIER_UNAVAILABLE")
 
     def test_missing_atomic_nonce_adapter_fails_closed(self):
@@ -113,6 +116,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         policy = evaluate_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
+            policy_decision_verifier=lambda _: True,
             identity_verifier=lambda *_: True,
         )
         self.assertEqual(result["reasonCode"], "NONCE_RESERVATION_UNAVAILABLE")
@@ -123,6 +127,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         used = set()
         result = verify_approval(
             approval, task, plan, policy, NOW,
+            policy_decision_verifier=lambda _: True,
             identity_verifier=lambda approver, approval_id, nonce: (
                 approver == "synthetic-human" and approval_id == "approval_001"
             ),
@@ -180,6 +185,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
             return True
 
         kwargs = {
+            "policy_decision_verifier": lambda _: True,
             "identity_verifier": lambda *_: True,
             "reserve_nonce": reserve_once,
         }
@@ -236,6 +242,28 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         result = evaluate_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("RESOURCE_SCOPE_NOT_ALLOWLISTED", result["reasonCodes"])
+
+
+    def test_missing_policy_decision_verifier_fails_closed(self):
+        task, plan, registry, approval = fixtures()
+        policy = evaluate_policy(task, plan, registry, NOW)
+        result = verify_approval(
+            approval, task, plan, policy, NOW,
+            identity_verifier=lambda *_: True,
+            reserve_nonce=lambda *_: True,
+        )
+        self.assertEqual(result["reasonCode"], "POLICY_DECISION_VERIFIER_UNAVAILABLE")
+
+    def test_untrusted_policy_decision_is_rejected(self):
+        task, plan, registry, approval = fixtures()
+        policy = evaluate_policy(task, plan, registry, NOW)
+        result = verify_approval(
+            approval, task, plan, policy, NOW,
+            policy_decision_verifier=lambda _: False,
+            identity_verifier=lambda *_: True,
+            reserve_nonce=lambda *_: True,
+        )
+        self.assertEqual(result["reasonCode"], "POLICY_DECISION_NOT_AUTHENTIC")
 
 
 if __name__ == "__main__":
