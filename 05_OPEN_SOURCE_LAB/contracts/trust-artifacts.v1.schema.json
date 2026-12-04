@@ -1,0 +1,10 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://sach-troi.invalid/contracts/trust-artifacts.v1.schema.json",
+ "title":"SÁCH TRỜI Signed Trust Artifacts v1",
+ "$defs":{
+  "RegistryCapability":{"type":"object","additionalProperties":false,"required":["capability","status","allowedOperations","allowedScopes","evidenceExpiresAt"],"properties":{"capability":{"type":"string","minLength":1,"maxLength":128},"status":{"enum":["active","disabled"]},"allowedOperations":{"type":"array","minItems":1,"uniqueItems":true,"items":{"type":"string","minLength":1}},"allowedScopes":{"type":"array","uniqueItems":true,"items":{"type":"string","minLength":1}},"evidenceExpiresAt":{"type":"string","format":"date-time"}}},
+  "RegistryPayload":{"type":"object","additionalProperties":false,"required":["registryVersion","capabilities"],"properties":{"registryVersion":{"type":"string","minLength":1},"capabilities":{"type":"array","minItems":1,"items":{"$ref":"#/$defs/RegistryCapability"}}}},
+  "PolicyDecisionPayload":{"type":"object","additionalProperties":false,"required":["decisionId","taskId","planHash","decision","policyVersion","policyBundleDigest","registrySnapshotDigest","allowedCapabilities","deniedCapabilities","reasonCodes","evaluatedAt"],"properties":{"decisionId":{"type":"string","minLength":8},"taskId":{"type":"string","pattern":"^task_[A-Za-z0-9_-]{8,80}$"},"planHash":{"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},"decision":{"enum":["allow","deny","needs-review"]},"policyVersion":{"type":"string","minLength":1},"policyBundleDigest":{"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},"registrySnapshotDigest":{"type":"string","pattern":"^sha256:[a-f0-9]{64}$"},"allowedCapabilities":{"type":"array","uniqueItems":true,"items":{"type":"string"}},"deniedCapabilities":{"type":"array","uniqueItems":true,"items":{"type":"string"}},"reasonCodes":{"type":"array","items":{"type":"string"}},"evaluatedAt":{"type":"string","format":"date-time"}}}
+ }
+}
