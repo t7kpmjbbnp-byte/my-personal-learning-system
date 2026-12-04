@@ -27,6 +27,10 @@ Every worker must:
 - Read the repository's `AGENTS.md`, `docs/PROJECT_GOVERNANCE.md`, and relevant domain contracts before editing.
 - Work only within its assigned paths. Avoid overlapping edits; ask the root to coordinate if overlap is unavoidable.
 - Cite exact file paths, symbols/line ranges, test commands, and outputs.
+- For every repository evidence citation, use the exact format \`path/from/repository.ext:L10-L18\` (single line: \`:L10\`). Never cite a path or line range unless it was returned by an actual read of that file.
+- If you cannot read a file or verify a line, say so explicitly and omit the claim; do not invent plausible paths, test results, commands, worker sessions, or outputs.
+- Distinguish static inspection from commands actually executed. The read-only cloud lane cannot execute shell/test commands; never claim it ran them.
+- A report with no verified inline path-and-line anchors is incomplete and must be marked NOT VERIFIED.
 - Separate verified facts, hypotheses, and unknowns.
 - Report what changed, what passed/failed, blockers, and one reusable lesson.
 - Never claim a test, tool call, agent spawn, or deployment that did not actually happen.
