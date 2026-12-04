@@ -81,11 +81,10 @@ jobs:
           # JCode's default base prompt is large for CPU-only hosted runners.
           # This ephemeral override keeps the smoke test focused; it does not touch the repo or user config.
           cat > "$JCODE_HOME/system-prompt.md" <<'PROMPT'
-          You are JCode, a careful software engineering agent.
-          Follow the user's scope exactly. Use available tools to inspect evidence and complete the task.
-          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, or test results.
-          For parallel work, use native Swarm tools when explicitly requested; workers report results to the root coordinator.
-          Preserve repository state unless edits are explicitly requested. Respect all safety and approval boundaries.
+          You are JCode's root coordinator. This test requires native Swarm tool calls, not a prose simulation.
+          When a task requires two workers: call swarm spawn once, wait for its tool_done result, then spawn the second worker and wait. Save both exact server-generated session_ IDs. Call await_members with those exact IDs; it returns asynchronously with a dependency ID, not worker results. Put that exact dependency ID in a todo item's waiting_on.ids with a reason, so the coordinator pauses and wakes. After waking, call await_members again with the same IDs and inspect the completed reports. Never use labels as IDs or claim success without both reports.
+          Emit at most one tool call per assistant response and wait for its result before the next call. Never batch tool calls.
+          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, worker IDs, or test results. This test is read-only; never edit files, run shell, access secrets, or use external services.
           PROMPT
           wc -c "$JCODE_HOME/system-prompt.md" | tee "$RUNNER_TEMP/swarm-evidence/system-prompt-bytes.txt"
 
@@ -145,21 +144,18 @@ jobs:
           cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
           /no_think
           /effort swarm
-          ROOT COORDINATOR. This is a real native Swarm test, not a prose exercise.
-          The ONLY permitted tools are native swarm and todo. Workers may use their own read tool.
-          Read-only. Never use shell, edit files, browse externally, access MCP, GitHub writes, commits, push, merge, deploy, or secrets.
+          ROOT COORDINATOR. Perform a real two-worker native Swarm test. One tool call per assistant response; after each call, wait for its tool_done result. Do not batch calls.
+          READ-ONLY: no shell, edits, external browsing, MCP, secrets, GitHub writes, commits, push, merge, or deploy.
 
-          HARD TOOL-CALL GATE: emit AT MOST ONE tool call in each assistant response. After a tool call, stop and wait until its tool_done result is returned before deciding the next call. Never pre-emit, batch, or speculate a later call. If you violate this gate, the smoke test fails.
-
-          REQUIRED SEQUENTIAL PROTOCOL — NEVER issue parallel tool calls:
-          1. Call todo once to create one in-progress task named "Wait for both worker reports", with high priority, validated confidence, and a description that two independent workers must read different files and report exact lines.
-          2. Call swarm action="spawn" ONCE for worker A with label="worker-a", working_dir set to the repository checkout, and prompt="Use your read tool with file_path README.md only. Return the exact H1 and all five numbered entries under the heading Các lớp chính, each with 1-based line numbers. Do not read any other file." Wait for its tool result. It must return a server-generated ID beginning "session_". Save that exact ID.
-          3. Only after A's tool result, call swarm action="spawn" ONCE for worker B with label="worker-b", same working_dir, and prompt="Use your read tool with file_path 00_SYSTEM/LEARNING_RULES.md only. Return both bullets under 1. Learner control, exactly, with 1-based line numbers. Do not read any other file." Wait for its tool result. Save its different server-generated "session_" ID.
-          4. Do NOT call await_members until BOTH spawn tool results have arrived. Call swarm action="await_members", mode="all", session_ids=[the exact two server-generated session_ IDs], timeout_minutes=5, notify=true, wake=true. NEVER use worker labels as session_ids.
-          5. The await tool returns immediately with a Dependency ID. Copy that exact await-session_... dependency ID into todo by calling todo with update=[{"name":"Wait for both worker reports","waiting_on":{"ids":["EXACT_DEPENDENCY_ID"],"reason":"Waiting for both spawned workers to finish their independent read-only file checks."}}]. This pauses the coordinator until the background await completes and wakes it.
-          6. After resuming, call swarm action="await_members" AGAIN with the same two exact session IDs. This second call must return the completed worker reports. If not completed, report FAIL; do not guess.
-          7. Verify worker A read README.md and reports the H1 plus all five numbered entries under "Các lớp chính" with 1-based line numbers. Verify worker B read 00_SYSTEM/LEARNING_RULES.md and reports both bullets under "1. Learner control" with 1-based line numbers. Root must not read either file itself.
-          8. Return a concise PASS/FAIL with both actual session IDs, each worker's report, and exact file/line evidence. Never claim completion if a worker is missing, failed, or lacks its findings.
+          1. Spawn worker A (label worker-a; working_dir __WORKSPACE__). Prompt: "Use your read tool on README.md only. Return the exact H1 and the first five section headings with their 1-based line numbers. Do not read another file."
+          2. Wait for A's result and save its exact server-generated session_ ID.
+          3. Spawn worker B (label worker-b; same working_dir). Prompt: "Use your read tool on 00_SYSTEM/LEARNING_RULES.md only. Return the exact two bullets under '1. Learner control' with 1-based line numbers. Do not read another file."
+          4. Wait for B's result and save its different server-generated session_ ID.
+          5. Create one todo named "Wait for both worker reports", status in_progress, priority high, confidence validated, phase 1, lane "coordination". Description: "Pause until both spawned workers finish and their independent read-only reports are collected."
+          6. Call swarm await_members with mode all, session_ids set to the two exact IDs, timeout_minutes 5, notify true, wake true. It returns a dependency ID immediately; it does NOT mean workers finished.
+          7. Update the todo by name, setting waiting_on to {"ids":["EXACT_DEPENDENCY_ID"],"reason":"Waiting for both spawned workers to finish."}. Use the exact dependency ID returned by the previous call. This must pause the coordinator and wake it on completion.
+          8. After waking, call await_members again with the same two exact worker IDs. Inspect the completed reports. If either is absent or failed, report FAIL.
+          9. Return PASS only if both distinct worker reports are present and contain the requested file findings with line numbers. Include both actual session IDs and the exact evidence. Root must not read either worker file itself.
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
@@ -192,28 +188,38 @@ jobs:
                   input_by_id[current_id] = input_by_id.get(current_id, '') + str(event.get('delta', ''))
 
           spawn_labels, await_calls, worker_ids, tool_errors = set(), [], set(), []
-          swarm_call_ids = set()
+          swarm_call_ids, todo_call_ids = set(), set()
+          todo_waiting_ids, dependency_ids = set(), set()
           for call_id, raw in input_by_id.items():
-              if tool_names.get(call_id) != 'swarm':
-                  continue
               try:
                   args = json.loads(raw)
               except json.JSONDecodeError:
                   continue
-              if args.get('action') == 'spawn' and args.get('label'):
-                  spawn_labels.add(args['label'])
-                  swarm_call_ids.add(call_id)
-              if args.get('action') == 'await_members':
-                  await_calls.append(args)
-                  swarm_call_ids.add(call_id)
+              if tool_names.get(call_id) == 'swarm':
+                  if args.get('action') == 'spawn' and args.get('label'):
+                      spawn_labels.add(args['label'])
+                      swarm_call_ids.add(call_id)
+                  if args.get('action') == 'await_members':
+                      await_calls.append(args)
+                      swarm_call_ids.add(call_id)
+              if tool_names.get(call_id) == 'todo':
+                  todo_call_ids.add(call_id)
+                  for item in args.get('todos', []) + args.get('add', []) + args.get('update', []):
+                      waiting = item.get('waiting_on') or {}
+                      if isinstance(waiting, dict):
+                          todo_waiting_ids.update(waiting.get('ids', []))
 
           for event in events:
-              if event.get('type') != 'tool_done' or event.get('id') not in swarm_call_ids:
+              if event.get('type') != 'tool_done':
                   continue
-              if event.get('error'):
+              if event.get('id') in swarm_call_ids:
+                  if event.get('error'):
+                      tool_errors.append(str(event['error']))
+                  output = str(event.get('output', ''))
+                  worker_ids.update(re.findall(r'Spawned new agent: (session_[A-Za-z0-9_-]+)', output))
+                  dependency_ids.update(re.findall(r'(await-session_[A-Za-z0-9_-]+)', output))
+              if event.get('id') in todo_call_ids and event.get('error'):
                   tool_errors.append(str(event['error']))
-              output = str(event.get('output', ''))
-              worker_ids.update(re.findall(r'Spawned new agent: (session_[A-Za-z0-9_-]+)', output))
 
           done = [e for e in events if e.get('type') == 'done']
           final_text = '\n'.join(str(e.get('text', '')) for e in done)
@@ -232,13 +238,15 @@ jobs:
               'distinct_worker_session_ids': sorted(worker_ids),
               'await_members_call_count': len(await_calls),
               'await_members_session_ids_match': bool(await_calls) and await_ids_match,
+              'await_dependency_ids': sorted(dependency_ids),
+              'todo_waiting_on_dependency_match': bool(dependency_ids & todo_waiting_ids),
               'root_done_event_count': len(done),
               'missing_substantive_findings': missing,
               'tool_errors': tool_errors,
           }
           (evidence_dir / 'swarm-validation.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
           print(json.dumps(evidence, indent=2))
-          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 2 or not evidence['await_members_session_ids_match'] or not done or missing or tool_errors:
+          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 2 or not evidence['await_members_session_ids_match'] or not evidence['todo_waiting_on_dependency_match'] or not done or missing or tool_errors:
               raise SystemExit('Native Swarm evidence incomplete: require two distinct workers, exact session IDs in await_members, resumed worker reports, and actual file findings.')
           PY
 
