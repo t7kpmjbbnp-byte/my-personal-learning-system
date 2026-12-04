@@ -55,36 +55,38 @@ class FixtureExecutorInputTests(unittest.TestCase):
                 fixture_data=fixtures if fixture_data is None else fixture_data,
                 policy_decision_verifier=lambda _: True,
                 identity_verifier=lambda *_: True,
-            ), ledger, approval
+            )
+            approval_was_recorded = ledger.get_approval(approval["approvalId"]) is not None
+            return result, approval_was_recorded
 
     def test_null_task_resources_is_denied_without_exception(self):
         task, _, _, _, _ = setup_case()
         task["resources"] = None
-        result, ledger, approval = self.run_with(task=task)
+        result, approval_was_recorded = self.run_with(task=task)
         self.assertEqual(result["reasonCode"], "INVALID_TASK_RESOURCES")
-        self.assertIsNone(ledger.get_approval(approval["approvalId"]))
+        self.assertFalse(approval_was_recorded)
 
     def test_custom_dict_subclass_is_rejected_before_lookup(self):
         class ExecutableDict(dict):
             def __getitem__(self, key):
                 raise AssertionError("custom lookup must never execute")
 
-        result, ledger, approval = self.run_with(
+        result, approval_was_recorded = self.run_with(
             fixture_data=ExecutableDict({"fixture-001": {"safe": True}})
         )
         self.assertEqual(result["reasonCode"], "INVALID_FIXTURE_STORE")
-        self.assertIsNone(ledger.get_approval(approval["approvalId"]))
+        self.assertFalse(approval_was_recorded)
 
     def test_custom_nested_object_is_rejected_before_deepcopy(self):
         class ExecutableValue:
             def __deepcopy__(self, memo):
                 raise AssertionError("custom deepcopy must never execute")
 
-        result, ledger, approval = self.run_with(
+        result, approval_was_recorded = self.run_with(
             fixture_data={"fixture-001": {"value": ExecutableValue()}}
         )
         self.assertEqual(result["reasonCode"], "INVALID_FIXTURE_STORE")
-        self.assertIsNone(ledger.get_approval(approval["approvalId"]))
+        self.assertFalse(approval_was_recorded)
 
 
 if __name__ == "__main__":
