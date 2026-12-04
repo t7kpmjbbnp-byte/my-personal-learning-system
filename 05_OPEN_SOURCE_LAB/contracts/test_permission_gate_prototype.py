@@ -253,7 +253,6 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         policy = evaluate_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
-            policy_decision_verifier=lambda _: True,
             identity_verifier=lambda *_: True,
             reserve_nonce=lambda *_: True,
         )
@@ -265,7 +264,6 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         result = verify_approval(
             approval, task, plan, policy, NOW,
             policy_decision_verifier=lambda _: False,
-            policy_decision_verifier=lambda _: True,
             identity_verifier=lambda *_: True,
             reserve_nonce=lambda *_: True,
         )
