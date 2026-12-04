@@ -65,36 +65,32 @@ jobs:
             | env JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s -- --stable
           jcode --quiet --no-update --no-selfdev version --json | tee "$RUNNER_TEMP/swarm-evidence/jcode-version.json"
 
-      - name: Configure local Ollama provider
+      - name: Configure local Ollama provider without authentication
         shell: bash
         run: |
           set -euo pipefail
-          # Ollama is local and does not bill this placeholder key; JCode's
-          # OpenAI-compatible client nevertheless requires a Bearer header.
-          printf 'ollama-local-placeholder\n' | jcode provider add ollama-local \
+          # Ollama's local OpenAI-compatible endpoint is unauthenticated by default.
+          # Do not add a fake key: it can hide a routing/auth-header defect.
+          jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
             --model qwen3:4b-instruct \
-            --api-key-env OPENAI_COMPAT_API_KEY \
-            --api-key-stdin \
+            --no-api-key \
+            --auth none \
             --set-default \
             --json | tee "$RUNNER_TEMP/swarm-evidence/provider-setup.json"
-          jcode --quiet --provider-profile ollama-local auth-test --no-tool-smoke \
-            | tee "$RUNNER_TEMP/swarm-evidence/provider-auth-test.txt"
 
       - name: Verify Ollama OpenAI-compatible endpoint directly
         shell: bash
         run: |
           set -euo pipefail
-          # Bypass all proxies for loopback and capture status/body without exposing credentials.
+          # Bypass all proxies for loopback; test the endpoint in its default no-auth mode.
           code="$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/swarm-evidence/ollama-models-no-auth.json" --write-out '%{http_code}' http://127.0.0.1:11434/v1/models)"
           echo "Ollama /v1/models without auth: HTTP $code"
-          code_with_auth="$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/swarm-evidence/ollama-models-with-auth.json" --write-out '%{http_code}' -H 'Authorization: Bearer ollama-local-placeholder' http://127.0.0.1:11434/v1/models)"
-          echo "Ollama /v1/models with bearer: HTTP $code_with_auth"
-          test "$code_with_auth" = "200"
+          test "$code" = "200"
           python - <<'PY'
           import json, os
           from pathlib import Path
-          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "ollama-models-with-auth.json"
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "ollama-models-no-auth.json"
           data = json.loads(p.read_text())
           assert isinstance(data.get("data"), list) and data["data"], "Ollama returned no model catalog"
           print("Direct Ollama model catalog verified; model count:", len(data["data"]))
