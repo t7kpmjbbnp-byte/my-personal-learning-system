@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sach-troi.invalid/contracts/signed-approval.v1.schema.json",
+  "title": "SÁCH TRỜI Signed Approval Claims v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "issuer", "audience", "approvalId", "approverId", "taskId", "planHash", "capabilities", "resources", "issuedAt", "notBefore", "expiresAt", "nonce"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "issuer": {"type": "string", "minLength": 1, "maxLength": 256},
+    "audience": {"type": "string", "minLength": 1, "maxLength": 256},
+    "approvalId": {"type": "string", "minLength": 8, "maxLength": 128},
+    "approverId": {"type": "string", "minLength": 1, "maxLength": 128},
+    "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+    "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+    "capabilities": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 128}},
+    "resources": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "object", "additionalProperties": false, "required": ["resourceId", "scope"], "properties": {"resourceId": {"type": "string", "minLength": 1}, "scope": {"type": "string", "minLength": 1}, "version": {"type": "string"}}}},
+    "issuedAt": {"type": "string", "format": "date-time"},
+    "notBefore": {"type": "string", "format": "date-time"},
+    "expiresAt": {"type": "string", "format": "date-time"},
+    "nonce": {"type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$"}
+  }
+}
