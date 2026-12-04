@@ -7,6 +7,7 @@ operation against caller-supplied synthetic fixture data.
 from __future__ import annotations
 
 from copy import deepcopy
+import math
 from typing import Any, Callable
 
 from approval_ledger_adapter import verify_and_record_approval
@@ -15,6 +16,19 @@ from sqlite_safety_ledger import SQLiteSafetyLedger
 _ALLOWED_OPERATION = "fixture.read"
 _ALLOWED_CAPABILITY = "fixture.read"
 _ALLOWED_SCOPE = "metadata-read"
+
+
+def _is_json_value(value: Any) -> bool:
+    """Accept only exact built-in JSON values; reject executable/custom objects."""
+    if value is None or type(value) in (str, int, bool):
+        return True
+    if type(value) is float:
+        return math.isfinite(value)
+    if type(value) is list:
+        return all(_is_json_value(item) for item in value)
+    if type(value) is dict:
+        return all(type(key) is str and _is_json_value(item) for key, item in value.items())
+    return False
 
 
 def execute_fixture_plan(
@@ -35,10 +49,17 @@ def execute_fixture_plan(
     Only a newly created claim may enter the executor. Replays, conflicts,
     expired/uncertain claims, and every other status are never re-executed.
     """
-    if not isinstance(fixture_data, dict):
+    if type(fixture_data) is not dict or not _is_json_value(fixture_data):
         return {"status": "denied", "reasonCode": "INVALID_FIXTURE_STORE"}
-    steps = plan.get("steps") if isinstance(plan, dict) else None
-    if not isinstance(steps, list) or len(steps) != 1 or not isinstance(steps[0], dict):
+    if type(task) is not dict:
+        return {"status": "denied", "reasonCode": "INVALID_TASK"}
+    resources = task.get("resources")
+    if type(resources) is not list or any(type(item) is not dict for item in resources):
+        return {"status": "denied", "reasonCode": "INVALID_TASK_RESOURCES"}
+    if type(plan) is not dict:
+        return {"status": "denied", "reasonCode": "INVALID_PLAN"}
+    steps = plan.get("steps")
+    if type(steps) is not list or len(steps) != 1 or type(steps[0]) is not dict:
         return {"status": "denied", "reasonCode": "SANDBOX_REQUIRES_ONE_STEP"}
     step = steps[0]
     if (
@@ -47,10 +68,7 @@ def execute_fixture_plan(
     ):
         return {"status": "denied", "reasonCode": "OPERATION_NOT_IN_SANDBOX_ALLOWLIST"}
     resource_id = step.get("resourceId")
-    declared = [
-        item for item in task.get("resources", [])
-        if isinstance(item, dict) and item.get("resourceId") == resource_id
-    ] if isinstance(task, dict) else []
+    declared = [item for item in resources if item.get("resourceId") == resource_id]
     if not declared or any(item.get("scope") != _ALLOWED_SCOPE for item in declared):
         return {"status": "denied", "reasonCode": "RESOURCE_SCOPE_NOT_IN_SANDBOX_ALLOWLIST"}
     if resource_id not in fixture_data:
