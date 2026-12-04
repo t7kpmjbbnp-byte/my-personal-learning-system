@@ -53,7 +53,7 @@ def _fixtures(private):
         encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw)
     trust = {"issuer": ISSUER, "keys": {"synthetic-adapter-key": {
         "public_key": _b64(public), "status": "active",
-        "not_before": "2026-01-01T00:00:00Z", "not_after": "2027-01-01T00:00:00Z"}}}
+        "not_before": "2026-01-01T00:00:00Z", "signing_not_after": "2026-12-31T00:00:00Z", "not_after": "2027-01-01T00:00:00Z"}}}
     return task, plan, approval, token, trust
 
 class SignedApprovalLedgerAdapterTests(unittest.TestCase):
