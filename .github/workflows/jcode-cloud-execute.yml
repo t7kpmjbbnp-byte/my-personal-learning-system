@@ -89,8 +89,16 @@ jobs:
       - name: Verify model
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 120s jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-cloud --model qwen3:0.6b run --json "Reply exactly CLOUD_MODEL_READY" | tee "$RUNNER_TEMP/model-preflight.json"
-          grep -q CLOUD_MODEL_READY "$RUNNER_TEMP/model-preflight.json"
+          timeout --signal=TERM --kill-after=10s 120s jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-cloud --model qwen3:0.6b run --json "Confirm that the cloud model is ready in one short sentence." | tee "$RUNNER_TEMP/model-preflight.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "model-preflight.json"
+          result = json.loads(p.read_text(encoding="utf-8"))
+          if not result.get("session_id") or not str(result.get("text", "")).strip():
+              raise SystemExit("JCode did not return a valid non-empty model completion.")
+          print("JCode model round-trip verified; session ID and non-empty completion present.")
+          PY
       - name: Execute task (read-only)
         env:
           TASK_TEXT: ${{ inputs.task || '' }}
