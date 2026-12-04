@@ -121,9 +121,11 @@ jobs:
           timeout --signal=TERM --kill-after=10s 8m jcode --quiet --no-update --no-selfdev --disable-base-tools --tools read --provider-profile ollama-cloud --model qwen3:0.6b run --ndjson --socket "$RUNNER_TEMP/jcode-cloud.sock" "$(cat "$RUNNER_TEMP/task-prompt.txt")" | tee "$RUNNER_TEMP/cloud-task/jcode-task.ndjson"
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
+          evidence_dir = Path(os.environ["RUNNER_TEMP"]) / "cloud-task"
           ev=[]
-          for line in Path(__import__("os").environ["RUNNER_TEMP"]) / "cloud-task" / "jcode-task.ndjson".read_text(errors="replace").splitlines():
+          for line in (evidence_dir / "jcode-task.ndjson").read_text(errors="replace").splitlines():
               try: ev.append(json.loads(line))
               except json.JSONDecodeError: pass
           done=[x for x in ev if x.get("type")=="done"]
