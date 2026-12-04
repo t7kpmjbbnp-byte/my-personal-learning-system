@@ -150,7 +150,8 @@ class SignedPolicyRegistryTrustTests(unittest.TestCase):
 
     def test_revoked_policy_decision_is_rejected(self):
         result=verify_signed_policy_decision(self.ptoken,self.task,self.plan,
-            self.rverified,self.bundle,NOW,trust_snapshot=self.ptrust,
+            self.rtoken,self.bundle,NOW,registry_trust=self.rtrust,
+            trust_snapshot=self.ptrust,expected_registry_issuer=REG_ISS,
             expected_issuer=POL_ISS,expected_audience=AUD,
             revoked_decision_ids={"policy-decision-001"})
         self.assertEqual(result["reasonCode"],"ARTIFACT_REVOKED")
@@ -165,7 +166,8 @@ class SignedPolicyRegistryTrustTests(unittest.TestCase):
         policy_token=make_token(self.pkey,"policy","policy-key",POL_ISS,
                                 payload,"policy-for-disabled-registry")
         policy=verify_signed_policy_decision(policy_token,self.task,self.plan,
-            verified,self.bundle,NOW,trust_snapshot=self.ptrust,
+            token,self.bundle,NOW,registry_trust=self.rtrust,
+            trust_snapshot=self.ptrust,expected_registry_issuer=REG_ISS,
             expected_issuer=POL_ISS,expected_audience=AUD)
         self.assertEqual(policy["reasonCode"],"CAPABILITY_NOT_ACTIVE_IN_SIGNED_REGISTRY")
 
