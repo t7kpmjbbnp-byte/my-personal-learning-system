@@ -339,27 +339,17 @@ class SQLiteSafetyLedger:
                 }
 
             approval = connection.execute(
-                "SELECT task_id, plan_hash, expires_at FROM approval_records WHERE approval_id = ?",
+                "SELECT task_id, plan_hash, expires_at, capabilities_json, resources_json FROM approval_records WHERE approval_id = ?",
                 (approval_id,),
             ).fetchone()
             if approval is None:
                 return {"status": "denied", "reasonCode": "APPROVAL_NOT_RECORDED"}
             if approval["task_id"] != task_id or approval["plan_hash"] != plan_hash:
                 return {"status": "denied", "reasonCode": "APPROVAL_BINDING_MISMATCH"}
-            approved_capabilities = set(json.loads(
-                connection.execute(
-                    "SELECT capabilities_json FROM approval_records WHERE approval_id = ?",
-                    (approval_id,),
-                ).fetchone()["capabilities_json"]
-            ))
+            approved_capabilities = set(json.loads(approval["capabilities_json"]))
             if capability not in approved_capabilities:
                 return {"status": "denied", "reasonCode": "CAPABILITY_NOT_APPROVED"}
-            approved_resources = json.loads(
-                connection.execute(
-                    "SELECT resources_json FROM approval_records WHERE approval_id = ?",
-                    (approval_id,),
-                ).fetchone()["resources_json"]
-            )
+            approved_resources = json.loads(approval["resources_json"])
             if not any(
                 item.get("resourceId") == resource_id and item.get("scope") == resource_scope
                 for item in approved_resources
