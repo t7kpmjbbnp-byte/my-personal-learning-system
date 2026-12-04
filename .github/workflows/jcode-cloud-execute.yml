@@ -198,7 +198,7 @@ jobs:
               "model": "qwen3:0.6b",
               "jcode_commit": "57ef87ac5efc7c53a1b66b5b884ef4104798623e",
           }
-          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
       - name: Ensure repository unchanged
         if: always()
