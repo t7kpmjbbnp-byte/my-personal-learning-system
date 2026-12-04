@@ -7,6 +7,7 @@ on:
       - .github/workflows/jcode-cloud-execute.yml
       - task-intake/queue/TASK.md
       - scripts/collect_jcode_evidence.py
+      - scripts/test_collect_jcode_evidence.py
       - scripts/validate_jcode_report.py
       - scripts/test_validate_jcode_report.py
       - scripts/validate_jcode_benchmark.py
@@ -225,6 +226,7 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          rm -f "$GITHUB_WORKSPACE/.jcode-evidence.md"
           git status --porcelain --untracked-files=all
           test -z "$(git status --porcelain --untracked-files=all)" || { git status --short; exit 1; }
       - name: Summary
