@@ -110,19 +110,31 @@ def verify_unified_trust_chain(
             "deniedCapabilities": policy_payload["deniedCapabilities"],
             "reasonCodes": policy_payload["reasonCodes"],
         }
+        # The signed policy verifier has already authenticated this JWS. Bind
+        # Approval v2 to both the exact decision ID and digest of its signed payload.
+        policy_claims_verified = _artifact_metadata(policy_token)[1]
+        policy_payload_verified = policy_claims_verified["payload"]
+        policy_decision_id = policy_payload_verified["decisionId"]
+        policy_decision_digest = policy_claims_verified["payloadDigest"]
         signed_approval = verify_signed_approval(
             approval_token, approval, task, plan, now,
             trust_snapshot=approval_trust,
             expected_issuer=approval_issuer,
-            expected_audience=audience)
+            expected_audience=audience,
+            expected_policy_decision_id=policy_decision_id,
+            expected_policy_decision_digest=policy_decision_digest)
         if not signed_approval.get("valid"):
             return _deny("SIGNED_APPROVAL_" +
                          str(signed_approval.get("reasonCode", "INVALID")))
         # The gate accepts the exact policy object reconstructed from the
         # signed payload only after the independent signed-policy verifier above
         # succeeds. It then checks the same Task/Plan/Capability/Resource binding.
+        gate_approval = {k: v for k, v in approval.items() if k not in {
+            "policyDecisionId", "policyDecisionDigest"
+        }}
+        gate_approval["schemaVersion"] = 1
         gate = verify_approval(
-            approval, task, plan, decision, now,
+            gate_approval, task, plan, decision, now,
             policy_decision_verifier=lambda candidate: (
                 candidate == decision and registry_policy.get("valid") is True),
             identity_verifier=identity_verifier,

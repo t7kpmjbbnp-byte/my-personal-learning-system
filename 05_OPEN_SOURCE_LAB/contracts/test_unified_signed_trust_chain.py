@@ -150,11 +150,17 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
             "allowedCapabilities": ["fixture.read"], "deniedCapabilities": [],
             "reasonCodes": [], "evaluatedAt": NOW,
         }
+        self.policy_payload_digest = digest(policy_payload)
         self.policy_token = make_artifact(
             self.policy_key, "policy", "policy-k1", POL_ISS,
             policy_payload, "policy-decision-chain-1")
+        self.approval.update({
+            "schemaVersion": 2,
+            "policyDecisionId": policy_payload["decisionId"],
+            "policyDecisionDigest": self.policy_payload_digest,
+        })
         approval_claims = {
-            "schemaVersion": 1, "issuer": APP_ISS, "audience": AUD,
+            "schemaVersion": 2, "issuer": APP_ISS, "audience": AUD,
             "approvalId": self.approval["approvalId"],
             "approverId": self.approval["approverId"],
             "taskId": self.approval["taskId"], "planHash": self.approval["planHash"],
@@ -162,10 +168,12 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
             "resources": self.approval["resources"],
             "issuedAt": NOW, "notBefore": NOW,
             "expiresAt": self.approval["expiresAt"], "nonce": self.approval["nonce"],
+            "policyDecisionId": self.approval["policyDecisionId"],
+            "policyDecisionDigest": self.approval["policyDecisionDigest"],
         }
         self.approval_token = make_jws(self.approval_key, {
             "alg": "EdDSA", "kid": "approval-k1",
-            "typ": "sach-troi-approval+jws", "v": 1,
+            "typ": "sach-troi-approval-v2+jws", "v": 2,
         }, approval_claims)
         self.nonces = set()
 
@@ -191,6 +199,37 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
         self.assertEqual(result["reasonCode"], "ROOT_REGISTRY_POLICY_APPROVAL_GATE_VERIFIED")
         self.assertEqual(result["execution"], "NOT_PERFORMED")
         self.assertEqual(set(result["verifiedKeyIds"]), {"registry", "policy", "approval"})
+
+    def test_policy_decision_id_is_cryptographically_bound(self):
+        changed = copy.deepcopy(self.approval)
+        changed["policyDecisionId"] = "decision_substituted_0002"
+        result = self.verify(approval=changed)
+        self.assertFalse(result["valid"])
+        self.assertIn("POLICY_DECISION_ID_MISMATCH", result["reasonCode"])
+
+    def test_policy_decision_digest_is_cryptographically_bound(self):
+        changed = copy.deepcopy(self.approval)
+        changed["policyDecisionDigest"] = "sha256:" + "f" * 64
+        result = self.verify(approval=changed)
+        self.assertFalse(result["valid"])
+        self.assertIn("POLICY_DECISION_DIGEST_MISMATCH", result["reasonCode"])
+
+    def test_approval_token_cannot_be_replayed_against_replacement_policy(self):
+        replacement_payload = {
+            "decisionId": "decision_replacement_0002",
+            "taskId": self.task["taskId"], "planHash": self.plan["planHash"],
+            "decision": "allow", "policyVersion": "policy-v1",
+            "policyBundleDigest": digest(self.bundle),
+            "registrySnapshotDigest": digest(self.registry),
+            "allowedCapabilities": ["fixture.read"], "deniedCapabilities": [],
+            "reasonCodes": [], "evaluatedAt": NOW,
+        }
+        replacement = make_artifact(
+            self.policy_key, "policy", "policy-k1", POL_ISS,
+            replacement_payload, "policy-decision-replacement-2")
+        result = self.verify(policy_token=replacement)
+        self.assertFalse(result["valid"])
+        self.assertIn("POLICY_DECISION_ID_MISMATCH", result["reasonCode"])
 
     def test_registry_key_cannot_be_reused_for_policy_role(self):
         payload = self.manager.current(NOW)["payload"]
