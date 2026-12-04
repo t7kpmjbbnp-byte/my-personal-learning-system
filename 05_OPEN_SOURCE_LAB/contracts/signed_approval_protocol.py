@@ -165,6 +165,8 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
             "schemaVersion", "approvalId", "taskId", "planHash", "capabilities",
             "resources", "approverId", "approvedAt", "expiresAt", "nonce"
         )) else approval
+        if isinstance(approval_v1_projection, dict):
+            approval_v1_projection["schemaVersion"] = 1
         if (not _valid("Approval", approval_v1_projection) or not _valid("Task", task)
                 or not _valid("Plan", plan)):
             return deny("INVALID_BOUND_RECORD_CONTRACT")
