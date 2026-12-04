@@ -45,13 +45,14 @@ class VersionedContractTests(unittest.TestCase):
         cls.defs = cls.schema["$defs"]
 
     def test_schema_is_json_schema_2020_12(self):
-        self.assertEqual(
-            self.schema["$schema"],
-            "https://json-schema.org/draft/2020-12/schema",
-        )
+        self.assertEqual(self.schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
 
     def test_all_seven_contracts_are_defined(self):
-        self.assertEqual(set(self.defs), EXPECTED)
+        self.assertTrue(EXPECTED <= set(self.defs))
+        self.assertEqual(len(EXPECTED), 7)
+
+    def test_resource_scope_is_shared_closed_definition(self):
+        self.assertIs(self.defs["ResourceScope"]["additionalProperties"], False)
 
     def test_every_contract_is_closed_to_unknown_fields(self):
         for name in EXPECTED:
@@ -70,8 +71,7 @@ class VersionedContractTests(unittest.TestCase):
         self.assertNotIn("approvalHash", task_props)
 
     def test_plan_hash_is_sha256_bound_value(self):
-        pattern = self.defs["Plan"]["properties"]["planHash"]["pattern"]
-        self.assertEqual(pattern, "^sha256:[a-f0-9]{64}$")
+        self.assertEqual(self.defs["Plan"]["properties"]["planHash"]["pattern"], "^sha256:[a-f0-9]{64}$")
 
     def test_approval_requires_independent_identity_and_nonce(self):
         required = set(self.defs["Approval"]["required"])
@@ -83,8 +83,7 @@ class VersionedContractTests(unittest.TestCase):
         self.assertIn("state", required)
 
     def test_uncertain_claim_state_is_representable(self):
-        states = self.defs["ExecutionClaim"]["properties"]["state"]["enum"]
-        self.assertIn("uncertain", states)
+        self.assertIn("uncertain", self.defs["ExecutionClaim"]["properties"]["state"]["enum"])
 
     def test_execution_result_represents_partial_and_uncertain(self):
         statuses = self.defs["ExecutionResult"]["properties"]["status"]["enum"]
@@ -169,7 +168,7 @@ class VersionedContractTests(unittest.TestCase):
     def test_fake_approved_flag_is_not_an_authorization_contract(self):
         task = {"schemaVersion": 1, "taskId": "task_synthetic_001", "approved": True}
         self.assertNotIn("approved", self.defs["Task"]["properties"])
-        self.assertIn("approved", task)  # adversarial input is present
+        self.assertIn("approved", task)
         self.assertFalse(approval_matches_plan(task, {"taskId": task["taskId"], "planHash": "x"}))
 
 
