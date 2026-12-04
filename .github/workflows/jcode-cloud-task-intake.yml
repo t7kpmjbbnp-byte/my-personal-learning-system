@@ -1,0 +1,120 @@
+name: JCode cloud task intake (dry run)
+
+run-name: JCode task intake #${{ github.run_number }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task for JCode (max 2000 chars; no secrets, patient data, or private learner records)"
+        required: true
+        type: string
+      task_scope:
+        description: "Initial safe scope"
+        required: true
+        type: choice
+        options:
+          - repository-audit
+          - documentation
+          - synthetic-swarm-test
+        default: repository-audit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-cloud-task-intake
+  cancel-in-progress: false
+
+jobs:
+  validate-and-record:
+    name: Validate mobile task and create durable intake artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Validate input and create task manifest
+        env:
+          TASK_TEXT: ${{ inputs.task }}
+          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_ID: ${{ github.run_id }}
+          ACTOR: ${{ github.actor }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p task-intake
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          task = os.environ.get("TASK_TEXT", "")
+          scope = os.environ.get("TASK_SCOPE", "")
+          if not task.strip():
+              raise SystemExit("Task cannot be empty.")
+          if len(task) > 2000:
+              raise SystemExit("Task exceeds the 2000-character limit.")
+          secret_patterns = [
+              r"gh[pousr]_[A-Za-z0-9]{20,}",
+              r"sk-[A-Za-z0-9_-]{20,}",
+              r"AKIA[0-9A-Z]{16}",
+              r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+              r"(?i)bearer\s+[A-Za-z0-9._~+/-]{20,}",
+          ]
+          if any(re.search(pattern, task) for pattern in secret_patterns):
+              raise SystemExit("Task appears to contain a credential. Remove it and use GitHub Secrets instead.")
+          allowed = {"repository-audit", "documentation", "synthetic-swarm-test"}
+          if scope not in allowed:
+              raise SystemExit("Unsupported task scope.")
+          manifest = {
+              "schema_version": 1,
+              "task_id": os.environ["TASK_ID"],
+              "repository": os.environ["REPOSITORY"],
+              "ref": os.environ["REF_NAME"],
+              "requested_by": os.environ["ACTOR"],
+              "scope": scope,
+              "task": task,
+              "execution_status": "intake_only_not_executed",
+              "execution_engine": None,
+              "swarm_workers": 0,
+              "created_at_utc": __import__("datetime").datetime.now(
+                  __import__("datetime").timezone.utc
+              ).isoformat(),
+          }
+          Path("task-intake/task-manifest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          print("Task accepted and validated. No model or agent was started.")
+          PY
+
+      - name: Publish intake summary
+        shell: bash
+        run: |
+          {
+            echo "## JCode cloud task intake"
+            echo
+            echo "- Status: **Validated; not yet executed**"
+            echo "- Scope: `${{ inputs.task_scope }}`"
+            echo "- Run ID: `${{ github.run_id }}`"
+            echo "- Laptop required: **No**"
+            echo "- JCode Swarm started: **No — provider and upstream headless runner are pending validation**"
+            echo
+            echo "The task manifest is available as a short-lived workflow artifact."
+            echo "Do not place credentials, patient data, or private learner records in workflow inputs."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload task manifest
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jcode-task-intake-${{ github.run_id }}
+          path: task-intake/task-manifest.json
+          if-no-files-found: error
+          retention-days: 7
