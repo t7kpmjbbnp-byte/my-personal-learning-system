@@ -61,6 +61,7 @@ class SignedApprovalProtocolTests(unittest.TestCase):
         self.trust = {"issuer": ISSUER, "keys": {"synthetic-ed25519-2026": {
             "public_key": b64(public), "status": "active",
             "not_before": "2026-01-01T00:00:00Z",
+            "signing_not_after": "2026-12-31T00:00:00Z",
             "not_after": "2027-01-01T00:00:00Z"}}}
         self.token = token_for(self.private, self.approval)
 
@@ -175,6 +176,14 @@ class SignedApprovalProtocolTests(unittest.TestCase):
         h, p = b64(canonical(header)), b64(canonical(claims))
         token = h + "." + p + "." + b64(self.private.sign((h + "." + p).encode("ascii")))
         self.assertEqual(self.verify(token=token)["reasonCode"], "TOKEN_NOT_YET_VALID")
+
+    def test_verify_only_key_rejects_approvals_issued_after_signing_cutoff(self):
+        trust = copy.deepcopy(self.trust)
+        record = trust["keys"]["synthetic-ed25519-2026"]
+        record["status"] = "verify-only"
+        record["signing_not_after"] = "2026-12-04T15:59:59Z"
+        self.assertEqual(self.verify(trust_snapshot=trust)["reasonCode"],
+                         "KEY_NOT_VALID_AT_ISSUANCE")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
