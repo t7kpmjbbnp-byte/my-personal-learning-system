@@ -167,9 +167,14 @@ def verify_signed_registry_snapshot(token, now, *, trust_snapshot,
             not all(isinstance(x,str) and x for x in entry["allowedScopes"]) or
             len(set(entry["allowedScopes"])) != len(entry["allowedScopes"])):
             return _deny("INVALID_SCOPE_ALLOWLIST")
-        expiry=_time(entry["evidenceExpiresAt"])
-        if expiry <= _time(now):
-            return _deny("STALE_CAPABILITY_EVIDENCE")
+        if not isinstance(entry["evidenceExpiresAt"],str):
+            return _deny("INVALID_EVIDENCE_EXPIRY")
+        try:
+            expiry=_time(entry["evidenceExpiresAt"])
+            if expiry <= _time(now):
+                return _deny("STALE_CAPABILITY_EVIDENCE")
+        except (TypeError,ValueError,AttributeError):
+            return _deny("INVALID_EVIDENCE_EXPIRY")
     if claims["sequence"] < minimum_sequence:
         return _deny("REGISTRY_ROLLBACK")
     return {"valid":True,"reasonCode":"SIGNED_REGISTRY_VERIFIED",
@@ -207,6 +212,14 @@ def verify_signed_policy_decision(token, task, plan, registry_token, policy_bund
               "deniedCapabilities","reasonCodes","evaluatedAt"}
     if not isinstance(payload,dict) or set(payload) != required:
         return _deny("INVALID_POLICY_DECISION_PAYLOAD")
+    if (not isinstance(payload["decisionId"],str) or not payload["decisionId"]
+        or not isinstance(payload["policyVersion"],str) or not payload["policyVersion"]
+        or not isinstance(payload["policyBundleDigest"],str) or not _HASH.fullmatch(payload["policyBundleDigest"])
+        or not isinstance(payload["registrySnapshotDigest"],str) or not _HASH.fullmatch(payload["registrySnapshotDigest"])
+        or not isinstance(payload["allowedCapabilities"],list)
+        or not isinstance(payload["deniedCapabilities"],list)
+        or not isinstance(payload["reasonCodes"],list)):
+        return _deny("INVALID_POLICY_DECISION_FIELDS")
     if payload["decision"] != "allow":
         return _deny("POLICY_NOT_ALLOW")
     if payload["taskId"] != task.get("taskId") or plan.get("taskId") != task.get("taskId"):
@@ -215,8 +228,11 @@ def verify_signed_policy_decision(token, task, plan, registry_token, policy_bund
         return _deny("POLICY_PLAN_HASH_MISMATCH")
     if payload["registrySnapshotDigest"] != registry_result["snapshotDigest"]:
         return _deny("POLICY_REGISTRY_BINDING_MISMATCH")
-    if payload["policyBundleDigest"] != digest(policy_bundle):
-        return _deny("POLICY_BUNDLE_DIGEST_MISMATCH")
+    try:
+        if payload["policyBundleDigest"] != digest(policy_bundle):
+            return _deny("POLICY_BUNDLE_DIGEST_MISMATCH")
+    except (TypeError,ValueError):
+        return _deny("INVALID_POLICY_BUNDLE")
     expected=sorted({step["capability"] for step in plan["steps"]})
     if (not isinstance(payload["allowedCapabilities"],list) or
         not all(isinstance(x,str) for x in payload["allowedCapabilities"]) or
