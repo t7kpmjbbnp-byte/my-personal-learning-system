@@ -102,7 +102,8 @@ def validate_snapshot_payload(payload: Any) -> dict:
         if not isinstance(kid,str) or not kid or kid in seen:
             return _deny("DUPLICATE_OR_INVALID_TRUST_KEY_ID")
         seen.add(kid)
-        if item["purpose"] not in _PURPOSES or item["status"] not in _STATUSES:
+        if (not isinstance(item["purpose"], str) or item["purpose"] not in _PURPOSES
+                or not isinstance(item["status"], str) or item["status"] not in _STATUSES):
             return _deny("INVALID_TRUST_KEY_ROLE_OR_STATUS")
         try:
             if len(_b64decode(item["publicKey"])) != 32:
