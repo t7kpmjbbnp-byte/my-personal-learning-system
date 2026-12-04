@@ -1,6 +1,7 @@
 """Synthetic trust snapshot manager with a pinned bootstrap root."""
 from __future__ import annotations
 import base64, hashlib, json, re, sqlite3
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -135,7 +136,7 @@ class TrustSnapshotManager:
         return db
     def _initialize(self):
         Path(self.database).parent.mkdir(parents=True,exist_ok=True)
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("""CREATE TABLE IF NOT EXISTS trust_snapshot_state (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1), sequence INTEGER NOT NULL,
@@ -190,7 +191,8 @@ class TrustSnapshotManager:
             return {"accepted":True,"sequence":row[0],"snapshotId":row[1],
                     "snapshotDigest":row[2],"payload":json.loads(row[3])}
         except Exception: return _deny("TRUST_SNAPSHOT_STORE_FAILURE")
-    def key_for(self,key_id: str,purpose: str,now: str) -> dict:
+    def key_for(self,key_id: str,purpose: str,now: str,*,artifact_issued_at: str) -> dict:
+        """Resolve a verification key only for artifacts issued in its signing window."""
         snap=self.current(now)
         if not snap["accepted"]: return snap
         for record in snap["payload"]["keys"]:
@@ -200,10 +202,21 @@ class TrustSnapshotManager:
             if record["purpose"] != purpose: return _deny("TRUST_KEY_PURPOSE_MISMATCH")
             if record["status"] not in {"active","verify-only"}: return _deny("TRUST_KEY_NOT_TRUSTED")
             current=_time(now)
+            signed_at=_time(artifact_issued_at)
             start, signing_end, end=tuple(_time(record[k]) for k in ("notBefore","signingNotAfter","notAfter"))
-            if not start <= current < end: return _deny("TRUST_KEY_OUTSIDE_VALIDITY")
+            if signed_at > current: return _deny("TRUST_ARTIFACT_TIME_INVALID")
+            if not start <= signed_at <= signing_end:
+                return _deny("TRUST_KEY_SIGNING_WINDOW_CLOSED")
+            if current >= end: return _deny("TRUST_KEY_OUTSIDE_VALIDITY")
             return {"accepted":True,"key":record}
         return _deny("TRUST_KEY_NOT_FOUND")
+    def artifact_is_revoked(self,artifact_id: str,now: str) -> dict:
+        if not isinstance(artifact_id,str) or not artifact_id:
+            return _deny("INVALID_ARTIFACT_ID")
+        snap=self.current(now)
+        if not snap["accepted"]: return snap
+        revoked=artifact_id in snap["payload"]["revokedArtifactIds"]
+        return {"accepted":not revoked,"reasonCode":"TRUST_ARTIFACT_REVOKED" if revoked else "TRUST_ARTIFACT_ACTIVE"}
     def history(self) -> list[dict]:
         with self._connect() as db:
             rows=db.execute("SELECT sequence,snapshot_id,snapshot_digest,installed_at FROM trust_snapshot_history ORDER BY sequence").fetchall()
