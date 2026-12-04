@@ -5,6 +5,7 @@ on:
       - feat/jcode-cloud-swarm-control-plane
     paths:
       - .github/workflows/jcode-cloud-execute.yml
+      - task-intake/queue/TASK.md
   workflow_dispatch:
     inputs:
       task:
@@ -38,10 +39,13 @@ jobs:
           persist-credentials: false
       - name: Validate task
         env:
-          TASK_TEXT: ${{ inputs.task || 'Read README.md and report its main heading and the documented project purpose. Read-only only.' }}
+          TASK_TEXT: ${{ inputs.task || '' }}
           TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           set -euo pipefail
+          if [[ -z "$TASK_TEXT" && -f task-intake/queue/TASK.md ]]; then TASK_TEXT="$(cat task-intake/queue/TASK.md)"; fi
+          if [[ -z "$TASK_TEXT" ]]; then TASK_TEXT="Read README.md and report its main heading and the documented project purpose. Read-only only."; fi
+          export TASK_TEXT
           python - <<'PY'
           import os,re
           t=os.environ.get("TASK_TEXT","")
@@ -88,11 +92,11 @@ jobs:
           timeout --signal=TERM --kill-after=10s 120s jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-cloud --model qwen3:0.6b run --json "Reply exactly CLOUD_MODEL_READY" | tee "$RUNNER_TEMP/model-preflight.json"
           grep -q CLOUD_MODEL_READY "$RUNNER_TEMP/model-preflight.json"
       - name: Execute task (read-only)
-        env:
-          TASK_TEXT: ${{ inputs.task || 'Read README.md and report its main heading and the documented project purpose. Read-only only.' }}
-          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           set -euo pipefail
+          if [[ -z "${TASK_TEXT:-}" && -f task-intake/queue/TASK.md ]]; then TASK_TEXT="$(cat task-intake/queue/TASK.md)"; fi
+          if [[ -z "${TASK_TEXT:-}" ]]; then TASK_TEXT="Read README.md and report its main heading and the documented project purpose. Read-only only."; fi
+          TASK_SCOPE="${TASK_SCOPE:-repository-audit}"
           mkdir -p cloud-task
           {
             echo "/no_think"
@@ -123,9 +127,7 @@ jobs:
           test -z "$(git status --porcelain)" || { git status --short; exit 1; }
       - name: Summary
         if: always()
-        env:
-          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
-        run: |
+        run:
           {
             echo "## JCode cloud task"
             echo "- Run ID: $GITHUB_RUN_ID"
