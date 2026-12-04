@@ -86,7 +86,8 @@ def evaluate_plan_against_registry(task, plan, registry, now):
 
 def reserve_once(database_path, task_id, nonce, idempotency_key):
     """SQLite uniqueness fixture to model durable replay detection across reopen."""
-    with sqlite3.connect(database_path) as connection:
+    connection = sqlite3.connect(database_path)
+    try:
         connection.execute(
             """CREATE TABLE IF NOT EXISTS claims (
                 task_id TEXT PRIMARY KEY,
@@ -99,9 +100,14 @@ def reserve_once(database_path, task_id, nonce, idempotency_key):
                 "INSERT INTO claims(task_id, nonce, idempotency_key) VALUES (?, ?, ?)",
                 (task_id, nonce, idempotency_key),
             )
+            connection.commit()
             return True
         except sqlite3.IntegrityError:
+            connection.rollback()
             return False
+    finally:
+        # sqlite3.Connection context managers do not close the handle on Windows.
+        connection.close()
 
 
 class VersionedContractTests(unittest.TestCase):
