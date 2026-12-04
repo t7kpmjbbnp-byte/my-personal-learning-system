@@ -31,3 +31,16 @@ This file is append-only. Add a new dated entry; never rewrite an earlier run to
 - The next experiment installs a minimal, runner-local `~/.jcode/system-prompt.md` override (per upstream configuration documentation), reduces Ollama context to 16,384, and extends the JCode round-trip timeout to eight minutes. This override is ephemeral and does not change repository or user configuration.
 
 **Lesson:** Raising context capacity alone does not solve CPU prefill latency. Reduce the assembled base prompt in the isolated smoke environment, then verify an actual JCode completion before attempting Swarm. Do not lower the model quality or claim Swarm readiness merely to make the smoke test green.
+
+
+## 2026-12-04 — ST-AGENT-TEAM-003 — Tool schemas dominate JCode smoke prompt
+
+**Status:** verified observation; scoped-tool retry committed.
+
+- Run #47275884310 confirmed the runner-local 484-byte base prompt override was loaded, but the assembled JCode request still contained 11,539 tokens.
+- Ollama logs show the request was still pre-filling tool-rich context; it reached 7,168 processed tokens before a client timeout, then retried with cached prefix and reached 8,192 before the five-minute command timeout. This confirms reducing only the base system prompt did not sufficiently reduce the assembled request.
+- The workflow's intended eight-minute timeout edit had not matched the YAML and the actual command remained at five minutes. This was corrected explicitly.
+- Upstream pinned JCode CLI exposes `--tool-profile none`, `--disable-base-tools`, and `--tools`. Upstream tool registry confirms the native coordinator tool is named `swarm` and the file reader is `read`.
+- Next smoke isolates model connectivity with no tools, then limits the native Swarm test to `swarm,read`, explicitly requests `/effort swarm`, and retains a longer bounded timeout. This tests whether prompt token reduction makes local inference practical without weakening the production team design.
+
+**Lesson:** The assembled tool schema, not just the base system prompt, is a major context and CPU-prefill cost. Measure and scope tool exposure per task; do not expose every tool to a tiny smoke test.
