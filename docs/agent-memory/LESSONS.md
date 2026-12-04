@@ -44,3 +44,18 @@ This file is append-only. Add a new dated entry; never rewrite an earlier run to
 - Next smoke isolates model connectivity with no tools, then limits the native Swarm test to `swarm,read`, explicitly requests `/effort swarm`, and retains a longer bounded timeout. This tests whether prompt token reduction makes local inference practical without weakening the production team design.
 
 **Lesson:** The assembled tool schema, not just the base system prompt, is a major context and CPU-prefill cost. Measure and scope tool exposure per task; do not expose every tool to a tiny smoke test.
+## 2026-12-04 — ST-AGENT-TEAM-004 — Qwen3 0.6B exposed Swarm orchestration defects
+
+**Status:** verified from cancelled Run #47277868272 logs; workflow fix committed, not yet re-tested.
+
+- Ollama ran CPU-only; the direct local model endpoint worked and the JCode single-model smoke passed.
+- The root coordinator made two malformed native `swarm` tool calls: first omitted `action`, then omitted required `label`. The third call successfully spawned only Worker B and returned a distinct session ID.
+- No successful Worker A spawn was observed in the available log. The root then retained one incomplete todo and triggered three `auto_poke` retries over several minutes before stopping with `unchanged_todos`.
+- The final text claimed both worker reports, but the event log did not prove Worker A existed. Therefore this run is **not** a two-worker Swarm pass.
+- The run was cancelled by the user. No repository checkout mutation or production data change was authorized.
+
+**Lesson:** The main delay was not just model size. A malformed tool-call loop and an uncompleted todo caused repeated model turns after only one worker spawned. Never accept coordinator prose as proof of worker execution.
+
+**Fix committed:** make the prompt specify two separate `action="spawn"` calls with explicit labels and short prompts; prohibit todo/plan creation; cap the Swarm step at five minutes and the job at 15 minutes; cancel superseded smoke runs; validate two distinct successful spawn session IDs rather than searching log text for the words `swarm` and `spawn`.
+
+**Next gate:** run the revised smoke and require two distinct successful spawn events plus a root completion. This validation is still a smoke-level gate; worker completion/lifecycle events must be inspected before claiming production-grade team readiness.
