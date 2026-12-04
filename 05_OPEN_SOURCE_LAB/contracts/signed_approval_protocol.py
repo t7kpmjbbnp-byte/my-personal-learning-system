@@ -151,8 +151,11 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
         current = _time(now)
         issued, nbf, expiry = (_time(claims[k]) for k in ("issuedAt", "notBefore", "expiresAt"))
         key_start, key_end = _time(record["not_before"]), _time(record["not_after"])
-        if key_start >= key_end or issued < key_start or issued >= key_end:
+        signing_end = _time(record["signing_not_after"])
+        if key_start >= key_end or signing_end > key_end or issued < key_start or issued >= key_end:
             return deny("KEY_OUTSIDE_VALIDITY")
+        if issued >= signing_end:
+            return deny("KEY_NOT_VALID_AT_ISSUANCE")
         if not (key_start <= current < key_end):
             return deny("KEY_OUTSIDE_VALIDITY")
         if nbf > current:
