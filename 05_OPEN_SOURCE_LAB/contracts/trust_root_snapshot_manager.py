@@ -156,7 +156,7 @@ class TrustSnapshotManager:
         seq=claims["sequence"]; snap_digest=digest(payload)
         encoded=canonical_bytes(payload).decode("utf-8"); installed_at=_time(now).isoformat()
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("BEGIN IMMEDIATE")
                 current=db.execute("SELECT sequence,snapshot_digest FROM trust_snapshot_state WHERE singleton=1").fetchone()
                 if current:
@@ -183,7 +183,7 @@ class TrustSnapshotManager:
         except sqlite3.Error: return _deny("TRUST_SNAPSHOT_STORE_FAILURE")
     def current(self,now: str) -> dict:
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 row=db.execute("""SELECT sequence,snapshot_id,snapshot_digest,payload_json,expires_at
                     FROM trust_snapshot_state WHERE singleton=1""").fetchone()
             if not row: return _deny("TRUST_SNAPSHOT_NOT_INSTALLED")
@@ -218,6 +218,6 @@ class TrustSnapshotManager:
         revoked=artifact_id in snap["payload"]["revokedArtifactIds"]
         return {"accepted":not revoked,"reasonCode":"TRUST_ARTIFACT_REVOKED" if revoked else "TRUST_ARTIFACT_ACTIVE"}
     def history(self) -> list[dict]:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             rows=db.execute("SELECT sequence,snapshot_id,snapshot_digest,installed_at FROM trust_snapshot_history ORDER BY sequence").fetchall()
         return [{"sequence":r[0],"snapshotId":r[1],"snapshotDigest":r[2],"installedAt":r[3]} for r in rows]
