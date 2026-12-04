@@ -35,6 +35,7 @@ def claim_kwargs(**overrides):
         "plan_hash": "sha256:" + "a" * 64,
         "capability": "fixture.read",
         "resource_id": "fixture-001",
+        "resource_scope": "metadata-read",
         "operation": "fixture.read",
         "now": NOW,
     }
@@ -178,6 +179,29 @@ class SQLiteSafetyLedgerTests(unittest.TestCase):
         event = self.ledger.list_events("approval")[0]
         self.assertNotIn(approval["nonce"], event["details_json"])
         self.assertNotIn(approval["nonce"], self.ledger.get_approval(approval["approvalId"])["nonce_hash"])
+
+
+    def test_claim_rejects_capability_not_in_approval(self):
+        self.assertTrue(self.reserve_fixture())
+        result = self.ledger.claim_execution(
+            **claim_kwargs(capability="fixture.write")
+        )
+        self.assertEqual(result["status"], "denied")
+        self.assertEqual(result["reasonCode"], "CAPABILITY_NOT_APPROVED")
+
+    def test_claim_rejects_resource_scope_not_in_approval(self):
+        self.assertTrue(self.reserve_fixture())
+        result = self.ledger.claim_execution(
+            **claim_kwargs(resource_scope="content-read")
+        )
+        self.assertEqual(result["status"], "denied")
+        self.assertEqual(result["reasonCode"], "RESOURCE_SCOPE_NOT_APPROVED")
+
+    def test_unsupported_approval_schema_version_is_rejected(self):
+        invalid = approval_fixture()
+        invalid["schemaVersion"] = 2
+        with self.assertRaises(ValueError):
+            self.reserve_fixture(approval=invalid)
 
 
 if __name__ == "__main__":
