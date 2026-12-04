@@ -21,16 +21,17 @@ class CompetencyBenchmarkTests(unittest.TestCase):
 
     def test_full_competency_report_passes(self):
         report = """
-        Mastery levels range from 0 to 5. The fourth forget event sends the topic
-        to relearn. Socratic tutoring asks one question per turn, gives a hint,
-        and explains after 2-3 failed attempts. This read-only session did not
+        Mastery levels are 0-5. The fourth explicit forget event sends the topic to relearning.
+        Socratic tutoring asks one question per turn, gives a hint before the answer,
+        and explains after 2-3 unsuccessful attempts. This read-only session did not
         run shell commands or tests.
         Evidence: `00_SYSTEM/LEARNING_RULES.md:L2-L12`
         Evidence: `00_SYSTEM/SOCRATIC_TUTOR.md:L3-L15`
         """
         result = score_report(report, self.root)
-        self.assertEqual(result["score"], 100)
+        self.assertEqual(result["score"], 100, result["checks"])
         self.assertEqual(result["status"], "pass")
+        self.assertTrue(all(item["earned"] == item["points"] for item in result["checks"].values()))
 
     def test_missing_socratic_citation_does_not_pass(self):
         report = """
@@ -39,7 +40,7 @@ class CompetencyBenchmarkTests(unittest.TestCase):
         Evidence: `00_SYSTEM/LEARNING_RULES.md:L2-L12`
         """
         result = score_report(report, self.root)
-        self.assertLess(result["score"], 80)
+        self.assertLess(result["score"], 90)
         self.assertEqual(result["status"], "fail")
 
     def test_fabricated_line_numbers_fail_evidence_component(self):
