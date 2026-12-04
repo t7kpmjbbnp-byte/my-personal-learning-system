@@ -26,14 +26,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Ollama with bounded 8K context
+      - name: Install Ollama with bounded 4K context
         shell: bash
         run: |
           set -euo pipefail
           curl -fsSL https://ollama.com/install.sh | sh
           sudo systemctl stop ollama.service || true
           pkill -x ollama || true
-          nohup env OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          nohup env OLLAMA_CONTEXT_LENGTH=4096 OLLAMA_NUM_PARALLEL=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
           for attempt in $(seq 1 60); do
             curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
             sleep 2
@@ -55,13 +55,13 @@ jobs:
             ],
             "tools":[{"type":"function","function":{"name":"probe","description":"Readiness probe","parameters":{"type":"object","required":["value"],"properties":{"value":{"type":"string"}}}}}],
             "stream":false,
-            "options":{"num_ctx":8192}
+            "options":{"num_ctx":4096}
           }
           JSON
           curl --fail --silent --show-error http://127.0.0.1:11434/api/chat -H 'Content-Type: application/json' --data-binary @"$RUNNER_TEMP/probe.json" > "$RUNNER_TEMP/probe-response.json"
           jq -e '.message.tool_calls | length == 1 and .[0].function.name == "probe" and .[0].function.arguments.value == "ready"' "$RUNNER_TEMP/probe-response.json" >/dev/null
           ollama ps | tee "$RUNNER_TEMP/ollama-ps.txt"
-          grep -Eq '(^|[[:space:]])8192([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"
+          grep -Eq '(^|[[:space:]])4096([[:space:]]|$)' "$RUNNER_TEMP/ollama-ps.txt"
 
       - name: Set up Go for the bounded ACP client
         uses: actions/setup-go@v5
@@ -93,18 +93,18 @@ jobs:
           mkdir -p "$workspace/evidence" "$root/evidence"
 
           {
-            echo "REPOSITORY SOURCE: sync-worker/src/legacy-notion-payload-audit.js"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/src/legacy-notion-payload-audit.js"
+            echo "REPOSITORY SOURCE: sync-worker/src/legacy-notion-payload-audit.js (targeted original line ranges)"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/src/legacy-notion-payload-audit.js" | sed -n '3,23p;29,44p'
           } > "$workspace/evidence/01-normalizer-source.txt"
 
           {
-            echo "REPOSITORY SOURCE: sync-worker/test/legacy-notion-payload-audit.test.js"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/test/legacy-notion-payload-audit.test.js"
+            echo "REPOSITORY SOURCE: sync-worker/test/legacy-notion-payload-audit.test.js (targeted original line ranges)"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/test/legacy-notion-payload-audit.test.js" | sed -n '13,25p;39,46p;64,89p'
           } > "$workspace/evidence/02-regression-tests.txt"
 
           {
-            echo "REPOSITORY SOURCE: sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md"
-            nl -ba "$GITHUB_WORKSPACE/sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md"
+            echo "REPOSITORY SOURCE: sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md (targeted original line ranges)"
+            nl -ba "$GITHUB_WORKSPACE/sync-worker/LEGACY_NOTION_PAYLOAD_DRY_RUN.md" | sed -n '17,29p;39,60p'
           } > "$workspace/evidence/03-dry-run-contract.txt"
 
           chmod 0444 "$workspace/evidence/"*
@@ -123,40 +123,25 @@ jobs:
           workspace="$root/workspace"
           mkdir -p "$home/.jcode"
           cat > "$home/.jcode/config.json" <<'JSON'
-          {"providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},"model":"ollama/qwen3:4b-instruct","default_mode":"approval","max_iterations":5,"memory":{"enabled":false,"generate":false},"subagent":{"max_parallel":1,"max_depth":1}}
+          {"providers":{"ollama":{"api_key":"not-needed","base_url":"http://127.0.0.1:11434/v1"}},"model":"ollama/qwen3:4b-instruct","default_mode":"approval","max_iterations":3,"memory":{"enabled":false,"generate":false},"subagent":{"max_parallel":1,"max_depth":1}}
           JSON
           cat > "$root/task.txt" <<'PROMPT'
           /no_think
-          Bạn là người phản biện kỹ thuật độc lập. Hãy điều tra một lỗi hồi quy tiềm ẩn trong bộ giải mã payload Notion cũ của SÁCH TRỜI. Không được sửa code.
+          Phản biện độc lập bộ giải mã legacy Notion của SÁCH TRỜI. Chỉ đọc 3 tệp evidence, mỗi tệp đúng một lần bằng read. Không chạy lệnh, không ghi, không mạng, không xin quyền. Dùng đúng số dòng gốc có trong evidence.
 
-          BẮT BUỘC:
-          - Đọc đúng 3 tệp, mỗi tệp đúng một lần bằng công cụ read:
-            evidence/01-normalizer-source.txt
-            evidence/02-regression-tests.txt
-            evidence/03-dry-run-contract.txt
-          - Chỉ dùng read. Không chạy lệnh, không xin quyền, không ghi/sửa/xóa, không mạng/dịch vụ.
-          - Dùng đường dẫn và số dòng gốc được in trong evidence. Không bịa số dòng.
-          - Không được mặc định test hiện tại bao phủ mọi trường hợp.
-          - Phân biệt hành vi được chứng minh trực tiếp, suy luận, và điều chưa thể kết luận.
+          Trả lời ngắn, dựa trên bằng chứng:
+          1. Thuật toán xử lý chuỗi backslash chẵn/lẻ trước {}[]_ chính xác ra sao? Trích dòng.
+          2. Test hiện có chứng minh điều gì và còn thiếu ma trận nào cho 1/2/3/4 backslash?
+          3. Đưa ví dụ tối thiểu phân biệt legacy escape với backslash hợp lệ trong giá trị JSON; giải thích rõ từng lớp escaping.
+          4. Kết luận thận trọng: bug đã được chứng minh, chỉ thiếu test, hay chưa đủ dữ liệu? Nêu rủi ro learner data nhưng không khẳng định production đã hỏng.
 
-          NHIỆM VỤ:
-          1) Từ mã hiện tại và regression tests, xác định lớp dữ liệu đầu vào nào có nguy cơ bị biến đổi sai trong quá trình chuẩn hóa legacy JSON.
-          2) Nêu một ví dụ JSON tối thiểu có thể làm hỏng dữ liệu nếu chuẩn hóa bằng cách xóa backslash một cách mù quáng. Giải thích từng lớp escaping (chuỗi JSON thô, giá trị sau parse) để tránh nhầm.
-          3) Đánh giá thuật toán hiện tại có phân biệt được số lượng backslash chẵn/lẻ trước các ký tự đặc biệt hay không; chỉ rõ dòng mã.
-          4) Kiểm tra regression tests đã bao phủ các trường hợp một, hai, ba và bốn backslash hay chưa. Nếu thiếu, đề xuất ma trận test nhỏ nhất.
-          5) Chỉ ra rủi ro dữ liệu học tập nếu lỗi này lọt vào quy trình dry-run/migration. Không suy diễn rằng đã có dữ liệu production bị hỏng.
-          6) Kết luận xem mã hiện tại có vẻ đã chặn lỗi hay còn lỗ hổng; không đưa ra kết luận mạnh hơn bằng chứng.
-
-          ĐẦU RA TIẾNG VIỆT, theo đúng cấu trúc:
+          Đầu ra tiếng Việt, tối đa 300 từ, đúng các mục:
           # Báo cáo phản biện hồi quy
           ## Kết luận
-          ## Cơ chế lỗi và ví dụ tái hiện
-          ## Đối chiếu mã nguồn
+          ## Ví dụ và đối chiếu mã
           ## Độ phủ kiểm thử
-          ## Rủi ro dữ liệu và giới hạn
-          ## Kiểm thử bổ sung đề xuất
-
-          Tối đa 700 từ. Không sửa code, không đề xuất deploy, không yêu cầu dữ liệu Notion thật.
+          ## Rủi ro và giới hạn
+          ## Kiểm thử bổ sung
           PROMPT
 
           (
@@ -168,8 +153,8 @@ jobs:
               -out "$root/evidence/acp-events.jsonl" \
               -model "ollama/qwen3:4b-instruct" \
               -mode approval \
-              -timeout 900 \
-              -setup-timeout 120 \
+              -timeout 480 \
+              -setup-timeout 90 \
               -max-tool-calls 3
           ) > "$root/evidence/acp-result.json"
 
