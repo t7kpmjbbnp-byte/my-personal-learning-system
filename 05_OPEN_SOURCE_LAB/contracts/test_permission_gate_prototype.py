@@ -61,7 +61,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
     def test_unknown_capability_is_denied_by_default(self):
         task, plan, registry, _ = fixtures()
         registry.clear()
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("UNKNOWN_OR_INACTIVE_CAPABILITY", result["reasonCodes"])
 
@@ -69,7 +69,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         task, plan, registry, _ = fixtures()
         plan["steps"][0]["capability"] = "fixture.write"
         plan["planHash"] = canonical_plan_hash(plan)
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("CAPABILITY_NOT_REQUESTED", result["reasonCodes"])
 
@@ -77,14 +77,14 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         task, plan, registry, _ = fixtures()
         plan["steps"][0]["resourceId"] = "other-resource"
         plan["planHash"] = canonical_plan_hash(plan)
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("RESOURCE_OUT_OF_SCOPE", result["reasonCodes"])
 
     def test_stale_registry_evidence_is_denied(self):
         task, plan, registry, _ = fixtures()
         registry[0]["evidenceExpiresAt"] = "2020-01-01T00:00:00Z"
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("STALE_REGISTRY_EVIDENCE", result["reasonCodes"])
 
@@ -92,27 +92,27 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         task, plan, registry, _ = fixtures()
         plan["steps"][0]["operation"] = "fixture.delete"
         plan["planHash"] = canonical_plan_hash(plan)
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("OPERATION_NOT_ALLOWLISTED", result["reasonCodes"])
 
     def test_high_risk_task_requires_review(self):
         task, plan, registry, _ = fixtures()
         task["risk"] = "high"
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "needs-review")
         self.assertEqual(result["allowedCapabilities"], [])
 
     def test_plan_hash_mutation_is_denied(self):
         task, plan, registry, _ = fixtures()
         plan["steps"][0]["inputDigest"] = "sha256:" + "b" * 64
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("PLAN_HASH_MISMATCH", result["reasonCodes"])
 
     def test_missing_identity_adapter_fails_closed(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
             policy_decision_verifier=lambda _: True,
@@ -121,7 +121,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_missing_atomic_nonce_adapter_fails_closed(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
             policy_decision_verifier=lambda _: True,
@@ -131,7 +131,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_exact_synthetic_approval_can_pass_with_test_adapters(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         used = set()
         result = verify_approval(
             approval, task, plan, policy, NOW,
@@ -147,7 +147,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_approval_plan_mismatch_is_rejected_before_adapters(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         changed = copy.deepcopy(approval)
         changed["planHash"] = "sha256:" + "c" * 64
         result = verify_approval(
@@ -160,7 +160,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_approval_resource_expansion_is_rejected(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         approval["resources"].append(
             {"resourceId": "extra-resource", "scope": "workspace-write"}
         )
@@ -174,7 +174,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_expired_approval_is_rejected(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         approval["expiresAt"] = "2000-01-01T00:00:00Z"
         result = verify_approval(
             approval, task, plan, policy, NOW,
@@ -186,7 +186,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_replayed_nonce_is_rejected_by_atomic_test_adapter(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         used = set()
 
         def reserve_once(approval_id, nonce):
@@ -208,7 +208,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
     def test_policy_deny_cannot_be_overridden_by_approval(self):
         task, plan, registry, approval = fixtures()
         registry.clear()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
             policy_decision_verifier=lambda _: True,
@@ -222,7 +222,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         task, plan, registry, _ = fixtures()
         plan["steps"][0]["capability"] = []
         plan["planHash"] = canonical_plan_hash(plan)
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("INVALID_PLAN_CONTRACT", result["reasonCodes"])
 
@@ -251,7 +251,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
     def test_resource_scope_not_allowlisted_is_denied(self):
         task, plan, registry, _ = fixtures()
         registry[0]["allowedScopes"] = ["content-read"]
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("RESOURCE_SCOPE_NOT_ALLOWLISTED", result["reasonCodes"])
 
@@ -273,7 +273,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_missing_policy_decision_verifier_fails_closed(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
             identity_verifier=lambda *_: True,
@@ -283,7 +283,7 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_untrusted_policy_decision_is_rejected(self):
         task, plan, registry, approval = fixtures()
-        policy = evaluate_policy(task, plan, registry, NOW)
+        policy = synthetic_policy(task, plan, registry, NOW)
         result = verify_approval(
             approval, task, plan, policy, NOW,
             policy_decision_verifier=lambda _: False,
