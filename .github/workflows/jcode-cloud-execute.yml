@@ -92,6 +92,9 @@ jobs:
           timeout --signal=TERM --kill-after=10s 120s jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-cloud --model qwen3:0.6b run --json "Reply exactly CLOUD_MODEL_READY" | tee "$RUNNER_TEMP/model-preflight.json"
           grep -q CLOUD_MODEL_READY "$RUNNER_TEMP/model-preflight.json"
       - name: Execute task (read-only)
+        env:
+          TASK_TEXT: ${{ inputs.task || '' }}
+          TASK_SCOPE: ${{ inputs.task_scope || 'repository-audit' }}
         run: |
           set -euo pipefail
           if [[ -z "${TASK_TEXT:-}" && -f task-intake/queue/TASK.md ]]; then TASK_TEXT="$(cat task-intake/queue/TASK.md)"; fi
