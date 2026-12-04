@@ -14,7 +14,7 @@ from typing import Any
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from jsonschema import Draft202012Validator, FormatChecker
-from permission_gate_prototype import canonical_plan_hash
+from permission_gate_prototype import canonical_plan_hash, _valid
 
 _TYP = "sach-troi-approval+jws"
 _ALG = "EdDSA"
@@ -137,6 +137,9 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
             return deny("SIGNATURE_INVALID")
         if not _VALIDATOR.is_valid(claims):
             return deny("INVALID_CLAIMS")
+        if (not _valid("Approval", approval) or not _valid("Task", task)
+                or not _valid("Plan", plan)):
+            return deny("INVALID_BOUND_RECORD_CONTRACT")
         if claims["issuer"] != expected_issuer:
             return deny("ISSUER_MISMATCH")
         if claims["audience"] != expected_audience:
@@ -156,7 +159,7 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
             return deny("TOKEN_NOT_YET_VALID")
         if current >= expiry:
             return deny("APPROVAL_EXPIRED")
-        if issued > current or nbf > expiry or issued > expiry:
+        if issued > current or issued > nbf or nbf > expiry or issued > expiry:
             return deny("INVALID_TOKEN_TIME_WINDOW")
         if claims["approvalId"] != approval.get("approvalId"):
             return deny("APPROVAL_ID_MISMATCH")
