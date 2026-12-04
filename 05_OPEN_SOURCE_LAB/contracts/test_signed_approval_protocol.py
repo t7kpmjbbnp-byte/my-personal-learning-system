@@ -5,6 +5,7 @@ import json
 import unittest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from jsonschema import Draft202012Validator, FormatChecker
 from permission_gate_prototype import canonical_plan_hash
 from signed_approval_protocol import verify_signed_approval
 
@@ -149,6 +150,31 @@ class SignedApprovalProtocolTests(unittest.TestCase):
         trust = copy.deepcopy(self.trust)
         trust["keys"]["synthetic-ed25519-2026"]["not_after"] = "2026-12-04T15:59:59Z"
         self.assertEqual(self.verify(trust_snapshot=trust)["reasonCode"], "KEY_OUTSIDE_VALIDITY")
+
+    def test_claims_schema_is_valid_and_accepts_the_signed_claim_shape(self):
+        from pathlib import Path
+        schema = json.loads(Path(__file__).with_name("signed-approval.v1.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        approval = self.approval
+        claims = {"schemaVersion": 1, "issuer": ISSUER, "audience": AUDIENCE,
+                  "approvalId": approval["approvalId"], "approverId": approval["approverId"],
+                  "taskId": approval["taskId"], "planHash": approval["planHash"],
+                  "capabilities": approval["capabilities"], "resources": approval["resources"],
+                  "issuedAt": approval["approvedAt"], "notBefore": approval["approvedAt"],
+                  "expiresAt": approval["expiresAt"], "nonce": approval["nonce"]}
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(claims)
+
+    def test_future_not_before_fails(self):
+        claims = {"schemaVersion": 1, "issuer": ISSUER, "audience": AUDIENCE,
+                  "approvalId": self.approval["approvalId"], "approverId": self.approval["approverId"],
+                  "taskId": self.approval["taskId"], "planHash": self.approval["planHash"],
+                  "capabilities": self.approval["capabilities"], "resources": self.approval["resources"],
+                  "issuedAt": self.approval["approvedAt"], "notBefore": "2026-12-05T00:00:00Z",
+                  "expiresAt": self.approval["expiresAt"], "nonce": self.approval["nonce"]}
+        header = {"alg": "EdDSA", "kid": "synthetic-ed25519-2026", "typ": "sach-troi-approval+jws", "v": 1}
+        h, p = b64(canonical(header)), b64(canonical(claims))
+        token = h + "." + p + "." + b64(self.private.sign((h + "." + p).encode("ascii")))
+        self.assertEqual(self.verify(token=token)["reasonCode"], "TOKEN_NOT_YET_VALID")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
