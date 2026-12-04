@@ -1,6 +1,7 @@
 """Regression tests for exact policy capability binding and uncertain outcomes."""
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from permission_gate_prototype import verify_approval
@@ -52,10 +53,6 @@ class ExecutorUncertainOutcomeTests(unittest.TestCase):
             task, plan, policy, approval, _ = setup_case()
             ledger = SQLiteSafetyLedger(Path(directory) / "ledger.sqlite3")
 
-            class Uncopyable:
-                def __deepcopy__(self, memo):
-                    raise RuntimeError("synthetic fixture read failure")
-
             class FinalizationFailureLedger:
                 def __getattr__(self, name):
                     return getattr(ledger, name)
@@ -67,15 +64,19 @@ class ExecutorUncertainOutcomeTests(unittest.TestCase):
                 and approval_id == approval["approvalId"]
                 and nonce == approval["nonce"]
             )
-            result = execute_fixture_plan(
-                approval=approval, task=task, plan=plan,
-                policy_decision=policy, now=NOW,
-                idempotency_key="uncertain-read-failure-key-01",
-                ledger=FinalizationFailureLedger(),
-                fixture_data={"fixture-001": {"payload": Uncopyable()}},
-                policy_decision_verifier=lambda _: True,
-                identity_verifier=identity,
-            )
+            with patch(
+                "fixture_executor_sandbox.deepcopy",
+                side_effect=RuntimeError("injected synthetic fixture read failure"),
+            ):
+                result = execute_fixture_plan(
+                    approval=approval, task=task, plan=plan,
+                    policy_decision=policy, now=NOW,
+                    idempotency_key="uncertain-read-failure-key-01",
+                    ledger=FinalizationFailureLedger(),
+                    fixture_data={"fixture-001": {"payload": "safe-json"}},
+                    policy_decision_verifier=lambda _: True,
+                    identity_verifier=identity,
+                )
             self.assertEqual(result["status"], "uncertain")
             self.assertEqual(
                 ledger.get_claim("uncertain-read-failure-key-01")["state"],
