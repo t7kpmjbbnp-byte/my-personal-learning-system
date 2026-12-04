@@ -153,12 +153,11 @@ def evaluate_policy(
             denied.append(str(capability))
             continue
 
-        declared_resources = {
-            item.get("resourceId")
-            for item in task.get("resources", [])
-            if isinstance(item, dict) and isinstance(item.get("resourceId"), str)
-        }
-        if resource_id not in declared_resources:
+        declared_entries = [
+            item for item in task.get("resources", [])
+            if isinstance(item, dict) and item.get("resourceId") == resource_id
+        ]
+        if not declared_entries:
             reasons.append("RESOURCE_OUT_OF_SCOPE")
             denied.append(str(capability))
             continue
@@ -185,6 +184,16 @@ def evaluate_policy(
 
         if operation not in entry.get("allowedOperations", []):
             reasons.append("OPERATION_NOT_ALLOWLISTED")
+            denied.append(str(capability))
+            continue
+
+        allowed_scopes = set(entry.get("allowedScopes", []))
+        requested_scopes = {
+            item.get("scope") for item in declared_entries
+            if isinstance(item.get("scope"), str)
+        }
+        if not requested_scopes or not requested_scopes <= allowed_scopes:
+            reasons.append("RESOURCE_SCOPE_NOT_ALLOWLISTED")
             denied.append(str(capability))
             continue
 
