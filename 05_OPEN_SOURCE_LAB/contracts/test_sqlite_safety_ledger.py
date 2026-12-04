@@ -1,0 +1,184 @@
+"""Synthetic durability, atomicity, replay, and recovery tests for SQLiteSafetyLedger."""
+import copy
+import sqlite3
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from sqlite_safety_ledger import SQLiteSafetyLedger
+
+NOW = "2026-12-04T15:00:00Z"
+LATER = "2026-12-04T15:01:00Z"
+
+
+def approval_fixture():
+    return {
+        "schemaVersion": 1,
+        "approvalId": "approval_synthetic_001",
+        "taskId": "task_synthetic_001",
+        "planHash": "sha256:" + "a" * 64,
+        "capabilities": ["fixture.read"],
+        "resources": [{"resourceId": "fixture-001", "scope": "metadata-read"}],
+        "approverId": "synthetic-human",
+        "approvedAt": NOW,
+        "expiresAt": "2026-12-05T15:00:00Z",
+        "nonce": "synthetic-nonce-000001",
+    }
+
+
+def claim_kwargs(**overrides):
+    values = {
+        "idempotency_key": "synthetic-idempotency-key-001",
+        "approval_id": "approval_synthetic_001",
+        "task_id": "task_synthetic_001",
+        "plan_hash": "sha256:" + "a" * 64,
+        "capability": "fixture.read",
+        "resource_id": "fixture-001",
+        "operation": "fixture.read",
+        "now": NOW,
+    }
+    values.update(overrides)
+    return values
+
+
+class SQLiteSafetyLedgerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.db_path = Path(self.temp_dir.name) / "safety-ledger.sqlite3"
+        self.ledger = SQLiteSafetyLedger(self.db_path)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def reserve_fixture(self, ledger=None, approval=None):
+        target = ledger or self.ledger
+        return target.reserve_approval(approval or approval_fixture(), NOW)
+
+    def test_approval_and_nonce_persist_after_close_and_reopen(self):
+        approval = approval_fixture()
+        self.assertTrue(self.reserve_fixture(approval=approval))
+        reopened = SQLiteSafetyLedger(self.db_path)
+        stored = reopened.get_approval(approval["approvalId"])
+        self.assertIsNotNone(stored)
+        self.assertEqual(stored["task_id"], approval["taskId"])
+        self.assertEqual(stored["plan_hash"], approval["planHash"])
+        self.assertNotIn(approval["nonce"], self.db_path.read_bytes().decode("latin1"))
+
+    def test_duplicate_nonce_is_rejected_without_partial_approval_row(self):
+        first = approval_fixture()
+        self.assertTrue(self.reserve_fixture(approval=first))
+        second = copy.deepcopy(first)
+        second["approvalId"] = "approval_synthetic_002"
+        self.assertFalse(self.reserve_fixture(approval=second))
+        self.assertIsNone(self.ledger.get_approval(second["approvalId"]))
+        self.assertEqual(len(self.ledger.list_events("approval")), 1)
+
+    def test_duplicate_approval_id_is_rejected(self):
+        self.assertTrue(self.reserve_fixture())
+        duplicate = approval_fixture()
+        duplicate["nonce"] = "synthetic-nonce-000002"
+        self.assertFalse(self.reserve_fixture(approval=duplicate))
+        self.assertEqual(len(self.ledger.list_events("approval")), 1)
+
+    def test_expired_or_future_approval_is_rejected(self):
+        expired = approval_fixture()
+        expired["expiresAt"] = "2026-12-04T14:59:59Z"
+        with self.assertRaises(ValueError):
+            self.reserve_fixture(approval=expired)
+        future = approval_fixture()
+        future["approvedAt"] = "2026-12-04T15:00:01Z"
+        with self.assertRaises(ValueError):
+            self.reserve_fixture(approval=future)
+
+    def test_claim_requires_exact_recorded_approval_binding(self):
+        self.assertTrue(self.reserve_fixture())
+        result = self.ledger.claim_execution(**claim_kwargs(plan_hash="sha256:" + "b" * 64))
+        self.assertEqual(result["status"], "denied")
+        self.assertEqual(result["reasonCode"], "APPROVAL_BINDING_MISMATCH")
+        missing = self.ledger.claim_execution(**claim_kwargs(approval_id="approval_missing_001"))
+        self.assertEqual(missing["reasonCode"], "APPROVAL_NOT_RECORDED")
+
+    def test_idempotency_replay_survives_restart_and_never_creates_second_claim(self):
+        self.assertTrue(self.reserve_fixture())
+        first = self.ledger.claim_execution(**claim_kwargs())
+        self.assertEqual(first["status"], "created")
+        reopened = SQLiteSafetyLedger(self.db_path)
+        replay = reopened.claim_execution(**claim_kwargs())
+        self.assertEqual(replay["status"], "replay")
+        self.assertEqual(replay["claim"]["claim_id"], first["claim"]["claim_id"])
+        self.assertEqual(len(reopened.list_events("execution_claim")), 1)
+
+    def test_reusing_idempotency_key_for_different_binding_is_conflict(self):
+        self.assertTrue(self.reserve_fixture())
+        self.assertEqual(self.ledger.claim_execution(**claim_kwargs())["status"], "created")
+        conflict = self.ledger.claim_execution(
+            **claim_kwargs(operation="fixture.write")
+        )
+        self.assertEqual(conflict["status"], "conflict")
+
+    def test_claim_cannot_be_created_after_approval_expiry(self):
+        self.assertTrue(self.reserve_fixture())
+        result = self.ledger.claim_execution(**claim_kwargs(now="2026-12-06T00:00:00Z"))
+        self.assertEqual(result["reasonCode"], "APPROVAL_EXPIRED")
+
+    def test_concurrent_duplicate_claim_has_exactly_one_creation(self):
+        self.assertTrue(self.reserve_fixture())
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(lambda _: self.ledger.claim_execution(**claim_kwargs()), range(8)))
+        self.assertEqual(sum(item["status"] == "created" for item in results), 1)
+        self.assertEqual(sum(item["status"] == "replay" for item in results), 7)
+        self.assertEqual(len(self.ledger.list_events("execution_claim")), 1)
+
+    def test_state_machine_and_terminal_claim_are_not_reopened(self):
+        self.assertTrue(self.reserve_fixture())
+        self.assertEqual(self.ledger.claim_execution(**claim_kwargs())["status"], "created")
+        key = claim_kwargs()["idempotency_key"]
+        self.assertFalse(self.ledger.finish_claim(key, "succeeded", LATER))
+        self.assertTrue(self.ledger.start_claim(key, LATER))
+        self.assertTrue(self.ledger.finish_claim(key, "succeeded", "2026-12-04T15:02:00Z"))
+        self.assertFalse(self.ledger.start_claim(key, "2026-12-04T15:03:00Z"))
+        self.assertFalse(self.ledger.finish_claim(key, "failed", "2026-12-04T15:03:00Z"))
+        self.assertEqual(self.ledger.get_claim(key)["state"], "succeeded")
+
+    def test_recovery_marks_claimed_and_running_as_uncertain(self):
+        self.assertTrue(self.reserve_fixture())
+        self.ledger.claim_execution(**claim_kwargs())
+        running_key = "synthetic-idempotency-key-002"
+        self.ledger.claim_execution(**claim_kwargs(idempotency_key=running_key))
+        self.assertTrue(self.ledger.start_claim(running_key, LATER))
+        self.assertEqual(self.ledger.recover_inflight("2026-12-04T15:02:00Z"), 2)
+        self.assertEqual(self.ledger.get_claim(claim_kwargs()["idempotency_key"])["state"], "uncertain")
+        self.assertEqual(self.ledger.get_claim(running_key)["state"], "uncertain")
+        self.assertEqual(self.ledger.recover_inflight("2026-12-04T15:03:00Z"), 0)
+
+    def test_append_only_tables_reject_update_and_delete(self):
+        self.assertTrue(self.reserve_fixture())
+        self.ledger.claim_execution(**claim_kwargs())
+        connection = self.ledger._connect()
+        try:
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(
+                    "UPDATE approval_records SET approver_id = 'forged' WHERE approval_id = ?",
+                    ("approval_synthetic_001",),
+                )
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute("DELETE FROM ledger_events")
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(
+                    "UPDATE execution_claims SET state = 'succeeded' WHERE idempotency_key = ?",
+                    (claim_kwargs()["idempotency_key"],),
+                )
+        finally:
+            connection.close()
+
+    def test_raw_nonce_is_not_in_audit_events(self):
+        approval = approval_fixture()
+        self.assertTrue(self.reserve_fixture(approval=approval))
+        event = self.ledger.list_events("approval")[0]
+        self.assertNotIn(approval["nonce"], event["details_json"])
+        self.assertNotIn(approval["nonce"], self.ledger.get_approval(approval["approvalId"])["nonce_hash"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
