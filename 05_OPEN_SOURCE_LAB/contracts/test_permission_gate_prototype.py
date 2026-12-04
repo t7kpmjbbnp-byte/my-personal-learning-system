@@ -43,10 +43,18 @@ def fixtures():
     return task, plan, registry, approval
 
 
+
+def synthetic_policy(task, plan, registry, now):
+    return evaluate_policy(
+        task, plan, registry, now,
+        registry_verifier=lambda _: True,
+    )
+
+
 class PermissionGatePrototypeTests(unittest.TestCase):
     def test_declared_fresh_low_risk_read_is_allowed(self):
         task, plan, registry, _ = fixtures()
-        result = evaluate_policy(task, plan, registry, NOW)
+        result = synthetic_policy(task, plan, registry, NOW)
         self.assertEqual(result["decision"], "allow")
         self.assertEqual(result["allowedCapabilities"], ["fixture.read"])
 
@@ -220,13 +228,13 @@ class PermissionGatePrototypeTests(unittest.TestCase):
 
     def test_malformed_registry_fails_closed(self):
         task, plan, _, _ = fixtures()
-        result = evaluate_policy(task, plan, None, NOW)
+        result = synthetic_policy(task, plan, None, NOW)
         self.assertEqual(result["decision"], "deny")
         self.assertIn("INVALID_REGISTRY", result["reasonCodes"])
 
     def test_invalid_clock_fails_closed_with_schema_valid_decision(self):
         task, plan, registry, _ = fixtures()
-        result = evaluate_policy(task, plan, registry, "not-a-time")
+        result = synthetic_policy(task, plan, registry, "not-a-time")
         self.assertEqual(result["decision"], "deny")
         self.assertEqual(result["evaluatedAt"], "1970-01-01T00:00:00Z")
         from jsonschema import Draft202012Validator, FormatChecker
@@ -247,6 +255,21 @@ class PermissionGatePrototypeTests(unittest.TestCase):
         self.assertEqual(result["decision"], "deny")
         self.assertIn("RESOURCE_SCOPE_NOT_ALLOWLISTED", result["reasonCodes"])
 
+
+    def test_missing_registry_verifier_fails_closed(self):
+        task, plan, registry, _ = fixtures()
+        result = evaluate_policy(task, plan, registry, NOW)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("REGISTRY_VERIFIER_UNAVAILABLE", result["reasonCodes"])
+
+    def test_untrusted_registry_evidence_fails_closed(self):
+        task, plan, registry, _ = fixtures()
+        result = evaluate_policy(
+            task, plan, registry, NOW,
+            registry_verifier=lambda _: False,
+        )
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("REGISTRY_EVIDENCE_NOT_AUTHENTIC", result["reasonCodes"])
 
     def test_missing_policy_decision_verifier_fails_closed(self):
         task, plan, registry, approval = fixtures()
