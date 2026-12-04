@@ -14,8 +14,9 @@
 
 The two injected callbacks are interfaces, not implementations:
 
-1. `identity_verifier(approver_id, approval_id, nonce)` must be backed by a trusted authenticated approval channel. A non-empty `approverId`, a plan hash, a chat message, or a callback supplied by the Coordinator is not identity proof.
-2. `reserve_nonce(approval_id, nonce)` must atomically reserve a nonce exactly once in a durable store. A read-then-write check is race-prone. The current tests use an in-memory set only and do not prove persistence or concurrent correctness.
+1. `policy_decision_verifier(policy_decision)` must authenticate an attestation from the independently operated Permission Gate. A JSON object with `decision: allow` is forgeable by itself; the current prototype does not define or verify production signatures/attestations.
+2. `identity_verifier(approver_id, approval_id, nonce)` must be backed by a trusted authenticated approval channel. A non-empty `approverId`, a plan hash, a chat message, or a callback supplied by the Coordinator is not identity proof.
+3. `reserve_nonce(approval_id, nonce)` must atomically reserve a nonce exactly once in a durable store. A read-then-write check is race-prone. The current tests use an in-memory set only and do not prove persistence or concurrent correctness.
 
 Both callbacks are absent by default, and the verifier fails closed. The test callbacks are deliberately synthetic and must never be wired to real execution.
 
