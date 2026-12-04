@@ -16,7 +16,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from jsonschema import Draft202012Validator, FormatChecker
 from permission_gate_prototype import canonical_plan_hash, _valid
 
-_TYP = "sach-troi-approval+jws"
+_TYP_V1 = "sach-troi-approval+jws"
+_TYP_V2 = "sach-troi-approval-v2+jws"
 _ALG = "EdDSA"
 _B64 = re.compile(r"^[A-Za-z0-9_-]+$")
 _HASH = re.compile(r"^sha256:[a-f0-9]{64}$")
@@ -26,7 +27,7 @@ _SCHEMA = {
                  "taskId", "planHash", "capabilities", "resources",
                  "issuedAt", "notBefore", "expiresAt", "nonce"],
     "properties": {
-        "schemaVersion": {"const": 1},
+        "schemaVersion": {"enum": [1, 2]},
         "issuer": {"type": "string", "minLength": 1, "maxLength": 256},
         "audience": {"type": "string", "minLength": 1, "maxLength": 256},
         "approvalId": {"type": "string", "minLength": 8, "maxLength": 128},
@@ -45,7 +46,19 @@ _SCHEMA = {
         "notBefore": {"type": "string", "format": "date-time"},
         "expiresAt": {"type": "string", "format": "date-time"},
         "nonce": {"type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$"},
+        "policyDecisionId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "policyDecisionDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
     },
+    "allOf": [{
+        "if": {"properties": {"schemaVersion": {"const": 2}}, "required": ["schemaVersion"]},
+        "then": {"required": ["policyDecisionId", "policyDecisionDigest"]}
+    }, {
+        "if": {"properties": {"schemaVersion": {"const": 1}}, "required": ["schemaVersion"]},
+        "then": {"not": {"anyOf": [
+            {"required": ["policyDecisionId"]},
+            {"required": ["policyDecisionDigest"]}
+        ]}}
+    }]
 }
 _VALIDATOR = Draft202012Validator(_SCHEMA, format_checker=FormatChecker())
 
@@ -90,7 +103,9 @@ def _resources(items: list[dict]) -> list[dict]:
 def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
                            now: str, *, trust_snapshot: dict | None,
                            expected_issuer: str, expected_audience: str,
-                           revoked_approval_ids: set[str] | None = None) -> dict:
+                           revoked_approval_ids: set[str] | None = None,
+                           expected_policy_decision_id: str | None = None,
+                           expected_policy_decision_digest: str | None = None) -> dict:
     """Verify the strict compact-JWS profile; every malformed condition denies."""
     def deny(code):
         return {"valid": False, "reasonCode": code}
@@ -108,8 +123,14 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
         signature = _decode(parts[2])
         if set(header) != {"alg", "kid", "typ", "v"}:
             return deny("INVALID_PROTECTED_HEADER")
-        if (header.get("alg"), header.get("typ"), header.get("v")) != (_ALG, _TYP, 1):
+        version = claims.get("schemaVersion")
+        expected_typ = _TYP_V2 if version == 2 else _TYP_V1
+        expected_header_version = 2 if version == 2 else 1
+        if (header.get("alg"), header.get("typ"), header.get("v")) != (
+                _ALG, expected_typ, expected_header_version):
             return deny("UNSUPPORTED_JWS_PROFILE")
+        if version not in {1, 2}:
+            return deny("UNSUPPORTED_APPROVAL_VERSION")
         kid = header.get("kid")
         if not isinstance(kid, str) or not kid or len(kid) > 128:
             return deny("INVALID_KEY_ID")
@@ -137,9 +158,28 @@ def verify_signed_approval(token: str, approval: dict, task: dict, plan: dict,
             return deny("SIGNATURE_INVALID")
         if not _VALIDATOR.is_valid(claims):
             return deny("INVALID_CLAIMS")
-        if (not _valid("Approval", approval) or not _valid("Task", task)
+        approval_v1_projection = {k: approval[k] for k in (
+            "schemaVersion", "approvalId", "taskId", "planHash", "capabilities",
+            "resources", "approverId", "approvedAt", "expiresAt", "nonce"
+        )} if isinstance(approval, dict) and all(k in approval for k in (
+            "schemaVersion", "approvalId", "taskId", "planHash", "capabilities",
+            "resources", "approverId", "approvedAt", "expiresAt", "nonce"
+        )) else approval
+        if (not _valid("Approval", approval_v1_projection) or not _valid("Task", task)
                 or not _valid("Plan", plan)):
             return deny("INVALID_BOUND_RECORD_CONTRACT")
+        if version == 2:
+            if (not isinstance(expected_policy_decision_id, str)
+                    or not isinstance(expected_policy_decision_digest, str)):
+                return deny("POLICY_DECISION_BINDING_CONTEXT_REQUIRED")
+            if (claims.get("policyDecisionId") != expected_policy_decision_id
+                    or approval.get("policyDecisionId") != expected_policy_decision_id):
+                return deny("POLICY_DECISION_ID_MISMATCH")
+            if (claims.get("policyDecisionDigest") != expected_policy_decision_digest
+                    or approval.get("policyDecisionDigest") != expected_policy_decision_digest):
+                return deny("POLICY_DECISION_DIGEST_MISMATCH")
+        elif expected_policy_decision_id is not None or expected_policy_decision_digest is not None:
+            return deny("APPROVAL_VERSION_BINDING_MISMATCH")
         if claims["issuer"] != expected_issuer:
             return deny("ISSUER_MISMATCH")
         if claims["audience"] != expected_audience:
