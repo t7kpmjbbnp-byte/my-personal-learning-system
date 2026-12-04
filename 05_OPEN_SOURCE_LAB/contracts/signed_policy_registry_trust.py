@@ -125,9 +125,9 @@ def _verify_jws(token, kind, now, trust, issuer, audience, revoked_ids):
         return {"valid":True,"claims":claims,"keyId":kid}
     except InvalidSignature:
         return _deny("SIGNATURE_INVALID")
-    except (KeyError, TypeError, ValueError, UnicodeDecodeError,
-            json.JSONDecodeError, OverflowError):
-        return _deny("MALFORMED_SIGNED_ARTIFACT")
+    except Exception as exc:
+        # Fail closed while preserving a bounded diagnostic class for synthetic CI.
+        return _deny("MALFORMED_SIGNED_ARTIFACT:" + type(exc).__name__)
 
 def verify_signed_registry_snapshot(token, now, *, trust_snapshot,
                                     expected_issuer, expected_audience,
