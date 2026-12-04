@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _PLAN_HASH = re.compile(r"^sha256:[a-f0-9]{64}$")
 _TASK_ID = re.compile(r"^task_[A-Za-z0-9_-]{8,80}$")
 _NONCE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
@@ -104,7 +104,14 @@ class SQLiteSafetyLedger:
                     approved_at TEXT NOT NULL,
                     expires_at TEXT NOT NULL,
                     nonce_hash TEXT NOT NULL UNIQUE,
-                    recorded_at TEXT NOT NULL
+                    recorded_at TEXT NOT NULL,
+                    policy_decision_id TEXT,
+                    policy_decision_digest TEXT,
+                    CHECK (
+                        (policy_decision_id IS NULL AND policy_decision_digest IS NULL)
+                        OR
+                        (policy_decision_id IS NOT NULL AND policy_decision_digest IS NOT NULL)
+                    )
                 );
 
                 CREATE TABLE IF NOT EXISTS nonce_reservations (
@@ -194,8 +201,27 @@ class SQLiteSafetyLedger:
                     "INSERT INTO ledger_meta(singleton, schema_version) VALUES (1, ?)",
                     (_SCHEMA_VERSION,),
                 )
+            elif row["schema_version"] == 1:
+                columns = {item["name"] for item in connection.execute(
+                    "PRAGMA table_info(approval_records)"
+                ).fetchall()}
+                if "policy_decision_id" not in columns:
+                    connection.execute("ALTER TABLE approval_records ADD COLUMN policy_decision_id TEXT")
+                if "policy_decision_digest" not in columns:
+                    connection.execute("ALTER TABLE approval_records ADD COLUMN policy_decision_digest TEXT")
+                connection.execute(
+                    "UPDATE ledger_meta SET schema_version = ? WHERE singleton = 1",
+                    (_SCHEMA_VERSION,),
+                )
+                connection.commit()
             elif row["schema_version"] != _SCHEMA_VERSION:
                 raise RuntimeError("unsupported safety ledger schema version")
+            else:
+                columns = {item["name"] for item in connection.execute(
+                    "PRAGMA table_info(approval_records)"
+                ).fetchall()}
+                if not {"policy_decision_id", "policy_decision_digest"}.issubset(columns):
+                    raise RuntimeError("safety ledger schema metadata does not match approval_records")
         finally:
             connection.close()
 
@@ -209,8 +235,17 @@ class SQLiteSafetyLedger:
         )
         if any(key not in approval for key in required):
             raise ValueError("approval is missing required fields")
-        if approval["schemaVersion"] != 1:
+        if approval["schemaVersion"] not in (1, 2):
             raise ValueError("unsupported approval schemaVersion")
+        if approval["schemaVersion"] == 2:
+            if (not isinstance(approval.get("policyDecisionId"), str)
+                    or not _APPROVAL_ID.fullmatch(approval["policyDecisionId"])):
+                raise ValueError("invalid policyDecisionId")
+            if (not isinstance(approval.get("policyDecisionDigest"), str)
+                    or not _PLAN_HASH.fullmatch(approval["policyDecisionDigest"])):
+                raise ValueError("invalid policyDecisionDigest")
+        elif "policyDecisionId" in approval or "policyDecisionDigest" in approval:
+            raise ValueError("v1 approval cannot contain v2 policy decision bindings")
         if not isinstance(approval["approvalId"], str) or not _APPROVAL_ID.fullmatch(approval["approvalId"]):
             raise ValueError("invalid approvalId")
         if not isinstance(approval["taskId"], str) or not _TASK_ID.fullmatch(approval["taskId"]):
@@ -251,6 +286,8 @@ class SQLiteSafetyLedger:
                 approval["resources"],
                 key=lambda item: (item["resourceId"], item["scope"], item.get("version", "")),
             )),
+            "policy_decision_id": approval.get("policyDecisionId"),
+            "policy_decision_digest": approval.get("policyDecisionDigest"),
         }
 
     def reserve_approval(self, approval: dict[str, Any], now: str) -> bool:
@@ -275,11 +312,11 @@ class SQLiteSafetyLedger:
                     INSERT INTO approval_records(
                         approval_id, task_id, plan_hash, capabilities_json,
                         resources_json, approver_id, approved_at, expires_at,
-                        nonce_hash, recorded_at
+                        nonce_hash, recorded_at, policy_decision_id, policy_decision_digest
                     ) VALUES (
                         :approval_id, :task_id, :plan_hash, :capabilities_json,
                         :resources_json, :approver_id, :approved_at, :expires_at,
-                        :nonce_hash, :recorded_at
+                        :nonce_hash, :recorded_at, :policy_decision_id, :policy_decision_digest
                     )
                     """,
                     values,
@@ -294,7 +331,13 @@ class SQLiteSafetyLedger:
             self._append_event(
                 connection, "approval_reserved", "approval",
                 values["approval_id"], values["recorded_at"],
-                {"taskId": values["task_id"], "planHash": values["plan_hash"]},
+                {
+                    "taskId": values["task_id"],
+                    "planHash": values["plan_hash"],
+                    **({"policyDecisionId": values["policy_decision_id"],
+                        "policyDecisionDigest": values["policy_decision_digest"]}
+                       if values["policy_decision_id"] is not None else {}),
+                },
             )
         return True
 

@@ -204,5 +204,87 @@ class SQLiteSafetyLedgerTests(unittest.TestCase):
             self.reserve_fixture(approval=invalid)
 
 
+
+    def test_v2_approval_persists_policy_decision_binding_and_replay_after_reopen(self):
+        approval = approval_fixture()
+        approval.update({
+            "schemaVersion": 2,
+            "policyDecisionId": "decision_synthetic_001",
+            "policyDecisionDigest": "sha256:" + "b" * 64,
+        })
+        self.assertTrue(self.reserve_fixture(approval=approval))
+        reopened = SQLiteSafetyLedger(self.db_path)
+        stored = reopened.get_approval(approval["approvalId"])
+        self.assertEqual(stored["policy_decision_id"], approval["policyDecisionId"])
+        self.assertEqual(stored["policy_decision_digest"], approval["policyDecisionDigest"])
+        self.assertFalse(reopened.reserve_approval(approval, NOW))
+        self.assertEqual(len(reopened.list_events("approval")), 1)
+
+    def test_v2_approval_requires_both_policy_decision_bindings(self):
+        for missing in ("policyDecisionId", "policyDecisionDigest"):
+            approval = approval_fixture()
+            approval["schemaVersion"] = 2
+            approval["policyDecisionId"] = "decision_synthetic_001"
+            approval["policyDecisionDigest"] = "sha256:" + "b" * 64
+            approval.pop(missing)
+            with self.subTest(missing=missing):
+                with self.assertRaises(ValueError):
+                    self.reserve_fixture(approval=approval)
+        invalid = approval_fixture()
+        invalid.update({
+            "schemaVersion": 2,
+            "policyDecisionId": "short",
+            "policyDecisionDigest": "sha256:" + "b" * 64,
+        })
+        with self.assertRaises(ValueError):
+            self.reserve_fixture(approval=invalid)
+
+    def test_v1_database_migrates_without_losing_existing_approval(self):
+        legacy_path = Path(self.temp_dir.name) / "legacy-v1.sqlite3"
+        nonce_hash = __import__("hashlib").sha256(
+            b"legacy-nonce-000001"
+        ).hexdigest()
+        connection = sqlite3.connect(legacy_path)
+        try:
+            connection.executescript("""
+                CREATE TABLE ledger_meta (
+                    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                    schema_version INTEGER NOT NULL
+                );
+                INSERT INTO ledger_meta(singleton, schema_version) VALUES (1, 1);
+                CREATE TABLE approval_records (
+                    approval_id TEXT PRIMARY KEY, task_id TEXT NOT NULL,
+                    plan_hash TEXT NOT NULL, capabilities_json TEXT NOT NULL,
+                    resources_json TEXT NOT NULL, approver_id TEXT NOT NULL,
+                    approved_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+                    nonce_hash TEXT NOT NULL UNIQUE, recorded_at TEXT NOT NULL
+                );
+            """)
+            connection.execute("""
+                INSERT INTO approval_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                "approval_legacy_001", "task_synthetic_001",
+                "sha256:" + "a" * 64, '["fixture.read"]',
+                '[{"resourceId":"fixture-001","scope":"metadata-read"}]',
+                "legacy-human", NOW, "2026-12-05T15:00:00Z",
+                nonce_hash, NOW,
+            ))
+            connection.commit()
+        finally:
+            connection.close()
+
+        migrated = SQLiteSafetyLedger(legacy_path)
+        stored = migrated.get_approval("approval_legacy_001")
+        self.assertIsNotNone(stored)
+        self.assertIsNone(stored["policy_decision_id"])
+        self.assertIsNone(stored["policy_decision_digest"])
+        check = sqlite3.connect(legacy_path)
+        try:
+            self.assertEqual(
+                check.execute("SELECT schema_version FROM ledger_meta").fetchone()[0], 2
+            )
+        finally:
+            check.close()
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

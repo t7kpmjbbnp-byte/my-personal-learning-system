@@ -13,6 +13,8 @@ from permission_gate_prototype import canonical_plan_hash
 from signed_policy_registry_trust import canonical_bytes, digest, verify_signed_policy_and_registry
 from trust_root_snapshot_manager import TrustSnapshotManager
 from unified_signed_trust_chain import verify_unified_trust_chain
+from sqlite_safety_ledger import SQLiteSafetyLedger
+from signed_approval_v2_ledger_adapter import verify_and_record_signed_approval_v2
 
 NOW = "2026-12-04T16:00:00Z"
 AUD = "sach-troi.synthetic-coordinator"
@@ -395,6 +397,60 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
         result = self.verify()
         self.assertIn("TRUST_KEY_PURPOSE_MISMATCH", result["reasonCode"])
 
+
+
+    def test_signed_approval_v2_ledger_adapter_persists_policy_binding_and_replay(self):
+        ledger = SQLiteSafetyLedger(Path(self.temp.name) / "approval-v2-ledger.sqlite3")
+        args = {
+            "manager": self.manager,
+            "registry_token": self.registry_token,
+            "policy_token": self.policy_token,
+            "approval_token": self.approval_token,
+            "approval": self.approval,
+            "task": self.task,
+            "plan": self.plan,
+            "policy_bundle": self.bundle,
+            "now": NOW,
+            "registry_issuer": REG_ISS,
+            "policy_issuer": POL_ISS,
+            "approval_issuer": APP_ISS,
+            "audience": AUD,
+            "identity_verifier": lambda approver, approval_id, nonce: (
+                approver == "synthetic-approver"
+                and approval_id == self.approval["approvalId"]
+                and nonce == self.approval["nonce"]
+            ),
+            "minimum_registry_sequence": 7,
+        }
+        first = verify_and_record_signed_approval_v2(ledger=ledger, **args)
+        self.assertTrue(first["valid"], first)
+        self.assertEqual(first["ledger"], "SQLITE_APPROVAL_V2_RECORDED")
+        stored = ledger.get_approval(self.approval["approvalId"])
+        self.assertEqual(stored["policy_decision_id"], self.approval["policyDecisionId"])
+        self.assertEqual(stored["policy_decision_digest"], self.approval["policyDecisionDigest"])
+
+        reopened = SQLiteSafetyLedger(Path(self.temp.name) / "approval-v2-ledger.sqlite3")
+        replay = verify_and_record_signed_approval_v2(ledger=reopened, **args)
+        self.assertFalse(replay["valid"])
+        self.assertIn("NONCE_ALREADY_USED_OR_RESERVATION_FAILED", replay["reasonCode"])
+        persisted = reopened.get_approval(self.approval["approvalId"])
+        self.assertEqual(persisted["policy_decision_id"], self.approval["policyDecisionId"])
+        self.assertEqual(persisted["policy_decision_digest"], self.approval["policyDecisionDigest"])
+        self.assertEqual(len(reopened.list_events("approval")), 1)
+
+    def test_signed_approval_v2_adapter_rejects_v1_before_ledger_write(self):
+        ledger = SQLiteSafetyLedger(Path(self.temp.name) / "approval-v1-rejected.sqlite3")
+        with self.assertRaises(ValueError):
+            verify_and_record_signed_approval_v2(
+                ledger=ledger, approval={"schemaVersion": 1}, now=NOW,
+                manager=self.manager, registry_token=self.registry_token,
+                policy_token=self.policy_token, approval_token=self.approval_token,
+                task=self.task, plan=self.plan, policy_bundle=self.bundle,
+                registry_issuer=REG_ISS, policy_issuer=POL_ISS,
+                approval_issuer=APP_ISS, audience=AUD,
+                identity_verifier=lambda *_: True,
+            )
+        self.assertEqual(ledger.list_events("approval"), [])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
