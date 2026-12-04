@@ -132,6 +132,7 @@ def verify_unified_trust_chain(
         gate_approval = {k: v for k, v in approval.items() if k not in {
             "policyDecisionId", "policyDecisionDigest"
         }}
+        gate_approval["schemaVersion"] = 1
         gate = verify_approval(
             gate_approval, task, plan, decision, now,
             policy_decision_verifier=lambda candidate: (
