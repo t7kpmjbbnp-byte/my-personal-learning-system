@@ -25,13 +25,13 @@ Duplicate key IDs, unsupported purposes/statuses, malformed key material, invali
 
 ## Persistence and anti-rollback
 
-TrustSnapshotManager stores the current snapshot and append-only sequence history in SQLite. Installation uses BEGIN IMMEDIATE, a unique sequence key, busy_timeout, WAL mode and synchronous=FULL. A lower sequence is rejected. Reinstalling the exact same sequence/digest is idempotent; the same sequence with a different digest conflicts. State survives process restart.
+TrustSnapshotManager stores the current snapshot and append-only sequence history in SQLite. Installation uses BEGIN IMMEDIATE, a unique sequence key, busy_timeout, WAL mode and synchronous=FULL. Every database connection is explicitly closed after each operation, including read paths, to avoid file-handle leaks on Windows. A lower sequence is rejected. Reinstalling the exact same sequence/digest is idempotent; the same sequence with a different digest conflicts. State survives process restart.
 
 The test suite exercises independent processes racing to install different snapshots at the same sequence. This demonstrates local SQLite serialization under the tested environment only; it does not prove multi-host, network-filesystem, power-loss, backup/restore or adversarial database-owner safety.
 
 ## Rotation and revocation
 
-Subordinate key rotation is represented by publishing a higher-sequence root-signed snapshot containing a new key ID and public key. The old key can be retained as verify-only until its verification window ends; new artifacts must be signed by the new active key. Revocation is applied from the latest accepted snapshot to key IDs and artifact IDs.
+Subordinate key rotation is represented by publishing a higher-sequence root-signed snapshot containing a new key ID and public key. The old key can be retained as verify-only until its verification window ends; new artifacts must be signed by the new active key. Key resolution requires the artifact's signed issuance time and rejects artifacts issued after `signingNotAfter`, even when the old public key remains available for verification until `notAfter`. Revocation is applied from the latest accepted snapshot to key IDs and artifact IDs; callers must check artifact revocation as well as key trust.
 
 Bootstrap root rotation is deliberately not automated. It requires a separately authenticated operator ceremony to pin a new root key, with an independently reviewed transition procedure (for example, dual-control and out-of-band confirmation). Replacing the pin through an untrusted snapshot would defeat the root of trust.
 
