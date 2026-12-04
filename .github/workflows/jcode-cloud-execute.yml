@@ -186,6 +186,20 @@ jobs:
           PY
           python -m unittest discover -s scripts -p 'test_*.py' -v
           python scripts/validate_jcode_benchmark.py "$RUNNER_TEMP/cloud-task/benchmark-report.md" --json-out "$RUNNER_TEMP/cloud-task/benchmark-score.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "cloud-task" / "benchmark-score.json"
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["run"] = {
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
+              "commit_sha": os.environ["GITHUB_SHA"],
+              "model": "qwen3:0.6b",
+              "jcode_commit": "57ef87ac5efc7c53a1b66b5b884ef4104798623e",
+          }
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          PY
       - name: Ensure repository unchanged
         if: always()
         run: |
@@ -199,6 +213,8 @@ jobs:
           {
             echo "## JCode cloud task"
             echo "- Run ID: $GITHUB_RUN_ID"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Run URL: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "- Scope: $TASK_SCOPE"
             echo "- Runner: GitHub-hosted ubuntu-latest"
             echo "- Model: Ollama qwen3:0.6b"
