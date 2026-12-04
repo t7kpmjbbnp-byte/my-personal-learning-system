@@ -109,7 +109,7 @@ class TrustRootSnapshotManagerTests(unittest.TestCase):
     def test_key_rotation_adds_new_version_and_retires_old(self):
         self.store.install(self.token1,NOW)
         next_registry=Ed25519PrivateKey.generate()
-        rotated=sample_payload(next_registry,self.policy)
+        rotated=sample_payload(self.registry,self.policy)
         rotated["trustVersion"]="trust-v2"
         rotated["keys"][0]["status"]="verify-only"
         rotated["keys"][0]["notAfter"]="2027-02-01T00:00:00Z"
@@ -118,11 +118,13 @@ class TrustRootSnapshotManagerTests(unittest.TestCase):
         token=make_snapshot(self.root,rotated,2,expires_at="2027-02-02T00:00:00Z")
         self.assertTrue(self.store.install(token,NOW)["accepted"])
         self.assertTrue(self.store.key_for("registry-key-v2","registry-signing",NOW,artifact_issued_at=NOW)["accepted"])
-        self.assertTrue(self.store.key_for("registry-key-v1","registry-signing",NOW,artifact_issued_at=NOW)["accepted"])
+        old_key=self.store.key_for("registry-key-v1","registry-signing",NOW,artifact_issued_at=NOW)
+        self.assertTrue(old_key["accepted"])
+        self.assertEqual(old_key["key"]["publicKey"],public_b64(self.registry))
 
     def test_verify_only_key_rejects_artifact_after_signing_window(self):
         self.store.install(self.token1,NOW)
-        rotated=sample_payload(Ed25519PrivateKey.generate(),self.policy)
+        rotated=sample_payload(self.registry,self.policy)
         rotated["trustVersion"]="trust-v2"
         rotated["keys"][0]["status"]="verify-only"
         rotated["keys"][0]["notAfter"]="2027-02-01T00:00:00Z"
