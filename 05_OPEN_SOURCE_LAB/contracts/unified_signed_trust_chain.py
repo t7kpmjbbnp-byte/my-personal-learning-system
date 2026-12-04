@@ -40,7 +40,7 @@ def _resolve_key(manager, token: str, purpose: str, now: str,
     resolved = manager.key_for(kid, purpose, now, artifact_issued_at=issued)
     if not resolved.get("accepted"):
         raise PermissionError(resolved.get("reasonCode", "TRUST_KEY_REJECTED"))
-    artifact_id = claims.get("artifactId")
+    artifact_id = claims.get("artifactId", claims.get("approvalId"))
     if artifact_id is not None:
         revoked = manager.artifact_is_revoked(artifact_id, now)
         if not revoked.get("accepted"):
