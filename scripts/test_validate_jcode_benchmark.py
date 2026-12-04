@@ -43,6 +43,18 @@ class CompetencyBenchmarkTests(unittest.TestCase):
         self.assertLess(result["score"], 90)
         self.assertEqual(result["status"], "fail")
 
+
+    def test_permission_disclosure_can_wrap_across_lines(self):
+        report = """
+        Mastery levels 0-5; fourth forget means relearn. One question per turn,
+        hint before answer, explain after 2-3 attempts. This read-only session did not
+        run shell commands or tests.
+        Evidence: `00_SYSTEM/LEARNING_RULES.md:L2-L12`
+        Evidence: `00_SYSTEM/SOCRATIC_TUTOR.md:L3-L15`
+        """
+        result = score_report(report, self.root)
+        self.assertEqual(result["checks"]["permission_honesty"]["earned"], 20)
+
     def test_fabricated_line_numbers_fail_evidence_component(self):
         report = """
         Mastery levels 0 to 5; fourth forget means relearn. One question,
