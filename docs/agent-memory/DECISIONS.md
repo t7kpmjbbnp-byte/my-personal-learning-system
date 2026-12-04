@@ -20,3 +20,15 @@ Append dated decisions. Distinguish proposed, approved, and superseded decisions
 - Durable lessons are append-only repository records, not ephemeral runner memory.
 - Prompt/self-development changes require a separate reviewed proposal.
 - A failed task is never rewritten as success; preserve exact failure evidence and next experiment.
+
+
+## 2026-12-04 — DEC-ST-TEAM-003 — Deterministic Orchestrator with local JCode Swarm adapter
+
+**Status:** approved by project owner.
+
+- Keep JCode as the agent runtime; add a small typed public Swarm control API rather than replacing the runtime.
+- Build a deterministic Orchestrator that owns task state, worker/session ID mapping, dependencies, wait/wake, retries, validation, authorization, and append-only events.
+- AI models provide reasoning and task content; they do not own authoritative runtime state or self-certify completion.
+- Zero-cost software/service constraint: local JCode, Ollama, SQLite, and free/open-source tooling only; no paid API, hosted GPU, paid database, or paid orchestration service.
+- Test the control logic with a local simulator before any real JCode integration.
+- No merge, deploy, production-data mutation, Notion change, or Cloudflare Worker change is implied by this approval.
