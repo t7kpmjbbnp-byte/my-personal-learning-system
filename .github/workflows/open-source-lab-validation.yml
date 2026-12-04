@@ -1,7 +1,6 @@
 name: Open Source Lab validation
 
-# Keep validation useful while the research-lab scripts are being introduced.
-# The Dropbox watcher tests run independently of optional benchmark fixtures.
+# Existing lab validation plus cross-platform, offline contract checks.
 on:
   pull_request:
     paths:
@@ -14,6 +13,28 @@ permissions:
   contents: read
 
 jobs:
+  contracts-synthetic:
+    name: Synthetic contracts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned JSON Schema test dependency
+        run: python -m pip install -r 05_OPEN_SOURCE_LAB/contracts/requirements-test.txt
+      - name: Validate versioned schemas and adversarial fixtures
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/contracts -p "test_*.py" -v
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 8

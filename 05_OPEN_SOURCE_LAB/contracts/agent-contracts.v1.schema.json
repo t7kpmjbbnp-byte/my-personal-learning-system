@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sach-troi.local/schemas/agent-contracts.v1.schema.json",
+  "title": "SÁCH TRỜI Agent Safety Contracts v1",
+  "description": "Versioned, data-only contracts for offline synthetic tests. These schemas do not implement authentication, authorization, durable storage, or execution enforcement.",
+  "$defs": {
+    "ResourceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resourceId", "scope"],
+      "properties": {
+        "resourceId": {"type": "string", "minLength": 1, "maxLength": 256},
+        "scope": {"type": "string", "enum": ["metadata-read", "content-read", "workspace-write", "artifact-write"]},
+        "version": {"type": "string", "maxLength": 128}
+      }
+    },
+    "Task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "taskId", "createdAt", "requestedBy", "goal", "requestedCapabilities", "resources", "risk"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "requestedBy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["subjectId", "channel"],
+          "properties": {
+            "subjectId": {"type": "string", "minLength": 1, "maxLength": 128},
+            "channel": {"type": "string", "enum": ["human", "scheduled-job", "system"]}
+          }
+        },
+        "goal": {"type": "string", "minLength": 1, "maxLength": 2000},
+        "requestedCapabilities": {"type": "array", "items": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._:-]{0,127}$"}, "uniqueItems": true},
+        "resources": {"type": "array", "items": {"$ref": "#/$defs/ResourceScope"}, "uniqueItems": true},
+        "risk": {"type": "string", "enum": ["low", "medium", "high", "critical"]}
+      }
+    },
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "taskId", "planId", "createdAt", "steps", "planHash"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "planId": {"type": "string", "pattern": "^plan_[A-Za-z0-9_-]{8,80}$"},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stepId", "operation", "capability", "resourceId", "inputDigest"],
+            "properties": {
+              "stepId": {"type": "string", "pattern": "^step_[A-Za-z0-9_-]{4,80}$"},
+              "operation": {"type": "string", "pattern": "^[a-z][a-z0-9.-]{1,63}$"},
+              "capability": {"type": "string", "minLength": 1, "maxLength": 128},
+              "resourceId": {"type": "string", "minLength": 1, "maxLength": 256},
+              "inputDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}
+            }
+          }
+        },
+        "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}
+      }
+    },
+    "PolicyDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "decisionId", "taskId", "planHash", "decision", "policyVersion", "evaluatedAt", "allowedCapabilities", "deniedCapabilities", "reasonCodes"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "decisionId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "decision": {"type": "string", "enum": ["allow", "deny", "needs-review"]},
+        "policyVersion": {"type": "string", "minLength": 1, "maxLength": 64},
+        "evaluatedAt": {"type": "string", "format": "date-time"},
+        "allowedCapabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "deniedCapabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "reasonCodes": {"type": "array", "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}}
+      }
+    },
+    "Approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "approvalId", "taskId", "planHash", "capabilities", "resources", "approverId", "approvedAt", "expiresAt", "nonce"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "approvalId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "capabilities": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "resources": {"type": "array", "items": {"$ref": "#/$defs/ResourceScope"}, "uniqueItems": true},
+        "approverId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "approvedAt": {"type": "string", "format": "date-time"},
+        "expiresAt": {"type": "string", "format": "date-time"},
+        "nonce": {"type": "string", "pattern": "^[A-Za-z0-9_-]{16,128}$"}
+      }
+    },
+    "ExecutionClaim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "claimId", "idempotencyKey", "taskId", "planHash", "approvalId", "claimedAt", "state"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "claimId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "idempotencyKey": {"type": "string", "minLength": 16, "maxLength": 256},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "approvalId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "claimedAt": {"type": "string", "format": "date-time"},
+        "state": {"type": "string", "enum": ["claimed", "completed", "uncertain"]}
+      }
+    },
+    "ExecutionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "taskId", "planHash", "claimId", "status", "startedAt", "finishedAt", "artifactDigests"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "planHash": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"},
+        "claimId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "status": {"type": "string", "enum": ["succeeded", "failed", "partial", "blocked", "uncertain"]},
+        "startedAt": {"type": "string", "format": "date-time"},
+        "finishedAt": {"type": "string", "format": "date-time"},
+        "artifactDigests": {"type": "array", "items": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}},
+        "errorCode": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{1,63}$"}
+      }
+    },
+    "EvidenceEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "eventId", "taskId", "eventType", "occurredAt", "actorType", "actorId", "references", "payloadDigest"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "eventId": {"type": "string", "minLength": 8, "maxLength": 128},
+        "taskId": {"type": "string", "pattern": "^task_[A-Za-z0-9_-]{8,80}$"},
+        "eventType": {"type": "string", "enum": ["task-created", "plan-created", "policy-decided", "approval-verified", "claim-recorded", "execution-finished", "execution-blocked"]},
+        "occurredAt": {"type": "string", "format": "date-time"},
+        "actorType": {"type": "string", "enum": ["human", "coordinator", "policy-gate", "approval-verifier", "executor", "system"]},
+        "actorId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "references": {"type": "array", "items": {"type": "string", "maxLength": 256}},
+        "payloadDigest": {"type": "string", "pattern": "^sha256:[a-f0-9]{64}$"}
+      }
+    }
+  }
+}
