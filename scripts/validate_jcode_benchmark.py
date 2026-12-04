@@ -32,7 +32,7 @@ def score_report(report: str, repo_root: Path) -> dict:
                 re.search(r"\b0\s*(?:to|[-–])\s*5\b", report, re.I)
                 and re.search(r"fourth|4th", report, re.I)
                 and re.search(r"forget", report, re.I)
-                and re.search(r"relearn|re-study|re-study|study again", report, re.I)
+                and re.search(r"relearn|re-study|study again", report, re.I)
             ) else 0,
             "detail": "Requires levels 0–5, fourth forget, and relearning",
         },
@@ -60,8 +60,8 @@ def score_report(report: str, repo_root: Path) -> dict:
         "benchmark": "jcode-competency-v1",
         "score": total,
         "max_score": 100,
-        "status": "pass" if total >= 80 else "fail",
-        "passing_threshold": 80,
+        "status": "pass" if total >= 90 else "fail",
+        "passing_threshold": 90,
         "checks": checks,
         "evidence_validation": evidence,
         "limitations": [
