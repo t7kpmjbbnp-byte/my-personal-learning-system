@@ -30,7 +30,7 @@ def fixtures():
     plan["planHash"] = canonical_plan_hash(plan)
     registry = [{
         "capability": "fixture.read", "status": "active",
-        "evidenceExpiresAt": FRESH, "allowedOperations": ["fixture.read"],
+        "evidenceExpiresAt": FRESH, "allowedOperations": ["fixture.read"],\n        "allowedScopes": ["metadata-read"],
     }]
     approval = {
         "schemaVersion": 1, "approvalId": "approval_001", "taskId": task["taskId"],
@@ -227,6 +227,14 @@ class PermissionGatePrototypeTests(unittest.TestCase):
             format_checker=FormatChecker(),
         )
         validator.validate(result)
+
+
+    def test_resource_scope_not_allowlisted_is_denied(self):
+        task, plan, registry, _ = fixtures()
+        registry[0]["allowedScopes"] = ["content-read"]
+        result = evaluate_policy(task, plan, registry, NOW)
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("RESOURCE_SCOPE_NOT_ALLOWLISTED", result["reasonCodes"])
 
 
 if __name__ == "__main__":
