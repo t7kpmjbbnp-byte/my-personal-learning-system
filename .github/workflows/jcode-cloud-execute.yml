@@ -130,7 +130,7 @@ jobs:
           test -z "$(git status --porcelain)" || { git status --short; exit 1; }
       - name: Summary
         if: always()
-        run:
+        run: |
           {
             echo "## JCode cloud task"
             echo "- Run ID: $GITHUB_RUN_ID"
