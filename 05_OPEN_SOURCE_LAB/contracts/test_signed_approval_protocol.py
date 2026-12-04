@@ -165,6 +165,29 @@ class SignedApprovalProtocolTests(unittest.TestCase):
                   "expiresAt": approval["expiresAt"], "nonce": approval["nonce"]}
         Draft202012Validator(schema, format_checker=FormatChecker()).validate(claims)
 
+    def test_v2_schema_requires_exact_policy_decision_binding(self):
+        from pathlib import Path
+        schema = json.loads(Path(__file__).with_name("signed-approval.v2.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        claims = {
+            "schemaVersion": 2, "issuer": ISSUER, "audience": AUDIENCE,
+            "approvalId": self.approval["approvalId"],
+            "approverId": self.approval["approverId"],
+            "taskId": self.approval["taskId"], "planHash": self.approval["planHash"],
+            "capabilities": self.approval["capabilities"],
+            "resources": self.approval["resources"],
+            "issuedAt": self.approval["approvedAt"], "notBefore": self.approval["approvedAt"],
+            "expiresAt": self.approval["expiresAt"], "nonce": self.approval["nonce"],
+            "policyDecisionId": "decision_schema_0001",
+            "policyDecisionDigest": "sha256:" + "a" * 64,
+        }
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(claims)
+        for field in ("policyDecisionId", "policyDecisionDigest"):
+            invalid = dict(claims)
+            invalid.pop(field)
+            with self.assertRaises(Exception):
+                Draft202012Validator(schema, format_checker=FormatChecker()).validate(invalid)
+
     def test_future_not_before_fails(self):
         claims = {"schemaVersion": 1, "issuer": ISSUER, "audience": AUDIENCE,
                   "approvalId": self.approval["approvalId"], "approverId": self.approval["approverId"],
