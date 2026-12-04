@@ -69,10 +69,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          jcode provider add ollama-local \
+          # Ollama is local and does not bill this placeholder key; JCode's
+          # OpenAI-compatible client nevertheless requires a Bearer header.
+          printf 'ollama-local-placeholder\n' | jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
             --model qwen3:4b-instruct \
-            --no-api-key \
+            --api-key-stdin \
             --set-default \
             --json | tee "$RUNNER_TEMP/swarm-evidence/provider-setup.json"
           jcode --quiet --provider-profile ollama-local auth-test --no-tool-smoke \
