@@ -230,6 +230,7 @@ def verify_approval(
     plan: dict[str, Any],
     policy_decision: dict[str, Any],
     now: str,
+    policy_decision_verifier: Callable[[dict[str, Any]], bool] | None = None,
     identity_verifier: Callable[[str, str, str], bool] | None = None,
     reserve_nonce: Callable[[str, str], bool] | None = None,
 ) -> dict[str, Any]:
@@ -241,6 +242,8 @@ def verify_approval(
     def reject(reason: str) -> dict[str, Any]:
         return {"valid": False, "reasonCode": reason}
 
+    if policy_decision_verifier is None:
+        return reject("POLICY_DECISION_VERIFIER_UNAVAILABLE")
     if identity_verifier is None:
         return reject("IDENTITY_VERIFIER_UNAVAILABLE")
     if reserve_nonce is None:
@@ -251,6 +254,11 @@ def verify_approval(
         return reject("INVALID_TASK_OR_PLAN_CONTRACT")
     if not _valid("PolicyDecision", policy_decision):
         return reject("INVALID_POLICY_DECISION_CONTRACT")
+    try:
+        if policy_decision_verifier(policy_decision) is not True:
+            return reject("POLICY_DECISION_NOT_AUTHENTIC")
+    except Exception:
+        return reject("POLICY_DECISION_VERIFIER_ERROR")
     if policy_decision.get("decision") != "allow":
         return reject("POLICY_NOT_ALLOW")
     if policy_decision.get("taskId") != task.get("taskId"):
