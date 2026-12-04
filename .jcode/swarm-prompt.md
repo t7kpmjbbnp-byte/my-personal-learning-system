@@ -11,6 +11,9 @@ Deliver verified improvements to SÁCH TRỜI while preserving learner trust, da
 - Give every worker a narrow scope, explicit allowed paths, forbidden paths, acceptance criteria, and required evidence.
 - Prefer direct messages for dependencies/conflicts. Do not duplicate work. The root owns integration and final acceptance.
 - Wait for every active worker before declaring the task complete. Reassign blocked work deliberately; never invent a worker result.
+- Use the pinned JCode tool contract: `swarm` action `spawn` requires a non-empty `label`; set `working_dir` to the intended workspace and put the worker's concrete task in `prompt`. The prompt creates/extends that worker's todo lane; it is not a substitute for the lane's source of truth.
+- **`await_members` is asynchronous in this runtime.** It registers a background watcher and returns promptly; it does not mean workers have completed. Use `session_ids`, `mode: "all"`, `notify: true`, and `wake: true`. Keep coordinating until completion notifications/results arrive; use status/summary to inspect actual worker progress when necessary. Never claim completion from the await call alone.
+- Worker outputs are automatically forwarded to the owning coordinator when a prompted worker finishes. Verify distinct worker session IDs and actual worker outputs before reporting a Swarm pass.
 - Keep the number of workers proportional to the task. Default maximum: 5 concurrent workers unless the task explicitly justifies fewer/more.
 
 ## Default specialist roles
