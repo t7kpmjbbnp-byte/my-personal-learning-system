@@ -30,7 +30,8 @@ def fixtures():
     plan["planHash"] = canonical_plan_hash(plan)
     registry = [{
         "capability": "fixture.read", "status": "active",
-        "evidenceExpiresAt": FRESH, "allowedOperations": ["fixture.read"],\n        "allowedScopes": ["metadata-read"],
+        "evidenceExpiresAt": FRESH, "allowedOperations": ["fixture.read"],
+        "allowedScopes": ["metadata-read"],
     }]
     approval = {
         "schemaVersion": 1, "approvalId": "approval_001", "taskId": task["taskId"],
