@@ -173,7 +173,7 @@ jobs:
               "root_done_event_count": len(done_events),
               "root_mentions_both_workers": "Worker A" in final_text and "Worker B" in final_text,
           }
-          (evidence_dir / "swarm-validation.json").write_text(json.dumps(evidence, indent=2) + "\\n", encoding="utf-8")
+          (evidence_dir / "swarm-validation.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(evidence, indent=2))
           if not (evidence["distinct_worker_sessions"] and evidence["root_done_event_count"] and evidence["root_mentions_both_workers"]):
               raise SystemExit("Native two-worker Swarm was not proven: require two distinct successful spawn sessions and a root completion.")
