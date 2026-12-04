@@ -18,7 +18,7 @@ jobs:
   swarm-smoke:
     name: Upstream JCode + Ollama two-worker smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
@@ -41,7 +41,7 @@ jobs:
           echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
 
-      - name: Install Ollama and pull Qwen3 1.7B
+      - name: Install Ollama and pull Qwen3 4B
         shell: bash
         run: |
           set -euo pipefail
@@ -54,7 +54,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:1.7b
+          ollama pull qwen3:4b
           ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
 
       - name: Install upstream JCode from pinned installer source
@@ -97,7 +97,7 @@ jobs:
           # Do not add a fake key: it can hide a routing/auth-header defect.
           jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
-            --model qwen3:1.7b \
+            --model qwen3:4b \
             --no-api-key \
             --auth none \
             --set-default \
@@ -124,8 +124,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=10s 120s \
-            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:1.7b \
+          timeout --signal=TERM --kill-after=10s 360s \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:4b \
             run --json "/no_think\\nReply briefly to confirm that the model is ready." \
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           python - <<'PY'
@@ -163,8 +163,8 @@ jobs:
           PROMPT
           sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
           PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=10s 18m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:1.7b \
+          timeout --signal=TERM --kill-after=10s 25m \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:4b \
             run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
             | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
