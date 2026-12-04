@@ -44,7 +44,7 @@ class FixtureExecutorInputTests(unittest.TestCase):
         task0, plan, policy, approval, fixtures = setup_case()
         with tempfile.TemporaryDirectory() as directory:
             ledger = SQLiteSafetyLedger(Path(directory) / "ledger.sqlite3")
-            return execute_fixture_plan(
+            result = execute_fixture_plan(
                 approval=approval,
                 task=task0 if task is None else task,
                 plan=plan,
