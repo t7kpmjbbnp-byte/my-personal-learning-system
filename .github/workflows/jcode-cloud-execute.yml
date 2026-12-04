@@ -97,6 +97,7 @@ jobs:
           PROMPT
           jcode provider add ollama-cloud --base-url http://127.0.0.1:11434/v1 --model qwen3:0.6b --no-api-key --auth none --set-default --json
       - name: Verify model
+        id: verify_model
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 120s jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-cloud --model qwen3:0.6b run --json "Confirm that the cloud model is ready in one short sentence." | tee "$RUNNER_TEMP/model-preflight.json"
@@ -151,7 +152,7 @@ jobs:
           python -m unittest discover -s scripts -p 'test_*.py' -v
           python scripts/validate_jcode_report.py "$RUNNER_TEMP/cloud-task/task-report.md" --json-out "$RUNNER_TEMP/cloud-task/evidence-validation.json"
       - name: Run JCode competency benchmark v1
-        if: success()
+        if: always() && steps.verify_model.outcome == 'success'
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/cloud-task"
