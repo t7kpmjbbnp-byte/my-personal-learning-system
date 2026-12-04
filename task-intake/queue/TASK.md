@@ -2,18 +2,17 @@ JCODE-03A — STAGE 1A: VERIFY CANONICAL LEARNING CONTRACTS
 
 Read-only audit of the two canonical learning contracts. Defer assessment framework, implementation, tests, Event Log, backup/restore, Worker, Notion, and sync to later stages.
 
-Read only:
+A trusted workflow step generates a temporary .jcode-evidence.md containing the exact contents of:
 1. 00_SYSTEM/LEARNING_RULES.md
 2. 00_SYSTEM/SOCRATIC_TUTOR.md
 
-CRITICAL SEQUENCING:
-- Never issue multiple read calls in one assistant turn.
-- First call read with JSON key file_path for 00_SYSTEM/LEARNING_RULES.md. Wait for and inspect the complete result.
-- Only then call read with JSON key file_path for 00_SYSTEM/SOCRATIC_TUTOR.md. Wait for and inspect the complete result.
-- Never batch, parallelize, or repeat a successful read.
-- On failure, mark that source NOT VERIFIED; do not guess or substitute paths.
+CRITICAL RETRIEVAL CONTRACT:
+- Make exactly ONE read-tool call with JSON key file_path and value .jcode-evidence.md.
+- Wait for and inspect the complete returned evidence pack before reasoning.
+- Do not call read again, do not batch calls, and do not guess or substitute paths.
+- The pack includes original source paths, SHA-256 digests, and 1-based line numbers.
 
-Cite only observed line ranges as `path/to/file:L10-L18`. Verify:
+Cite only observed line ranges as `path/to/file:L10-L18`, using the original source paths (never cite .jcode-evidence.md). Verify:
 - learner chooses any branch; no forced sequence;
 - mastery lights 0–5 and evidence needed to increase mastery;
 - first three forget events vs fourth and later; relearning/history preservation;
