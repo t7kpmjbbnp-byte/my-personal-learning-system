@@ -196,10 +196,9 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
         payload = self.manager.current(NOW)["payload"]
         payload["keys"][1]["publicKey"] = payload["keys"][0]["publicKey"]
         token = make_root_snapshot(self.root, payload, 2)
-        self.assertTrue(self.manager.install(token, NOW)["accepted"])
-        result = self.verify()
-        self.assertFalse(result["valid"])
-        self.assertIn("TRUST_CHAIN_TRUST_KEY_PURPOSE_MISMATCH", result["reasonCode"])
+        installed = self.manager.install(token, NOW)
+        self.assertFalse(installed["accepted"])
+        self.assertEqual(installed["reasonCode"], "DUPLICATE_TRUST_PUBLIC_KEY")
 
     def test_revoked_policy_artifact_fails_before_policy_verification(self):
         payload = self.manager.current(NOW)["payload"]
