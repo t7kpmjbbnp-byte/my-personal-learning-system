@@ -208,6 +208,14 @@ class UnifiedSignedTrustChainTests(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertIn("TRUST_CHAIN_TRUST_ARTIFACT_REVOKED", result["reasonCode"])
 
+    def test_root_snapshot_revokes_signed_approval(self):
+        payload = self.manager.current(NOW)["payload"]
+        payload["revokedArtifactIds"] = ["approval_chain_0001"]
+        self.assertTrue(self.manager.install(make_root_snapshot(self.root, payload, 2), NOW)["accepted"])
+        result = self.verify()
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reasonCode"], "TRUST_CHAIN_TRUST_ARTIFACT_REVOKED")
+
     def test_wrong_root_signature_cannot_replace_snapshot(self):
         payload = self.manager.current(NOW)["payload"]
         attacker = Ed25519PrivateKey.generate()
