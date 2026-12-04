@@ -88,7 +88,14 @@ def execute_fixture_plan(
         # The sole executor is a bounded in-memory dictionary read.
         result = deepcopy(fixture_data[resource_id])
     except Exception:
-        ledger.finish_claim(idempotency_key, "failed", now)
+        # Do not report a definite failure if the ledger could not persist the
+        # terminal transition. The operation outcome is then uncertain.
+        try:
+            finalized = ledger.finish_claim(idempotency_key, "failed", now)
+        except Exception:
+            finalized = False
+        if finalized is not True:
+            return {"status": "uncertain", "reasonCode": "CLAIM_FINALIZATION_FAILED"}
         return {"status": "failed", "reasonCode": "FIXTURE_READ_FAILED"}
     if ledger.finish_claim(idempotency_key, "succeeded", now) is not True:
         return {"status": "uncertain", "reasonCode": "CLAIM_FINALIZATION_FAILED"}
