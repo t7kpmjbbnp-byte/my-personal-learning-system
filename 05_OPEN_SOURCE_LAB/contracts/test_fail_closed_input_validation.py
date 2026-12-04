@@ -39,6 +39,19 @@ class PermissionGateMalformedInputTests(unittest.TestCase):
         self.assertIn("INVALID_REGISTRY_SCOPES", result["reasonCodes"])
 
 
+    def test_duplicate_registry_capability_is_rejected_not_last_write_wins(self):
+        task, plan, registry, _ = policy_fixtures()
+        conflicting = dict(registry[0])
+        conflicting["allowedOperations"] = ["fixture.delete"]
+        registry.append(conflicting)
+        result = evaluate_policy(
+            task, plan, registry, NOW, registry_verifier=lambda _: True
+        )
+        self.assertEqual(result["decision"], "deny")
+        self.assertIn("DUPLICATE_REGISTRY_CAPABILITY", result["reasonCodes"])
+        self.assertEqual(result["allowedCapabilities"], [])
+
+
 class FixtureExecutorInputTests(unittest.TestCase):
     def run_with(self, *, fixture_data=None, task=None):
         task0, plan, policy, approval, fixtures = setup_case()
