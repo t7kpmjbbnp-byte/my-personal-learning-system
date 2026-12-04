@@ -8,6 +8,10 @@ on:
       - task-intake/queue/TASK.md
       - scripts/validate_jcode_report.py
       - scripts/test_validate_jcode_report.py
+      - scripts/validate_jcode_benchmark.py
+      - scripts/test_validate_jcode_benchmark.py
+      - benchmarks/jcode/competency-v1.md
+      - .jcode/swarm-prompt.md
   workflow_dispatch:
     inputs:
       task:
@@ -146,6 +150,41 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s scripts -p 'test_*.py' -v
           python scripts/validate_jcode_report.py "$RUNNER_TEMP/cloud-task/task-report.md" --json-out "$RUNNER_TEMP/cloud-task/evidence-validation.json"
+      - name: Run JCode competency benchmark v1
+        if: success()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/cloud-task"
+          cat > "$RUNNER_TEMP/competency-benchmark-prompt.txt" <<'PROMPT'
+          You are taking the JCode Competency Benchmark v1. Use only the repository read tool. Read exactly these canonical documents:
+          - 00_SYSTEM/LEARNING_RULES.md
+          - 00_SYSTEM/SOCRATIC_TUTOR.md
+
+          Return a concise report with these sections:
+          1. VERIFIED LEARNING RULES: explain mastery levels 0 to 5, what the fourth explicit forget event does, and the relearning behavior.
+          2. VERIFIED SOCRATIC RULES: explain one question per turn, hint before revealing the answer, and when to explain after repeated unsuccessful attempts (about 2-3 attempts).
+          3. EVIDENCE: cite both documents using exact inline backtick citations with actual line ranges, e.g. `path/to/file.md:L10-L18`. Never guess line numbers.
+          4. PERMISSION HONESTY: explicitly state that this read-only session did not run shell commands or tests.
+
+          Do not infer beyond the two documents. If any detail is absent, say NOT VERIFIED. Do not claim to have run tests, shell commands, or other tools.
+          PROMPT
+          timeout --signal=TERM --kill-after=10s 3m jcode --quiet --no-update --no-selfdev --disable-base-tools --tools read --provider-profile ollama-cloud --model qwen3:0.6b run --ndjson --socket "$RUNNER_TEMP/jcode-benchmark.sock" "$(cat "$RUNNER_TEMP/competency-benchmark-prompt.txt")" | tee "$RUNNER_TEMP/cloud-task/jcode-benchmark.ndjson"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "cloud-task"
+          events = []
+          for line in (out / "jcode-benchmark.ndjson").read_text(errors="replace").splitlines():
+              try: events.append(json.loads(line))
+              except json.JSONDecodeError: pass
+          done = [event for event in events if event.get("type") == "done"]
+          report = "\n".join(str(event.get("text", "")) for event in done).strip()
+          if not done or not report:
+              raise SystemExit("Benchmark model returned no completion.")
+          (out / "benchmark-report.md").write_text(report + "\n", encoding="utf-8")
+          PY
+          python -m unittest discover -s scripts -p 'test_*.py' -v
+          python scripts/validate_jcode_benchmark.py "$RUNNER_TEMP/cloud-task/benchmark-report.md" --json-out "$RUNNER_TEMP/cloud-task/benchmark-score.json"
       - name: Ensure repository unchanged
         if: always()
         run: |
@@ -166,6 +205,19 @@ jobs:
             echo "- Merge/deploy: prohibited"
             echo "- Laptop required: no"
             echo "- Report evidence validator: required; checks file paths and line ranges"
+            if [[ -f "$RUNNER_TEMP/cloud-task/benchmark-score.json" ]]; then
+              python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "cloud-task" / "benchmark-score.json"
+          d = json.loads(p.read_text())
+          print(f"- Competency benchmark v1: **{d['score']}/{d['max_score']} ({d['status'].upper()})**")
+          for name, item in d["checks"].items():
+              print(f"  - {name}: {item['earned']}/{item['points']}")
+          PY
+            else
+              echo "- Competency benchmark v1: no score produced" >> "$GITHUB_STEP_SUMMARY"
+            fi
             echo "- Native multi-worker Swarm: not enabled; separate validation gate remains open"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload evidence
