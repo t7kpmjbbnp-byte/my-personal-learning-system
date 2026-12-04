@@ -178,9 +178,24 @@ def verify_signed_registry_snapshot(token, now, *, trust_snapshot,
             "issuer":claims["issuer"],"keyId":result["keyId"],
             "expiresAt":claims["expiresAt"]}
 
-def verify_signed_policy_decision(token, task, plan, registry_result, policy_bundle,
-                                  now, *, trust_snapshot, expected_issuer,
-                                  expected_audience, revoked_decision_ids=None):
+def verify_signed_policy_decision(token, task, plan, registry_token, policy_bundle,
+                                  now, *, registry_trust, trust_snapshot,
+                                  expected_registry_issuer, expected_issuer,
+                                  expected_audience, minimum_registry_sequence=0,
+                                  revoked_registry_ids=None, revoked_decision_ids=None):
+    """Verify both signed artifacts internally; caller cannot inject a fake verified registry."""
+    from permission_gate_prototype import _valid
+    if not isinstance(task,dict) or not isinstance(plan,dict) or not isinstance(policy_bundle,dict):
+        return _deny("INVALID_POLICY_CONTEXT")
+    if not _valid("Task",task) or not _valid("Plan",plan):
+        return _deny("INVALID_TASK_OR_PLAN_CONTRACT")
+    registry_result=verify_signed_registry_snapshot(
+        registry_token,now,trust_snapshot=registry_trust,
+        expected_issuer=expected_registry_issuer,expected_audience=expected_audience,
+        minimum_sequence=minimum_registry_sequence,
+        revoked_snapshot_ids=revoked_registry_ids)
+    if not registry_result["valid"]:
+        return {"valid":False,"reasonCode":"REGISTRY_"+registry_result["reasonCode"]}
     result = _verify_jws(token,"policy",now,trust_snapshot,expected_issuer,
                          expected_audience,revoked_decision_ids)
     if not result["valid"]:
@@ -190,7 +205,7 @@ def verify_signed_policy_decision(token, task, plan, registry_result, policy_bun
     required={"decisionId","taskId","planHash","decision","policyVersion",
               "policyBundleDigest","registrySnapshotDigest","allowedCapabilities",
               "deniedCapabilities","reasonCodes","evaluatedAt"}
-    if set(payload) != required:
+    if not isinstance(payload,dict) or set(payload) != required:
         return _deny("INVALID_POLICY_DECISION_PAYLOAD")
     if payload["decision"] != "allow":
         return _deny("POLICY_NOT_ALLOW")
@@ -198,14 +213,13 @@ def verify_signed_policy_decision(token, task, plan, registry_result, policy_bun
         return _deny("POLICY_TASK_MISMATCH")
     if payload["planHash"] != plan.get("planHash") or canonical_plan_hash(plan) != plan.get("planHash"):
         return _deny("POLICY_PLAN_HASH_MISMATCH")
-    if not registry_result.get("valid"):
-        return _deny("REGISTRY_NOT_VERIFIED")
     if payload["registrySnapshotDigest"] != registry_result["snapshotDigest"]:
         return _deny("POLICY_REGISTRY_BINDING_MISMATCH")
     if payload["policyBundleDigest"] != digest(policy_bundle):
         return _deny("POLICY_BUNDLE_DIGEST_MISMATCH")
     expected=sorted({step["capability"] for step in plan["steps"]})
     if (not isinstance(payload["allowedCapabilities"],list) or
+        not all(isinstance(x,str) for x in payload["allowedCapabilities"]) or
         sorted(payload["allowedCapabilities"]) != expected or
         len(set(payload["allowedCapabilities"])) != len(payload["allowedCapabilities"])):
         return _deny("POLICY_CAPABILITY_BINDING_MISMATCH")
@@ -235,7 +249,9 @@ def verify_signed_policy_decision(token, task, plan, registry_result, policy_bun
             "planHash":payload["planHash"],"policyBundleDigest":payload["policyBundleDigest"],
             "registrySnapshotDigest":payload["registrySnapshotDigest"],
             "allowedCapabilities":expected,"issuer":claims["issuer"],
-            "keyId":result["keyId"],"expiresAt":claims["expiresAt"]}
+            "keyId":result["keyId"],"expiresAt":claims["expiresAt"],
+            "registrySnapshotId":registry_result["snapshotId"],
+            "registrySequence":registry_result["sequence"]}
 
 def verify_signed_policy_and_registry(policy_token, registry_token, task, plan,
                                       policy_bundle, now, *, registry_trust,
