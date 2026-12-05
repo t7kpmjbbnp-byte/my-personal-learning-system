@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
+import { DatabaseSync } from "node:sqlite";
 import { SqliteEventStore } from "./sqlite-event-store.mjs";
 import { createChainRecord } from "./event-integrity-chain.mjs";
 
@@ -309,7 +310,6 @@ test("security boundary: privileged writer can rewrite an unanchored chain and r
 
 test("legacy database history is marked unanchored and new appends fail closed", (t) => {
   const filename = tempDb(t);
-  const { DatabaseSync } = require("node:sqlite");
   const legacy = new DatabaseSync(filename);
   legacy.exec(`
     CREATE TABLE inbox_events (
