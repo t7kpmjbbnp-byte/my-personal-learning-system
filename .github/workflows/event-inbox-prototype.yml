@@ -23,3 +23,5 @@ jobs:
           node-version: 22
       - name: Run synthetic webhook contract tests
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/github-event-inbox.test.mjs
+      - name: Run durable SQLite inbox and recovery tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/sqlite-event-store.test.mjs
