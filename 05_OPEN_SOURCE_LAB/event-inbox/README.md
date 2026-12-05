@@ -69,12 +69,15 @@ The follow-up prototype adds a Node.js `node:sqlite` adapter. It is a local refe
 - The raw request body is represented only by its SHA-256 digest; webhook secrets are never persisted.
 - Evidence rows and transition history are guarded against UPDATE/DELETE. Mutable task status is a projection; its transition history remains append-only.
 - Pending events can be materialized into deterministic coordinator tasks after restart.
-- Task claims use expiring leases; a restarted worker can reclaim an expired claim, and only the current lease owner can advance it to `review_required`.
+- Task claims use expiring leases plus random fencing tokens; an expired lease is rejected even before reclamation, and a stale worker cannot act after a new claim—even if the worker ID is reused.
+- Existing local prototype databases receive a small additive migration for the fencing-token column.
+- Receipt and enqueue transactions are tested with injected database aborts to verify all-or-nothing rollback.
 
 Run the local tests with Node 22:
 
 ```bash
 node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/sqlite-event-store.test.mjs
+# 12 tests: crash rollback, restart, concurrent duplicate receipt/claims, lease fencing and migration
 ```
 
 The tests use temporary synthetic databases and concurrent worker threads. They do not touch production data, Cloudflare, Notion, GitHub APIs, or secrets. SQLite is a single-host prototype: it does not prove multi-host durability, power-loss behavior, backup/restore, or Cloudflare Durable Object semantics. Those require separate adapter-specific tests before any deployment.
