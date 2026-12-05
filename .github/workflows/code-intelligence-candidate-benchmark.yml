@@ -104,7 +104,7 @@ jobs:
       - name: Install MCP client SDK
         run: python -m pip install --disable-pip-version-check "mcp>=1.0,<3"
       - name: Build local GitNexus index without embeddings or instruction-file changes
-        run: npx --yes gitnexus@1.6.12 analyze --index-only
+        run: npx --yes gitnexus@1.6.13-rc.256 analyze --index-only
       - name: Smoke-test GitNexus MCP query, context, impact and diff analysis
         run: python 05_OPEN_SOURCE_LAB/scripts/smoke_test_gitnexus_mcp.py --repo-root "$GITHUB_WORKSPACE"
       - name: Upload GitNexus local index evidence
@@ -134,7 +134,7 @@ jobs:
       - name: Build local GitNexus index without embeddings or instruction-file changes
         shell: pwsh
         run: |
-          npx --yes gitnexus@1.6.12 analyze --index-only --skip-embeddings
+          npx --yes gitnexus@1.6.13-rc.256 analyze --index-only --skip-embeddings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Smoke-test GitNexus MCP query, context, impact and diff analysis
         shell: pwsh
