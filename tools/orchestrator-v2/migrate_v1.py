@@ -12,6 +12,119 @@ from pathlib import Path
 from orchestrator import OrchestratorV2, canonical_json
 
 
+
+def _canonical_schema_sql(sql):
+    return " ".join((sql or "").strip().split()).lower()
+
+
+def _schema_fingerprint(conn):
+    objects = conn.execute("""
+        SELECT type, name, tbl_name, sql FROM sqlite_master
+        WHERE type IN ('table','index','trigger','view')
+          AND name NOT LIKE 'sqlite_%'
+        ORDER BY type, name
+    """).fetchall()
+    structure = []
+    for obj in objects:
+        item = {"type": obj["type"], "name": obj["name"], "table": obj["tbl_name"],
+                "sql": _canonical_schema_sql(obj["sql"])}
+        if obj["type"] == "table":
+            item["columns"] = [tuple(row) for row in conn.execute(
+                "PRAGMA table_info('" + obj["name"].replace("'", "''") + "')")]
+            item["foreign_keys"] = [tuple(row) for row in conn.execute(
+                "PRAGMA foreign_key_list('" + obj["name"].replace("'", "''") + "')")]
+            item["indexes"] = []
+            for index in conn.execute("PRAGMA index_list('" + obj["name"].replace("'", "''") + "')"):
+                item["indexes"].append({
+                    "name": index["name"], "unique": index["unique"], "origin": index["origin"],
+                    "columns": [tuple(row) for row in conn.execute(
+                        "PRAGMA index_info('" + index["name"].replace("'", "''") + "')")]
+                })
+        structure.append(item)
+    encoded = canonical_json(structure).encode("utf-8")
+    import hashlib
+    return "sha256:" + hashlib.sha256(encoded).hexdigest()
+
+
+def _expected_v1_fingerprint():
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    db.executescript("""
+    CREATE TABLE projects(project_id TEXT PRIMARY KEY, created_at REAL NOT NULL);
+    CREATE TABLE tasks(
+      task_id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects,
+      name TEXT NOT NULL, status TEXT NOT NULL, priority TEXT NOT NULL,
+      attempt INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL,
+      worker_id TEXT, result_json TEXT, evidence_json TEXT,
+      created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    CREATE TABLE workers(
+      worker_id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects,
+      session_id TEXT NOT NULL UNIQUE, task_id TEXT NOT NULL REFERENCES tasks,
+      status TEXT NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    CREATE TABLE task_dependencies(
+      task_id TEXT NOT NULL REFERENCES tasks, depends_on TEXT NOT NULL REFERENCES tasks,
+      PRIMARY KEY(task_id,depends_on), CHECK(task_id<>depends_on));
+    CREATE TABLE waits(
+      dependency_id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects,
+      coordinator_session_id TEXT NOT NULL, worker_ids_json TEXT NOT NULL,
+      mode TEXT NOT NULL, deadline REAL NOT NULL, status TEXT NOT NULL,
+      created_at REAL NOT NULL, updated_at REAL NOT NULL);
+    CREATE TABLE events(
+      event_id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects,
+      entity_type TEXT NOT NULL, entity_id TEXT NOT NULL, event_type TEXT NOT NULL,
+      payload_json TEXT NOT NULL, created_at REAL NOT NULL);
+    CREATE TABLE idempotency(
+      project_id TEXT NOT NULL REFERENCES projects, idempotency_key TEXT NOT NULL,
+      worker_id TEXT NOT NULL REFERENCES workers, PRIMARY KEY(project_id,idempotency_key));
+    CREATE TRIGGER events_no_update BEFORE UPDATE ON events
+      BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
+    CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+      BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
+    """)
+    result = _schema_fingerprint(db)
+    db.close()
+    return result
+
+
+def _row_manifest(rows):
+    import hashlib
+    encoded = canonical_json(rows).encode("utf-8")
+    return {"count": len(rows), "sha256": "sha256:" + hashlib.sha256(encoded).hexdigest()}
+
+
+def _read_rows(conn, table):
+    quoted = '"' + table.replace('"', '""') + '"'
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(" + quoted + ")")]
+    pk = [(row["pk"], row["name"]) for row in conn.execute("PRAGMA table_info(" + quoted + ")") if row["pk"]]
+    order = [name for _, name in sorted(pk)] or columns
+    order_sql = ",".join('"' + name.replace('"', '""') + '"' for name in order)
+    return [{column: row[column] for column in columns}
+            for row in conn.execute("SELECT * FROM " + quoted + " ORDER BY " + order_sql)]
+
+
+def _verify_migration_projection(src, dst):
+    source_tables = ("projects", "tasks", "workers", "task_dependencies", "waits", "events", "idempotency")
+    source_manifest = {table: _row_manifest(_read_rows(src, table)) for table in source_tables}
+    projections = {
+        "projects": _read_rows(dst, "projects"),
+        "tasks": [json.loads(row["payload_json"])["original_row"] for row in dst.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='tasks' ORDER BY record_key")],
+        "workers": [json.loads(row["payload_json"])["original_row"] for row in dst.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='workers' ORDER BY record_key")],
+        "task_dependencies": _read_rows(dst, "task_dependencies"),
+        "waits": [json.loads(row["payload_json"]) for row in dst.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='waits' ORDER BY record_key")],
+        "events": _read_rows(dst, "events"),
+        "idempotency": [json.loads(row["payload_json"]) for row in dst.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='idempotency' ORDER BY record_key")]
+    }
+    target_manifest = {table: _row_manifest(projections[table]) for table in source_tables}
+    for table in source_tables:
+        if source_manifest[table] != target_manifest[table]:
+            raise RuntimeError("migration row reconciliation failed for " + table)
+    return source_manifest, target_manifest
+
+
 def migrate_v1_database(source_path, target_path):
     source = Path(source_path).resolve()
     target = Path(target_path).resolve()
@@ -53,6 +166,12 @@ def migrate_v1_database(source_path, target_path):
             actual_columns = [r["name"] for r in src.execute("PRAGMA table_info(" + table + ")")]
             if actual_columns != expected_columns:
                 raise ValueError(f"source table {table} does not match v1 columns")
+        source_schema_fingerprint = _schema_fingerprint(src)
+        expected_schema_fingerprint = _expected_v1_fingerprint()
+        if source_schema_fingerprint != expected_schema_fingerprint:
+            raise ValueError("source schema fingerprint does not match canonical v1 DDL")
+        source_row_manifest = {table: _row_manifest(_read_rows(src, table))
+                               for table in expected_schema}
         fk_errors = list(src.execute("PRAGMA foreign_key_check"))
         if fk_errors:
             raise ValueError("source database contains foreign-key violations")
@@ -168,17 +287,56 @@ def migrate_v1_database(source_path, target_path):
                     tuple(event[k] for k in ("event_id", "project_id", "entity_type", "entity_id",
                                              "event_type", "payload_json", "created_at")))
 
+        # Reopen the completed temporary target and reconcile every source row.
         dst.close()
         dst = None
         check = sqlite3.connect(temp_name)
+        check.row_factory = sqlite3.Row
         integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
-        check.close()
         if integrity != "ok":
+            check.close()
             raise RuntimeError("migrated database failed SQLite integrity_check")
+        target_schema_fingerprint = _schema_fingerprint(check)
+        source_manifest, target_manifest = _verify_migration_projection(src, check)
+        if source_manifest != source_row_manifest:
+            check.close()
+            raise RuntimeError("source changed while migration was in progress")
+        receipt = {
+            "schema_version": "migration-receipt-v1",
+            "source_schema_fingerprint": source_schema_fingerprint,
+            "expected_v1_schema_fingerprint": expected_schema_fingerprint,
+            "target_schema_fingerprint": target_schema_fingerprint,
+            "source_manifest": source_manifest,
+            "target_projection_manifest": target_manifest,
+            "integrity_check": integrity,
+            "reconciliation": "PASS"
+        }
+        check.execute("INSERT INTO legacy_records VALUES(?,?,?)",
+                      ("__migration__", "v1-to-v2-receipt", canonical_json(receipt)))
+        check.commit()
+        check.close()
+        # Re-open read-only to verify the persisted receipt and SQLite integrity.
+        final = sqlite3.connect("file:" + temp_name + "?mode=ro", uri=True)
+        final.row_factory = sqlite3.Row
+        final_receipt = final.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='__migration__' AND record_key='v1-to-v2-receipt'"
+        ).fetchone()
+        if final_receipt is None or json.loads(final_receipt["payload_json"]) != receipt:
+            final.close()
+            raise RuntimeError("migration receipt persistence verification failed")
+        if final.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            final.close()
+            raise RuntimeError("migrated database failed final integrity_check")
+        final.close()
         os.link(temp_name, target)
         os.unlink(temp_name)
         return {"target_path": str(target), "integrity_check": integrity,
                 "projects": project_count, "tasks": task_count, "events": event_count,
+                "source_schema_fingerprint": source_schema_fingerprint,
+                "target_schema_fingerprint": target_schema_fingerprint,
+                "source_manifest": source_manifest,
+                "target_projection_manifest": target_manifest,
+                "reconciliation": "PASS",
                 "legacy_evidence_trust": "LEGACY_UNVERIFIED"}
     except Exception:
         if dst is not None:
