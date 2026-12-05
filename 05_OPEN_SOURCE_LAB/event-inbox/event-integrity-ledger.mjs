@@ -16,7 +16,7 @@ export function appendIntegrityLedger({ getRecords, insert }, kind, occurredAt, 
     kind,
     occurredAt,
     payload: { table, rowId: row.id, row: rowSnapshot(row) },
-    previousHash: head?.record_hash ?? "0".repeat(64)
+    previousHash: head?.recordHash ?? "0".repeat(64)
   });
   insert(record);
   return record;
