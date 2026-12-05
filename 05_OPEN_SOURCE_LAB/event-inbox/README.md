@@ -39,7 +39,8 @@ The reusable suite in `event-store-contract.mjs` defines adapter-neutral conform
 
 - Event receipt and initial `received` transition commit atomically.
 - Unique constraints protect delivery ID and semantic run key, including concurrent duplicate requests.
-- Evidence and transition history are guarded against UPDATE/DELETE.
+- Evidence and transition history are guarded against ordinary UPDATE/DELETE statements by SQLite triggers.
+- **Security limitation:** these triggers are not tamper evidence. A privileged-writer negative test drops the update trigger and rewrites an evidence row successfully, demonstrating that direct database access can bypass the guard. No hash chain or externally anchored signed checkpoint exists yet.
 - Pending events can be materialized into tasks after restart.
 - Claims use expiring leases and random fencing tokens; expired or stale claims are rejected.
 - Receipt/enqueue rollback, concurrent receipt/claim, restart recovery, and additive lease-token migration have synthetic tests.
