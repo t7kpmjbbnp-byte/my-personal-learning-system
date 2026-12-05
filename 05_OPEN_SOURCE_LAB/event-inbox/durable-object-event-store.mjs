@@ -1,3 +1,5 @@
+import { validateNormalizedEvidence } from "./event-evidence-validation.mjs";
+
 /**
  * SQLite-backed Cloudflare Durable Object storage adapter.
  *
@@ -85,9 +87,7 @@ export class DurableObjectEventStore {
   }
 
   acceptVerifiedEvent(event, rawBodySha256, receivedAt = new Date().toISOString()) {
-    if (!event || event.schemaVersion !== 1 || !event.deliveryId || !event.runKey ||
-        !event.repository || !/^[a-f0-9]{40}$/i.test(event.headSha || "") ||
-        typeof rawBodySha256 !== "string" || !/^[a-f0-9]{64}$/i.test(rawBodySha256)) {
+    if (!validateNormalizedEvidence(event, rawBodySha256, receivedAt)) {
       return { status: "rejected", reason: "event_or_digest_invalid" };
     }
     const digest = rawBodySha256.toLowerCase();
