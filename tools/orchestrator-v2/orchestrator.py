@@ -260,6 +260,23 @@ class OrchestratorV2:
             self._event(project_id, "evidence", envelope["evidence_id"], "EVIDENCE_SUBMITTED",
                         {"worker_id": worker_id, "attempt_id": worker["attempt_id"]})
 
+    def timeout_worker(self, project_id, worker_id, reason_code="WORKER_TIMEOUT"):
+        with self.tx():
+            worker = self._worker(project_id, worker_id)
+            if worker["status"] not in {"QUEUED", "RUNNING"}:
+                raise OrchestrationError("worker is not active")
+            now = time.time()
+            self.db.execute("UPDATE workers SET status='TIMED_OUT',updated_at=? WHERE worker_id=?", (now, worker_id))
+            self._event(project_id, "worker", worker_id, "WORKER_TIMED_OUT", {"reason_code": reason_code})
+            remaining = self.db.execute(
+                "SELECT COUNT(*) FROM workers WHERE attempt_id=? AND status NOT IN ('SUBMITTED','FAILED','STOPPED','TIMED_OUT')",
+                (worker["attempt_id"],)).fetchone()[0]
+            if remaining == 0:
+                self.db.execute("UPDATE tasks SET status='COLLECTING',updated_at=? WHERE task_id=?",
+                                (now, worker["task_id"]))
+                self.db.execute("UPDATE task_attempts SET status='COLLECTING',updated_at=? WHERE attempt_id=?",
+                                (now, worker["attempt_id"]))
+
     def fail_worker(self, project_id, worker_id, reason_code):
         with self.tx():
             worker = self._worker(project_id, worker_id)
