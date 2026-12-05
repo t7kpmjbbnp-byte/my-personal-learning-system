@@ -215,7 +215,8 @@ class SpawnOutbox:
 class JCodeHarnessAdapter:
     REQUIRED_CAPABILITY = "swarm_control_v1"
 
-    def __init__(self, transport: Transport, outbox: SpawnOutbox,\n                 approval_verifier: Callable[[dict[str, Any], dict[str, str]], bool] | None = None):
+    def __init__(self, transport: Transport, outbox: SpawnOutbox,
+                 approval_verifier: Callable[[dict[str, Any], dict[str, str]], bool] | None = None):
         self.transport = transport
         self.outbox = outbox
         self.approval_verifier = approval_verifier
