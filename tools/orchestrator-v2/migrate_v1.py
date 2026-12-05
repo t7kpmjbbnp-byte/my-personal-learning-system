@@ -53,7 +53,8 @@ def migrate_v1_database(source_path, target_path):
                 related = workers_by_task.get(task["task_id"], [])
                 legacy_attempt = int(task["attempt"] or 0)
                 has_history = legacy_attempt > 0 or bool(related) or bool(task["evidence_json"]) or bool(task["result_json"])
-                attempt_id = "legacy-att_" + str(task["task_id"]) if has_history else None
+                legacy_attempt_id = "legacy-att_" + str(task["task_id"]) if has_history else None
+                attempt_id = legacy_attempt_id if has_history and task["status"] != "PENDING" else None
                 criteria = [{"criterion_id": "legacy_unverified", "description": "Imported v1 task; acceptance criteria require review"}]
                 dst.db.execute(
                     "INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -63,7 +64,7 @@ def migrate_v1_database(source_path, target_path):
                 if has_history:
                     number = max(1, legacy_attempt)
                     dst.db.execute("INSERT INTO task_attempts VALUES(?,?,?,?,?,?)",
-                                   (attempt_id, task["task_id"], number, "LEGACY_UNVERIFIED",
+                                   (legacy_attempt_id, task["task_id"], number, "LEGACY_UNVERIFIED",
                                     task["created_at"], task["updated_at"]))
                 legacy_payload = {
                     "result_json": task["result_json"],
@@ -78,7 +79,7 @@ def migrate_v1_database(source_path, target_path):
                         ("tasks", task["task_id"], canonical_json(legacy_payload)))
 
             for worker in worker_rows:
-                attempt_id = "legacy_att_" + str(worker["task_id"])
+                attempt_id = "legacy-att_" + str(worker["task_id"])
                 status_map = {
                     "COMPLETED": "SUBMITTED", "FAILED": "FAILED",
                     "STOPPED": "STOPPED", "TIMED_OUT": "TIMED_OUT",
