@@ -1,0 +1,74 @@
+# Graphify MCP for JCode
+
+## What this adds
+
+This connects JCode to the repository's local Graphify code graph through MCP `stdio`. JCode can query dependencies, call paths, source sections, communities, and change impact before a worker starts editing files.
+
+- No hosted graph service or HTTP port.
+- No paid API or LLM is required for code-only extraction, clustering, or MCP queries.
+- Source code and graph data stay on the local machine.
+- The graph is stored outside the repository under `%LOCALAPPDATA%\SachTroi\graphify-mcp`.
+- The MCP server reloads the graph when the graph JSON changes.
+- JCode's normal tool approval behavior remains enabled; this setup does not enable auto-approval.
+
+## One-time setup (Windows)
+
+Prerequisites:
+- JCode CLI available in `PATH`.
+- Python 3.11.5 or newer.
+- The repository checked out locally.
+
+From the repository root, run:
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1
+```
+
+The script:
+1. Creates an isolated Python virtual environment under Local AppData.
+2. Installs the currently tested pin `graphifyy[mcp]==0.9.124`.
+3. Builds a code-only graph and clusters without LLM labeling.
+4. Backs up the existing JCode config before registering the local MCP server.
+5. Adds a server named `graphify` using `stdio`.
+
+Use `-DryRun` to inspect the paths and commands without installing or changing configuration:
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1 -DryRun
+```
+
+If a Graphify server already exists in JCode, the script asks before replacing it. Use `-Force` only when replacement is intended; the config is backed up first.
+
+## Refresh after code changes
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1 -RefreshOnly
+```
+
+This rebuilds the graph without changing JCode configuration. Graphify MCP reloads the updated graph JSON, so the running JCode session should not need to be restarted.
+
+## Recommended agent behavior
+
+The project skill at `.jcode/skills/graphify-code-intelligence/SKILL.md` tells JCode to:
+- query a small subgraph before opening many files;
+- run `affected` before editing a file;
+- inspect exact source ranges with `get_section`;
+- distinguish extracted from inferred edges;
+- treat missing graph coverage as unknown;
+- re-run impact analysis and targeted tests after changes.
+
+Useful MCP tools include `query_graph`, `affected`, `shortest_path`, `get_neighbors`, `get_section`, `graph_stats`, and `import_cycles`.
+
+## Version and verification status
+
+The local setup deliberately pins Graphify 0.9.124, the version used by the current full-repository CI run. Upstream v8 reports 0.9.126; it will be considered after a same-repository regression comparison. The MCP setup script is prepared for Windows but has not been run on the user's laptop. Do not describe JCode as connected until the user runs the setup and confirms that `jcode mcp list` shows `graphify`.
+
+## Rollback
+
+The script creates a timestamped backup of `~/.jcode/config.json` before registration. To remove the server, use:
+
+```powershell
+jcode mcp remove graphify
+```
+
+Restore the backup config if needed. The local graph and virtual environment can be deleted from `%LOCALAPPDATA%\SachTroi\graphify-mcp`; this does not affect repository files or learning data.
