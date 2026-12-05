@@ -167,6 +167,32 @@ class OrchestratorV2:
         self._event(project_id, "attempt", attempt_id, "ATTEMPT_CREATED", {"attempt_number": count + 1})
         return attempt_id
 
+    def add_dependency(self, project_id, task_id, parent_task_id):
+        with self.tx():
+            self._task(project_id, task_id)
+            self._task(project_id, parent_task_id)
+            if task_id == parent_task_id:
+                raise OrchestrationError("task cannot depend on itself")
+            rows = self.db.execute("""
+                WITH RECURSIVE reach(id) AS (
+                  SELECT depends_on FROM task_dependencies WHERE task_id=?
+                  UNION SELECT d.depends_on FROM task_dependencies d JOIN reach r ON d.task_id=r.id
+                ) SELECT id FROM reach
+            """, (parent_task_id,)).fetchall()
+            if any(row["id"] == task_id for row in rows):
+                raise OrchestrationError("dependency cycle rejected")
+            self.db.execute("INSERT INTO task_dependencies VALUES(?,?)", (task_id, parent_task_id))
+            self._event(project_id, "task", task_id, "DEPENDENCY_ADDED", {"depends_on": parent_task_id})
+
+    def dependencies_ready(self, project_id, task_id):
+        self._task(project_id, task_id)
+        deps = self.db.execute("""
+            SELECT parent.status FROM task_dependencies d
+            JOIN tasks parent ON parent.task_id=d.depends_on
+            WHERE d.task_id=? AND parent.project_id=?
+        """, (task_id, project_id)).fetchall()
+        return all(row["status"] == "COMPLETED" for row in deps)
+
     def spawn(self, project_id, task_id, worker_id, session_id, coordinator_session_id,
               idempotency_key, request):
         if not all(isinstance(x, str) and x.strip() for x in
@@ -189,6 +215,8 @@ class OrchestratorV2:
             if attempt_id is None:
                 if task["status"] != "PENDING":
                     raise OrchestrationError("task has no active attempt")
+                if not self.dependencies_ready(project_id, task_id):
+                    raise OrchestrationError("task dependencies are not complete")
                 attempt_id = self._new_attempt(project_id, task)
             elif task["status"] not in {"DISPATCHING", "RUNNING"}:
                 raise OrchestrationError("task cannot accept another worker in its current state")
