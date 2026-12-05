@@ -16,7 +16,7 @@ if ([string]::IsNullOrWhiteSpace($LocalAppData)) {
 $StateRoot = Join-Path $LocalAppData "SachTroi\graphify-mcp"
 $VenvPath = Join-Path $StateRoot ".venv"
 $VenvPython = Join-Path $VenvPath "Scripts\python.exe"
-$GraphJson = Join-Path $StateRoot "graphify-out\graph.json"
+$GraphJson = Join-Path $RepoRoot "graphify-out\graph.json"
 $JCodeConfig = Join-Path $HOME ".jcode\config.json"
 
 if ($DryRun) {
@@ -27,7 +27,7 @@ if ($DryRun) {
     Write-Host "Graph JSON (ignored local output): $GraphJson"
     Write-Host "Graphify pin: graphifyy[mcp]==$GraphifyVersion"
     Write-Host "Build: python -m graphify extract <repo> --code-only --force --out <repo-root>"
-    Write-Host "Cluster: python -m graphify cluster-only <state-dir> --no-label"
+    Write-Host "Cluster: python -m graphify cluster-only <repo-root> --no-label"
     if (-not $RefreshOnly) {
         Write-Host "Register: jcode mcp add graphify --type stdio --env GRAPHIFY_QUERY_LOG_DISABLE=1 -- <venv-python> -m graphify.serve <graph-json>"
     }
