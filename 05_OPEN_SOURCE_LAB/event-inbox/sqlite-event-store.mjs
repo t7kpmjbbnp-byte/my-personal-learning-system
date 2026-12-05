@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { validateNormalizedEvidence } from "./event-evidence-validation.mjs";
 
 const TASK_REVIEW = "review_required";
 
@@ -80,9 +81,7 @@ export class SqliteEventStore {
   // Provider-neutral contract: the receiver verifies the signature and supplies
   // only normalized evidence plus the SHA-256 digest; no raw body or secret.
   acceptVerifiedEvent(event, rawBodySha256, receivedAt = new Date().toISOString()) {
-    if (!event || event.schemaVersion !== 1 || !event.deliveryId || !event.runKey ||
-        !event.repository || !/^[a-f0-9]{40}$/i.test(event.headSha || "") ||
-        typeof rawBodySha256 !== "string" || !/^[a-f0-9]{64}$/i.test(rawBodySha256)) {
+    if (!validateNormalizedEvidence(event, rawBodySha256, receivedAt)) {
       return { status: "rejected", reason: "event_or_digest_invalid" };
     }
     const digest = rawBodySha256.toLowerCase();
