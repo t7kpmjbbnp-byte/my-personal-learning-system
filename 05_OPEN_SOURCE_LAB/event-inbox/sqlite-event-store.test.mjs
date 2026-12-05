@@ -194,3 +194,28 @@ test("two coordinator workers cannot claim the same queued task", async (t) => {
   t.after(() => store.close());
   assert.equal(store.snapshot().taskTransitions.filter((row) => row.to_status === "claimed").length, 1);
 });
+
+
+test("migrates an existing coordinator task table to add lease fencing tokens", async (t) => {
+  const filename = tempDb(t);
+  const { DatabaseSync } = await import("node:sqlite");
+  const legacy = new DatabaseSync(filename);
+  legacy.exec(`
+    CREATE TABLE coordinator_tasks (
+      task_id TEXT PRIMARY KEY,
+      event_id INTEGER NOT NULL UNIQUE,
+      recommendation TEXT NOT NULL,
+      status TEXT NOT NULL,
+      lease_owner TEXT,
+      lease_until TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+  legacy.close();
+  const migrated = new SqliteEventStore(filename);
+  t.after(() => migrated.close());
+  const columns = migrated.db.prepare("PRAGMA table_info(coordinator_tasks)").all();
+  assert.ok(columns.some((column) => column.name === "lease_token"));
+});
