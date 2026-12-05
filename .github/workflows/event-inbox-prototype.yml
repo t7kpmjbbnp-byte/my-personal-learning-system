@@ -1,0 +1,25 @@
+name: GitHub Event Inbox Prototype
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/event-inbox/**"
+      - ".github/workflows/event-inbox-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run synthetic webhook contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/github-event-inbox.test.mjs
