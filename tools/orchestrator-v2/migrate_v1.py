@@ -54,11 +54,12 @@ def migrate_v1_database(source_path, target_path):
                 legacy_attempt = int(task["attempt"] or 0)
                 has_history = legacy_attempt > 0 or bool(related) or bool(task["evidence_json"]) or bool(task["result_json"])
                 legacy_attempt_id = "legacy-att_" + str(task["task_id"]) if has_history else None
-                attempt_id = legacy_attempt_id if has_history and task["status"] != "PENDING" else None
+                attempt_id = legacy_attempt_id if has_history else None
+                migrated_status = "PENDING" if task["status"] == "PENDING" and not has_history else "INCOMPLETE"
                 criteria = [{"criterion_id": "legacy_unverified", "description": "Imported v1 task; acceptance criteria require review"}]
                 dst.db.execute(
                     "INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (task["task_id"], task["project_id"], task["name"], task["status"],
+                    (task["task_id"], task["project_id"], task["name"], migrated_status,
                      task["priority"], task["max_attempts"], attempt_id, "ALL_REQUIRED", None,
                      canonical_json(criteria), task["created_at"], task["updated_at"]))
                 if has_history:
@@ -80,19 +81,20 @@ def migrate_v1_database(source_path, target_path):
 
             for worker in worker_rows:
                 attempt_id = "legacy-att_" + str(worker["task_id"])
-                status_map = {
-                    "COMPLETED": "SUBMITTED", "FAILED": "FAILED",
-                    "STOPPED": "STOPPED", "TIMED_OUT": "TIMED_OUT",
-                    "QUEUED": "QUEUED", "RUNNING": "RUNNING"
-                }
                 dst.db.execute(
                     "INSERT INTO workers VALUES(?,?,?,?,?,?,?,?,?,?)",
                     (worker["worker_id"], worker["project_id"], worker["task_id"], attempt_id,
-                     worker["session_id"], "legacy-unbound", status_map.get(worker["status"], "FAILED"),
+                     worker["session_id"], "legacy-unbound", "STOPPED",
                      "legacy-unbound", worker["created_at"], worker["updated_at"]))
 
             if "task_dependencies" in present:
                 for row in src.execute("SELECT * FROM task_dependencies"):
+                    child = dst.db.execute("SELECT project_id FROM tasks WHERE task_id=?",
+                                           (row["task_id"],)).fetchone()
+                    parent = dst.db.execute("SELECT project_id FROM tasks WHERE task_id=?",
+                                            (row["depends_on"],)).fetchone()
+                    if child is None or parent is None or child["project_id"] != parent["project_id"]:
+                        raise ValueError("legacy dependency is missing or crosses project boundary")
                     dst.db.execute("INSERT INTO task_dependencies VALUES(?,?)",
                                    (row["task_id"], row["depends_on"]))
 
@@ -101,8 +103,10 @@ def migrate_v1_database(source_path, target_path):
                 if table in present:
                     columns = [r["name"] for r in src.execute("PRAGMA table_info(" + table + ")")]
                     for row in src.execute("SELECT * FROM " + table):
-                        key = str(row[columns[0]])
                         payload = {column: row[column] for column in columns}
+                        key = (canonical_json([payload["project_id"], payload["idempotency_key"]])
+                               if table == "idempotency" and {"project_id", "idempotency_key"}.issubset(payload)
+                               else str(row[columns[0]]))
                         dst.db.execute("INSERT INTO legacy_records VALUES(?,?,?)",
                                        (table, key, canonical_json(payload)))
 
@@ -124,7 +128,8 @@ def migrate_v1_database(source_path, target_path):
         check.close()
         if integrity != "ok":
             raise RuntimeError("migrated database failed SQLite integrity_check")
-        os.replace(temp_name, target)
+        os.link(temp_name, target)
+        os.unlink(temp_name)
         return {"target_path": str(target), "integrity_check": integrity,
                 "projects": project_count, "tasks": task_count, "events": event_count,
                 "legacy_evidence_trust": "LEGACY_UNVERIFIED"}

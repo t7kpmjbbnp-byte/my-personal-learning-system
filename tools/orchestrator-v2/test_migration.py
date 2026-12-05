@@ -37,6 +37,8 @@ class MigrationTests(unittest.TestCase):
                         json.dumps({"ok": True}),json.dumps({"old_report":"data"}),2.0,3.0))
             db.execute("INSERT INTO workers VALUES(?,?,?,?,?,?,?)",
                        ("w1","p1","session-1","t1","RUNNING",2.0,3.0))
+            db.execute("INSERT INTO idempotency VALUES('p1','key-a','w1')")
+            db.execute("INSERT INTO idempotency VALUES('p1','key-b','w1')")
             db.execute("INSERT INTO events VALUES(1,'p1','task','t1','TASK_RUNNING','{}',3.0)")
             db.commit()
             source_events = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
@@ -52,12 +54,17 @@ class MigrationTests(unittest.TestCase):
 
             v2 = OrchestratorV2(str(target))
             task = v2.task("p1", "t1")
-            self.assertEqual(task["status"], "RUNNING")
+            self.assertEqual(task["status"], "INCOMPLETE")
+            v2.create_task("p1","child","dependent",[{"criterion_id":"c1"}])
+            v2.add_dependency("p1","child","t1")
+            self.assertFalse(v2.dependencies_ready("p1","child"))
+            self.assertEqual(v2.db.execute("SELECT MAX(attempt_number) FROM task_attempts WHERE task_id='t1'").fetchone()[0],1)
             legacy = v2.db.execute(
                 "SELECT payload_json FROM legacy_records WHERE source_table='tasks' AND record_key='t1'"
             ).fetchone()
             self.assertIn("LEGACY_UNVERIFIED", legacy["payload_json"])
             self.assertEqual(v2.event_count("p1"), 1)
+            self.assertEqual(v2.db.execute("SELECT COUNT(*) FROM legacy_records WHERE source_table='idempotency'").fetchone()[0],2)
             v2.close()
 
     def test_migration_refuses_to_overwrite_existing_target(self):

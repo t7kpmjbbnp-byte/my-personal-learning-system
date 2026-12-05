@@ -59,3 +59,17 @@ python migrate_v1.py old.sqlite new-v2.sqlite
 The source database is not modified. This migration is a prototype and must pass
 the migration and rollback acceptance suite before any real user database is
 considered.
+
+## Security hardening in this draft
+
+- Historical task success imports as `INCOMPLETE` when execution history exists;
+  it cannot unlock dependent tasks without new v2 verification.
+- Historical workers import as stopped, never revived as live runtime sessions.
+- Attempt numbering uses the historical high-water mark and preserves retry limits.
+- Legacy idempotency records use a composite project/key identity.
+- Resource-version entries require unique resource IDs and explicit versions;
+  capability-context digests must be SHA-256 formatted.
+- Verification callbacks run outside write transactions; the exact snapshot is
+  rechecked before committing a decision.
+- `ANY_ACCEPTED` and `QUORUM` require per-worker criterion results, preventing
+  partial results from different workers being combined into one passing result.

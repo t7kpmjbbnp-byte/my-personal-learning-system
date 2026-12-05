@@ -42,7 +42,7 @@ class OrchestratorV2Tests(unittest.TestCase):
             "worker_id": worker,
             "worker_session_id": session,
             "artifact": {"type": "test_report", "content_digest": digest_json(payload)},
-            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:test"},
+            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:" + ("a" * 64)},
             "resource_versions": [],
             "signature": {"algorithm": "test-only", "key_id": "test-key", "value": "test-signature"}
         }
@@ -133,7 +133,7 @@ class OrchestratorV2Tests(unittest.TestCase):
             "task_id": "t1", "attempt_id": row["attempt_id"], "worker_id": "w1",
             "worker_session_id": "s1",
             "artifact": {"content_digest": "sha256:wrong"},
-            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:test"},
+            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:" + ("a" * 64)},
             "resource_versions": [], "signature": {"algorithm": "test", "key_id": "test", "value": "test"}
         }
         with self.assertRaises(OrchestrationError):
@@ -200,6 +200,62 @@ class OrchestratorV2Tests(unittest.TestCase):
         with self.assertRaises(OrchestrationError):
             self.o.register_wait("p1", self.o._worker("p1", "w1")["attempt_id"],
                                  "different-coordinator", ["w1"], "wait-bad")
+
+    def test_any_accepted_requires_one_worker_to_pass_every_criterion(self):
+        criteria=[{"criterion_id":"c1"},{"criterion_id":"c2"}]
+        self.o.create_task("p1","any-task","Any",criteria,execution_policy="ANY_ACCEPTED")
+        for wid,sid,key in [("aw1","as1","ak1"),("aw2","as2","ak2")]:
+            self.o.spawn("p1","any-task",wid,sid,"coord-1",key,{"id":wid}); self.o.start("p1",wid)
+            payload={"id":wid}; row=self.o._worker("p1",wid)
+            env={"schema_version":"1.0","evidence_id":"ev-"+wid,"project_id":"p1","task_id":"any-task",
+                 "attempt_id":row["attempt_id"],"worker_id":wid,"worker_session_id":sid,
+                 "artifact":{"content_digest":digest_json(payload)},
+                 "provenance":{"runtime_id":"test","capability_context_digest":"sha256:"+("b"*64)},
+                 "resource_versions":[],"signature":{"algorithm":"test","key_id":"k","value":"v"}}
+            self.o.submit_evidence("p1",wid,env,payload)
+        def evaluator(task,workers,evidence):
+            return {"worker_results":[
+              {"worker_id":"aw1","criteria_results":[{"criterion_id":"c1","outcome":"PASS","evidence_ids":["ev-aw1"]},{"criterion_id":"c2","outcome":"FAIL","evidence_ids":["ev-aw1"]}]},
+              {"worker_id":"aw2","criteria_results":[{"criterion_id":"c1","outcome":"FAIL","evidence_ids":["ev-aw2"]},{"criterion_id":"c2","outcome":"PASS","evidence_ids":["ev-aw2"]}]}]}
+        result=self.o.verify_attempt("p1","any-task",lambda e:True,evaluator,"test")
+        self.assertEqual(result["decision"],"REJECTED")
+
+    def test_quorum_counts_workers_not_artifact_count(self):
+        self.o.create_task("p1","q-task","Quorum",[{"criterion_id":"c1"}],execution_policy="QUORUM",quorum_required=2)
+        for i in range(3):
+            wid=f"qw{i}"; sid=f"qs{i}"; self.o.spawn("p1","q-task",wid,sid,"coord-1",f"qk{i}",{"i":i}); self.o.start("p1",wid)
+            payload={"worker":wid}; row=self.o._worker("p1",wid)
+            env={"schema_version":"1.0","evidence_id":f"qev{i}","project_id":"p1","task_id":"q-task",
+                 "attempt_id":row["attempt_id"],"worker_id":wid,"worker_session_id":sid,
+                 "artifact":{"content_digest":digest_json(payload)},
+                 "provenance":{"runtime_id":"test","capability_context_digest":"sha256:"+("c"*64)},
+                 "resource_versions":[],"signature":{"algorithm":"test","key_id":"k","value":"v"}}
+            self.o.submit_evidence("p1",wid,env,payload)
+        def evaluator(task,workers,evidence):
+            return {"worker_results":[
+              {"worker_id":"qw0","criteria_results":[{"criterion_id":"c1","outcome":"PASS","evidence_ids":["qev0"]}]},
+              {"worker_id":"qw1","criteria_results":[{"criterion_id":"c1","outcome":"PASS","evidence_ids":["qev1"]}]},
+              {"worker_id":"qw2","criteria_results":[{"criterion_id":"c1","outcome":"FAIL","evidence_ids":["qev2"]}]}]}
+        self.assertEqual(self.o.verify_attempt("p1","q-task",lambda e:True,evaluator,"test")["decision"],"ACCEPTED")
+
+    def test_verifier_callback_runs_outside_transaction(self):
+        self.start_pair(); self.submit("w1","s1","ev1"); self.submit("w2","s2","ev2")
+        def verifier(envelope):
+            self.assertFalse(self.o.db.in_transaction)
+            return True
+        self.assertEqual(self.o.verify_attempt("p1","t1",verifier,self.evaluator,"test")["decision"],"ACCEPTED")
+
+    def test_resource_versions_require_id_and_version(self):
+        self.spawn("w1","s1","k1"); self.o.start("p1","w1")
+        payload={"x":1}; row=self.o._worker("p1","w1")
+        env={"schema_version":"1.0","evidence_id":"ev-bad","project_id":"p1","task_id":"t1",
+             "attempt_id":row["attempt_id"],"worker_id":"w1","worker_session_id":"s1",
+             "artifact":{"content_digest":digest_json(payload)},
+             "provenance":{"runtime_id":"test","capability_context_digest":"sha256:"+("d"*64)},
+             "resource_versions":[{"resource_id":"file-a"}],
+             "signature":{"algorithm":"test","key_id":"k","value":"v"}}
+        with self.assertRaises(OrchestrationError):
+            self.o.submit_evidence("p1","w1",env,payload)
 
     def test_event_log_is_append_only(self):
         with self.assertRaises(Exception):
