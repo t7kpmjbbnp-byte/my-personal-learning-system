@@ -7,6 +7,7 @@ on:
       - "graphify-run/**"
     paths:
       - "05_OPEN_SOURCE_LAB/scripts/smoke_test_repo_graph_mcp.py"
+      - "05_OPEN_SOURCE_LAB/scripts/smoke_test_atlas_mcp.py"
       - ".github/workflows/code-intelligence-candidate-benchmark.yml"
 
 permissions:
@@ -39,3 +40,19 @@ jobs:
           path: .repo-graph/
           if-no-files-found: ignore
           retention-days: 7
+
+  atlas:
+    name: Test Atlas source-mode MCP on SÁCH TRỜI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MCP client SDK
+        run: python -m pip install --disable-pip-version-check "mcp>=1.0,<3"
+      - name: Checkout pinned Atlas source release
+        run: git clone --depth 1 --branch release/atlas-v1.0.6-beta2 https://github.com/yoavkozokabab-blip/atlas-repo "$RUNNER_TEMP/atlas"
+      - name: Smoke-test Atlas scan, context pack, impact and root-cause MCP tools
+        run: python 05_OPEN_SOURCE_LAB/scripts/smoke_test_atlas_mcp.py --atlas-root "$RUNNER_TEMP/atlas" --repo-root "$GITHUB_WORKSPACE"
