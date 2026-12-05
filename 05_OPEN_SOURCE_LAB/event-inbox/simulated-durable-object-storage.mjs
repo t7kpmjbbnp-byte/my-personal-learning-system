@@ -11,12 +11,15 @@ export class SimulatedDurableObjectStorage {
     this.sql = {
       exec: (query, ...bindings) => {
         const trimmed = query.trim();
-        if (/^(SELECT|PRAGMA|WITH)\\b/i.test(trimmed)) {
-          const statement = this.db.prepare(query);
-          const rows = statement.all(...bindings);
+        if (/^(SELECT|PRAGMA|WITH)\b/i.test(trimmed)) {
+          const rows = this.db.prepare(query).all(...bindings);
           return { toArray: () => rows, [Symbol.iterator]: () => rows[Symbol.iterator]() };
         }
-        this.db.prepare(query).run(...bindings);
+        if (bindings.length === 0) {
+          this.db.exec(query);
+        } else {
+          this.db.prepare(query).run(...bindings);
+        }
         return { toArray: () => [] };
       }
     };
