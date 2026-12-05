@@ -4,7 +4,7 @@ import { evaluateB2ObjectLockPolicy, verifySigstoreKeylessEvidence } from "./pro
 
 const NOW = new Date("2026-12-05T10:00:00.000Z");
 const DIGEST = "a".repeat(64);
-const b2Bucket = () => ({ objectLockEnabled: true, defaultRetention: { mode: "COMPLIANCE", days: 3000 }, governanceBypassAllowed: false });
+const b2Bucket = () => ({ objectLockEnabled: true, defaultRetention: { mode: "COMPLIANCE", days: 2555 }, governanceBypassAllowed: false });
 const b2Object = () => ({ objectLockMode: "COMPLIANCE", retainUntil: "2034-02-22T10:00:00.000Z", contentSha256: DIGEST, retentionBypassUsed: false });
 
 class FakeImmutableB2 {
@@ -46,6 +46,10 @@ test("B2 rejects invalid retention duration, bypass and expired object retention
   assert.ok(evaluateB2ObjectLockPolicy(b2Bucket(), bypass, NOW).failures.includes("retention_bypass_detected"));
   const expired = b2Object(); expired.retainUntil = "2026-12-04T10:00:00.000Z";
   assert.ok(evaluateB2ObjectLockPolicy(b2Bucket(), expired, NOW).failures.includes("object_retention_expired"));
+  const shortened = b2Object(); shortened.retainUntil = "2030-01-01T00:00:00.000Z";
+  assert.ok(evaluateB2ObjectLockPolicy(b2Bucket(), shortened, NOW).failures.includes("object_retention_shorter_than_bucket_default"));
+  const bypassConfig = b2Bucket(); bypassConfig.governanceBypassAllowed = true;
+  assert.ok(evaluateB2ObjectLockPolicy(bypassConfig, b2Object(), NOW).failures.includes("governance_bypass_must_be_disabled"));
 });
 test("fake B2 adapter enforces create-only writes and blocks overwrite/delete during COMPLIANCE retention", async () => {
   const store = new FakeImmutableB2();
@@ -111,6 +115,7 @@ test("Sigstore does not trust booleans embedded in evidence or missing verifier 
 });
 test("Sigstore rejects malformed policy inputs and unsupported bundle versions", async () => {
   assert.equal((await verifySigstoreKeylessEvidence(evidence(), { ...expected, artifactSha256: "not-a-digest" }, verifiers)).reason, "expected_identity_policy_invalid");
+  assert.equal((await verifySigstoreKeylessEvidence(evidence(), { ...expected, workflowRef: "" }, verifiers)).reason, "expected_identity_policy_invalid");
   const unsupported = evidence(); unsupported.bundleVersion = "9.9";
   assert.equal((await verifySigstoreKeylessEvidence(unsupported, expected, verifiers)).reason, "bundle_version_unsupported");
 });
