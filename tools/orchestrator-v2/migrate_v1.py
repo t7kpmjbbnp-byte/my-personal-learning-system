@@ -30,10 +30,49 @@ def migrate_v1_database(source_path, target_path):
     src.row_factory = sqlite3.Row
     dst = None
     try:
-        required = {"projects", "tasks", "workers", "events"}
+        expected_schema = {
+            "projects": ["project_id", "created_at"],
+            "tasks": ["task_id", "project_id", "name", "status", "priority", "attempt",
+                      "max_attempts", "worker_id", "result_json", "evidence_json",
+                      "created_at", "updated_at"],
+            "workers": ["worker_id", "project_id", "session_id", "task_id", "status",
+                        "created_at", "updated_at"],
+            "task_dependencies": ["task_id", "depends_on"],
+            "waits": ["dependency_id", "project_id", "coordinator_session_id",
+                      "worker_ids_json", "mode", "deadline", "status", "created_at", "updated_at"],
+            "events": ["event_id", "project_id", "entity_type", "entity_id", "event_type",
+                       "payload_json", "created_at"],
+            "idempotency": ["project_id", "idempotency_key", "worker_id"],
+        }
         present = {r["name"] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not required.issubset(present):
-            raise ValueError("source does not match the v1 simulator schema")
+        if set(expected_schema) != present:
+            missing = sorted(set(expected_schema) - present)
+            unexpected = sorted(present - set(expected_schema))
+            raise ValueError(f"source table set does not match v1 schema; missing={missing}, unexpected={unexpected}")
+        for table, expected_columns in expected_schema.items():
+            actual_columns = [r["name"] for r in src.execute("PRAGMA table_info(" + table + ")")]
+            if actual_columns != expected_columns:
+                raise ValueError(f"source table {table} does not match v1 columns")
+        fk_errors = list(src.execute("PRAGMA foreign_key_check"))
+        if fk_errors:
+            raise ValueError("source database contains foreign-key violations")
+
+        # The v1 schema constrains worker.task_id and worker.project_id separately,
+        # not as a composite pair. Reject cross-project worker/task associations.
+        mismatched_workers = src.execute("""
+            SELECT w.worker_id FROM workers w
+            JOIN tasks t ON t.task_id=w.task_id
+            WHERE w.project_id <> t.project_id LIMIT 1
+        """).fetchone()
+        if mismatched_workers:
+            raise ValueError("legacy worker belongs to a different project than its task")
+        mismatched_idempotency = src.execute("""
+            SELECT i.idempotency_key FROM idempotency i
+            JOIN workers w ON w.worker_id=i.worker_id
+            WHERE i.project_id <> w.project_id LIMIT 1
+        """).fetchone()
+        if mismatched_idempotency:
+            raise ValueError("legacy idempotency record crosses project boundary")
         dst = OrchestratorV2(temp_name)
         with dst.tx():
             project_count = 0
