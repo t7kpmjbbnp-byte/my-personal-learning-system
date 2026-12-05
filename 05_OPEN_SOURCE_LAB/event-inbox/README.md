@@ -1,6 +1,6 @@
 # GitHub Event Inbox + Deterministic Coordinator — Prototype
 
-**Status:** synthetic-only prototype; not connected to a live webhook, production Worker, notification bridge, or ChatGPT wake-up endpoint.
+**Status:** isolated prototype. It is not connected to a live webhook, production Worker, notification bridge, or ChatGPT wake-up endpoint.
 
 ## Goal and flow
 
@@ -8,7 +8,7 @@ GitHub Actions completion events should become durable, reviewable evidence and 
 
 `GitHub Actions workflow_run:completed → HTTPS webhook receiver → signature verification → repository/event allowlist → idempotency check → append-only event inbox → deterministic coordinator → review notification`
 
-Implemented here: synthetic signature/normalization contract, a local SQLite reference adapter, a provider-neutral storage contract, a Durable Object storage adapter exercised through a local compatibility harness, deterministic review-task creation, leases/fencing, and conformance tests. Not implemented: live receiver, actual Cloudflare runtime verification, external notification, ChatGPT wake-up, or any production integration.
+Implemented here: synthetic signature/normalization contract, a local SQLite reference adapter, a provider-neutral storage contract, a Durable Object storage adapter, a local Workers-runtime test wrapper, deterministic review-task creation, leases/fencing, and conformance tests. Not implemented: live receiver, hosted Cloudflare runtime verification, external notification, ChatGPT wake-up, or any production integration.
 
 ## Event contract
 
@@ -43,18 +43,20 @@ The reusable suite in `event-store-contract.mjs` defines adapter-neutral conform
 - Claims use expiring leases and random fencing tokens; expired or stale claims are rejected.
 - Receipt/enqueue rollback, concurrent receipt/claim, restart recovery, and additive lease-token migration have synthetic tests.
 
-## Durable Object adapter — simulated API surface only
+## Durable Object adapter — two test layers
 
 `durable-object-event-store.mjs` implements the same Event Store contract against the narrow SQLite-backed Durable Object storage surface: `storage.sql.exec()` and synchronous `storage.transactionSync()`.
 
-The local harness in `simulated-durable-object-storage.mjs` maps that surface to Node 22 `node:sqlite`. It is useful for exercising adapter logic, SQL statements, transaction rollback and the shared conformance suite. **It is not the Cloudflare runtime and does not establish runtime/API compatibility, multi-object behavior, platform transaction semantics, billing, or production durability.**
+1. **Node compatibility harness:** `simulated-durable-object-storage.mjs` maps that surface to Node 22 `node:sqlite`. It tests adapter logic, rollback and the shared conformance suite. It is not Cloudflare runtime verification.
+2. **Local Workers runtime:** `cloudflare-runtime/` contains a test-only Worker wrapper and a separate Wrangler config with one test Durable Object class. GitHub Actions runs it with `wrangler dev --local`, seeds synthetic state, stops the local runtime, restarts it against the same isolated persistence directory, and verifies evidence/task recovery and deduplication.
 
-Cloudflare documentation references:
+The local runtime test uses Wrangler/Miniflare's local `workerd` runtime. It does **not** create or contact a Cloudflare account, hosted namespace, production Worker, R2 bucket, Notion, or external webhook. It is stronger than the Node API-shape simulation, but it still does not prove hosted Cloudflare behavior, account billing, multi-object/platform concurrency, backup/restore, or production durability. Miniflare/workerd is a local simulator, not a hardened security boundary.
+
+Cloudflare documentation:
+- [Local development](https://developers.cloudflare.com/workers/local-development/) — Wrangler local execution uses Miniflare and a local `workerd` process.
+- [Workers CLI `dev`](https://developers.cloudflare.com/workers/wrangler/commands/workers/) — `--local` disables remote bindings and `--persist-to` selects local persistence.
 - [SQLite-backed Durable Object Storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) — SQL API, cursor behavior and synchronous transactions.
-- [Access Durable Objects Storage](https://developers.cloudflare.com/durable-objects/best-practices/access-durable-objects-storage/) — private strongly consistent storage and SQLite-backed class guidance.
 - [Durable Objects platform limits](https://developers.cloudflare.com/durable-objects/platform/limits/) — account/storage/CPU limits and spending controls.
-
-Cloudflare's documentation recommends SQLite-backed Durable Objects for new namespaces and documents SQL plus `transactionSync()` for synchronous transactional work. This project has not created a namespace or called the Cloudflare runtime. Billing is not assumed free; verify current account pricing and limits before any future deployment.
 
 ## Run tests with Node 22
 
@@ -65,7 +67,7 @@ node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/event-store.con
 node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-event-store.conformance.test.mjs
 ```
 
-The GitHub Actions workflow runs all four suites. Tests use synthetic events, fake secrets and temporary databases only. They do not call GitHub, Cloudflare or Notion APIs.
+The GitHub Actions workflow runs all four suites plus the isolated Wrangler local-runtime restart test. Wrangler is invoked through `npx wrangler@4`; no dependency is added to the production Worker package. Synthetic events, fake digests and temporary local persistence are used. The test has no Cloudflare credentials and uses `--local`.
 
 ## Coordinator safety
 
@@ -75,11 +77,11 @@ No coordinator task can merge, deploy, write learner data, modify Worker secrets
 
 ## Free-first implementation path and limitations
 
-- Prototype uses Node.js built-ins only; no npm dependencies or paid model APIs.
+- Prototype core uses Node.js built-ins only; no paid model APIs. Wrangler is an open-source development tool downloaded ephemerally in CI.
 - A future receiver may use the existing Cloudflare Worker, but only after a separate reviewed PR and explicit deployment approval.
-- A future storage adapter may use Durable Objects after checking actual account limits and cost. Do not assume a free tier or use KV as an atomic lock.
+- A future hosted storage adapter may use Durable Objects only after checking actual account limits and cost. Do not assume a free tier or use KV as an atomic lock.
 - Current ChatGPT GitHub connector does not expose a direct webhook-to-current-chat wake endpoint. The agent-runtime notification bridge must be independently verified.
 - Do not add minute-by-minute polling or claim real-time wake behavior until a supported trigger exists.
-- SQLite local tests do not prove Cloudflare runtime behavior, multi-host semantics, power-loss durability, or backup/restore.
+- Local Wrangler/workerd tests do not prove hosted runtime behavior, multi-host semantics, power-loss durability, or backup/restore.
 
-**No production Worker changes, secrets, Notion data, learner data, live webhook, Cloudflare API calls, merge, or deployment are included.**
+**No production Worker changes, secrets, Notion data, learner data, live webhook, Cloudflare API calls, hosted namespace creation, merge, or deployment are included.**
