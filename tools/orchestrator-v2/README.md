@@ -128,7 +128,7 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
   validate the client/outbox contract only; they do not establish that the
   proposed Harness API exists, connect to a JCode daemon, or prove upstream
   server-side idempotency.
-- Typed list-members is implemented against the proposed v1.12 fake-transport contract. Stop/report and a real Unix/Windows daemon integration remain blocked on implementing and validating the upstream Rust Harness v1.12 API.
+- Typed list-members is implemented against the proposed v1.12 fake-transport contract. Stop now fails closed unless an injected trusted approval verifier authenticates the receipt and exact action/coordinator/swarm scope; the unit-test verifier is only a test double, not production cryptography. Report remains untrusted diagnostic data. Real Unix/Windows daemon integration remains blocked on implementing and validating the upstream Rust Harness v1.12 API.
 
 - Add a typed read-only `list_members` snapshot with strict coordinator/swarm binding, unique exact worker session IDs and required status fields. The result is marked informational-only and is not accepted as task-completion evidence.
 - Add a separate durable await ledger: stable await key + canonical request
