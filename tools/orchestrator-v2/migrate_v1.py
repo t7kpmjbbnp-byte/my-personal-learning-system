@@ -1,0 +1,131 @@
+"""One-way, non-destructive migration from the v1 simulator to a new v2 DB.
+
+The source is opened read-only and never altered. Legacy evidence is retained as
+opaque data; it is never upgraded to trusted evidence during migration.
+"""
+import json
+import os
+import sqlite3
+import tempfile
+from pathlib import Path
+
+from orchestrator import OrchestratorV2, canonical_json
+
+
+def migrate_v1_database(source_path, target_path):
+    source = Path(source_path).resolve()
+    target = Path(target_path).resolve()
+    if source == target:
+        raise ValueError("source and target databases must be different")
+    if not source.is_file():
+        raise FileNotFoundError(source)
+    if target.exists():
+        raise FileExistsError(target)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=target.name + ".", suffix=".migration", dir=target.parent)
+    os.close(fd)
+    os.unlink(temp_name)
+
+    src = sqlite3.connect("file:" + str(source) + "?mode=ro", uri=True)
+    src.row_factory = sqlite3.Row
+    dst = None
+    try:
+        required = {"projects", "tasks", "workers", "events"}
+        present = {r["name"] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not required.issubset(present):
+            raise ValueError("source does not match the v1 simulator schema")
+        dst = OrchestratorV2(temp_name)
+        with dst.tx():
+            for row in src.execute("SELECT * FROM projects ORDER BY created_at, project_id"):
+                dst.db.execute("INSERT INTO projects VALUES(?,?)", (row["project_id"], row["created_at"]))
+
+            worker_rows = list(src.execute("SELECT * FROM workers ORDER BY created_at, worker_id"))
+            workers_by_task = {}
+            for worker in worker_rows:
+                workers_by_task.setdefault(worker["task_id"], []).append(worker)
+
+            for task in src.execute("SELECT * FROM tasks ORDER BY created_at, task_id"):
+                related = workers_by_task.get(task["task_id"], [])
+                legacy_attempt = int(task["attempt"] or 0)
+                has_history = legacy_attempt > 0 or bool(related) or bool(task["evidence_json"]) or bool(task["result_json"])
+                attempt_id = "legacy-att_" + str(task["task_id"]) if has_history else None
+                criteria = [{"criterion_id": "legacy_unverified", "description": "Imported v1 task; acceptance criteria require review"}]
+                dst.db.execute(
+                    "INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (task["task_id"], task["project_id"], task["name"], task["status"],
+                     task["priority"], task["max_attempts"], attempt_id, "ALL_REQUIRED", None,
+                     canonical_json(criteria), task["created_at"], task["updated_at"]))
+                if has_history:
+                    number = max(1, legacy_attempt)
+                    dst.db.execute("INSERT INTO task_attempts VALUES(?,?,?,?,?,?)",
+                                   (attempt_id, task["task_id"], number, "LEGACY_UNVERIFIED",
+                                    task["created_at"], task["updated_at"]))
+                legacy_payload = {
+                    "result_json": task["result_json"],
+                    "evidence_json": task["evidence_json"],
+                    "legacy_attempt_count": legacy_attempt,
+                    "legacy_worker_id": task["worker_id"],
+                    "trust_status": "LEGACY_UNVERIFIED"
+                }
+                if any(v is not None for v in legacy_payload.values()):
+                    dst.db.execute(
+                        "INSERT INTO legacy_records VALUES(?,?,?)",
+                        ("tasks", task["task_id"], canonical_json(legacy_payload)))
+
+            for worker in worker_rows:
+                attempt_id = "legacy_att_" + str(worker["task_id"])
+                status_map = {
+                    "COMPLETED": "SUBMITTED", "FAILED": "FAILED",
+                    "STOPPED": "STOPPED", "TIMED_OUT": "TIMED_OUT",
+                    "QUEUED": "QUEUED", "RUNNING": "RUNNING"
+                }
+                dst.db.execute(
+                    "INSERT INTO workers VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (worker["worker_id"], worker["project_id"], worker["task_id"], attempt_id,
+                     worker["session_id"], "legacy-unbound", status_map.get(worker["status"], "FAILED"),
+                     "legacy-unbound", worker["created_at"], worker["updated_at"]))
+
+            if "task_dependencies" in present:
+                for row in src.execute("SELECT * FROM task_dependencies"):
+                    dst.db.execute("INSERT INTO task_dependencies VALUES(?,?)",
+                                   (row["task_id"], row["depends_on"]))
+
+            # Preserve legacy waits and idempotency mappings verbatim as untrusted records.
+            for table in ("waits", "idempotency"):
+                if table in present:
+                    columns = [r["name"] for r in src.execute("PRAGMA table_info(" + table + ")")]
+                    for row in src.execute("SELECT * FROM " + table):
+                        key = str(row[columns[0]])
+                        payload = {column: row[column] for column in columns}
+                        dst.db.execute("INSERT INTO legacy_records VALUES(?,?,?)",
+                                       (table, key, canonical_json(payload)))
+
+            event_columns = [r["name"] for r in src.execute("PRAGMA table_info(events)")]
+            expected = {"event_id", "project_id", "entity_type", "entity_id", "event_type", "payload_json", "created_at"}
+            if not expected.issubset(set(event_columns)):
+                raise ValueError("legacy events schema is incomplete")
+            for event in src.execute("SELECT * FROM events ORDER BY event_id"):
+                dst.db.execute(
+                    "INSERT INTO events(event_id,project_id,entity_type,entity_id,event_type,payload_json,created_at) VALUES(?,?,?,?,?,?,?)",
+                    tuple(event[k] for k in ("event_id", "project_id", "entity_type", "entity_id",
+                                             "event_type", "payload_json", "created_at")))
+
+        dst.close()
+        dst = None
+        check = sqlite3.connect(temp_name)
+        integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
+        check.close()
+        if integrity != "ok":
+            raise RuntimeError("migrated database failed SQLite integrity_check")
+        os.replace(temp_name, target)
+        return {"target_path": str(target), "integrity_check": integrity,
+                "projects": len(present), "tasks": len(workers_by_task) + 0,
+                "legacy_evidence_trust": "LEGACY_UNVERIFIED"}
+    except Exception:
+        if dst is not None:
+            dst.close()
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+        raise
+    finally:
+        src.close()
