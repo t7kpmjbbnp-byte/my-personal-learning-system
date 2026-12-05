@@ -1,0 +1,74 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from migrate_v1 import migrate_v1_database
+from orchestrator import OrchestratorV2
+
+
+class MigrationTests(unittest.TestCase):
+    def test_migration_preserves_source_events_and_marks_legacy_evidence_untrusted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "v1.sqlite"
+            target = Path(tmp) / "v2.sqlite"
+            db = sqlite3.connect(source)
+            db.executescript("""
+            CREATE TABLE projects(project_id TEXT PRIMARY KEY, created_at REAL NOT NULL);
+            CREATE TABLE tasks(
+              task_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, name TEXT NOT NULL,
+              status TEXT NOT NULL, priority TEXT NOT NULL, attempt INTEGER NOT NULL,
+              max_attempts INTEGER NOT NULL, worker_id TEXT, result_json TEXT, evidence_json TEXT,
+              created_at REAL NOT NULL, updated_at REAL NOT NULL);
+            CREATE TABLE workers(
+              worker_id TEXT PRIMARY KEY, project_id TEXT NOT NULL, session_id TEXT NOT NULL,
+              task_id TEXT NOT NULL, status TEXT NOT NULL, created_at REAL NOT NULL, updated_at REAL NOT NULL);
+            CREATE TABLE task_dependencies(task_id TEXT, depends_on TEXT);
+            CREATE TABLE waits(dependency_id TEXT, project_id TEXT, coordinator_session_id TEXT,
+              worker_ids_json TEXT, mode TEXT, deadline REAL, status TEXT, created_at REAL, updated_at REAL);
+            CREATE TABLE idempotency(project_id TEXT, idempotency_key TEXT, worker_id TEXT);
+            CREATE TABLE events(event_id INTEGER PRIMARY KEY, project_id TEXT, entity_type TEXT,
+              entity_id TEXT, event_type TEXT, payload_json TEXT, created_at REAL);
+            """)
+            db.execute("INSERT INTO projects VALUES('p1',1.0)")
+            db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                       ("t1","p1","legacy task","RUNNING","normal",1,3,"w1",
+                        json.dumps({"ok": True}),json.dumps({"old_report":"data"}),2.0,3.0))
+            db.execute("INSERT INTO workers VALUES(?,?,?,?,?,?,?)",
+                       ("w1","p1","session-1","t1","RUNNING",2.0,3.0))
+            db.execute("INSERT INTO events VALUES(1,'p1','task','t1','TASK_RUNNING','{}',3.0)")
+            db.commit()
+            source_events = db.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            db.close()
+
+            result = migrate_v1_database(source, target)
+            self.assertEqual(result["integrity_check"], "ok")
+            self.assertEqual(result["events"], source_events)
+
+            src_check = sqlite3.connect(source)
+            self.assertEqual(src_check.execute("SELECT COUNT(*) FROM events").fetchone()[0], 1)
+            src_check.close()
+
+            v2 = OrchestratorV2(str(target))
+            task = v2.task("p1", "t1")
+            self.assertEqual(task["status"], "RUNNING")
+            legacy = v2.db.execute(
+                "SELECT payload_json FROM legacy_records WHERE source_table='tasks' AND record_key='t1'"
+            ).fetchone()
+            self.assertIn("LEGACY_UNVERIFIED", legacy["payload_json"])
+            self.assertEqual(v2.event_count("p1"), 1)
+            v2.close()
+
+    def test_migration_refuses_to_overwrite_existing_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "source.sqlite"
+            target = Path(tmp) / "target.sqlite"
+            sqlite3.connect(source).close()
+            target.write_text("keep")
+            with self.assertRaises(FileExistsError):
+                migrate_v1_database(source, target)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
