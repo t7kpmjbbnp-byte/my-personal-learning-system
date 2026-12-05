@@ -69,19 +69,24 @@ def main() -> int:
     # returning a large generic subgraph that wastes agent context.
     queries = [
         (
-            "core-orchestration",
-            "Trace the Core Registry plan, permission gate, bounded executor and tests.",
-            ("core-orchestrator.mjs", "permission-gate.mjs", "work-executor.mjs"),
+            "core-orchestrator",
+            "Trace the Core Registry plan creation and execution dependencies, including its direct tests.",
+            ("core-orchestrator.mjs",),
+        ),
+        (
+            "permission-gate",
+            "Trace permission capability checks, direct callers and tests.",
+            ("permission-gate.mjs",),
         ),
         (
             "github-event-inbox",
-            "Trace GitHub event inbox intake, audit packet validation and regression tests.",
-            ("build-audit-packet.mjs", "githubJson()", "build-audit-packet.test.mjs"),
+            "Trace GitHub event inbox audit packet validation and its direct tests.",
+            ("build-audit-packet.mjs",),
         ),
         (
-            "sync-worker-auth",
-            "Trace sync worker authentication, event validation, write coordination and tests.",
-            ("SyncWriteCoordinator", "verifySessionToken()", "eventSnapshotMatches()"),
+            "sync-worker",
+            "Trace the sync worker write coordinator, direct authentication dependencies and tests.",
+            ("SyncWriteCoordinator",),
         ),
     ]
     query_outputs: list[tuple[str, str, str]] = []
@@ -89,7 +94,7 @@ def main() -> int:
         args = [sys.executable, "-m", "graphify", "query", question]
         for seed in seeds:
             args.extend(["--seed", seed])
-        args.extend(["--graph", str(graph_path), "--depth", "1", "--budget", "900"])
+        args.extend(["--graph", str(graph_path), "--depth", "1", "--budget", "600"])
         result = run(args)
         (output / f"query-{query_id}.log").write_text(result.stdout, encoding="utf-8")
         if result.returncode:
