@@ -22,6 +22,8 @@ export class DurableObjectEventStore {
     this.tokenFactory = tokenFactory;
     if (initialize) {
       this.storage.transactionSync(() => {
+        const hadInboxTable = this.rows("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'inbox_events'").length > 0;
+        const legacyEventCount = hadInboxTable ? this.rows("SELECT COUNT(*) AS count FROM inbox_events")[0].count : 0;
         this.sql.exec(`
           CREATE TABLE IF NOT EXISTS inbox_events (
             id INTEGER PRIMARY KEY,
@@ -32,6 +34,11 @@ export class DurableObjectEventStore {
             raw_body_sha256 TEXT NOT NULL,
             event_json TEXT NOT NULL,
             received_at TEXT NOT NULL
+          );
+          CREATE TABLE IF NOT EXISTS event_integrity_meta (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            baseline_state TEXT NOT NULL CHECK(baseline_state IN ('fresh','unanchored','anchored')),
+            created_at TEXT NOT NULL
           );
           CREATE TABLE IF NOT EXISTS event_integrity_ledger (
             sequence INTEGER PRIMARY KEY,
@@ -87,6 +94,13 @@ export class DurableObjectEventStore {
           CREATE TRIGGER IF NOT EXISTS task_transitions_no_delete
             BEFORE DELETE ON task_transitions BEGIN SELECT RAISE(ABORT, 'task_transitions is append-only'); END;
         `);
+        this.sql.exec(
+          "INSERT OR IGNORE INTO event_integrity_meta(id, baseline_state, created_at) VALUES (1, ?, ?)",
+          legacyEventCount > 0 ? "unanchored" : "fresh", new Date().toISOString()
+        );
+        if (legacyEventCount > 0 && this.rows("SELECT COUNT(*) AS count FROM event_integrity_ledger")[0].count === 0) {
+          this.sql.exec("UPDATE event_integrity_meta SET baseline_state = 'unanchored' WHERE id = 1");
+        }
         const columns = this.rows("PRAGMA table_info(coordinator_tasks)");
         if (!columns.some((column) => column.name === "lease_token")) {
           this.sql.exec("ALTER TABLE coordinator_tasks ADD COLUMN lease_token TEXT");
@@ -100,6 +114,8 @@ export class DurableObjectEventStore {
   }
 
   appendIntegrity(kind, occurredAt, table, row) {
+    const meta = this.rows("SELECT baseline_state FROM event_integrity_meta WHERE id = 1")[0];
+    if (meta?.baseline_state === "unanchored") throw new Error("legacy evidence baseline is unanchored; checkpointed migration is required");
     return appendIntegrityLedger({
       getHead: () => this.rows("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1")[0],
       insert: (record) => this.sql.exec(
@@ -233,7 +249,8 @@ export class DurableObjectEventStore {
       eventTransitions: this.rows("SELECT * FROM event_transitions ORDER BY id"),
       tasks: this.rows("SELECT * FROM coordinator_tasks ORDER BY created_at, task_id"),
       taskTransitions: this.rows("SELECT * FROM task_transitions ORDER BY id"),
-      integrityLedger: this.rows("SELECT * FROM event_integrity_ledger ORDER BY sequence")
+      integrityLedger: this.rows("SELECT * FROM event_integrity_ledger ORDER BY sequence"),
+      integrityMeta: this.rows("SELECT baseline_state FROM event_integrity_meta WHERE id = 1")[0]
     };
   }
 
