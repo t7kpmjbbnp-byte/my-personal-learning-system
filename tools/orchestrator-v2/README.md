@@ -116,7 +116,7 @@ After this workflow is merged into the repository's default branch:
 **Chat-first intake (preferred):**
 1. Submit the task to ChatGPT.
 2. ChatGPT creates one GitHub Issue titled `[AI TASK][repository-audit] <short title>`, `[AI TASK][documentation] <short title>`, or `[AI TASK][synthetic-swarm-test] <short title>`. The issue body contains the task description.
-3. Opening that issue automatically triggers this workflow. The GitHub Issue number is the stable task ID.
+3. Opening that issue automatically triggers this workflow only when the issue author is the repository owner. The GitHub Issue number is the stable task ID; unrelated public issues do not start a runner.
 4. Inspect the linked Actions run and download the `jcode-cloud-task-<run-id>` artifact.
 
 **Manual fallback:** open **Actions → JCode cloud task intake (read-only Swarm plan) → Run workflow**, enter one task (maximum 2,000 characters), and select an allowed scope.
