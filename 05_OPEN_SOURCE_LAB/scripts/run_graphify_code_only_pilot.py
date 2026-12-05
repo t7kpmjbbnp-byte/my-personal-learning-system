@@ -113,6 +113,12 @@ for (const [cid, count] of COMMUNITY_COUNTS) {
   LEGEND.push({cid, label: 'Community ' + cid, count,
     color: COMMUNITY_SAVED_COLORS[cid] || COMMUNITY_DEFAULT_COLORS.get(cid)});
 }
+// Reapply saved choices to node data before vis.DataSet is constructed.
+for (const n of RAW_NODES) {
+  const saved = COMMUNITY_SAVED_COLORS[n.community];
+  if (saved) n.color = {background: saved, border: saved,
+    highlight: {background: '#ffffff', border: saved}};
+}
 """
     if legend_marker not in html:
         raise SystemExit("Graphify HTML structure changed: LEGEND marker not found.")
