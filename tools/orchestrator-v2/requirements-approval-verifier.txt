@@ -1,0 +1,2 @@
+# Optional isolated extra; do not add to root/global requirements.
+PyNaCl==1.6.2
