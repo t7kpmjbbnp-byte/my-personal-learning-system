@@ -99,7 +99,9 @@
         "MCP stdio smoke passed on Linux and Windows. query_graph returned 37 nodes / 87 edges for SyncWriteCoordinator; affected listed importing tests; get_node resolved sync-worker/src/index.js L654.",
         "Code-only extraction, clustering, native HTML export and MCP graph queries require no paid API or LLM.",
         "Native Graphify viewer includes per-community color controls; operational command-center embeds the graph evidence panel.",
-        "MCP exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles and PR analysis tools."
+        "MCP exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles and PR analysis tools.",
+        "Windows GitHub Actions run 47544770531 installed graphifyy[mcp]==0.9.124, built the graph and passed a real local stdio MCP smoke test including graph_stats, query_graph, affected and get_section.",
+        "Windows run graph stats: 1,788 nodes, 3,378 edges, 89 communities; 95% extracted and 5% inferred; query around SyncWriteCoordinator returned 37 nodes and 87 edges, and affected analysis surfaced relevant Worker tests including Question Bank API coverage."
       ],
       "integration": {
         "adapter": true,
@@ -112,7 +114,8 @@
         "Do not use raw community clusters as semantic business domains.",
         "Use query_graph to retrieve a bounded subgraph, affected before edits, and get_node to verify source file and line. get_section is for Markdown sections, not source-code bodies.",
         "Windows GitHub runner passed the full Graphify MCP smoke; user laptop has not been connected.",
-        "Files missing from the graph are unknown, not proof of no dependency."
+        "Files missing from the graph are unknown, not proof of no dependency.",
+        "Windows CI installation/build/MCP/source lookup passed; this does not yet mean the user's local JCode instance has Graphify registered."
       ]
     },
     {
