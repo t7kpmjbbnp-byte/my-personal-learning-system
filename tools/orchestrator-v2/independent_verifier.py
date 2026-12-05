@@ -34,8 +34,10 @@ class IndependentVerifier:
     """Verify a frozen evidence bundle and sign an ACCEPT/REJECT/INCOMPLETE decision."""
 
     def __init__(self, *, verifier_id: str, issuer: str, audience: str,
-                 signature_verifier: Callable, resource_resolver: Callable,
-                 nonce_reserver: Callable, decision_signer: Callable,
+                 signature_verifier: Callable, trust_snapshot_verifier: Callable,
+                 policy_verifier: Callable, worker_identity_resolver: Callable,
+                 resource_resolver: Callable, nonce_reserver: Callable,
+                 decision_signer: Callable,
                  max_request_age: int = 300, clock_skew: int = 30):
         _require(bool(verifier_id and issuer and audience), "verifier identity/issuer/audience required")
         _require(isinstance(max_request_age, int) and max_request_age > 0, "invalid max_request_age")
@@ -44,6 +46,9 @@ class IndependentVerifier:
         self.issuer = issuer
         self.audience = audience
         self.signature_verifier = signature_verifier
+        self.trust_snapshot_verifier = trust_snapshot_verifier
+        self.policy_verifier = policy_verifier
+        self.worker_identity_resolver = worker_identity_resolver
         self.resource_resolver = resource_resolver
         self.nonce_reserver = nonce_reserver
         self.decision_signer = decision_signer
@@ -90,6 +95,8 @@ class IndependentVerifier:
 
         # Policy is exact-bound: no capability widening and no plan/policy substitution.
         _require(isinstance(policy, dict), "malformed policy decision")
+        _require(self.policy_verifier(policy, trust) is True,
+                 "policy decision signature/provenance invalid")
         _require(policy.get("plan_hash") == request["plan_hash"], "plan hash mismatch")
         _require(policy.get("policy_digest") == request["policy_digest"], "policy digest mismatch")
         _require(policy.get("decision") == "ALLOW", "policy does not allow execution")
@@ -128,6 +135,8 @@ class IndependentVerifier:
             _require(isinstance(env.get("worker_session_id"), str) and env["worker_session_id"],
                      "missing worker session")
             worker_id = env["worker_id"]
+            _require(self.worker_identity_resolver(worker_id, env["worker_session_id"], request) is True,
+                     "worker/session identity is not authenticated")
             seen_workers.add(worker_id)
             signature = env.get("signature", {})
             key_id = signature.get("key_id")
@@ -163,7 +172,8 @@ class IndependentVerifier:
             rows = result.get("criteria_results")
             _require(isinstance(rows, list), "missing worker criteria")
             mapped = {row.get("criterion_id"): row for row in rows if isinstance(row, dict)}
-            _require(set(mapped) == set(criterion_ids), "worker criterion set incomplete/extra")
+            _require(len(mapped) == len(rows) and set(mapped) == set(criterion_ids),
+                     "worker criterion set incomplete/extra/duplicate")
             result_by_worker[wid] = mapped
         passed_workers = []
         for wid, mapped in result_by_worker.items():
