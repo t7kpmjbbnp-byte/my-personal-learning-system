@@ -133,7 +133,8 @@ class AdapterContractTests(unittest.TestCase):
 
     def test_stop_accepts_explicit_approval_receipt_and_returns_bound_status(self):
         approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
-                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1"}
+                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1",
+                    "signature_valid": True}
         result = self.adapter.stop_swarm("coord-1", "swarm-1", approval)
         self.assertEqual(result["status"], "stop_requested")
         self.assertEqual(self.transport.stop_calls, 1)
