@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+import { SqliteEventStore } from "./sqlite-event-store.mjs";
+
+const event = {
+  schemaVersion: 1,
+  deliveryId: "12345678-1234-4234-8234-123456789abc",
+  runKey: "owner/repo:123456:1",
+  repository: "owner/repo",
+  headSha: "a".repeat(40),
+  outcome: "ci_success"
+};
+const rawBody = JSON.stringify({ synthetic: true, run: 123456 });
+function tempDb(t) {
+  const dir = mkdtempSync(join(tmpdir(), "event-inbox-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return join(dir, "inbox.sqlite");
+}
+
+test("persists verified evidence and restores queued coordinator work after restart", (t) => {
+  const filename = tempDb(t);
+  const first = new SqliteEventStore(filename);
+  assert.equal(first.accept(event, rawBody).status, "accepted");
+  assert.deepEqual(first.enqueuePending(), { enqueued: 1 });
+  first.close();
+
+  const restarted = new SqliteEventStore(filename);
+  t.after(() => restarted.close());
+  const snapshot = restarted.snapshot();
+  assert.equal(snapshot.events.length, 1);
+  assert.equal(snapshot.events[0].raw_body_sha256.length, 64);
+  assert.equal(snapshot.eventTransitions[0].state, "received");
+  assert.equal(snapshot.tasks[0].status, "queued");
+  assert.equal(restarted.enqueuePending().enqueued, 0);
+});
+
+test("recovers an event accepted just before a simulated coordinator crash", (t) => {
+  const filename = tempDb(t);
+  const beforeCrash = new SqliteEventStore(filename);
+  assert.equal(beforeCrash.accept(event, rawBody).status, "accepted");
+  beforeCrash.close();
+
+  const afterRestart = new SqliteEventStore(filename);
+  t.after(() => afterRestart.close());
+  assert.deepEqual(afterRestart.enqueuePending(), { enqueued: 1 });
+  assert.equal(afterRestart.snapshot().tasks[0].status, "queued");
+});
+
+test("reclaims an expired task lease after process restart and records attempts", (t) => {
+  const filename = tempDb(t);
+  const first = new SqliteEventStore(filename);
+  first.accept(event, rawBody);
+  first.enqueuePending("2026-12-05T04:00:00.000Z");
+  const claimA = first.claimNext("worker-A", { now: "2026-12-05T04:00:01.000Z", leaseMs: 100 });
+  assert.equal(claimA.attempts, 1);
+  first.close();
+
+  const restarted = new SqliteEventStore(filename);
+  t.after(() => restarted.close());
+  const claimB = restarted.claimNext("worker-B", { now: "2026-12-05T04:00:02.000Z", leaseMs: 100 });
+  assert.equal(claimB.lease_owner, "worker-B");
+  assert.equal(claimB.attempts, 2);
+  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-A").reason, "claim_not_owned");
+  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-B").status, "review_required");
+});
+
+test("concurrent duplicate deliveries commit only one event", async (t) => {
+  const filename = tempDb(t);
+  const moduleUrl = new URL("./sqlite-event-store.mjs", import.meta.url).href;
+  const source = `
+    const { parentPort, workerData } = require("node:worker_threads");
+    import(workerData.moduleUrl).then(({ SqliteEventStore }) => {
+      const store = new SqliteEventStore(workerData.filename);
+      const result = store.accept(workerData.event, workerData.rawBody);
+      store.close();
+      parentPort.postMessage(result.status);
+    }).catch((error) => { throw error; });
+  `;
+  const runWorker = () => new Promise((resolve, reject) => {
+    const worker = new Worker(source, { eval: true, workerData: { filename, moduleUrl, event, rawBody } });
+    worker.once("message", resolve);
+    worker.once("error", reject);
+    worker.once("exit", (code) => { if (code !== 0) reject(new Error(`worker exited ${code}`)); });
+  });
+  const results = await Promise.all([runWorker(), runWorker()]);
+  assert.deepEqual(results.sort(), ["accepted", "duplicate"]);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.snapshot().events.length, 1);
+});
+
+test("evidence and transition history are append-only", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  store.accept(event, rawBody);
+  assert.throws(() => store.db.prepare("UPDATE inbox_events SET repository = 'tampered'").run(), /append-only/);
+  assert.throws(() => store.db.prepare("DELETE FROM event_transitions").run(), /append-only/);
+});
+
+test("rejects malformed normalized evidence and missing raw body", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.deepEqual(store.accept({ ...event, headSha: "bad" }, rawBody), {
+    status: "rejected", reason: "event_or_raw_body_invalid"
+  });
+  assert.deepEqual(store.accept(event, ""), {
+    status: "rejected", reason: "event_or_raw_body_invalid"
+  });
+});
