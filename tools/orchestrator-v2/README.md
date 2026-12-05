@@ -140,3 +140,19 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
 ## Approval key management
 
 The HMAC approval verifier is a local reference implementation only. Production destructive actions remain blocked pending asymmetric issuer/verifier separation, key lifecycle controls and a shared durable replay ledger. See [`JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md`](../../docs/architecture/JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md) for the production security gate.
+
+
+## Optional Ed25519 verifier prototype
+
+- `ed25519_approval_verifier.py` is isolated from the standard-library core and requires the separately pinned `requirements-approval-verifier.txt` extra.
+- The verifier accepts issuer public keys only; the private signing key remains outside the adapter.
+- Receipts are signed over canonical JSON and checked for issuer, audience, key ID, exact action/coordinator/swarm scope, issue/expiry bounds and signature validity.
+- A SQLite WAL replay ledger consumes each `(issuer, jti)` once using `BEGIN IMMEDIATE`; the test suite covers restart persistence and a two-connection race.
+- Run the optional suite from this directory after installing the extra:
+
+```bash
+python -m pip install --only-binary=:all: -r requirements-approval-verifier.txt
+python -m unittest -v test_ed25519_approval_verifier.py
+```
+
+The normal Orchestrator test suite remains standard-library-only. This prototype is not yet wired into `JCodeHarnessAdapter.stop_swarm`, and its local SQLite ledger is not a multi-host replay service. Do not enable destructive dispatch.
