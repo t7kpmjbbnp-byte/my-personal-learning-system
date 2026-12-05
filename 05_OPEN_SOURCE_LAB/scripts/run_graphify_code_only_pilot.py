@@ -65,20 +65,46 @@ def main() -> int:
     if cluster.returncode:
         raise SystemExit(f"Graphify clustering/report failed (exit {cluster.returncode}). See {output / 'cluster.log'}")
 
-    # A bounded operational query makes the artifact useful for real repository
-    # work, not just a picture. Keep the result small enough for agent context.
-    question = (
-        "Trace the main modules and direct relationships for JCode, the Core "
-        "Orchestrator, permission checks, GitHub event inbox, and their tests. "
-        "Return the relevant source files and dependency relationships."
+    # Run narrow, task-oriented queries with explicit seed nodes. This avoids
+    # returning a large generic subgraph that wastes agent context.
+    queries = [
+        (
+            "core-orchestration",
+            "Trace the Core Registry plan, permission gate, bounded executor and tests.",
+            ("core-orchestrator.mjs", "permission-gate.mjs", "work-executor.mjs"),
+        ),
+        (
+            "github-event-inbox",
+            "Trace GitHub event inbox intake, audit packet validation and regression tests.",
+            ("build-audit-packet.mjs", "githubJson()", "build-audit-packet.test.mjs"),
+        ),
+        (
+            "sync-worker-auth",
+            "Trace sync worker authentication, event validation, write coordination and tests.",
+            ("SyncWriteCoordinator", "verifySessionToken()", "eventSnapshotMatches()"),
+        ),
+    ]
+    query_outputs: list[tuple[str, str, str]] = []
+    for query_id, question, seeds in queries:
+        args = [sys.executable, "-m", "graphify", "query", question]
+        for seed in seeds:
+            args.extend(["--seed", seed])
+        args.extend(["--graph", str(graph_path), "--budget", "900"])
+        result = run(args)
+        (output / f"query-{query_id}.log").write_text(result.stdout, encoding="utf-8")
+        if result.returncode:
+            raise SystemExit(
+                f"Graphify query {query_id} failed (exit {result.returncode}). "
+                f"See {output / f'query-{query_id}.log'}"
+            )
+        query_outputs.append((query_id, question, result.stdout))
+    (output / "query.log").write_text(
+        "\n\n".join(
+            f"## {query_id}\n> {question}\n{content}"
+            for query_id, question, content in query_outputs
+        ) + "\n",
+        encoding="utf-8",
     )
-    query = run([
-        sys.executable, "-m", "graphify", "query", question,
-        "--graph", str(graph_path), "--budget", "1200",
-    ])
-    (output / "query.log").write_text(query.stdout, encoding="utf-8")
-    if query.returncode:
-        raise SystemExit(f"Graphify operational query failed (exit {query.returncode}). See {output / 'query.log'}")
 
     # Export Graphify's own interactive force-directed viewer.
     export = run([
@@ -121,11 +147,42 @@ const COMMUNITY_COLOR_KEY = 'graphify-community-colors:' + location.pathname;
 let COMMUNITY_SAVED_COLORS = {};
 try { COMMUNITY_SAVED_COLORS = JSON.parse(localStorage.getItem(COMMUNITY_COLOR_KEY) || '{}') || {}; } catch (_) {}
 const COMMUNITY_COUNTS = new Map();
+const COMMUNITY_AREAS = new Map();
+function areaForSource(source) {
+  const p = String(source || '').replace(/\\\\/g, '/');
+  if (p.startsWith('.github/workflows/')) return 'GitHub Actions';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/core-registry/')) return 'Core Registry';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/event-inbox/')) return 'Event Inbox';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/langgraph-core/')) return 'LangGraph Core';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/benchmarks/')) return 'Agent Benchmarks';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/windows-ocr-agent/')) return 'Windows OCR Agent';
+  if (p.startsWith('05_OPEN_SOURCE_LAB/scripts/')) return 'Open Source Lab';
+  if (p.startsWith('03_KNOWLEDGE_GRAPH/')) return 'Knowledge Graph UI';
+  if (p.startsWith('04_SOURCE_ENGINE/')) return 'Source Engine';
+  if (p.startsWith('04_SOURCE_BRIDGE/')) return 'Source Bridge';
+  if (p.startsWith('sync-worker/')) return 'Sync Worker';
+  if (p.startsWith('tests/')) return 'App Tests';
+  if (p.startsWith('scripts/')) return 'Project Scripts';
+  return p.split('/').slice(0, 2).join('/') || 'Other';
+}
 for (const n of RAW_NODES) {
-  if (Number.isInteger(n.community)) COMMUNITY_COUNTS.set(n.community, (COMMUNITY_COUNTS.get(n.community) || 0) + 1);
+  if (!Number.isInteger(n.community)) continue;
+  const cid = n.community;
+  COMMUNITY_COUNTS.set(cid, (COMMUNITY_COUNTS.get(cid) || 0) + 1);
+  const area = areaForSource(n.source_file || n.file_path || n.file);
+  if (!COMMUNITY_AREAS.has(cid)) COMMUNITY_AREAS.set(cid, new Map());
+  const areas = COMMUNITY_AREAS.get(cid);
+  areas.set(area, (areas.get(area) || 0) + 1);
 }
 for (const [cid, count] of COMMUNITY_COUNTS) {
-  LEGEND.push({cid, label: 'Community ' + cid, count,
+  const rankedAreas = [...(COMMUNITY_AREAS.get(cid) || new Map()).entries()]
+    .sort((a, b) => b[1] - a[1]);
+  const dominant = rankedAreas[0]?.[0] || 'Other';
+  const secondary = rankedAreas[1];
+  const areaLabel = secondary && secondary[1] >= Math.ceil(count * 0.3)
+    ? dominant + ' + ' + secondary[0]
+    : dominant;
+  LEGEND.push({cid, label: areaLabel + ' · C' + cid, count,
     color: COMMUNITY_SAVED_COLORS[cid] || COMMUNITY_DEFAULT_COLORS.get(cid)});
 }
 // Reapply saved choices to node data before vis.DataSet is constructed.
@@ -227,11 +284,14 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
         "",
         "## HTML export output",
         *[f"    {line}" for line in export.stdout[-5000:].splitlines()],
-        "## Bounded operational graph query",
-        f"> {question}",
-        *[f"    {line}" for line in query.stdout[-8000:].splitlines()],
         "",
-        "- MCP server tools are available upstream but are not connected to JCode by this workflow.",
+        "## Focused operational graph queries",
+        *[
+            line
+            for query_id, question, content in query_outputs
+            for line in ([f"### {query_id}", f"> {question}"] + [f"    {x}" for x in content[-5000:].splitlines()] + [""])
+        ],
+        "- The upstream MCP server is documented separately; this CI workflow does not connect JCode.",
         "",
         "## Indexed source paths",
         *[f"- {path}" for path in source_files],
