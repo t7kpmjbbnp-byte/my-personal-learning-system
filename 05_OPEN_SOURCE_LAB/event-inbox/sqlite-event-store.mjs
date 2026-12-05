@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { validateNormalizedEvidence } from "./event-evidence-validation.mjs";
+import { appendIntegrityLedger, verifyIntegrityLedger } from "./event-integrity-ledger.mjs";
 
 const TASK_REVIEW = "review_required";
 
@@ -19,6 +20,18 @@ export class SqliteEventStore {
         event_json TEXT NOT NULL,
         received_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS event_integrity_ledger (
+        sequence INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        occurred_at TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        previous_hash TEXT NOT NULL,
+        record_hash TEXT NOT NULL UNIQUE
+      );
+      CREATE TRIGGER IF NOT EXISTS event_integrity_ledger_no_update
+        BEFORE UPDATE ON event_integrity_ledger BEGIN SELECT RAISE(ABORT, 'event_integrity_ledger is append-only'); END;
+      CREATE TRIGGER IF NOT EXISTS event_integrity_ledger_no_delete
+        BEFORE DELETE ON event_integrity_ledger BEGIN SELECT RAISE(ABORT, 'event_integrity_ledger is append-only'); END;
       CREATE TABLE IF NOT EXISTS event_transitions (
         id INTEGER PRIMARY KEY,
         event_id INTEGER NOT NULL REFERENCES inbox_events(id),
@@ -68,6 +81,15 @@ export class SqliteEventStore {
     }
   }
 
+  appendIntegrity(kind, occurredAt, table, row) {
+    return appendIntegrityLedger({
+      getHead: () => this.db.prepare("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1").get(),
+      insert: (record) => this.db.prepare(
+        "INSERT INTO event_integrity_ledger(sequence, kind, occurred_at, payload_json, previous_hash, record_hash) VALUES (?, ?, ?, ?, ?, ?)"
+      ).run(record.sequence, record.kind, record.occurredAt, JSON.stringify(record.payload), record.previousHash, record.recordHash)
+    }, kind, occurredAt, table, row);
+  }
+
   // Convenience helper for local tests. Live receivers should pass the digest
   // of the exact raw request bytes through acceptVerifiedEvent().
   accept(event, rawBody, receivedAt = new Date().toISOString()) {
@@ -98,10 +120,14 @@ export class SqliteEventStore {
         INSERT INTO inbox_events(delivery_id, run_key, repository, head_sha, raw_body_sha256, event_json, received_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).run(event.deliveryId, event.runKey, event.repository, event.headSha, digest, JSON.stringify(event), receivedAt);
-      this.db.prepare(`
+      const eventRow = this.db.prepare("SELECT * FROM inbox_events WHERE id = ?").get(Number(result.lastInsertRowid));
+      this.appendIntegrity("event.received", receivedAt, "inbox_events", eventRow);
+      const transitionResult = this.db.prepare(`
         INSERT INTO event_transitions(event_id, state, detail_json, occurred_at)
         VALUES (?, 'received', '{}', ?)
       `).run(Number(result.lastInsertRowid), receivedAt);
+      const transitionRow = this.db.prepare("SELECT * FROM event_transitions WHERE id = ?").get(Number(transitionResult.lastInsertRowid));
+      this.appendIntegrity("event.transition", receivedAt, "event_transitions", transitionRow);
       this.db.exec("COMMIT");
       return { status: "accepted", eventId: Number(result.lastInsertRowid), rawBodySha256: digest };
     } catch (error) {
@@ -136,7 +162,9 @@ export class SqliteEventStore {
           ? "verify_required_checks_and_review_diff"
           : "inspect_failed_job_logs_and_classify_failure";
         insertTask.run(taskId, row.id, recommendation, now, now);
-        transition.run(taskId, now);
+        const transitionResult = transition.run(taskId, now);
+        const transitionRow = this.db.prepare("SELECT * FROM task_transitions WHERE id = ?").get(Number(transitionResult.lastInsertRowid));
+        this.appendIntegrity("task.transition", now, "task_transitions", transitionRow);
       }
       this.db.exec("COMMIT");
       return { enqueued: pending.length };
@@ -172,10 +200,12 @@ export class SqliteEventStore {
         SET status = 'claimed', lease_owner = ?, lease_token = ?, lease_until = ?, attempts = attempts + 1, updated_at = ?
         WHERE task_id = ?
       `).run(workerId, leaseToken, leaseUntil, nowIso, task.task_id);
-      this.db.prepare(`
+      const transitionResult = this.db.prepare(`
         INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at)
         VALUES (?, ?, 'claimed', ?, ?, ?)
       `).run(task.task_id, fromStatus, workerId, JSON.stringify({ leaseUntil, attempt: task.attempts + 1 }), nowIso);
+      const transitionRow = this.db.prepare("SELECT * FROM task_transitions WHERE id = ?").get(Number(transitionResult.lastInsertRowid));
+      this.appendIntegrity("task.transition", nowIso, "task_transitions", transitionRow);
       this.db.exec("COMMIT");
       return { ...task, status: "claimed", lease_owner: workerId, lease_token: leaseToken, lease_until: leaseUntil, attempts: task.attempts + 1 };
     } catch (error) {
@@ -199,10 +229,12 @@ export class SqliteEventStore {
         UPDATE coordinator_tasks SET status = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL, updated_at = ?
         WHERE task_id = ?
       `).run(TASK_REVIEW, nowIso, taskId);
-      this.db.prepare(`
+      const transitionResult = this.db.prepare(`
         INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at)
         VALUES (?, 'claimed', ?, ?, '{}', ?)
       `).run(taskId, TASK_REVIEW, workerId, nowIso);
+      const transitionRow = this.db.prepare("SELECT * FROM task_transitions WHERE id = ?").get(Number(transitionResult.lastInsertRowid));
+      this.appendIntegrity("task.transition", nowIso, "task_transitions", transitionRow);
       this.db.exec("COMMIT");
       return { status: TASK_REVIEW, taskId };
     } catch (error) {
@@ -216,9 +248,12 @@ export class SqliteEventStore {
       events: this.db.prepare("SELECT * FROM inbox_events ORDER BY id").all(),
       eventTransitions: this.db.prepare("SELECT * FROM event_transitions ORDER BY id").all(),
       tasks: this.db.prepare("SELECT * FROM coordinator_tasks ORDER BY created_at, task_id").all(),
-      taskTransitions: this.db.prepare("SELECT * FROM task_transitions ORDER BY id").all()
+      taskTransitions: this.db.prepare("SELECT * FROM task_transitions ORDER BY id").all(),
+      integrityLedger: this.db.prepare("SELECT * FROM event_integrity_ledger ORDER BY sequence").all()
     };
   }
+
+  verifyIntegrity() { return verifyIntegrityLedger(this.snapshot()); }
 
   close() { this.db.close(); }
 }
