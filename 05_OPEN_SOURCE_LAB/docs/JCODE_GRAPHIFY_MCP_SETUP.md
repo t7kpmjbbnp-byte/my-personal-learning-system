@@ -7,7 +7,8 @@ This connects JCode to the repository's local Graphify code graph through MCP `s
 - No hosted graph service or HTTP port.
 - No paid API or LLM is required for code-only extraction, clustering, or MCP queries.
 - Source code and graph data stay on the local machine.
-- The graph is stored outside the repository under `%LOCALAPPDATA%\SachTroi\graphify-mcp`.
+- The Python virtual environment and previous-graph backup are stored under `%LOCALAPPDATA%\SachTroi\graphify-mcp`.
+- The generated graph is stored in the ignored repository folder `graphify-out/graph.json` so Graphify can resolve source-file paths correctly. It is regenerated and must not be committed.
 - The MCP server reloads the graph when the graph JSON changes.
 - JCode's normal tool approval behavior remains enabled; this setup does not enable auto-approval.
 
@@ -72,4 +73,4 @@ The script creates a timestamped backup of `~/.jcode/config.json` before registr
 jcode mcp remove graphify
 ```
 
-Restore the backup config if needed. The local graph and virtual environment can be deleted from `%LOCALAPPDATA%\SachTroi\graphify-mcp`; this does not affect repository files or learning data.
+Restore the backup config if needed. Delete the ignored `graphify-out/` folder to remove generated graph data. Delete `%LOCALAPPDATA%\SachTroi\graphify-mcp` to remove the isolated Python environment and previous-graph backup. Neither action affects tracked source or learning data.
