@@ -29,6 +29,13 @@ test("canonical JSON rejects unsafe values, non-plain objects, and cycles", () =
   assert.throws(() => canonicalJson({ value: new Date() }), /plain objects/);
   const cycle = {}; cycle.self = cycle;
   assert.throws(() => canonicalJson(cycle), /cycles/);
+  const sparse = []; sparse.length = 1;
+  assert.throws(() => canonicalJson(sparse), /sparse/);
+  const extra = [1]; extra.label = "unexpected";
+  assert.throws(() => canonicalJson(extra), /extra properties/);
+  const withGetter = {};
+  Object.defineProperty(withGetter, "value", { enumerable: true, get() { return 1; } });
+  assert.throws(() => canonicalJson(withGetter), /data properties/);
 });
 
 test("chain records link deterministically and verify as a complete sequence", () => {
@@ -60,6 +67,7 @@ test("chain verifier detects payload tampering, deletion, and reordering", () =>
   assert.equal(verifyChain([{ ...first, payload: { deliveryId: "rewritten" } }, second]).reason, "record_hash_mismatch");
   assert.equal(verifyChain([second]).reason, "sequence_mismatch");
   assert.equal(verifyChain([second, first]).reason, "sequence_mismatch");
+  assert.equal(verifyChain([{ ...first, uncommittedField: true }]).reason, "record_shape_invalid");
 });
 
 test("fixed canonical record vector is stable", () => {
