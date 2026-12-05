@@ -52,6 +52,7 @@ These repositories were not adequately considered in the earlier tool selection.
 |---|---|---|---|---|
 | [Atlas](https://github.com/yoavkozokabab-blip/atlas-repo) | v1.0.6-beta.2 source branch; Apache-2.0 | Task-oriented context packs, repo health, impact analysis, test discovery, error tracing; 18 MCP tools reported | Source MCP mode is local and reports no LLM or third-party runtime dependency; Windows desktop app is beta; deep analysis focuses on Python and JS/TS | **Benchmark candidate 1** |
 | [repo-graph-mcp](https://github.com/MartinCastroAlvarez/repo-graph-mcp) | 0.1.0; MIT; Beta | AST symbol graph, callers/callees, path-between, tests-for, impact, reindex | Local MCP; Python 3.11+; optional tree-sitter packages for JS/TS; no embeddings or LLM | **Benchmark candidate 2** |
+| [GitNexus](https://github.com/abhigyanpatwari/GitNexus) | 1.6.12; PolyForm Noncommercial 1.0.0 | Code context, impact, trace, repo status, optional MCP/editor integrations | Local Node CLI; Node 22.18.0+; index-only pilot avoids embeddings; personal/non-commercial use only | **Candidate for personal use only**; license blocks commercial adoption |
 | [Code System Graph](https://github.com/dertin/code-system-graph) | 1.2.1; Apache-2.0 | Cross-repository services, API, event, schema, package, and architecture-contract graph | Local MCP; Windows x64 binary available; source build requires Rust 1.96 | **Future candidate** if the system spans multiple repositories |
 | [Codebase Graph MCP](https://github.com/0xbyt4/codebase-graph-mcp) | 0.4.3; MIT | File dependency graph plus Git churn, co-change, and activity signals; 12 MCP tools reported | Local MCP; Node 20+; no paid API required | **Complementary candidate** for change-risk/history, not a replacement for symbol graph |
 | [OpenFlowKit](https://github.com/openflowkit/openflowkit) | 2.2.0; MIT | Architecture canvas, code-as-diagram, agent/MCP editing, diagram validation | Local-first; Node 22.22+; broad application dependency tree | **Do not add by default**; overlaps with the current map and adds a large UI/runtime surface |
@@ -97,8 +98,8 @@ All three engines were tested against the same SÁCH TRỜI checkout and Worker 
 
 ### Decision from the first benchmark
 
-1. Keep Graphify as the default map and baseline MCP server. It is the only tested candidate combining broad repository coverage, native graph viewer, communities, exact source locations, reverse impact, and successful Windows + Linux stdio smoke tests.
-2. Keep repo-graph-mcp as the strongest specialist candidate. Its AST-level symbol and test graph is materially richer in this run. Do not register it in JCode by default yet: compare impact/test results against hand-checked ground truth and test Windows runtime first.
+1. Keep Graphify as the default map and baseline MCP server. It combines broad repository coverage, native graph viewer, communities, exact source locations, reverse impact, and successful Windows + Linux stdio smoke tests.
+2. Keep repo-graph-mcp as the strongest specialist candidate. Its AST-level symbol and test graph is materially richer in this run. Do not register it in JCode by default yet: compare impact/test results against hand-checked ground truth and Windows runtime has now passed; compare impact/test results against hand-checked ground truth first.
 3. Do not select Atlas as the primary dependency graph. Its context pack may be useful later as an optional task-context tool, but its current dependency graph and impact confidence are too weak for safe change planning.
 4. Avoid running two graph servers for every routine task. JCode should query Graphify first; invoke repo-graph-mcp only for symbol-level caller/callee or test discovery if the second engine proves a measurable gain.
 5. Do not treat raw node/edge counts as accuracy. The engines index different abstractions and languages; counts are not directly comparable.
@@ -107,7 +108,7 @@ All three engines were tested against the same SÁCH TRỜI checkout and Worker 
 
 - Graphify full-repository build and MCP smoke: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544575995 (commit d2dde0ca).
 - Graphify Windows runtime smoke, setup-script parse/dry-run, JS/Python unit tests, and desktop/mobile command-center Playwright tests: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544506584 (commit 909d211f).
-- Atlas and repo-graph-mcp same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544576018 (commit d2dde0ca).
+- Atlas and repo-graph-mcp same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47545024041 (commit 996d9103).
 - Atlas and repo-graph-mcp smoke tests ran on Linux. Windows compatibility for these candidates remains unverified.
 - Graphify Windows runtime validation used a GitHub-hosted Windows runner, not the user's personal laptop.
 
@@ -176,8 +177,8 @@ The following are CI smoke tests, not a complete accuracy benchmark. Both candid
 
 | Engine | Pin | CI result | What was actually exercised | Important observation |
 |---|---|---|---|---|
-| Graphify | `graphifyy[mcp]==0.9.124` | PASS, Linux run 47544230450 and Windows run 47544770531 | `graph_stats`, `query_graph`, `affected`, `get_section` over stdio; source section resolved from the repo on both operating systems | Windows run: 1,788 nodes, 3,378 edges, 89 communities; 95% extracted / 5% inferred; the query found 37 nodes and 87 edges around `SyncWriteCoordinator`, and impact analysis surfaced Worker API tests including Question Bank API coverage |
-| repo-graph-mcp | commit `b7defe48ad38f73c234c7a4565cc1f2476bae1c2` | PASS, run 47544672411 | indexed same checkout; MCP `stats`, `search`, `source`, `impact`, `tests_for` | 111 files, 3,321 nodes, 9,766 edges; 103 name-matched edges. Correctly found `SyncWriteCoordinator` at `sync-worker/src/index.js:654`, returned its source and related API tests |
+| Graphify | `graphifyy[mcp]==0.9.124` | PASS, Linux run 47544575995 and Windows run 47544770531 | `graph_stats`, `query_graph`, `affected`, `get_node` over stdio; source node resolved from the repo on both operating systems | Latest full map: 1,787 nodes, 3,377 edges, 88 communities, 151 source files. The query found 37 nodes and 87 edges around `SyncWriteCoordinator`; impact surfaced Worker API tests including Question Bank API coverage |
+| repo-graph-mcp | commit `b7defe48ad38f73c234c7a4565cc1f2476bae1c2` | PASS, run 47545024041 (Linux + Windows) | indexed same checkout; MCP `stats`, `search`, `source`, `impact`, `tests_for` | 111 files, 3,325 nodes, 9,780 edges; 103 name-matched edges. Index took 1.136 s Linux / 1.516 s Windows. Correctly found `SyncWriteCoordinator` at `sync-worker/src/index.js:654`, returned its source and related API tests |
 | Atlas | commit `e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f` | PASS, run 47544672411 | `atlas_scan_repo`, `atlas_build_context_pack`, `atlas_what_breaks`, `atlas_root_cause`, `atlas_repo_health` | Scanned 333 files / 34 production modules; task context pack reported 74.4% token reduction on a recommended source slice; stack-frame resolver mapped 2/2 supplied frames to source |
 
 ### Findings that change the selection
