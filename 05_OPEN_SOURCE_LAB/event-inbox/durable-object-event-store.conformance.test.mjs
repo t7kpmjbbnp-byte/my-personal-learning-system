@@ -87,3 +87,54 @@ test("DO adapter: evidence and transition rows reject mutation", (t) => {
   assert.throws(() => storage.sql.exec("DELETE FROM event_transitions"), /append-only/);
   storage.close();
 });
+
+
+test("DO adapter: verifies ledger projections and detects privileged tampering", (t) => {
+  const filename = createStoragePath(t);
+  const storage = new SimulatedDurableObjectStorage(filename);
+  const store = new DurableObjectEventStore(storage, { tokenFactory: randomUUID });
+  const event = {
+    schemaVersion: 1,
+    deliveryId: "52345678-1234-4234-8234-123456789abc",
+    runKey: "owner/repo:987657:1",
+    repository: "owner/repo",
+    workflowName: "Synthetic workflow",
+    runId: 987657,
+    runAttempt: 1,
+    conclusion: "success",
+    headSha: "f".repeat(40),
+    runUrl: "https://github.com/owner/repo/actions/runs/987657",
+    outcome: "ci_success"
+  };
+  assert.equal(store.acceptVerifiedEvent(event, "a".repeat(64)).status, "accepted");
+  assert.equal(store.verifyIntegrity().valid, true);
+  storage.sql.exec("DROP TRIGGER inbox_events_no_update");
+  storage.sql.exec("UPDATE inbox_events SET repository = ? WHERE delivery_id = ?", "attacker/changed", event.deliveryId);
+  assert.equal(store.verifyIntegrity().reason, "projection_mismatch");
+  storage.close();
+});
+
+test("DO adapter: ledger append rolls back with receipt transition in one transaction", (t) => {
+  const filename = createStoragePath(t);
+  const storage = new SimulatedDurableObjectStorage(filename);
+  const store = new DurableObjectEventStore(storage, { tokenFactory: randomUUID });
+  const event = {
+    schemaVersion: 1,
+    deliveryId: "62345678-1234-4234-8234-123456789abc",
+    runKey: "owner/repo:987658:1",
+    repository: "owner/repo",
+    workflowName: "Synthetic workflow",
+    runId: 987658,
+    runAttempt: 1,
+    conclusion: "success",
+    headSha: "1".repeat(40),
+    runUrl: "https://github.com/owner/repo/actions/runs/987658",
+    outcome: "ci_success"
+  };
+  storage.sql.exec("CREATE TRIGGER fail_ledger BEFORE INSERT ON event_integrity_ledger BEGIN SELECT RAISE(ABORT, 'injected ledger failure'); END");
+  assert.throws(() => store.acceptVerifiedEvent(event, "b".repeat(64)), /injected ledger failure/);
+  assert.equal(store.snapshot().events.length, 0);
+  assert.equal(store.snapshot().eventTransitions.length, 0);
+  assert.equal(store.snapshot().integrityLedger.length, 0);
+  storage.close();
+});
