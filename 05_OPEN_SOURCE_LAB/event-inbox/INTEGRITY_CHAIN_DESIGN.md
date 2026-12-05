@@ -23,6 +23,8 @@ Use one provider-neutral append-only table, conceptually:
 - `previousHash`: 64-character lowercase SHA-256 hex; all zeroes for sequence 1
 - `recordHash`: 64-character lowercase SHA-256 hex
 
+**Runtime constraint:** the Durable Object adapter currently uses synchronous `transactionSync()`. Web Crypto's `crypto.subtle.digest()` is asynchronous and must not be awaited inside that transaction. Therefore, do not implement this by simply calling Web Crypto during append. Before adapter integration, choose and test either (a) a small audited synchronous, runtime-neutral SHA-256 implementation with fixed test vectors, or (b) an explicitly redesigned async storage contract that preserves atomic head allocation and append semantics in both adapters. Do not weaken atomicity to accommodate hashing.
+
 Canonicalization rules must be identical in Node and Workers runtimes:
 1. Recursively sort object keys by Unicode code-point order.
 2. Preserve array order and exact string contents; do not apply locale-sensitive sorting or implicit Unicode normalization.
