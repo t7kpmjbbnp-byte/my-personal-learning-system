@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { DurableObjectEventStore } from "../durable-object-event-store.mjs";
+import { isLoopbackRequest } from "./local-only-boundary.mjs";
 
 /**
  * Local-only runtime wrapper. This is not imported by sync-worker and has no
@@ -12,6 +13,7 @@ export class EventInboxTestObject extends DurableObject {
   }
 
   async fetch(request) {
+    if (!isLoopbackRequest(request)) return Response.json({ error: "local_test_only" }, { status: 403 });
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/health") {
@@ -74,6 +76,7 @@ export class EventInboxTestObject extends DurableObject {
 
 export default {
   async fetch(request, env) {
+    if (!isLoopbackRequest(request)) return Response.json({ error: "local_test_only" }, { status: 403 });
     const id = env.EVENT_INBOX_TEST.idFromName("local-event-inbox-test");
     return env.EVENT_INBOX_TEST.get(id).fetch(request);
   }
