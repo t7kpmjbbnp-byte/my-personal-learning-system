@@ -10,6 +10,9 @@ class IndependentVerifierContractTests(unittest.TestCase):
         self.verifier = IndependentVerifier(
             verifier_id="verifier-test-1", issuer="sach-troi", audience="orchestrator-v2",
             signature_verifier=lambda envelope, payload, trust: envelope["signature"].get("value") == "valid",
+            trust_snapshot_verifier=lambda trust: trust.get("authenticated") is True,
+            policy_verifier=lambda policy, trust: policy.get("signature_valid") is True,
+            worker_identity_resolver=lambda worker_id, session_id, request: session_id == "session-" + worker_id,
             resource_resolver=lambda resource_id: self.resources.get(resource_id),
             nonce_reserver=self.reserve_nonce,
             decision_signer=lambda payload: {"algorithm": "TEST-ONLY", "key_id": "test-signer", "value": "signed-test"},
@@ -32,7 +35,7 @@ class IndependentVerifierContractTests(unittest.TestCase):
                 {"evidence_id": "ev-b", "artifact_digest": digest(self.payloads[1])},
             ]}
         self.policy = {
-            "decision": "ALLOW", "plan_hash": "sha256:plan", "policy_digest": "sha256:policy",
+            "decision": "ALLOW", "signature_valid": True, "plan_hash": "sha256:plan", "policy_digest": "sha256:policy",
             "project_id": "p1", "task_id": "t1", "attempt_id": "a1",
             "capabilities": ["repo.read"], "resources": [{"resource_id": "doc-1", "version": "v7"}]}
         self.trust = {
@@ -128,14 +131,29 @@ class IndependentVerifierContractTests(unittest.TestCase):
             self.run_verify()
 
     def test_expired_request_is_rejected(self):
-        self.request["issued_at"] = 900
-        self.request["expires_at"] = 999
+        self.request["issued_at"] = 800
+        self.request["expires_at"] = 900
         with self.assertRaisesRegex(VerificationError, "expired"):
             self.run_verify()
 
     def test_wrong_audience_is_rejected(self):
         self.request["audience"] = "another-service"
         with self.assertRaisesRegex(VerificationError, "audience"):
+            self.run_verify()
+
+    def test_unauthenticated_trust_snapshot_is_rejected(self):
+        self.trust["authenticated"] = False
+        with self.assertRaisesRegex(VerificationError, "trust snapshot signature"):
+            self.run_verify()
+
+    def test_unsigned_policy_decision_is_rejected(self):
+        self.policy["signature_valid"] = False
+        with self.assertRaisesRegex(VerificationError, "policy decision signature"):
+            self.run_verify()
+
+    def test_unverified_worker_session_is_rejected(self):
+        self.evidence[0]["envelope"]["worker_session_id"] = "spoofed-session"
+        with self.assertRaisesRegex(VerificationError, "worker/session identity"):
             self.run_verify()
 
 
