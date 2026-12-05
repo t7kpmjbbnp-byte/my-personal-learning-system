@@ -72,3 +72,42 @@ Production destructive dispatch remains **NO-GO** until:
 - an end-to-end staging test proves no dispatch occurs on any failure path.
 
 Until then, the current HMAC code is a reference/test boundary only. No real `stop_swarm` request has been sent.
+
+
+## 3A. Dependency evaluation — 2026-12-05
+
+The Orchestrator adapter currently imports only Python standard-library modules. Its exact-head GitHub Actions job uses CPython 3.12 and runs `python -m unittest -v`; the repository's unrelated LangGraph environment has a separate requirements file and is not an appropriate dependency source for this adapter.
+
+### Candidate comparison
+
+| Candidate | Ed25519 | Python/platform evidence | License | Assessment |
+|---|---|---|---|---|
+| PyNaCl 1.6.2 | Yes, via libsodium | PyPI metadata states Python >=3.8; project documents binary wheels for Windows and Linux, with bundled libsodium | Apache-2.0 | Preferred candidate for an isolated adapter extra |
+| cryptography 51.0.1 | Yes | Python >=3.9; current installation docs list Windows 64-bit and Linux platforms, and wheels are published | Apache-2.0 OR BSD-3-Clause (verify exact release metadata before redistribution) | Strong alternative; broader package surface than required |
+
+Evidence reviewed:
+- PyNaCl package metadata and wheel/platform notes: https://pypi.org/project/PyNaCl/ and https://pynacl.readthedocs.io/en/latest/
+- PyNaCl project package metadata: https://github.com/pyca/pynacl/blob/main/pyproject.toml
+- cryptography package metadata: https://pypi.org/project/cryptography/
+- cryptography supported-platform installation matrix: https://cryptography.io/en/stable/installation/
+
+### Decision
+
+**Preferred for the next isolated prototype: PyNaCl 1.6.2**, pinned exactly, installed only by an optional approval-verifier dependency file. Keep the Orchestrator core and fake-transport adapter standard-library-only. Do not add PyNaCl to a global/root requirements file.
+
+Reasons:
+- It directly exposes Ed25519 signing and verification through libsodium.
+- The documented Windows/Linux wheel strategy reduces the need for local native compilation.
+- Python >=3.8 is compatible with the observed CPython 3.12 CI runtime.
+- Apache-2.0 is compatible with the project's open-source direction, subject to normal license notice retention.
+
+This is a candidate selection, not yet an integration result. No dependency has been installed in the user's environment, no wheel has been tested on the user's Windows laptop, and no Ed25519 verifier has been connected to Stop. The next engineering change should add a separate optional dependency file, a standalone verifier module and a dedicated CI job that installs the pinned package on Windows and Ubuntu. The default standard-library test job must continue to pass without installing PyNaCl.
+
+### Acceptance gate for that prototype
+
+- Pin PyNaCl 1.6.2 and record the package hash(es) used by CI before production packaging.
+- Install from binary wheels on Windows x64 and Ubuntu x64 using CPython 3.12; fail the job if a source build is attempted.
+- Test a published Ed25519 test vector, valid/invalid signatures, payload mutation, issuer/audience/scope mismatch, expiry, replay after restart and concurrent replay.
+- Verify that the issuer private key is never loaded by the adapter; only public verification keys are accepted.
+- Keep the HMAC reference verifier isolated and label it non-production.
+- Do not enable real Stop dispatch until the issuer, key distribution, revocation, durable shared replay ledger and JCode v1.12 API gates in this document are met.
