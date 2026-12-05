@@ -149,7 +149,7 @@ try { COMMUNITY_SAVED_COLORS = JSON.parse(localStorage.getItem(COMMUNITY_COLOR_K
 const COMMUNITY_COUNTS = new Map();
 const COMMUNITY_AREAS = new Map();
 function areaForSource(source) {
-  const p = String(source || '').replace(/\\\\/g, '/');
+  const p = String(source || '').replace(/\\/g, '/');
   if (p.startsWith('.github/workflows/')) return 'GitHub Actions';
   if (p.startsWith('05_OPEN_SOURCE_LAB/core-registry/')) return 'Core Registry';
   if (p.startsWith('05_OPEN_SOURCE_LAB/event-inbox/')) return 'Event Inbox';
