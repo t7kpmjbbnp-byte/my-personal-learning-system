@@ -1,4 +1,5 @@
 import copy
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -88,6 +89,23 @@ class SignedDecisionConsumerTests(unittest.TestCase):
                                     (self.task["active_attempt_id"],)).fetchone()[0]
         self.assertEqual(attempt, "COMPLETED")
         self.assertEqual(self.o.event_count("p1"), 11)
+
+    def test_registered_request_is_immutable_and_append_only(self):
+        attempt_id = self.task["active_attempt_id"]
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.o.db.execute(
+                "UPDATE legacy_records SET payload_json='{}' "
+                "WHERE source_table='signed_verification_requests' AND record_key=?",
+                (attempt_id,))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.o.db.execute(
+                "DELETE FROM legacy_records WHERE source_table='signed_verification_requests' AND record_key=?",
+                (attempt_id,))
+        changed = copy.deepcopy(self.request)
+        changed["nonce"] = "replacement-nonce"
+        from signed_decision_consumer import register_verification_request
+        with self.assertRaisesRegex(OrchestrationError, "immutable"):
+            register_verification_request(self.o, "p1", "t1", changed)
 
     def test_tampered_payload_or_signature_fails_closed(self):
         signed = copy.deepcopy(self.signed)
