@@ -31,7 +31,7 @@ The script:
 3. Installs the currently tested pin `graphifyy[mcp]==0.9.124`.
 4. Builds a code-only graph and clusters without LLM labeling.
 5. Backs up the existing JCode config before registering the local MCP server.
-6. Adds a server named `graphify` using `stdio`.
+6. Adds a server named `graphify` using `stdio`. JCode tests the MCP connection and loads its tool list before saving the server configuration.
 
 Use `-DryRun` to inspect the paths and commands without installing or changing configuration:
 
@@ -60,6 +60,8 @@ The project skill at `.jcode/skills/graphify-code-intelligence/SKILL.md` tells J
 - re-run impact analysis and targeted tests after changes.
 
 Useful MCP tools include `query_graph`, `affected`, `shortest_path`, `get_neighbors`, `get_section`, `graph_stats`, and `import_cycles`.
+
+After setup, verify with `jcode mcp list` and `jcode doctor`. In a JCode session, `/graphify` loads the project skill; ordinary code tasks should also trigger it from its description. The skill requires graph evidence before edits and source/test verification after edits.
 
 ## Version and verification status
 
