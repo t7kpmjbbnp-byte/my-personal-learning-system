@@ -106,3 +106,53 @@ The post-recovery assessment is recorded in
 NO-GO for a real Swarm adapter until the canonical upstream source/commit is
 reconciled and typed, version-negotiated Swarm operations are publicly available.
 The read-only Plan-mode pilot is not evidence of real Swarm integration.
+
+
+## JCode Harness adapter contract (fake transport only)
+
+- `jcode_harness_adapter.py` adds a local SQLite transactional outbox for
+  coordinator-scoped spawn intents, canonical request digests and exact
+  server-generated worker session IDs.
+- Every retry reconciles the stable idempotency key with the remote server
+  before attempting a spawn. The server must independently guarantee durable
+  idempotency; client-side lookup alone cannot prevent concurrent duplicate
+  dispatches.
+- If the remote spawn commits but the response is lost, the outbox remains
+  `INTENT`; after restart the adapter looks up the same key and records the
+  original session without issuing another spawn.
+- The adapter fails closed on Harness versions below 1.12, missing
+  `swarm_control_v1`, changed request payloads under a reused key, and
+  responses whose idempotency key, request digest or exact worker session ID
+  are missing or mismatched.
+- `test_jcode_harness_adapter.py` uses an in-memory fake transport. These tests
+  validate the client/outbox contract only; they do not establish that the
+  proposed Harness API exists, connect to a JCode daemon, or prove upstream
+  server-side idempotency.
+- Typed list-members is implemented against the proposed v1.12 fake-transport contract. Stop now fails closed unless an injected trusted approval verifier authenticates the receipt and exact action/coordinator/swarm scope; the unit-test verifier is only a test double, not production cryptography. Report remains untrusted diagnostic data. Real Unix/Windows daemon integration remains blocked on implementing and validating the upstream Rust Harness v1.12 API.
+
+- Add a typed read-only `list_members` snapshot with strict coordinator/swarm binding, unique exact worker session IDs and required status fields. The result is marked informational-only and is not accepted as task-completion evidence.
+- Add a separate durable await ledger: stable await key + canonical request
+  digest maps to the exact typed `dependency_id`. Restart recovery reconciles
+  the remote wait before creating another one; completion and timeout flags
+  cannot both be true. No dependency ID is parsed from summary prose.
+
+
+## Approval key management
+
+The HMAC approval verifier is a local reference implementation only. Production destructive actions remain blocked pending asymmetric issuer/verifier separation, key lifecycle controls and a shared durable replay ledger. See [`JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md`](../../docs/architecture/JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md) for the production security gate.
+
+
+## Optional Ed25519 verifier prototype
+
+- `ed25519_approval_verifier.py` is isolated from the standard-library core and requires the separately pinned `requirements-approval-verifier.txt` extra.
+- The verifier accepts issuer public keys only; the private signing key remains outside the adapter.
+- Receipts are signed over canonical JSON and checked for issuer, audience, key ID, exact action/coordinator/swarm scope, issue/expiry bounds and signature validity.
+- A SQLite WAL replay ledger consumes each `(issuer, jti)` once using `BEGIN IMMEDIATE`; the test suite covers restart persistence and a two-connection race.
+- Run the optional suite from this directory after installing the extra:
+
+```bash
+python -m pip install --only-binary=:all: -r requirements-approval-verifier.txt
+python -m unittest -v test_ed25519_approval_verifier.py
+```
+
+The normal Orchestrator test suite remains standard-library-only. The optional PyNaCl suite covers the RFC 8032 known-answer vector, signature and scope validation, replay after restart, concurrent replay, successful verifier injection into `JCodeHarnessAdapter.stop_swarm`, and fail-closed rejection before Stop dispatch. CI run #47528574927 passed all 8 optional tests on Ubuntu and Windows using binary wheels. The verifier is not selected by default or configured as a production trust service; its local SQLite ledger is not a multi-host replay service. Do not enable destructive production dispatch.
