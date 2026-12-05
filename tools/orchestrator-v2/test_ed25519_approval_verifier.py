@@ -7,7 +7,7 @@ from pathlib import Path
 
 NACL_AVAILABLE = importlib.util.find_spec("nacl") is not None
 if NACL_AVAILABLE:
-    from nacl.signing import SigningKey
+    from nacl.signing import SigningKey, VerifyKey
     from ed25519_approval_verifier import (
         Ed25519ApprovalVerifier, canonical_payload,
     )
@@ -63,6 +63,16 @@ class Ed25519ApprovalVerifierTests(unittest.TestCase):
     def test_valid_receipt_accepted_once(self):
         self.assertTrue(self.verifier.verify(self.receipt(), self.scope))
         self.assertFalse(self.verifier(self.receipt(), self.scope))
+
+    def test_rfc8032_ed25519_test_vector_1(self):
+        public_key = bytes.fromhex(
+            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
+        )
+        signature = bytes.fromhex(
+            "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155"
+            "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+        )
+        self.assertEqual(VerifyKey(public_key).verify(b"", signature), b"")
 
     def test_ed25519_verifier_injected_into_adapter_stop_boundary(self):
         from jcode_harness_adapter import JCodeHarnessAdapter, SpawnOutbox
