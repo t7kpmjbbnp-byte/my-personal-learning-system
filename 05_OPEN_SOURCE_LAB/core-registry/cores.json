@@ -43,9 +43,9 @@
     {
       "id": "gitnexus",
       "name": "GitNexus",
-      "version": "1.6.13-rc.256 (Linux PASS; Windows indexing in progress)",
+      "version": "1.6.13-rc.256 (Linux + Windows MCP smoke PASS)",
       "role": "specialist-code-graph-analysis",
-      "status": "candidate-linux-smoke-passed-keyword-only",
+      "status": "candidate-index-tested-keyword-only-provenance-unverified",
       "permissionProfile": "lab-read-report-only",
       "license": {
         "declared": "PolyForm-Noncommercial-1.0.0",
@@ -57,17 +57,17 @@
         "note": "Keep use restricted to non-commercial personal/educational purposes unless license terms change or a separate commercial license is obtained."
       },
       "platform": {
-        "windows": "Index-only build and MCP smoke still in progress in latest run; previous Windows smoke reached MCP but failed in output harness before sys import was fixed",
+        "windows": "GitHub-hosted Windows runner: index-only build and MCP query/context/impact/diff smoke passed; personal laptop not tested",
         "linux": "GitHub-hosted Linux runner: index-only build and MCP query/context/impact/diff smoke passed",
         "node": "22.18.0 or >=24.11.0"
       },
       "evidence": [
-        "Pinned GitNexus Analyzer 1.6.13-rc.256 Linux index-only run: 266 files, 3,550 nodes, 7,675 edges, 109 clusters and 124 flows; indexing completed in 15.3 s.",
-        "MCP stdio smoke passed for query, context, impact and diff-related tools; SyncWriteCoordinator impact reported 37 impacted elements, HIGH risk, with 17 direct and 20 depth-2 results.",
-        "Graph integrity is marked unverified: 928 of 2,137 checked source-reference sites had unverified provenance. Treat impact results as hypotheses requiring source/test verification.",
-        "No embedding vectors were generated in index-only mode; query reported keyword-only results. This avoids paid embeddings but does not provide vector retrieval.",
-        "PolyForm Noncommercial 1.0.0 license; not suitable for commercial use without separate permission/license.",
-        "Windows index-only build and MCP smoke are being re-run after fixing the Python UTF-8 output harness; earlier Windows run built the index and query returned results before the harness failed while printing a Unicode arrow."
+        "Pinned GitNexus Analyzer 1.6.13-rc.256 Linux index-only run: 266 files, 3,550 nodes, 7,675 edges, 109 clusters and 124 flows; 15.3 s.",
+        "Pinned GitNexus Analyzer 1.6.13-rc.256 Windows index-only run: same 266 files, 3,550 nodes, 7,675 edges, 109 clusters and 124 flows; 21.7 s.",
+        "MCP stdio smoke passed on Linux and Windows for query, context, impact and diff-related tools; SyncWriteCoordinator impact reported 37 affected elements, 17 direct and 20 depth-2, HIGH risk.",
+        "Graph integrity is marked unverified: 928 of 2,137 checked source-reference sites had unverified provenance. Treat impact results as leads requiring source/test verification.",
+        "No embedding vectors were generated in index-only mode; query explicitly reported keyword-only results. No paid embeddings or hosted LLM were used.",
+        "PolyForm Noncommercial 1.0.0 license; not suitable for commercial use without separate permission/license."
       ],
       "integration": {
         "adapter": false,
@@ -76,11 +76,11 @@
         "active": false
       },
       "notes": [
-        "Potential advanced process/route, diff-impact, rename, and optional PDG/taint features; Linux smoke passes, but graph provenance warnings require careful verification.",
-        "No embeddings in index-only mode means keyword-only retrieval; do not assume semantic/vector search.",
-        "Do not use as primary map or default JCode MCP until Windows passes, graph integrity is reviewed, and a gold-set accuracy benchmark is complete.",
+        "Potential advanced process/route, diff-impact, rename, and optional PDG/taint features; Linux and Windows runner MCP smoke passes, but graph provenance warnings require careful verification.",
+        "No embeddings in index-only mode means keyword-only retrieval; do not assume vector/semantic search.",
+        "Do not use as primary map or default JCode MCP until graph integrity and impact precision are checked against a gold set.",
         "Restricted to non-commercial personal/educational use under PolyForm Noncommercial 1.0.0; no commercial or redistributed adoption without license review.",
-        "Index-only pilot is isolated; no learner progress, medical source PDFs, OCR, Notion exports, or credentials are indexed."
+        "Index-only pilot is isolated; no learner progress, medical source PDFs, OCR, Notion exports, or credentials are indexed. Personal Windows laptop not tested."
       ]
     },
     {
