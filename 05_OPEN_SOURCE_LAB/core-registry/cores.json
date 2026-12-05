@@ -43,23 +43,29 @@
     {
       "id": "gitnexus",
       "name": "GitNexus",
-      "version": null,
+      "version": "1.6.12",
       "role": "specialist-code-graph-analysis",
       "status": "candidate",
       "permissionProfile": "lab-read-report-only",
       "license": {
-        "declared": "unverified",
-        "verification": "must recheck exact upstream repository and version"
+        "declared": "PolyForm-Noncommercial-1.0.0",
+        "verification": "Verified from upstream gitnexus/package.json and LICENSE; personal non-commercial use is permitted, commercial use is not"
       },
       "cost": {
-        "software": "open-source-candidate",
-        "api": "unknown-until-workflow-reviewed"
+        "api": "Index-only mode is designed to run without embeddings or hosted LLM calls; optional embedding/AI features are separate",
+        "runtime": "Node.js 22.18.0 or >=24.11.0; npm/npx package with 44 runtime dependencies",
+        "note": "Keep use restricted to non-commercial personal/educational purposes unless license terms change or a separate commercial license is obtained."
       },
       "platform": {
-        "windows": "not verified in this registry"
+        "windows": "Project pilot workflow targets Windows and Linux; full runtime result not yet re-verified in this benchmark round",
+        "linux": "Project pilot workflow targets Linux; current candidate smoke not rerun in this benchmark round",
+        "node": "22.18.0 or >=24.11.0"
       },
       "evidence": [
-        "prior project evaluation; current local installation not verified"
+        "Upstream package gitnexus/package.json version 1.6.12; Node engine ^22.18.0 || >=24.11.0; 44 runtime dependencies.",
+        "Upstream LICENSE is PolyForm Noncommercial 1.0.0, not MIT or Apache-2.0.",
+        "Existing SÁCH TRỜI pilot script uses --index-only, creates a temporary isolated Git corpus, and excludes learner progress, medical PDFs, OCR, Notion exports and credentials.",
+        "Pilot queries include status, context, impact and trace for SyncWriteCoordinator-related symbols; this workflow has not been rerun as part of the latest Graphify/Atlas/repo-graph comparison."
       ],
       "integration": {
         "adapter": false,
@@ -68,8 +74,10 @@
         "active": false
       },
       "notes": [
-        "No access to main repository by default.",
-        "Do not assume a license or runtime installation from prior mention alone."
+        "Interesting code-intelligence candidate with CLI context, impact and trace capabilities.",
+        "Only permitted for non-commercial personal/educational use under the current PolyForm Noncommercial license.",
+        "Do not integrate into commercial or redistributed SÁCH TRỜI deployments without a license review.",
+        "Do not assume --index-only tests embeddings, AI wiki, editor integration or MCP server behavior."
       ]
     },
     {
