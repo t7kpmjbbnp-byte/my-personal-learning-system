@@ -27,6 +27,8 @@ jobs:
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-chain.test.mjs
       - name: Run signed checkpoint and external anchor contract tests
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-checkpoint.test.mjs
+      - name: Run synthetic B2 Object Lock and Sigstore keyless security contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/provider-security-contract.test.mjs
       - name: Run normalized evidence and local-only boundary tests
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-evidence-validation.test.mjs
       - name: Run durable SQLite inbox and recovery tests
