@@ -118,6 +118,10 @@ async def exercise(server_dir: Path, repo_root: Path) -> dict[str, str]:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server-dir", type=Path, required=True)
     parser.add_argument("--repo-root", type=Path, required=True)
