@@ -17,6 +17,7 @@ $StateRoot = Join-Path $LocalAppData "SachTroi\graphify-mcp"
 $VenvPath = Join-Path $StateRoot ".venv"
 $VenvPython = Join-Path $VenvPath "Scripts\python.exe"
 $GraphJson = Join-Path $RepoRoot "graphify-out\graph.json"
+$PreviousGraph = Join-Path $StateRoot "graph.json.previous"
 $JCodeConfig = Join-Path $HOME ".jcode\config.json"
 
 if ($DryRun) {
@@ -25,6 +26,7 @@ if ($DryRun) {
     Write-Host "State directory: $StateRoot"
     Write-Host "Python environment: $VenvPath"
     Write-Host "Graph JSON (ignored local output): $GraphJson"
+    Write-Host "Previous graph backup: $PreviousGraph"
     Write-Host "Graphify pin: graphifyy[mcp]==$GraphifyVersion"
     Write-Host "Build: python -m graphify extract <repo> --code-only --force --out <repo-root>"
     Write-Host "Cluster: python -m graphify cluster-only <repo-root> --no-label"
@@ -80,8 +82,17 @@ if (-not $RefreshOnly) {
 
 New-Item -ItemType Directory -Force -Path $StateRoot | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $RepoRoot "graphify-out") | Out-Null
+if (Test-Path $GraphJson) {
+    Copy-Item -Path $GraphJson -Destination $PreviousGraph -Force
+}
 & $VenvPython -m graphify extract $RepoRoot --code-only --force --out $RepoRoot --timing --exclude "03_KNOWLEDGE_GRAPH/vendor/**"
-if ($LASTEXITCODE -ne 0) { throw "Graphify extraction failed." }
+if ($LASTEXITCODE -ne 0) {
+    if (Test-Path $PreviousGraph) {
+        Copy-Item -Path $PreviousGraph -Destination $GraphJson -Force
+        Write-Warning "Graphify extraction failed; previous graph restored."
+    }
+    throw "Graphify extraction failed."
+}
 
 & $VenvPython -m graphify cluster-only $RepoRoot --no-label
 if ($LASTEXITCODE -ne 0) { throw "Graphify clustering failed." }
