@@ -135,3 +135,8 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
   digest maps to the exact typed `dependency_id`. Restart recovery reconciles
   the remote wait before creating another one; completion and timeout flags
   cannot both be true. No dependency ID is parsed from summary prose.
+
+
+## Approval key management
+
+The HMAC approval verifier is a local reference implementation only. Production destructive actions remain blocked pending asymmetric issuer/verifier separation, key lifecycle controls and a shared durable replay ledger. See [`JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md`](../../docs/architecture/JCODE_APPROVAL_KEY_MANAGEMENT_DESIGN.md) for the production security gate.
