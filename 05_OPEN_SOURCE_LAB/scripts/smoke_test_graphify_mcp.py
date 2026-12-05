@@ -36,7 +36,7 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
             await session.initialize()
             listed = await session.list_tools()
             tool_names = {tool.name for tool in listed.tools}
-            required = {"graph_stats", "query_graph", "affected", "get_section"}
+            required = {"graph_stats", "query_graph", "affected", "get_node"}
             missing = sorted(required - tool_names)
             if missing:
                 raise RuntimeError(f"Graphify MCP is missing expected tools: {missing}")
@@ -44,28 +44,6 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
             stats = _result_text(await session.call_tool("graph_stats", arguments={}))
             if not stats.strip():
                 raise RuntimeError("Graphify MCP graph_stats returned no content.")
-
-            query = _result_text(await session.call_tool(
-                "query_graph",
-                arguments={
-                    "question": "Question Bank API implementation and related tests",
-                    "mode": "bfs",
-                    "depth": 2,
-                    "token_budget": 3000,
-                    "context_filter": ["code"],
-                    "seeds": ["sync-worker/src/index.js"],
-                    "demote_docs": True,
-                },
-            ))
-            if not query.strip():
-                raise RuntimeError("Graphify MCP query_graph returned no content.")
-
-            affected = _result_text(await session.call_tool(
-                "affected",
-                arguments={"target": "sync-worker/src/index.js", "depth": 2},
-            ))
-            if not affected.strip():
-                raise RuntimeError("Graphify MCP affected returned no content.")
 
             source_node = next(
                 (
@@ -78,20 +56,43 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
             )
             if source_node is None:
                 raise RuntimeError("No source-backed Graphify node found for sync-worker/src/index.js.")
-            section = _result_text(await session.call_tool(
-                "get_section",
-                arguments={"node_id": str(source_node["id"]), "max_chars": 2500},
+
+            query = _result_text(await session.call_tool(
+                "query_graph",
+                arguments={
+                    "question": "Trace the Question Bank API implementation and its related tests",
+                    "mode": "bfs",
+                    "depth": 2,
+                    "token_budget": 3000,
+                    "seeds": [str(source_node["id"])],
+                    "demote_docs": True,
+                },
             ))
-            lowered = section.lower()
-            if not section.strip() or "could not read" in lowered or "not found" in lowered:
-                raise RuntimeError(f"Graphify MCP get_section could not resolve repository source: {section[:500]}")
+            if not query.strip() or "NODE " not in query:
+                raise RuntimeError(f"Graphify MCP query_graph did not return graph nodes: {query[:500]}")
+
+            affected = _result_text(await session.call_tool(
+                "affected",
+                arguments={"target": "sync-worker/src/index.js", "depth": 2},
+            ))
+            if not affected.strip() or "Affected nodes" not in affected:
+                raise RuntimeError(f"Graphify MCP affected returned no impact result: {affected[:500]}")
+
+            node_details = _result_text(await session.call_tool(
+                "get_node",
+                arguments={"node_id": str(source_node["id"])},
+            ))
+            if "sync-worker/src/index.js" not in node_details or "Source:" not in node_details:
+                raise RuntimeError(
+                    f"Graphify MCP get_node did not resolve source-backed code node: {node_details[:500]}"
+                )
 
             return {
                 "tools": ", ".join(sorted(tool_names)),
                 "graph_stats": stats[:1200],
-                "query_graph": query[:1200],
-                "affected": affected[:1200],
-                "get_section": section[:1200],
+                "query_graph": query[:1800],
+                "affected": affected[:1800],
+                "get_node": node_details[:1200],
             }
 
 
