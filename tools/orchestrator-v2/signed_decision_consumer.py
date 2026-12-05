@@ -45,6 +45,16 @@ def register_verification_request(orchestrator, project_id: str, task_id: str, r
                          for r in evidence]
         if request.get("evidence_refs") != expected_refs:
             raise OrchestrationError("verification request evidence set mismatch")
+        orchestrator.db.executescript("""
+        CREATE TRIGGER IF NOT EXISTS signed_verification_requests_no_update
+        BEFORE UPDATE ON legacy_records
+        WHEN OLD.source_table='signed_verification_requests'
+        BEGIN SELECT RAISE(ABORT,'signed verification requests are immutable'); END;
+        CREATE TRIGGER IF NOT EXISTS signed_verification_requests_no_delete
+        BEFORE DELETE ON legacy_records
+        WHEN OLD.source_table='signed_verification_requests'
+        BEGIN SELECT RAISE(ABORT,'signed verification requests are immutable'); END;
+        """)
         existing = orchestrator.db.execute(
             "SELECT payload_json FROM legacy_records WHERE source_table='signed_verification_requests' AND record_key=?",
             (attempt_id,)).fetchone()
