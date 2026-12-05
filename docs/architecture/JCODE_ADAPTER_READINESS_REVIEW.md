@@ -81,6 +81,9 @@ Without an outbox/reconciliation mechanism, a crash between remote spawn and loc
 
 ## 5. Recommended adapter boundary
 
+The concrete additive API proposal, request/response shapes, capability negotiation, durable idempotency requirements and acceptance tests are specified in [JCODE_HARNESS_API_V1_12_SPIKE_SPEC.md](JCODE_HARNESS_API_V1_12_SPIKE_SPEC.md).
+
+
 Implement only after the upstream public API exposes typed, version-negotiated operations:
 
 - `connect_and_negotiate(required_capabilities) -> session/client`
