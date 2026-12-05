@@ -163,8 +163,10 @@ class JCodeHarnessAdapter:
             }
             existing = self.transport.spawn(wire_request)
 
-        if existing.get("idempotency_key", idempotency_key) != idempotency_key:
-            raise AdapterError("JCode response idempotency key mismatch")
+        if existing.get("idempotency_key") != idempotency_key:
+            raise AdapterError("JCode response idempotency key missing or mismatched")
+        if existing.get("request_digest") != row["request_digest"]:
+            raise AdapterError("JCode response request digest missing or mismatched")
         saved = self.outbox.record_result(
             coordinator_session_id, idempotency_key, row["request_digest"], existing)
         return {"worker_session_id": saved["worker_session_id"],
