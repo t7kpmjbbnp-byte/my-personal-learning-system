@@ -5,11 +5,59 @@ trust boundary; production cryptographic and identity services are not included.
 """
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from typing import Callable
 
 from orchestrator import OrchestrationError, canonical_json, digest_json
+
+
+def register_verification_request(orchestrator, project_id: str, task_id: str, request: dict):
+    """Persist the immutable verifier request before it leaves the Orchestrator."""
+    if not isinstance(request, dict):
+        raise OrchestrationError("verification request must be an object")
+    with orchestrator.tx():
+        task = dict(orchestrator._task(project_id, task_id))
+        attempt_id = task["active_attempt_id"]
+        if task["status"] != "COLLECTING" or not attempt_id:
+            raise OrchestrationError("task is not ready to register a verification request")
+        if request.get("project_id") != project_id or request.get("task_id") != task_id:
+            raise OrchestrationError("verification request project/task binding mismatch")
+        if request.get("attempt_id") != attempt_id:
+            raise OrchestrationError("verification request attempt binding mismatch")
+        if request.get("execution_policy") != task["execution_policy"]:
+            raise OrchestrationError("verification request execution policy mismatch")
+        if request.get("quorum_required") != task["quorum_required"]:
+            raise OrchestrationError("verification request quorum mismatch")
+        criteria = json.loads(task["acceptance_criteria_json"])
+        if request.get("criteria_digest") != digest_json(criteria):
+            raise OrchestrationError("verification request criteria digest mismatch")
+        workers = [r["worker_id"] for r in orchestrator.db.execute(
+            "SELECT worker_id FROM workers WHERE project_id=? AND attempt_id=? ORDER BY worker_id",
+            (project_id, attempt_id))]
+        if set(request.get("required_worker_ids", [])) != set(workers):
+            raise OrchestrationError("verification request worker set mismatch")
+        evidence = [dict(r) for r in orchestrator.db.execute(
+            "SELECT evidence_id,artifact_digest FROM evidence_artifacts "
+            "WHERE project_id=? AND attempt_id=? ORDER BY evidence_id", (project_id, attempt_id))]
+        expected_refs = [{"evidence_id": r["evidence_id"], "artifact_digest": r["artifact_digest"]}
+                         for r in evidence]
+        if request.get("evidence_refs") != expected_refs:
+            raise OrchestrationError("verification request evidence set mismatch")
+        existing = orchestrator.db.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='signed_verification_requests' AND record_key=?",
+            (attempt_id,)).fetchone()
+        if existing:
+            if existing["payload_json"] != canonical_json(request):
+                raise OrchestrationError("verification request is immutable for this Attempt")
+            return digest_json(request)
+        orchestrator.db.execute(
+            "INSERT INTO legacy_records VALUES(?,?,?)",
+            ("signed_verification_requests", attempt_id, canonical_json(request)))
+        orchestrator._event(project_id, "verification_request", attempt_id,
+                            "VERIFICATION_REQUEST_REGISTERED", {"request_digest": digest_json(request)})
+        return digest_json(request)
 
 
 def consume_verification_decision(orchestrator, project_id: str, task_id: str,
@@ -69,6 +117,11 @@ def consume_verification_decision(orchestrator, project_id: str, task_id: str,
             raise OrchestrationError("task is not awaiting a signed Verification Decision")
         task = dict(task_row)
         attempt_id = task["active_attempt_id"]
+        registered = orchestrator.db.execute(
+            "SELECT payload_json FROM legacy_records WHERE source_table='signed_verification_requests' AND record_key=?",
+            (attempt_id,)).fetchone()
+        if registered is None or registered["payload_json"] != canonical_json(request):
+            raise OrchestrationError("verification request does not match the immutable registered request")
         workers = [dict(r) for r in orchestrator.db.execute(
             "SELECT * FROM workers WHERE project_id=? AND attempt_id=? ORDER BY worker_id",
             (project_id, attempt_id))]
@@ -100,7 +153,7 @@ def consume_verification_decision(orchestrator, project_id: str, task_id: str,
             "request execution policy differs from authoritative Task")
     require(request.get("quorum_required") == task["quorum_required"],
             "request quorum differs from authoritative Task")
-    require(request["criteria_digest"] == digest_json(__import__("json").loads(task["acceptance_criteria_json"])),
+    require(request["criteria_digest"] == digest_json(json.loads(task["acceptance_criteria_json"])),
             "request acceptance criteria digest differs from authoritative Task")
     require(set(request["required_worker_ids"]) == {w["worker_id"] for w in workers},
             "request worker set differs from authoritative Attempt")
@@ -200,7 +253,8 @@ def consume_verification_decision(orchestrator, project_id: str, task_id: str,
         orchestrator._event(project_id, "verification", verification_id,
                             "VERIFICATION_" + payload["decision"],
                             {"task_id": task_id, "attempt_id": attempt_id,
-                             "reason_codes": reason_codes, "signed_decision_digest": digest_json(payload)})
+                             "reason_codes": reason_codes, "signed_decision_digest": digest_json(payload),
+                             "signed_decision": signed_decision, "request_digest": digest_json(request)})
         return {"verification_id": verification_id, "decision": payload["decision"],
                 "task_status": final_status, "attempt_id": attempt_id}
 
