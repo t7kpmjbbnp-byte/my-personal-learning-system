@@ -155,4 +155,4 @@ python -m pip install --only-binary=:all: -r requirements-approval-verifier.txt
 python -m unittest -v test_ed25519_approval_verifier.py
 ```
 
-The normal Orchestrator test suite remains standard-library-only. This prototype is not yet wired into `JCodeHarnessAdapter.stop_swarm`, and its local SQLite ledger is not a multi-host replay service. Do not enable destructive dispatch.
+The normal Orchestrator test suite remains standard-library-only. The Ed25519 verifier implements the adapter's injected callable contract and the optional suite exercises it through `JCodeHarnessAdapter.stop_swarm` with a fake transport. It is not selected by default or configured as a production trust service; its local SQLite ledger is not a multi-host replay service. Do not enable destructive dispatch.
