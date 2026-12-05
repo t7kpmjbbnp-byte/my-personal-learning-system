@@ -76,7 +76,7 @@ def main() -> int:
         (
             "permission-gate",
             "Trace permission capability checks, direct callers and tests.",
-            ("permission-gate.mjs",),
+            ("authorizeCapabilities()",),
         ),
         (
             "github-event-inbox",
@@ -94,7 +94,7 @@ def main() -> int:
         args = [sys.executable, "-m", "graphify", "query", question]
         for seed in seeds:
             args.extend(["--seed", seed])
-        args.extend(["--graph", str(graph_path), "--depth", "1", "--budget", "600"])
+        args.extend(["--graph", str(graph_path), "--depth", "1", "--budget", "750"])
         result = run(args)
         (output / f"query-{query_id}.log").write_text(result.stdout, encoding="utf-8")
         if result.returncode:
