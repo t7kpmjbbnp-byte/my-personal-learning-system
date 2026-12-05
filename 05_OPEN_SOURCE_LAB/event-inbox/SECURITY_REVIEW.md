@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-05  
 **Reviewed PR:** [#288](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/288)  
-**Reviewed head:** `5399d7c8c17f17bdf48c6a5e749f301291ee08c6`  
+**Reviewed head:** pending CI for raw-byte verification change  
 **Verdict:** **NOT APPROVED for production integration.** Suitable only as an isolated prototype after the test-harness defect below is corrected and the remaining boundaries are kept explicit.
 
 This is a source-level review of the PR and its CI evidence. It is not a penetration test, hosted Cloudflare assessment, or proof of production security.
@@ -26,20 +26,15 @@ The second `wait_for_worker()` only checks whether `/health` responds. If the fi
 - Preserve separate logs for the first and second runtime starts; fail if the second instance reports address-in-use.
 - Re-run CI and inspect process cleanup evidence.
 
-### F-02 — Medium: webhook verification API does not operate on raw bytes
+### F-02 — Resolved in prototype helper; live receiver gate remains
 
 **Location:** `github-event-inbox.mjs`, `signPayload()` and `ingestWorkflowRun()` (approximately lines 14–16 and 25–43).
 
-The verifier accepts only a JavaScript string and applies the 256,000 limit to `rawBody.length`, which counts UTF-16 code units rather than request bytes. GitHub's signature is defined over the exact request body bytes. A future receiver that decodes the body before verification risks changing the byte sequence, and the current size check does not enforce a 256 KB byte limit.
+The earlier implementation accepted decoded strings and measured UTF-16 code units. The prototype helper now requires a `Uint8Array`, enforces `byteLength` before decoding, verifies HMAC-SHA256 over the exact bytes, calculates the SHA-256 digest from those same bytes, then decodes strict UTF-8 and parses JSON. Tests cover multibyte UTF-8, invalid UTF-8 with a valid signature, byte mutation, byte-size boundary, and rejection of string input.
 
-**Required before a live receiver is added:**
-- Read the request body once as bytes (for example, `arrayBuffer()`).
-- Enforce the limit using byte length before parsing.
-- Verify HMAC over those exact bytes.
-- Parse JSON only after successful signature verification.
-- Add tests for multibyte UTF-8 payloads, invalid encodings, boundary byte sizes, and signature mismatch after byte changes.
+This resolves the source-level helper defect only. There is still no live HTTP webhook receiver; a future receiver must read the request body exactly once with `arrayBuffer()` and pass those bytes unchanged to this helper.
 
-The current implementation is a prototype helper, not a production-ready HTTP webhook receiver.
+**Remaining gate before a live receiver is added:** implement a dedicated HTTP boundary that reads `request.arrayBuffer()` once, passes the resulting bytes unchanged, handles headers and secret retrieval safely, and is independently tested in the actual Worker runtime. The current implementation remains a prototype helper, not a production-ready HTTP webhook receiver.
 
 ### F-03 — Medium: normalized-event storage API trusts its caller; test HTTP wrapper is unauthenticated
 
