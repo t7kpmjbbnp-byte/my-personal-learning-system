@@ -47,6 +47,7 @@ jobs:
             ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/GRAPH_REPORT.md
             ${{ runner.temp }}/sach-troi-graphify-full/full-repository-report.md
             ${{ runner.temp }}/sach-troi-graphify-full/build.log
+            ${{ runner.temp }}/sach-troi-graphify-full/cluster.log
             ${{ runner.temp }}/sach-troi-graphify-full/export-html.log
           if-no-files-found: error
           retention-days: 14
