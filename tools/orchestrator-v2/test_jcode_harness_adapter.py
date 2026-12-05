@@ -98,6 +98,17 @@ class AdapterContractTests(unittest.TestCase):
         with self.assertRaises(UnsupportedCapability):
             JCodeHarnessAdapter(OldServer(), self.outbox)
 
+
+    def test_response_with_wrong_request_digest_is_rejected(self):
+        class WrongDigest(FakeJCodeV112):
+            def spawn(self, request):
+                result = super().spawn(request)
+                return dict(result, request_digest="sha256:" + "0" * 64)
+        adapter = JCodeHarnessAdapter(WrongDigest(), self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.spawn("coord-1", "wrong-digest", self.request)
+        self.assertEqual(self.outbox.get("coord-1", "wrong-digest")["status"], "INTENT")
+
     def test_missing_session_id_is_rejected_and_intent_retained(self):
         class Malformed(FakeJCodeV112):
             def spawn(self, request):
