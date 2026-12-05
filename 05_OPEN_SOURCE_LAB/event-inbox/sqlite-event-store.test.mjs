@@ -70,11 +70,13 @@ test("reclaims an expired task lease after process restart and records attempts"
 
 test("concurrent duplicate deliveries commit only one event", async (t) => {
   const filename = tempDb(t);
+  const initialized = new SqliteEventStore(filename);
+  initialized.close();
   const moduleUrl = new URL("./sqlite-event-store.mjs", import.meta.url).href;
   const source = `
     const { parentPort, workerData } = require("node:worker_threads");
     import(workerData.moduleUrl).then(({ SqliteEventStore }) => {
-      const store = new SqliteEventStore(workerData.filename);
+      const store = new SqliteEventStore(workerData.filename, { initialize: false });
       const result = store.accept(workerData.event, workerData.rawBody);
       store.close();
       parentPort.postMessage(result.status);
