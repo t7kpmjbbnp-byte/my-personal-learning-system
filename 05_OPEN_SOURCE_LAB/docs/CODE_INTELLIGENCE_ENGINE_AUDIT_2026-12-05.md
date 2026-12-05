@@ -52,6 +52,7 @@ These repositories were not adequately considered in the earlier tool selection.
 |---|---|---|---|---|
 | [Atlas](https://github.com/yoavkozokabab-blip/atlas-repo) | v1.0.6-beta.2 source branch; Apache-2.0 | Task-oriented context packs, repo health, impact analysis, test discovery, error tracing; 18 MCP tools reported | Source MCP mode is local and reports no LLM or third-party runtime dependency; Windows desktop app is beta; deep analysis focuses on Python and JS/TS | **Benchmark candidate 1** |
 | [repo-graph-mcp](https://github.com/MartinCastroAlvarez/repo-graph-mcp) | 0.1.0; MIT; Beta | AST symbol graph, callers/callees, path-between, tests-for, impact, reindex | Local MCP; Python 3.11+; optional tree-sitter packages for JS/TS; no embeddings or LLM | **Benchmark candidate 2** |
+| [GitNexus](https://github.com/nxpatterns/gitnexus) | 1.6.12; PolyForm Noncommercial 1.0.0 | Functional execution-process graph, symbol/call graph, hybrid search, `impact`, `trace`, Git diff analysis, semantic rename; optional PDG and taint analysis | Local Node.js MCP; Node 22.18+ or 24.11+; native LadybugDB + Tree-sitter; no paid API when embeddings are skipped | **Benchmark candidate 3**; license restricts use to noncommercial purposes |
 | [GitNexus](https://github.com/abhigyanpatwari/GitNexus) | 1.6.12; PolyForm Noncommercial 1.0.0 | Code context, impact, trace, repo status, optional MCP/editor integrations | Local Node CLI; Node 22.18.0+; index-only pilot avoids embeddings; personal/non-commercial use only | **Candidate for personal use only**; license blocks commercial adoption |
 | [Code System Graph](https://github.com/dertin/code-system-graph) | 1.2.1; Apache-2.0 | Cross-repository services, API, event, schema, package, and architecture-contract graph | Local MCP; Windows x64 binary available; source build requires Rust 1.96 | **Future candidate** if the system spans multiple repositories |
 | [Codebase Graph MCP](https://github.com/0xbyt4/codebase-graph-mcp) | 0.4.3; MIT | File dependency graph plus Git churn, co-change, and activity signals; 12 MCP tools reported | Local MCP; Node 20+; no paid API required | **Complementary candidate** for change-risk/history, not a replacement for symbol graph |
@@ -61,7 +62,8 @@ These repositories were not adequately considered in the earlier tool selection.
 ### Candidate-specific caveats
 
 - **Atlas:** its 62-task / 11-repository benchmark is an upstream claim, not an independent result. The source-mode MCP server and Windows desktop app are separate deployment paths. Test the source-mode MCP server on the actual Windows laptop before relying on it.
-- **repo-graph-mcp:** the README's token-saving benchmark is self-reported. It is attractive for symbol-level call/test tracing, but language coverage and Windows installation need direct tests.
+- **repo-graph-mcp:** the README's token-saving benchmark is self-reported. It is attractive for symbol-level call/test tracing; Linux smoke tests passed, with Windows validation running separately.
+- **GitNexus:** unusually broad process/route, diff-impact, rename, and optional PDG/taint capabilities. It may cover features that are not present in the current baseline, but its native dependency footprint and PolyForm Noncommercial license require explicit evaluation. Benchmark it in index-only mode; do not run its setup hooks or write generated instruction files during evaluation.
 - **Code System Graph:** the strongest candidate for cross-repository architecture contracts, but that capability is not yet a demonstrated requirement for the current single-repository map. Do not install Rust tooling just to obtain another visualization.
 - **Codebase Graph MCP:** potentially useful for Git churn and co-change risk that Graphify does not emphasize. Its file-level graph is not a substitute for symbol-level evidence.
 - **OpenFlowKit:** a capable product, but the current problem is not a lack of diagramming UI. Adopting it now would add another interface and a large dependency surface.
@@ -173,7 +175,7 @@ Do not adopt a second engine unless it produces a measurable improvement on thes
 
 ## Reproduced candidate tests on the same SÁCH TRỜI checkout
 
-The following are CI smoke tests, not a complete accuracy benchmark. Both candidates were pinned and launched as local MCP servers against the same checked-out repository. Their outputs are evidence for tool availability and fit; they do not establish an overall winner.
+The following are CI smoke tests, not a complete accuracy benchmark. Candidates are pinned and launched as local MCP servers against the same checked-out repository. Their outputs are evidence for tool availability and fit; they do not establish an overall winner.
 
 | Engine | Pin | CI result | What was actually exercised | Important observation |
 |---|---|---|---|---|
