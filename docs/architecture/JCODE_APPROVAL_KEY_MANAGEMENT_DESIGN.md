@@ -126,3 +126,6 @@ Implemented in this prototype:
 - Tests for valid/invalid signatures, signed-payload mutation, issuer/audience/scope/time rejection, replay after verifier restart, and concurrent replay through independent SQLite connections.
 
 The default adapter and existing HMAC reference remain unchanged. The Ed25519 verifier is not connected to `stop_swarm`; no real action can be authorized by it yet. The existing CI run on this commit is the ordinary Orchestrator v2 workflow and does not by itself establish that the optional PyNaCl suite has passed on Windows and Ubuntu. A dedicated cross-platform job, binary-wheel installation proof, published test vector and production key lifecycle/replay-service work remain open acceptance items.
+
+
+A dedicated workflow was added at `.github/workflows/ed25519-approval-verifier.yml` with Ubuntu and Windows runners, CPython 3.12, and binary-wheel-only installation. Its first push-triggered run (run 1, commit `d5e42af`) concluded failure; the available GitHub connector returned no job records, so the cause and platform test results are not established. Treat cross-platform validation as **pending**, not passed. The separate standard-library workflow remains green.
