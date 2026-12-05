@@ -1,6 +1,6 @@
 # Evidence Integrity Chain — Design Note
 
-**Status:** design only; implementation and verification are pending  
+**Status:** prototype implementation added; CI verification pending  
 **Scope:** isolated Event Inbox prototype in PR #288  
 **Security disposition:** this design does not authorize production integration
 
@@ -14,7 +14,7 @@ To detect a full rewrite, the system needs a signed checkpoint whose signing key
 
 ## 2. Canonical record format
 
-Use one provider-neutral append-only table, conceptually:
+Implemented in both adapters as the provider-neutral append-only `event_integrity_ledger` table:
 
 - `sequence`: monotonically increasing positive integer, unique
 - `kind`: allowlisted event type (for example `inbox.event.accepted`, `inbox.event.transition`, `coordinator.task.transition`)
@@ -23,7 +23,7 @@ Use one provider-neutral append-only table, conceptually:
 - `previousHash`: 64-character lowercase SHA-256 hex; all zeroes for sequence 1
 - `recordHash`: 64-character lowercase SHA-256 hex
 
-**Runtime constraint:** the Durable Object adapter currently uses synchronous `transactionSync()`. Web Crypto's `crypto.subtle.digest()` is asynchronous and must not be awaited inside that transaction. Therefore, do not implement this by simply calling Web Crypto during append. Before adapter integration, choose and test either (a) a small audited synchronous, runtime-neutral SHA-256 implementation with fixed test vectors, or (b) an explicitly redesigned async storage contract that preserves atomic head allocation and append semantics in both adapters. Do not weaken atomicity to accommodate hashing.
+**Runtime constraint resolved for this prototype:** Durable Object uses synchronous `transactionSync()`, so the adapters use the shared synchronous pure-JavaScript SHA-256 implementation in `event-integrity-chain.mjs`, with fixed test vectors. Do not replace it with asynchronous Web Crypto inside the synchronous transaction.
 
 Canonicalization rules must be identical in Node and Workers runtimes:
 1. Recursively sort object keys by Unicode code-point order.
@@ -68,4 +68,4 @@ Do not place a signing private key in SQLite, the same Durable Object storage, s
 5. A privileged writer can still rewrite an entire unanchored chain; documentation and tests must state this limitation.
 6. No external signing key, live receiver, production Worker binding, production deployment, merge, or learner-data write is introduced by this work.
 
-**Current implementation status:** a shared pure JavaScript SHA-256, canonical JSON, chain-record and in-memory verifier module now exists with a fixed test vector. It is not yet connected to either persistence adapter; no chain table, atomic ledger append, projection reconciliation, signed checkpoint, or external anchor exists. This document remains the design authority for those pending steps.
+**Current implementation status:** shared SHA-256/canonicalization, ledger persistence in SQLite and Durable Object adapters, atomic appends for event receipts and all task transitions, projection reconciliation, legacy-baseline fail-closed handling, and signed-checkpoint creation/verification contracts are implemented in the prototype. Tests use ephemeral Ed25519 keys and an in-memory immutable-writer stub. No real independent checkpoint service, production signing key, key-management system, external trust-root distribution, or production anchor has been configured. A privileged writer can rewrite the local ledger and recompute its hashes; only a previously trusted checkpoint stored outside that trust domain can detect this.
