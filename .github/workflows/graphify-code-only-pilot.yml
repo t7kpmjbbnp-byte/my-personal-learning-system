@@ -50,6 +50,13 @@ jobs:
           PYTHONUTF8: "1"
         run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
 
+      - name: Verify Graphify MCP server loads the generated graph
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "graphifyy[mcp]==0.9.124"
+          python -c "from graphify.serve import _build_server; import sys; _build_server(sys.argv[1]); print('Graphify MCP loaded full-repository graph successfully')" "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json"
+
       - name: Upload graph, native map and evidence
         if: always()
         uses: actions/upload-artifact@v4
