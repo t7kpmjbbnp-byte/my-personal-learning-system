@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/jcode-cloud-swarm-control-plane
+      - feat/orchestrator-v2-multiworker-evidence
     paths:
       - ".github/workflows/jcode-swarm-smoke.yml"
 
@@ -22,7 +23,7 @@ jobs:
     env:
       DO_NOT_TRACK: "1"
       JCODE_NO_TELEMETRY: "1"
-      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_CONTEXT_LENGTH: "6144"
       OLLAMA_NUM_PARALLEL: "1"
     steps:
       - name: Checkout without persisted credentials
@@ -41,7 +42,7 @@ jobs:
           echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
 
-      - name: Install Ollama and pull Qwen3 4B
+      - name: Install Ollama and pull Qwen2.5 3B
         shell: bash
         run: |
           set -euo pipefail
@@ -54,7 +55,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
-          ollama pull qwen3:4b
+          ollama pull qwen2.5:3b
           ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
 
       - name: Install upstream JCode from pinned installer source
@@ -81,10 +82,11 @@ jobs:
           # JCode's default base prompt is large for CPU-only hosted runners.
           # This ephemeral override keeps the smoke test focused; it does not touch the repo or user config.
           cat > "$JCODE_HOME/system-prompt.md" <<'PROMPT'
-          You are JCode's root coordinator. This test requires native Swarm tool calls, not a prose simulation.
-          When a task requires two workers: call swarm spawn once, wait for its tool_done result, then spawn the second worker and wait. Save both exact server-generated session_ IDs. Call await_members with those exact IDs; it returns asynchronously with a dependency ID, not worker results. Put that exact dependency ID in a todo item's waiting_on.ids with a reason, so the coordinator pauses and wakes. After waking, call await_members again with the same IDs and inspect the completed reports. Never use labels as IDs or claim success without both reports.
-          Emit at most one tool call per assistant response and wait for its result before the next call. Never batch tool calls.
-          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, worker IDs, or test results. This test is read-only; never edit files, run shell, access secrets, or use external services.
+          You are JCode's root coordinator in a staged native-Swarm acceptance test.
+          The harness sends one stage at a time and exposes only the required tool. Execute exactly the one requested tool action; never batch calls or add extra tool calls.
+          For worker creation the required swarm action is "spawn". Use only server-generated session IDs returned by successful tool_done results; labels are not IDs.
+          The harness will call await_members with both exact session IDs and terminal target statuses. It returns a background dependency ID. The harness then attaches that exact ID to both worker todos using todo.waiting_on. The CLI must pause until the dependency resolves. Do not mark worker todos complete or claim reports after the pause. The harness will make the second await_members call and validate the two reports independently.
+          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, worker IDs, line numbers, or test results. This test is read-only; never edit files, run shell, access secrets, or use external services.
           PROMPT
           wc -c "$JCODE_HOME/system-prompt.md" | tee "$RUNNER_TEMP/swarm-evidence/system-prompt-bytes.txt"
 
@@ -96,7 +98,7 @@ jobs:
           # Do not add a fake key: it can hide a routing/auth-header defect.
           jcode provider add ollama-local \
             --base-url http://127.0.0.1:11434/v1 \
-            --model qwen3:4b \
+            --model qwen2.5:3b \
             --no-api-key \
             --auth none \
             --set-default \
@@ -124,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           timeout --signal=TERM --kill-after=10s 360s \
-            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:4b \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen2.5:3b \
             run --json "/no_think\\nReply briefly to confirm that the model is ready." \
             | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
           python - <<'PY'
@@ -141,113 +143,312 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
-          /no_think
-          /effort swarm
-          ROOT COORDINATOR. Perform a real two-worker native Swarm test. One tool call per assistant response; after each call, wait for its tool_done result. Do not batch calls.
-          READ-ONLY: no shell, edits, external browsing, MCP, secrets, GitHub writes, commits, push, merge, or deploy.
-
-          1. Spawn worker A (label worker-a; working_dir __WORKSPACE__). Prompt: "Use your read tool on README.md only. Return the exact H1 and the first five section headings with their 1-based line numbers. Do not read another file."
-          2. Wait for A's result and save its exact server-generated session_ ID.
-          3. Spawn worker B (label worker-b; same working_dir). Prompt: "Use your read tool on 00_SYSTEM/LEARNING_RULES.md only. Return the exact two bullets under '1. Learner control' with 1-based line numbers. Do not read another file."
-          4. Wait for B's result and save its different server-generated session_ ID.
-          5. Create one todo named "Wait for both worker reports", status in_progress, priority high, confidence validated, phase 1, lane "coordination". Description: "Pause until both spawned workers finish and their independent read-only reports are collected."
-          6. Call swarm await_members with mode all, session_ids set to the two exact IDs, timeout_minutes 5, notify true, wake true. It returns a dependency ID immediately; it does NOT mean workers finished.
-          7. Update the todo by name, setting waiting_on to {"ids":["EXACT_DEPENDENCY_ID"],"reason":"Waiting for both spawned workers to finish."}. Use the exact dependency ID returned by the previous call. This must pause the coordinator and wake it on completion.
-          8. After waking, call await_members again with the same two exact worker IDs. Inspect the completed reports. If either is absent or failed, report FAIL.
-          9. Return PASS only if both distinct worker reports are present and contain the requested file findings with line numbers. Include both actual session IDs and the exact evidence. Root must not read either worker file itself.
-          PROMPT
-          sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
-          PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
-          timeout --signal=TERM --kill-after=10s 25m \
-            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:4b \
-            run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
-            | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
           python - <<'PY'
-          import json, os, re
+          import json, os, re, subprocess, time
           from pathlib import Path
 
-          evidence_dir = Path(os.environ['RUNNER_TEMP']) / 'swarm-evidence'
-          events = []
-          for line in (evidence_dir / 'jcode-swarm.ndjson').read_text(encoding='utf-8', errors='replace').splitlines():
-              try:
-                  events.append(json.loads(line))
-              except json.JSONDecodeError:
-                  continue
-
-          # NDJSON tool_input events carry no id; associate each input with the
-          # immediately preceding tool_start event instead of assuming an id.
-          input_by_id = {}
-          current_id = None
-          tool_names = {}
-          for event in events:
-              if event.get('type') == 'tool_start':
-                  current_id = event.get('id')
-                  tool_names[current_id] = event.get('name')
-              elif event.get('type') == 'tool_input' and current_id:
-                  input_by_id[current_id] = input_by_id.get(current_id, '') + str(event.get('delta', ''))
-
-          spawn_labels, await_calls, worker_ids, tool_errors = set(), [], set(), []
-          swarm_call_ids, todo_call_ids = set(), set()
-          todo_waiting_ids, dependency_ids = set(), set()
-          for call_id, raw in input_by_id.items():
-              try:
-                  args = json.loads(raw)
-              except json.JSONDecodeError:
-                  continue
-              if tool_names.get(call_id) == 'swarm':
-                  if args.get('action') == 'spawn' and args.get('label'):
-                      spawn_labels.add(args['label'])
-                      swarm_call_ids.add(call_id)
-                  if args.get('action') == 'await_members':
-                      await_calls.append(args)
-                      swarm_call_ids.add(call_id)
-              if tool_names.get(call_id) == 'todo':
-                  todo_call_ids.add(call_id)
-                  for item in args.get('todos', []) + args.get('add', []) + args.get('update', []):
-                      waiting = item.get('waiting_on') or {}
-                      if isinstance(waiting, dict):
-                          todo_waiting_ids.update(waiting.get('ids', []))
-
-          for event in events:
-              if event.get('type') != 'tool_done':
-                  continue
-              if event.get('id') in swarm_call_ids:
-                  if event.get('error'):
-                      tool_errors.append(str(event['error']))
-                  output = str(event.get('output', ''))
-                  worker_ids.update(re.findall(r'Spawned new agent: (session_[A-Za-z0-9_-]+)', output))
-                  dependency_ids.update(re.findall(r'(await-session_[A-Za-z0-9_-]+)', output))
-              if event.get('id') in todo_call_ids and event.get('error'):
-                  tool_errors.append(str(event['error']))
-
-          done = [e for e in events if e.get('type') == 'done']
-          final_text = '\n'.join(str(e.get('text', '')) for e in done)
-          lower = final_text.lower()
-          required = [
-              'worker-a', 'worker-b', 'readme.md', '00_system/learning_rules.md',
-              'learning design', 'source & knowledge', 'learning experience',
-              'progress', 'infrastructure', 'learner may choose any branch',
-              'do not force a linear learning order'
+          root = Path(os.environ["GITHUB_WORKSPACE"])
+          evidence_dir = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence"
+          evidence_dir.mkdir(parents=True, exist_ok=True)
+          base = [
+              "jcode", "--quiet", "--no-update", "--no-selfdev",
+              "--disable-base-tools", "--tool-profile", "none",
+              "--provider-profile", "ollama-local", "--model", "qwen2.5:3b",
           ]
-          missing = [item for item in required if item not in lower]
-          await_ids_match = all(len(call.get('session_ids', [])) == 2 and set(call.get('session_ids', [])) == worker_ids for call in await_calls)
-          evidence = {
-              'event_count': len(events),
-              'successful_spawn_labels': sorted(spawn_labels),
-              'distinct_worker_session_ids': sorted(worker_ids),
-              'await_members_call_count': len(await_calls),
-              'await_members_session_ids_match': bool(await_calls) and await_ids_match,
-              'await_dependency_ids': sorted(dependency_ids),
-              'todo_waiting_on_dependency_match': bool(dependency_ids & todo_waiting_ids),
-              'root_done_event_count': len(done),
-              'missing_substantive_findings': missing,
-              'tool_errors': tool_errors,
+
+          def parse_events(raw):
+              events = []
+              for line in raw.splitlines():
+                  try:
+                      value = json.loads(line)
+                      if isinstance(value, dict):
+                          events.append(value)
+                  except json.JSONDecodeError:
+                      continue
+              return events
+
+          def tool_calls(events):
+              inputs, names, current = {}, {}, None
+              for event in events:
+                  if event.get("type") == "tool_start":
+                      current = event.get("id")
+                      names[current] = event.get("name")
+                      inputs.setdefault(current, "")
+                  elif event.get("type") == "tool_input" and current:
+                      inputs[current] += str(event.get("delta", ""))
+              calls = []
+              done = {e.get("id"): e for e in events if e.get("type") == "tool_done"}
+              for call_id, raw in inputs.items():
+                  try:
+                      args = json.loads(raw)
+                  except json.JSONDecodeError:
+                      args = None
+                  calls.append({
+                      "id": call_id, "name": names.get(call_id),
+                      "args": args, "done": done.get(call_id),
+                  })
+              return calls
+
+          def invoke(stage, tools, prompt, resume=None, wait_for_dependency=False, timeout=1200):
+              env = os.environ.copy()
+              env["JCODE_RUN_AUTO_POKE"] = "1" if wait_for_dependency else "0"
+              env["JCODE_RUN_MCP"] = "0"
+              cmd = list(base)
+              if resume:
+                  cmd += ["--resume", resume]
+              cmd += ["--tools", tools, "run", "--ndjson", prompt]
+              started = time.monotonic()
+              try:
+                  result = subprocess.run(
+                      cmd, cwd=root, env=env, text=True,
+                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                      timeout=timeout, check=False,
+                  )
+              except subprocess.TimeoutExpired as exc:
+                  (evidence_dir / f"{stage}.stderr.log").write_text(
+                      str(exc.stderr or ""), encoding="utf-8"
+                  )
+                  raise SystemExit(f"{stage}: JCode run timed out after {timeout}s")
+              out = result.stdout or ""
+              (evidence_dir / f"{stage}.ndjson").write_text(out, encoding="utf-8")
+              (evidence_dir / f"{stage}.stderr.log").write_text(
+                  result.stderr or "", encoding="utf-8"
+              )
+              if result.returncode:
+                  raise SystemExit(f"{stage}: JCode exited {result.returncode}; inspect {stage}.stderr.log")
+              events = parse_events(out)
+              calls = tool_calls(events)
+              if not calls:
+                  raise SystemExit(f"{stage}: no native tool call was emitted")
+              for call in calls:
+                  done = call["done"]
+                  if not done:
+                      raise SystemExit(f"{stage}: tool call {call['id']} has no tool_done result")
+                  if done.get("error"):
+                      raise SystemExit(f"{stage}: {call['name']} failed: {done['error']}")
+              return {
+                  "events": events, "calls": calls,
+                  "elapsed_seconds": round(time.monotonic() - started, 2),
+                  "stdout": out,
+              }
+
+          def exactly_one(result, expected_name, expected_action=None):
+              calls = result["calls"]
+              if len(calls) != 1 or calls[0]["name"] != expected_name:
+                  raise SystemExit(
+                      f"Expected exactly one {expected_name} call; observed "
+                      + repr([(c["name"], c["args"]) for c in calls])
+                  )
+              args = calls[0]["args"]
+              if not isinstance(args, dict):
+                  raise SystemExit(f"{expected_name}: tool input was not valid JSON")
+              if expected_action and args.get("action") != expected_action:
+                  raise SystemExit(
+                      f"{expected_name}: expected action={expected_action!r}, got {args.get('action')!r}"
+                  )
+              return calls[0]
+
+          worker_a_prompt = (
+              "Use your read tool on README.md only. Return the exact H1 and all "
+              "section headings (there are four) with their 1-based line numbers. "
+              "Do not read another file."
+          )
+          worker_b_prompt = (
+              "Use your read tool on 00_SYSTEM/LEARNING_RULES.md only. Return the "
+              "exact two bullets under '1. Learner control' with their 1-based "
+              "line numbers. Do not read another file."
+          )
+
+          # Stage 1: create worker A. A separate JCode turn guarantees its actual
+          # tool_done result exists before the next stage is even submitted.
+          a = invoke(
+              "01-spawn-worker-a", "swarm",
+              f"/no_think\nROOT: make exactly one native swarm tool call with "
+              f"action='spawn', label='worker-a', working_dir={json.dumps(str(root))}, "
+              f"and prompt={json.dumps(worker_a_prompt)}. Do not call any other tool. "
+              "Wait for the tool result and stop.",
+          )
+          a_call = exactly_one(a, "swarm", "spawn")
+          a_args = a_call["args"]
+          if a_args.get("label") != "worker-a":
+              raise SystemExit("Worker A spawn used the wrong label")
+          a_output = str(a_call["done"].get("output", ""))
+          ma = re.search(r"Spawned new agent: (session_[A-Za-z0-9_-]+)", a_output)
+          if not ma:
+              raise SystemExit("Worker A did not return a server-generated session ID")
+          worker_a = ma.group(1)
+          root_session = next(
+              (e.get("session_id") for e in a["events"] if e.get("type") == "start"),
+              None,
+          )
+          if not root_session:
+              raise SystemExit("Could not capture root coordinator session ID")
+
+          # Stage 2: only now spawn worker B in the same coordinator session.
+          b = invoke(
+              "02-spawn-worker-b", "swarm",
+              f"/no_think\nROOT: make exactly one native swarm tool call with "
+              f"action='spawn', label='worker-b', working_dir={json.dumps(str(root))}, "
+              f"and prompt={json.dumps(worker_b_prompt)}. Do not call any other tool. "
+              "Wait for the tool result and stop.",
+              resume=root_session,
+          )
+          b_call = exactly_one(b, "swarm", "spawn")
+          if b_call["args"].get("label") != "worker-b":
+              raise SystemExit("Worker B spawn used the wrong label")
+          b_output = str(b_call["done"].get("output", ""))
+          mb = re.search(r"Spawned new agent: (session_[A-Za-z0-9_-]+)", b_output)
+          if not mb:
+              raise SystemExit("Worker B did not return a server-generated session ID")
+          worker_b = mb.group(1)
+          if worker_a == worker_b:
+              raise SystemExit("The two spawn calls returned the same session ID")
+
+          # Stage 3: wait only for terminal states; 'ready' is not completion.
+          await_prompt = (
+              "/no_think\nROOT: make exactly one swarm tool call with "
+              "action='await_members', mode='all', session_ids="
+              + json.dumps([worker_a, worker_b])
+              + ', target_status=["completed","failed","stopped"], '
+              "timeout_minutes=5, notify=true, wake=true. This starts a background "
+              "wait and returns a dependency ID; do not treat that ID as a report. "
+              "Do not call another tool. Stop after the tool result."
+          )
+          awaited = invoke(
+              "03-await-members", "swarm", await_prompt, resume=root_session
+          )
+          await_call = exactly_one(awaited, "swarm", "await_members")
+          await_args = await_call["args"]
+          if set(await_args.get("session_ids", [])) != {worker_a, worker_b}:
+              raise SystemExit("First await_members did not use the two actual session IDs")
+          if set(await_args.get("target_status", [])) != {"completed", "failed", "stopped"}:
+              raise SystemExit("First await_members did not wait for terminal worker states")
+          await_output = str(await_call["done"].get("output", ""))
+          md = re.search(r"Dependency ID:\s*[`]?([A-Za-z0-9_-]+)", await_output)
+          if not md:
+              raise SystemExit("First await_members did not return a dependency ID")
+          dependency_id = md.group(1)
+          if not dependency_id.startswith("await-session_"):
+              raise SystemExit(f"Unexpected await dependency ID: {dependency_id}")
+
+          # Stage 4: attach the exact await dependency to both real worker todos.
+          # Auto-poke is enabled only here: JCode's CLI must pause until the
+          # dependency resolves, then resume the same coordinator session.
+          update_prompt = (
+              "/no_think\nROOT: make exactly one todo tool call and no other tool. "
+              "Update the existing todos named 'worker-a' and 'worker-b'. Set "
+              "waiting_on on BOTH to this exact dependency ID: "
+              + dependency_id
+              + '. The exact waiting_on object is {"ids":['
+              + json.dumps(dependency_id)
+              + '],"reason":"Waiting for both spawned workers to finish."}. '
+              "Do not change status, rename tasks, or claim completion. Stop after "
+              "the update. The harness will make the second await_members call."
+          )
+          # Keep auto-poke OFF until the dependency is attached to the todos.
+          # Enabling it here deadlocks: CLI waits before the model can issue todo.update.
+          updated = invoke(
+              "04-set-todo-waiting-on", "todo", update_prompt,
+              resume=root_session, wait_for_dependency=False, timeout=240,
+          )
+          update_call = exactly_one(updated, "todo")
+          update_args = update_call["args"]
+          updates = update_args.get("update", [])
+          if not isinstance(updates, list) or len(updates) != 2:
+              raise SystemExit("todo.update must update exactly the two worker todos")
+          waiting_by_name = {
+              item.get("name"): item.get("waiting_on", {})
+              for item in updates if isinstance(item, dict)
           }
-          (evidence_dir / 'swarm-validation.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-          print(json.dumps(evidence, indent=2))
-          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 2 or not evidence['await_members_session_ids_match'] or not evidence['todo_waiting_on_dependency_match'] or not done or missing or tool_errors:
-              raise SystemExit('Native Swarm evidence incomplete: require two distinct workers, exact session IDs in await_members, resumed worker reports, and actual file findings.')
+          for name in ("worker-a", "worker-b"):
+              waiting = waiting_by_name.get(name, {})
+              if waiting.get("ids") != [dependency_id]:
+                  raise SystemExit(f"{name} did not receive the exact await dependency ID")
+          if not any(e.get("type") == "auto_poke_dependency_resolved" for e in updated["events"]):
+              raise SystemExit(
+                  "JCode did not pause and resume on the await dependency; "
+                  "auto_poke_dependency_resolved event is absent"
+              )
+
+          # Stage 5: only after the CLI's wait/resume cycle, fetch both reports.
+          final_prompt = (
+              "/no_think\nROOT: make exactly one swarm tool call with "
+              "action='await_members', mode='all', session_ids="
+              + json.dumps([worker_a, worker_b])
+              + ', target_status=["completed","failed","stopped"], '
+              "timeout_minutes=5, notify=true, wake=true. Inspect the returned "
+              "worker reports. Do not infer success from labels or prior prose."
+          )
+          # Dependency is attached now; auto-poke belongs on this resumed turn.
+          final = invoke(
+              "05-collect-worker-reports", "swarm", final_prompt,
+              resume=root_session, wait_for_dependency=True, timeout=1500,
+          )
+          final_call = exactly_one(final, "swarm", "await_members")
+          if set(final_call["args"].get("session_ids", [])) != {worker_a, worker_b}:
+              raise SystemExit("Second await_members did not reuse both exact worker IDs")
+          report_text = str(final_call["done"].get("output", ""))
+          if "All members done." not in report_text:
+              raise SystemExit("Second await_members did not confirm all terminal members")
+
+          # Each report must contain its own exact source findings and line numbers.
+          def has_line_finding(report, line_number, phrase):
+              for row in report.splitlines():
+                  if phrase.lower() in row.lower() and re.search(
+                      rf"(?<!\d){line_number}(?!\d)", row
+                  ):
+                      return True
+              return False
+
+          reports = report_text.split("Recent outputs:", 1)[-1]
+          blocks = re.split(r"\n--- .*? \(completed\) ---\n", reports)
+          readme_findings = [
+              (1, "# SÁCH TRỜI — Personal Learning Universe"),
+              (5, "## Xem dự án"),
+              (11, "## Các lớp chính"),
+              (19, "## Minh bạch trạng thái"),
+              (23, "## Mã nguồn và lịch sử"),
+          ]
+          rules_findings = [
+              (4, "The learner may choose any branch, topic, or subtopic freely."),
+              (5, "Do not force a linear learning order or block an unrelated branch because another branch is incomplete."),
+          ]
+          readme_report = next((b for b in blocks if "Personal Learning Universe" in b), "")
+          rules_report = next((b for b in blocks if "Learner control" in b or "linear learning order" in b), "")
+          missing = []
+          if not readme_report:
+              missing.append("worker A report for README.md")
+          if not rules_report:
+              missing.append("worker B report for LEARNING_RULES.md")
+          for line_no, phrase in readme_findings:
+              if not has_line_finding(readme_report, line_no, phrase):
+                  missing.append(f"README.md line {line_no}: {phrase}")
+          for line_no, phrase in rules_findings:
+              if not has_line_finding(rules_report, line_no, phrase):
+                  missing.append(f"LEARNING_RULES.md line {line_no}: {phrase}")
+
+          evidence = {
+              "root_session_id": root_session,
+              "worker_a_session_id": worker_a,
+              "worker_b_session_id": worker_b,
+              "worker_session_ids_distinct": worker_a != worker_b,
+              "first_await_dependency_id": dependency_id,
+              "first_await_session_ids": await_args.get("session_ids"),
+              "todo_waiting_on": waiting_by_name,
+              "dependency_pause_resume_event": True,
+              "wait_stage_elapsed_seconds": updated["elapsed_seconds"],
+              "second_await_session_ids": final_call["args"].get("session_ids"),
+              "second_await_report_output": report_text,
+              "missing_findings": missing,
+          }
+          (evidence_dir / "swarm-validation.json").write_text(
+              json.dumps(evidence, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+          print(json.dumps(evidence, indent=2, ensure_ascii=False))
+          if missing:
+              raise SystemExit("Native Swarm reports are incomplete: " + "; ".join(missing))
+          print("PASS: two distinct native workers, exact await dependency, real CLI pause/resume, and both independent file reports verified.")
           PY
 
       - name: Verify repository checkout remained unchanged
