@@ -4,6 +4,7 @@ const {
   normalizeGraphifyGraph,
   analyzeComponentFiles,
   sourceUrl,
+  isCodePath,
 } = require("../03_KNOWLEDGE_GRAPH/graphify-code-intelligence.js");
 
 const fixture = {
@@ -75,4 +76,11 @@ test("creates exact-commit GitHub source links with line anchors", () => {
     "https://github.com/acme/project/blob/0123456789abcdef0123456789abcdef01234567/src/auth%20file.js#L31",
   );
   assert.equal(sourceUrl("https://github.com/acme/project", "", "src/auth.js", "L12"), null);
+});
+
+test("separates code files from documentation and structured source maps", () => {
+  assert.equal(isCodePath("sync-worker/src/index.js"), true);
+  assert.equal(isCodePath("04_SOURCE_ENGINE/reader.py"), true);
+  assert.equal(isCodePath("docs/README.md"), false);
+  assert.equal(isCodePath("03_KNOWLEDGE_GRAPH/nodes.json"), false);
 });
