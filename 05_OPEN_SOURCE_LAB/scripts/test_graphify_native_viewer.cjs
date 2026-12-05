@@ -97,20 +97,22 @@ async function main() {
     await page.waitForFunction(id => nodesDS.get(id)?.hidden !== true, nodeId);
 
     await page.locator("#reset-community-colors").click();
-    await page.waitForFunction(
-      ({ cid, id, nodeColor, pickerColor }) => {
+    const resetState = await page.evaluate(
+      ({ cid, id, key }) => {
         const legendRow = document.querySelector('.legend-item[data-community="' + cid + '"]');
-        return legendRow
-          && legendRow.querySelector(".legend-color").value.toLowerCase() === pickerColor
-          && nodesDS.get(id)?.color?.background === nodeColor;
+        return {
+          picker: legendRow?.querySelector(".legend-color")?.value,
+          nodeColor: nodesDS.get(id)?.color?.background,
+          expectedDefault: COMMUNITY_DEFAULT_COLORS.get(Number(cid)),
+          savedColors: localStorage.getItem(key),
+        };
       },
-      { cid: communityId, id: nodeId, nodeColor: defaultColor, pickerColor: defaultColor.toLowerCase() }
+      { cid: communityId, id: nodeId, key: storageKey }
     );
-    assert.equal(
-      await page.evaluate(key => localStorage.getItem(key), storageKey),
-      null,
-      "reset must clear persisted community colors"
-    );
+    console.log("Graphify reset diagnostic:", JSON.stringify(resetState));
+    assert.equal(resetState.picker, String(defaultColor).toLowerCase(), "reset must restore picker default");
+    assert.equal(resetState.nodeColor, defaultColor, "reset must restore graph node default");
+    assert.equal(resetState.savedColors, null, "reset must clear persisted community colors");
     assert.deepEqual(pageErrors, [], "native Graphify viewer must not raise browser errors");
 
     console.log("Graphify native viewer browser test: PASS");
