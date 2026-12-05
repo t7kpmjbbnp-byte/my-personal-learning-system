@@ -273,9 +273,9 @@
       "evidence": [
         "Pinned upstream commit 02a6f3c08b9bbe1135ef61c971dfade260576f44; package version 0.4.3; MIT; Node >=20; runtime deps: MCP SDK, JSON5, Zod.",
         "Upstream npm test passed 42/42 tests.",
-        "Same-repository Linux MCP smoke passed for all 12 tools; indexed 114 supported files and 73 dependency edges.",
+        "Clean isolated same-repository Linux MCP smoke passed for all 12 tools; indexed 114 supported files and 73 dependency edges.",
         "impact_analysis for sync-worker/src/index.js surfaced 11 directly affected test files; detect_cycles reported no cycles in the supported-file graph.",
-        "Full Git history: 678 commits; sync-worker/src/index.js changed 11 times in 365 days; source-intake.test.js co-changed 4/5 times (0.80 correlation); api.test.js 2/3 times (0.67 correlation).",
+        "Full Git history: 678 commits; sync-worker/src/index.js changed 11 times in 365 days; source-intake.test.js co-changed 4/5 times (0.80 correlation); api.test.js co-changed 2/3 times (0.67 correlation).",
         "visualize_graph atlas=true successfully generated index.html and a whole-project graph; candidate checkout was isolated outside the target repository to avoid contaminating the graph.",
         "Windows and personal laptop not tested; file-level graph does not replace symbol-level Graphify/repo-graph-mcp."
       ],
