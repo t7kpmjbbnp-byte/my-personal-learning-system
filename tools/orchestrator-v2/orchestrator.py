@@ -212,8 +212,8 @@ class OrchestratorV2:
                 new_status = "RUNNING"
                 self.db.execute("UPDATE tasks SET status=?,updated_at=? WHERE task_id=?", (new_status, now, task["task_id"]))
                 self.db.execute("UPDATE task_attempts SET status='RUNNING',updated_at=? WHERE attempt_id=?", (now, worker["attempt_id"]))
-            elif task["status"] == "COLLECTING":
-                raise OrchestrationError("cannot start a new worker after evidence collection has begun")
+            else:
+                raise OrchestrationError("task cannot start a worker in its current state")
             self._event(project_id, "worker", worker_id, "WORKER_STARTED")
 
     def submit_evidence(self, project_id, worker_id, envelope, artifact_payload):
@@ -311,12 +311,8 @@ class OrchestratorV2:
             policy = task["execution_policy"]
             submitted = sum(w["status"] == "SUBMITTED" for w in workers)
             terminal = all(w["status"] in WORKER_TERMINAL for w in workers)
-            if policy == "ALL_REQUIRED" and not terminal:
-                raise OrchestrationError("ALL_REQUIRED is waiting for every worker")
-            if policy == "ANY_ACCEPTED" and submitted == 0 and not terminal:
-                raise OrchestrationError("ANY_ACCEPTED is waiting for a submission")
-            if policy == "QUORUM" and submitted < task["quorum_required"] and not terminal:
-                raise OrchestrationError("QUORUM is waiting for enough submissions")
+            if not terminal:
+                raise OrchestrationError("verification waits until every dispatched worker is terminal")
             evidence_rows = self.db.execute("SELECT * FROM evidence_artifacts WHERE attempt_id=?", (attempt_id,)).fetchall()
             evidence = []
             for row in evidence_rows:
@@ -333,10 +329,22 @@ class OrchestratorV2:
             if not isinstance(evaluation, dict) or not isinstance(evaluation.get("criteria_results"), list):
                 raise OrchestrationError("acceptance evaluator returned malformed result")
             results = evaluation["criteria_results"]
+            expected_ids = [c["criterion_id"] for c in criteria]
+            result_ids = [r.get("criterion_id") for r in results if isinstance(r, dict)]
+            verified_evidence_ids = {item["evidence_id"] for item in evidence}
+            malformed = (
+                len(results) != len(criteria)
+                or len(result_ids) != len(set(result_ids))
+                or set(result_ids) != set(expected_ids)
+                or any(not isinstance(r, dict) or r.get("outcome") not in {"PASS", "FAIL", "INCOMPLETE"}
+                       or not isinstance(r.get("evidence_ids", []), list)
+                       or not set(r.get("evidence_ids", [])).issubset(verified_evidence_ids)
+                       for r in results)
+            )
             outcomes = {r.get("outcome") for r in results if isinstance(r, dict)}
-            if len(results) != len(criteria) or any(r.get("outcome") not in {"PASS", "FAIL", "INCOMPLETE"} for r in results):
+            if malformed:
                 decision = "INCOMPLETE"
-                reasons = ["CRITERIA_RESULT_SET_INCOMPLETE"]
+                reasons = ["CRITERIA_RESULT_SET_INCOMPLETE_OR_UNBOUND"]
             elif "FAIL" in outcomes:
                 decision, reasons = "REJECTED", ["ACCEPTANCE_CRITERION_FAILED"]
             elif "INCOMPLETE" in outcomes:
