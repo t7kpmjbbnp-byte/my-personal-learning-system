@@ -40,7 +40,7 @@ jobs:
   # PR #290 adds this optional module; the base-branch condition keeps PR #289
   # (which predates those files) on its standard-library-only test path.
   ed25519-optional-tests:
-    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/orchestrator-v2-multiworker-evidence'
+    if: (github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'feat/orchestrator-v2-multiworker-evidence') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/orchestrator-v2-multiworker-evidence' && github.event.head_commit.message == 'Run Ed25519 validation')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     strategy:
