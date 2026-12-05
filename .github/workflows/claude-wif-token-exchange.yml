@@ -1,0 +1,74 @@
+name: Claude WIF token-exchange check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-exchange:
+    name: Exchange GitHub OIDC token only
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Exchange OIDC JWT for Anthropic access token (no Messages API call)
+        shell: bash
+        env:
+          FEDERATION_RULE_ID: fdrl_01WKsASJfCGFYN1ouZGEwsXq
+          ORGANIZATION_ID: 5f065435-606f-4ec1-a005-d54b3344f3e4
+          SERVICE_ACCOUNT_ID: svac_01E88VozaBCwj4Aocdohnw4R
+          WORKSPACE_ID: wrkspc_01Ck8XBqvNDDtsQX1Y5KkSE6
+          ANTHROPIC_AUDIENCE: https://api.anthropic.com
+        run: |
+          set -euo pipefail
+          set +x
+
+          : "${ACTIONS_ID_TOKEN_REQUEST_URL:?Missing GitHub OIDC request URL}"
+          : "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:?Missing GitHub OIDC request token}"
+
+          tmp_response="$(mktemp)"
+          trap 'rm -f "$tmp_response"' EXIT
+
+          jwt_json="$(curl --fail --silent --show-error \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https%3A%2F%2Fapi.anthropic.com")"
+          jwt="$(jq -er '.value' <<< "$jwt_json")"
+          unset jwt_json
+          echo "::add-mask::$jwt"
+
+          exchange_payload="$(jq -n \
+            --arg grant_type "urn:ietf:params:oauth:grant-type:jwt-bearer" \
+            --arg assertion "$jwt" \
+            --arg federation_rule_id "$FEDERATION_RULE_ID" \
+            --arg organization_id "$ORGANIZATION_ID" \
+            --arg service_account_id "$SERVICE_ACCOUNT_ID" \
+            --arg workspace_id "$WORKSPACE_ID" \
+            '{grant_type:$grant_type, assertion:$assertion, federation_rule_id:$federation_rule_id, organization_id:$organization_id, service_account_id:$service_account_id, workspace_id:$workspace_id}')"
+          unset jwt
+
+          http_status="$(curl --silent --show-error \
+            --output "$tmp_response" \
+            --write-out '%{http_code}' \
+            -H "content-type: application/json" \
+            --data "$exchange_payload" \
+            https://api.anthropic.com/v1/oauth/token)"
+          unset exchange_payload
+
+          if [[ "$http_status" != 2* ]]; then
+            echo "WIF token exchange failed; HTTP status: $http_status"
+            exit 1
+          fi
+
+          access_token="$(jq -er '.access_token' "$tmp_response")"
+          echo "::add-mask::$access_token"
+          expires_in="$(jq -er '.expires_in // "unknown"' "$tmp_response")"
+          unset access_token
+
+          echo "WIF token exchange succeeded; HTTP status: $http_status; expires_in: $expires_in seconds."
+          echo "No Claude Messages API request was made."
