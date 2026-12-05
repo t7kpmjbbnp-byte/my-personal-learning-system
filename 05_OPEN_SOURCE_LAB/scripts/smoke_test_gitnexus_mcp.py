@@ -99,7 +99,8 @@ async def exercise(root: Path) -> dict[str, str]:
             return {
                 "tools": ", ".join(sorted(names)),
                 "list_repos": repos[:1600],
-                "query_status": query_status,\n                "query": query[:4000],
+                "query_status": query_status,
+                "query": query[:4000],
                 "context": context[:4000],
                 "impact": impact[:4000],
                 "detect_changes": changes[:2000],
