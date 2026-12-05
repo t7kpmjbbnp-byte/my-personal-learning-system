@@ -31,6 +31,7 @@ class Transport(Protocol):
     def spawn(self, request: dict[str, Any]) -> dict[str, Any]: ...
     def find_await(self, coordinator_session_id: str, idempotency_key: str) -> dict[str, Any] | None: ...
     def await_members(self, request: dict[str, Any]) -> dict[str, Any]: ...
+    def list_members(self, request: dict[str, Any]) -> dict[str, Any]: ...
 
 
 def canonical_json(value: Any) -> str:
@@ -220,6 +221,36 @@ class JCodeHarnessAdapter:
             raise UnsupportedCapability("Harness API v1.12 or newer is required")
         if self.REQUIRED_CAPABILITY not in hello.get("capabilities", []):
             raise UnsupportedCapability("server did not negotiate swarm_control_v1")
+
+    def list_members(self, coordinator_session_id: str, swarm_id: str) -> dict[str, Any]:
+        """Read a typed member snapshot; this is informational, never completion evidence."""
+        if not coordinator_session_id or not swarm_id:
+            raise AdapterError("coordinator session and swarm ID are required")
+        request = {"coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id}
+        result = self.transport.list_members(request)
+        if result.get("coordinator_session_id") != coordinator_session_id:
+            raise AdapterError("JCode list response coordinator binding missing or mismatched")
+        if result.get("swarm_id") != swarm_id:
+            raise AdapterError("JCode list response swarm binding missing or mismatched")
+        members = result.get("members")
+        if not isinstance(members, list):
+            raise AdapterError("JCode list response members must be a typed array")
+        seen: set[str] = set()
+        normalized = []
+        for member in members:
+            if not isinstance(member, dict):
+                raise AdapterError("JCode list member must be an object")
+            session_id = member.get("worker_session_id")
+            status = member.get("status")
+            if not isinstance(session_id, str) or not session_id or session_id in seen:
+                raise AdapterError("JCode list member session ID missing or duplicated")
+            if not isinstance(status, str) or not status:
+                raise AdapterError("JCode list member status missing")
+            seen.add(session_id)
+            normalized.append({"worker_session_id": session_id, "status": status,
+                               "lane_id": member.get("lane_id")})
+        return {"coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id,
+                "members": normalized, "informational_only": True}
 
     def await_members(self, coordinator_session_id: str, idempotency_key: str,
                       request: dict[str, Any]) -> dict[str, Any]:
