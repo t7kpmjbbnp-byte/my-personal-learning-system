@@ -85,6 +85,16 @@ considered.
 - The signed decision envelope and request digest are retained in the append-only
   Event Log for audit. Replays cannot complete a Task that is no longer awaiting
   verification.
+- A durable nonce ledger has a unique issuer/audience/nonce key and is written
+  in the same SQLite transaction as the Verification Decision, evidence status,
+  Task/Attempt transition and Event Log entry. A rollback releases the nonce;
+  a committed decision permanently consumes it.
+- Recovery tests simulate process termination after signature verification and
+  an abort during the commit transaction, reopen the database, and confirm that
+  no partial verification/nonce/event state survives and that safe retry works.
+- A two-connection race test synchronizes independent SQLite connections at
+  signature verification and confirms exactly one commit, one verification run,
+  one consumed nonce and one terminal Event Log event.
 - These controls are a local prototype. The registered request still must be
   created by a trusted Orchestrator path, and the injected signature verifier
   must be replaced by an authenticated production verifier before use.
