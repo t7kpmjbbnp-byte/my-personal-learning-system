@@ -15,6 +15,24 @@
       .replace(/^\//, "");
   }
 
+
+  const CODE_EXTENSIONS = new Set([
+    ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".py", ".go", ".rs",
+    ".java", ".kt", ".kts", ".scala", ".cs", ".fs", ".vb", ".php", ".rb",
+    ".swift", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".mm", ".sh",
+    ".bash", ".zsh", ".ps1", ".psm1", ".dart", ".lua", ".pl", ".pm",
+    ".ex", ".exs", ".erl", ".hrl", ".hs", ".lhs", ".ml", ".mli", ".clj",
+    ".cljs", ".cljc", ".groovy", ".gvy", ".gradle", ".vue", ".svelte",
+    ".html", ".css", ".scss", ".less", ".sql",
+  ]);
+
+  function isCodePath(value) {
+    const path = normalizePath(value).toLowerCase();
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    const dot = name.lastIndexOf(".");
+    return dot >= 0 && CODE_EXTENSIONS.has(name.slice(dot));
+  }
+
   function endpointId(value) {
     if (value && typeof value === "object") {
       return String(value.id ?? value.name ?? "");
@@ -181,5 +199,6 @@
     analyzeComponentFiles,
     sourceUrl,
     normalizePath,
+    isCodePath,
   };
 });
