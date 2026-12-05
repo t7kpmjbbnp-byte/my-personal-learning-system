@@ -57,3 +57,9 @@ node --test 05_OPEN_SOURCE_LAB/event-inbox/provider-security-contract.test.mjs
 6. Only after a separate explicit approval may any production provider credential, bucket, signing identity or SÁCH TRỜI integration be created.
 
 **Current decision: NOT READY for provider access or production integration.**
+
+
+## Follow-up hardening
+
+The B2 policy also rejects an object retention deadline shorter than the configured bucket default retention period. This is a conservative checkpoint policy for this project; the live adapter must still read back the provider's effective retention metadata rather than infer it from the request. The test suite includes shortened-retention and bypass-configuration negative cases.
+
