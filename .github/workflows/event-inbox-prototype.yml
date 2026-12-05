@@ -13,7 +13,7 @@ permissions:
 jobs:
   synthetic-contract-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,6 +32,7 @@ jobs:
       - name: Run simulated Durable Object adapter conformance tests
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-event-store.conformance.test.mjs
       - name: Run isolated local Workers runtime and restart-persistence test
+        timeout-minutes: 8
         shell: bash
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -62,11 +63,17 @@ jobs:
                 echo "Wrangler process exited before becoming ready."
                 return 1
               fi
-              if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then
+              if curl --silent --fail --connect-timeout 1 --max-time 2 "http://127.0.0.1:$port/health" >/dev/null; then
+                echo "Wrangler runtime became healthy on attempt ${attempt}."
                 return 0
+              fi
+              if (( attempt % 10 == 0 )); then
+                echo "Still waiting for Wrangler runtime (attempt ${attempt}/90); recent log output:"
+                tail -n 40 "$log_file" || true
               fi
               sleep 1
             done
+            echo "Wrangler startup log:"
             cat "$log_file"
             echo "Local Wrangler runtime did not become ready in 90 seconds."
             return 1
@@ -105,6 +112,8 @@ jobs:
           }
           trap cleanup EXIT
 
+          echo "Checking cached/downloadable Wrangler CLI before runtime startup."
+          npx --yes wrangler@4 --version
           start_worker first
           wait_for_worker
           node "$smoke" seed
