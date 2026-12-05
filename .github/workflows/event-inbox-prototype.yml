@@ -27,3 +27,5 @@ jobs:
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/sqlite-event-store.test.mjs
       - name: Run provider-neutral Event Store conformance tests
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/event-store.conformance.test.mjs
+      - name: Run simulated Durable Object adapter conformance tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-event-store.conformance.test.mjs
