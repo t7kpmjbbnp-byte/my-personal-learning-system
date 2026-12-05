@@ -8,6 +8,7 @@ on:
     paths:
       - "05_OPEN_SOURCE_LAB/scripts/smoke_test_repo_graph_mcp.py"
       - "05_OPEN_SOURCE_LAB/scripts/smoke_test_atlas_mcp.py"
+      - "05_OPEN_SOURCE_LAB/docs/CODE_INTELLIGENCE_ENGINE_AUDIT_2026-12-05.md"
       - ".github/workflows/code-intelligence-candidate-benchmark.yml"
 
 permissions:
@@ -40,6 +41,7 @@ jobs:
           path: .repo-graph/
           if-no-files-found: ignore
           retention-days: 7
+          include-hidden-files: true
 
   atlas:
     name: Test Atlas source-mode MCP on SÁCH TRỜI
@@ -53,6 +55,8 @@ jobs:
       - name: Install MCP client SDK
         run: python -m pip install --disable-pip-version-check "mcp>=1.0,<3"
       - name: Checkout pinned Atlas source release
-        run: git clone --depth 1 --branch release/atlas-v1.0.6-beta2 https://github.com/yoavkozokabab-blip/atlas-repo "$RUNNER_TEMP/atlas"
+        run: |
+          git clone --depth 1 --branch release/atlas-v1.0.6-beta2 https://github.com/yoavkozokabab-blip/atlas-repo "$RUNNER_TEMP/atlas"
+          git -C "$RUNNER_TEMP/atlas" checkout e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f
       - name: Smoke-test Atlas scan, context pack, impact and root-cause MCP tools
         run: python 05_OPEN_SOURCE_LAB/scripts/smoke_test_atlas_mcp.py --atlas-root "$RUNNER_TEMP/atlas" --repo-root "$GITHUB_WORKSPACE"
