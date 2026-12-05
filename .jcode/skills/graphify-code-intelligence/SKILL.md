@@ -43,7 +43,7 @@ Use the graph to narrow the search, then verify every important conclusion in th
 2. Use `query_graph` to locate relevant tests, then run the tests themselves.
 3. If the graph is stale, refresh it with:
    `Setup-Graphify-JCode-MCP.ps1 -RefreshOnly`
-   The Graphify MCP server watches the graph file and reloads changed graph data; a JCode restart should not be necessary.
+   The Graphify MCP server watches the graph file and reloads changed graph data; a JCode restart should not be necessary. For this repository, omit `project_path` to use the configured default graph. To query another worktree/repository, pass its absolute root as `project_path`; that directory must contain `graphify-out/graph.json`.
 4. Report which tests ran and which impact claims were verified. Do not claim a test passed unless it actually ran.
 
 ## Useful tools
