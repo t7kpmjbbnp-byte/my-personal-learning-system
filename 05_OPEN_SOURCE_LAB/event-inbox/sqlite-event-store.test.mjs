@@ -109,7 +109,7 @@ test("rejects malformed normalized evidence and missing raw body", (t) => {
   const store = new SqliteEventStore(filename);
   t.after(() => store.close());
   assert.deepEqual(store.accept({ ...event, headSha: "bad" }, rawBody), {
-    status: "rejected", reason: "event_or_raw_body_invalid"
+    status: "rejected", reason: "event_or_digest_invalid"
   });
   assert.deepEqual(store.accept(event, ""), {
     status: "rejected", reason: "event_or_raw_body_invalid"
