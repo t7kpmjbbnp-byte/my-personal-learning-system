@@ -183,6 +183,66 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
     )
     html_path.write_text(html, encoding="utf-8")
 
+    # Exercise Graphify's operational capabilities, not only its HTML exporter.
+    # These are read-only queries against this generated graph.
+    seed = next((n for n in nodes if isinstance(n, dict) and n.get("id")), None)
+    if seed is None:
+        raise SystemExit("Graphify graph has no addressable node for operational checks.")
+    seed_id = str(seed["id"])
+    seed_label = str(seed.get("label") or seed_id)
+    checks: list[dict[str, object]] = []
+    check_log: list[str] = []
+
+    def check_graphify(name: str, args: list[str], parse_json: bool = False) -> None:
+        result = run([sys.executable, "-m", "graphify", *args])
+        entry: dict[str, object] = {
+            "name": name,
+            "command": ["python", "-m", "graphify", *args],
+            "exit_code": result.returncode,
+            "ok": result.returncode == 0,
+        }
+        if parse_json and result.returncode == 0:
+            try:
+                json.loads(result.stdout)
+                entry["json_valid"] = True
+            except json.JSONDecodeError as exc:
+                entry["json_valid"] = False
+                entry["parse_error"] = str(exc)
+                entry["ok"] = False
+        entry["output_excerpt"] = result.stdout[-4000:]
+        checks.append(entry)
+        check_log.append(
+            "## " + name + "\n$ python -m graphify " + " ".join(args)
+            + "\n" + result.stdout[-4000:]
+        )
+        if not entry["ok"]:
+            (output / "operational-checks.log").write_text(
+                "\n\n".join(check_log), encoding="utf-8"
+            )
+            raise SystemExit(
+                f"Graphify operational check '{name}' failed. "
+                f"See {output / 'operational-checks.log'}"
+            )
+
+    check_graphify("query", [
+        "query", seed_label, "--seed", seed_id, "--graph", str(graph_path), "--budget", "300",
+    ])
+    check_graphify("explain", ["explain", seed_id, "--graph", str(graph_path)])
+    check_graphify("affected", ["affected", seed_id, "--graph", str(graph_path), "--depth", "1"])
+    check_graphify("god-nodes", [
+        "god-nodes", "--top", "5", "--graph", str(graph_path), "--json",
+    ], parse_json=True)
+    check_graphify("cycles", [
+        "cycles", "--max-length", "5", "--top", "20", "--graph", str(graph_path), "--json",
+    ], parse_json=True)
+
+    (output / "operational-checks.json").write_text(
+        json.dumps(checks, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    (output / "operational-checks.log").write_text(
+        "\n\n".join(check_log) + "\n", encoding="utf-8"
+    )
+
     source_files = sorted({
         str(n.get("source_file", "")).replace("\\", "/")
         for n in nodes if isinstance(n, dict) and n.get("source_file")
@@ -194,6 +254,7 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
         f"- Platform: {platform.platform()}",
         f"- Python: {platform.python_version()}",
         f"- Graphify: {version.stdout.strip()}",
+        f"- Operational checks: {len(checks)} passed",
         f"- Build duration: {elapsed:.2f}s",
         f"- Indexed source files represented in graph: {len(source_files)}",
         f"- Nodes: {len(nodes)}",
@@ -218,6 +279,7 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
     ]
     (output / "full-repository-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     print(f"Graphify: {version.stdout.strip()}")
+    print(f"Operational checks: {len(checks)} passed")
     print(f"Files represented: {len(source_files)}")
     print(f"Nodes: {len(nodes)} | Edges: {len(edges)}")
     print(f"Build: {elapsed:.2f}s")
