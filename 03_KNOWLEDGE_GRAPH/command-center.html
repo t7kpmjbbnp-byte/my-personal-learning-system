@@ -20,8 +20,25 @@ header{display:flex;justify-content:space-between;align-items:center;gap:16px;bo
 .footer{border-top:1px solid #ffffff1a;margin-top:26px;padding-top:13px;color:#8fa4bd;font-size:10px;display:flex;justify-content:space-between;gap:10px}
 @media(max-width:1050px){.process{grid-template-columns:repeat(3,1fr)}.stage:nth-child(3):after{display:none}.workspace{grid-template-columns:1fr}.componentList{max-height:340px;grid-template-columns:repeat(2,minmax(0,1fr))}.allStages{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.wrap{padding:12px 10px 34px}.links{display:none}.hero{grid-template-columns:1fr;padding:23px 0 12px}.heroStats{grid-template-columns:repeat(4,1fr)}.stat{padding:7px 4px}.stat b{font-size:18px}.stat small{font-size:8px}.hero h1{font-size:37px}.hero p{font-size:12px}.process{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.stage{min-height:104px;padding:10px}.stage:after{display:none}.workspace{grid-template-columns:1fr}.componentList{grid-template-columns:1fr;max-height:300px}.detailGrid{grid-template-columns:1fr}.allStages{grid-template-columns:1fr}.sectionTitle{display:block}.footer{display:block}.footer span{display:block;margin:4px 0}}
+
+.codeIntel{margin-top:12px;border:1px solid #2c4563;border-radius:12px;background:#0b1728;padding:11px}
+.codeIntel summary{cursor:pointer;color:#dceafa;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.codeIntel .codeStatus{font-size:10px;border:1px solid #49627e;border-radius:999px;padding:2px 7px;color:#9dd8e8}
+.codeIntel .codeGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.codeIntel .codePane{min-width:0;border:1px solid #263b55;border-radius:9px;padding:9px;background:#0d1b2e}
+.codeIntel h5{font-size:11px;margin:0 0 7px;color:#9fc9df}
+.codeIntel ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.codeIntel li{overflow-wrap:anywhere;font-size:11px}
+.codeIntel li a,.codeIntel .codeFiles a{color:#b9d9ff;text-decoration:none}
+.codeIntel li a:hover,.codeIntel .codeFiles a:hover{text-decoration:underline}
+.codeIntel li small{display:block;color:#91a7c2;font-size:10px;margin-top:2px}
+.codeIntel .codeFiles{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px}
+.codeIntel .codeNote,.codeIntel .codeIntelEmpty{color:#9aabc2;font-size:10px;margin:8px 0 0}
+.codeIntel .codeMeta{font-size:10px;color:#93a9c3;margin-top:9px}
+@media(max-width:700px){.codeIntel .codeGrid{grid-template-columns:1fr}}
+
 </style>
-</head>
+<script src="./graphify-code-intelligence.js"></script><script id="sach-troi-graphify-data" type="application/json">null</script></head>
 <body><main class="wrap">
 <header><div class="brand"><div class="mark">✦</div><div><div class="eyebrow">Architecture intelligence · edition III</div><strong>SÁCH TRỜI / SYSTEM EXPLORER</strong></div></div><nav class="links"><a href="./index.html">Sảnh học tập</a><a href="./universe.html">Vũ trụ tri thức</a><a href="./gioi-thieu-sach-troi.html">Giới thiệu dự án</a><a href="./repository-registry.html">Kho công cụ & repo</a><a href="./tool-evaluation.html">Đánh giá công cụ</a><a href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system">Repository ↗</a></nav></header>
 <section class="hero"><div><div class="eyebrow">Toàn cảnh hệ thống · theo quy trình vận hành</div><h1>Hiểu toàn bộ.<br><span>Nhìn xuyên hệ thống.</span></h1><p>Đi từ quy trình tổng thể đến từng thành phần. Chọn một bước, xem các module tham gia; chọn một module, xem chức năng, dữ liệu đi vào, kết quả đi ra, các thành phần liên quan và tệp mã nguồn tương ứng. Không cần đọc sơ đồ rối hoặc biết code trước.</p></div><div class="heroStats"><div class="stat"><b id="countNodes">—</b><small>Thành phần</small></div><div class="stat"><b id="countEdges">—</b><small>Kết nối</small></div><div class="stat"><b id="countFiles">—</b><small>Tệp nguồn</small></div><div class="stat"><b>06</b><small>Chặng quy trình</small></div></div></section>
@@ -52,10 +69,49 @@ let activeStage="governance",activeNode="rules",filter="all",query="";
 function renderProcess(){ $("process").innerHTML=stages.map(s=>'<button class="stage '+(s.id===activeStage?'active':'')+'" data-stage="'+s.id+'"><span class="num">CHẶNG '+s.num+'</span><b>'+esc(s.title)+'</b><small>'+esc(s.short)+'</small></button>').join("");document.querySelectorAll(".stage").forEach(b=>b.onclick=()=>{activeStage=b.dataset.stage;const first=stages.find(s=>s.id===activeStage).nodes.find(id=>matches(byId(id)));activeNode=first||stages.find(s=>s.id===activeStage).nodes[0];render()})}
 function matches(n){if(!n)return false;const text=n.join(" ").toLowerCase();return (!query||text.includes(query))&&(filter==="all"||n[5]===filter)}
 function renderList(){const s=stages.find(x=>x.id===activeStage);$("listTitle").textContent=s.title;$("listHint").textContent=s.desc;const ids=s.nodes.filter(id=>matches(byId(id)));$("componentList").innerHTML=ids.length?ids.map(id=>{const n=byId(id);return '<button class="component '+(id===activeNode?'active':'')+'" data-node="'+id+'"><span><b>'+esc(n[7])+'</b><small>'+esc(n[8])+'</small></span><span class="arrow">›</span></button>'}).join(""):'<p class="empty">Không có thành phần khớp bộ lọc trong chặng này. Hãy bỏ lọc hoặc tìm từ khóa khác.</p>';document.querySelectorAll(".component").forEach(b=>b.onclick=()=>{activeNode=b.dataset.node;renderInspector();renderList()})}
+const GRAPHIFY_REPO_URL = "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system";
+let graphifyNormalized = null;
+let graphifyLoadError = "";
+try {
+  const dataElement = document.getElementById("sach-troi-graphify-data");
+  const rawGraph = window.SACH_TROI_GRAPHIFY_DATA || (dataElement ? JSON.parse(dataElement.textContent || "null") : null);
+  if (rawGraph && window.SachTroiGraphify) graphifyNormalized = window.SachTroiGraphify.normalizeGraphifyGraph(rawGraph);
+} catch (error) { graphifyLoadError = String(error && error.message || error); }
+function sourceFileLink(path) {
+  const first = graphifyNormalized && graphifyNormalized.nodes.find(node => node.sourceFile === path);
+  const commit = graphifyNormalized && graphifyNormalized.meta.builtAtCommit;
+  let url = commit && window.SachTroiGraphify ? window.SachTroiGraphify.sourceUrl(GRAPHIFY_REPO_URL, commit, path, first && first.sourceLocation) : null;
+  if (!url) url = GRAPHIFY_REPO_URL + "/blob/main/" + encodeURI(path).replace(/%2F/g, "/");
+  return '<a target="_blank" rel="noopener" href="' + esc(url) + '">' + esc(path) + " ↗</a>";
+}
+function renderCodeRelationGroups(groups) {
+  if (!groups.length) return '<p class="codeIntelEmpty">Không có cạnh phụ thuộc trực tiếp trong graph đã lập chỉ mục. Điều này không chứng minh không có phụ thuộc runtime.</p>';
+  return "<ul>" + groups.slice(0, 8).map(group => {
+    const relationText = Object.entries(group.relations).map(([name, count]) => name + " ×" + count).join(" · ");
+    const evidenceText = Object.entries(group.evidence).map(([name, count]) => name + " ×" + count).join(" · ");
+    return "<li>" + sourceFileLink(group.file) + "<small>" + esc(relationText) + " · " + esc(evidenceText) + "</small></li>";
+  }).join("") + "</ul>" + (groups.length > 8 ? '<p class="codeIntelNote">Hiển thị 8/' + groups.length + " tệp liên quan.</p>" : "");
+}
+function renderCodeIntelligence(component) {
+  const declared = Array.isArray(component[10]) ? component[10] : [];
+  const codePaths = window.SachTroiGraphify ? declared.filter(path => window.SachTroiGraphify.isCodePath(path)) : [];
+  if (!graphifyNormalized) {
+    const message = graphifyLoadError ? "Không đọc được Graphify data: " + esc(graphifyLoadError) : "Graphify data chưa được nhúng trong bản này. Không thể kết luận về tác động mã nguồn.";
+    return '<details class="codeIntel"><summary>Code intelligence · chưa có dữ liệu</summary><p class="codeNote">' + message + "</p></details>";
+  }
+  if (!codePaths.length) return '<details class="codeIntel"><summary>Code intelligence · không khai báo tệp code</summary><p class="codeNote">Thành phần này hiện tham chiếu tài liệu hoặc cấu hình; không có tệp mã nguồn để phân tích.</p></details>';
+  const summary = window.SachTroiGraphify.analyzeComponentFiles(codePaths, graphifyNormalized);
+  const statusLabel = summary.evidenceStatus === "complete" ? "Đã lập chỉ mục" : summary.evidenceStatus === "partial" ? "Một phần" : summary.evidenceStatus === "unindexed" ? "Chưa xác định" : "Không có tệp code";
+  const communityText = Object.entries(summary.communities).map(([name, count]) => name + " ×" + count).join(" · ");
+  const unmapped = summary.unmappedFiles.length ? '<p class="codeNote">Chưa được Graphify lập chỉ mục (chưa thể kết luận): ' + summary.unmappedFiles.map(esc).join(", ") + "</p>" : "";
+  const commitText = summary.builtAtCommit ? "Graph commit: " + esc(summary.builtAtCommit.slice(0, 12)) : "Graph commit chưa được ghi nhận";
+  return '<details class="codeIntel" data-code-intelligence><summary>Code intelligence · ' + summary.mappedFiles.length + "/" + summary.declaredFiles.length + ' code files indexed <span class="codeStatus">' + statusLabel + "</span></summary><div class=\"codeGrid\"><section class=\"codePane\"><h5>Phụ thuộc trực tiếp</h5>" + renderCodeRelationGroups(summary.directDependencies) + '</section><section class="codePane"><h5>Thành phần phụ thuộc vào module này</h5>' + renderCodeRelationGroups(summary.directDependents) + "</section></div><div class=\"codeMeta\">Symbols: " + summary.symbolCount + (communityText ? " · Graphify clusters: " + esc(communityText) : "") + "</div>" + unmapped + '<div class="codeFiles">' + summary.mappedFiles.map(sourceFileLink).join("") + '</div><p class="codeNote">Đây là quan hệ trực tiếp trong code graph. Phân tích ảnh hưởng xuyên nhiều tầng cần truy vấn Graphify MCP; quan hệ INFERRED không phải bằng chứng chắc chắn.</p><div class="codeMeta">' + commitText + ' · <a target="_blank" rel="noopener" href="./graph.html">Mở toàn bộ Graphify graph ↗</a></div></details>';
+}
 function renderInspector(){const n=byId(activeNode);if(!n){$("inspector").innerHTML='<p class="empty">Chọn một thành phần ở danh sách để xem chức năng.</p>';return}
 const s=stageByNode.get(activeNode),incoming=E.filter(e=>e[1]===activeNode),outgoing=E.filter(e=>e[0]===activeNode);
 const rel=(arr,side)=>arr.length?'<div class="connections">'+arr.map(e=>{const other=byId(side==="in"?e[0]:e[1]);return '<button class="connection" data-jump="'+other[0]+'">'+esc(other[7])+' · '+esc(e[2])+'</button>'}).join("")+'</div>':'<span class="empty">Chưa có quan hệ được khai báo trong bản đồ.</span>';
-$("inspector").innerHTML='<div class="inspectorTop"><div><span class="pill">'+esc(s.num+' · '+s.title)+'</span><h2>'+esc(n[7])+'</h2><p class="subtitle">'+esc(n[8])+'</p></div><span class="pill">'+esc(n[5])+'</span></div><p class="description">'+esc(n[9])+'</p><div class="procedure"><h4>Vai trò trong quy trình</h4><p>'+esc(s.desc)+'</p></div><div class="detailGrid" style="margin-top:10px"><div class="detailBox"><h4>Thành phần / dữ liệu đi vào</h4>'+rel(incoming,"in")+'</div><div class="detailBox"><h4>Kết quả / thành phần nhận</h4>'+rel(outgoing,"out")+'</div><div class="detailBox"><h4>Quy trình sử dụng</h4><ul><li>Thuộc chặng '+esc(s.num)+': '+esc(s.title)+'.</li><li>'+esc(n[6])+'.</li><li>Chọn các kết nối để lần theo luồng trước và sau thành phần này.</li></ul></div><div class="detailBox"><h4>Ranh giới / lưu ý vận hành</h4><ul><li>Chỉ khẳng định chức năng được mô tả trong repository.</li><li>Không suy diễn trạng thái đang chạy từ việc tệp mã nguồn tồn tại.</li><li>Các luồng thủ công hoặc đang khóa được ghi rõ trong mô tả liên quan.</li></ul></div></div><div class="detailBox" style="margin-top:10px"><h4>File chứng cứ · mở mã nguồn</h4><div class="fileList">'+n[10].map(p=>'<a target="_blank" rel="noopener" href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/main/'+encodeURI(p).replace(/%2F/g,"/")+'">'+esc(p)+' ↗</a>').join("")+'</div></div>';
+$("inspector").innerHTML='<div class="inspectorTop"><div><span class="pill">'+esc(s.num+' · '+s.title)+'</span><h2>'+esc(n[7])+'</h2><p class="subtitle">'+esc(n[8])+'</p></div><span class="pill">'+esc(n[5])+'</span></div><p class="description">'+esc(n[9])+'</p><div class="procedure"><h4>Vai trò trong quy trình</h4><p>'+esc(s.desc)+'</p></div><div class="detailGrid" style="margin-top:10px"><div class="detailBox"><h4>Thành phần / dữ liệu đi vào</h4>'+rel(incoming,"in")+'</div><div class="detailBox"><h4>Kết quả / thành phần nhận</h4>'+rel(outgoing,"out")+'</div><div class="detailBox"><h4>Quy trình sử dụng</h4><ul><li>Thuộc chặng '+esc(s.num)+': '+esc(s.title)+'.</li><li>'+esc(n[6])+'.</li><li>Chọn các kết nối để lần theo luồng trước và sau thành phần này.</li></ul></div><div class="detailBox"><h4>Ranh giới / lưu ý vận hành</h4><ul><li>Chỉ khẳng định chức năng được mô tả trong repository.</li><li>Không suy diễn trạng thái đang chạy từ việc tệp mã nguồn tồn tại.</li><li>Các luồng thủ công hoặc đang khóa được ghi rõ trong mô tả liên quan.</li></ul></div></div><div class="detailBox" style="margin-top:10px"><h4>File chứng cứ · mở mã nguồn</h4><div class="fileList">'+n[10].map(p=>sourceFileLink(p)).join("")+'</div></div>';
+$("inspector").insertAdjacentHTML("beforeend", renderCodeIntelligence(n));
 document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>jump(b.dataset.jump))}
 function jump(id){const s=stageByNode.get(id);if(!s)return;activeStage=s.id;activeNode=id;render()}
 function renderAll(){ $("allStages").innerHTML=stages.map(s=>'<section class="miniStage"><h3>'+esc(s.num+' · '+s.title)+'</h3><p>'+esc(s.short)+'</p>'+s.nodes.map(id=>'<button data-allnode="'+id+'">› '+esc(byId(id)[7])+'</button>').join("")+'</section>').join("");document.querySelectorAll("[data-allnode]").forEach(b=>b.onclick=()=>{jump(b.dataset.allnode);window.scrollTo({top:$("process").getBoundingClientRect().top+scrollY-15,behavior:"smooth"})})}
