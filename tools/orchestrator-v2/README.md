@@ -122,7 +122,8 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
   original session without issuing another spawn.
 - The adapter fails closed on Harness versions below 1.12, missing
   `swarm_control_v1`, changed request payloads under a reused key, and
-  responses without an exact worker session ID.
+  responses whose idempotency key, request digest or exact worker session ID
+  are missing or mismatched.
 - `test_jcode_harness_adapter.py` uses an in-memory fake transport. These tests
   validate the client/outbox contract only; they do not establish that the
   proposed Harness API exists, connect to a JCode daemon, or prove upstream
