@@ -85,6 +85,36 @@ These repositories were not adequately considered in the earlier tool selection.
 - Query logs are explicitly disabled in the setup configuration. JCode approval remains enabled; no auto-approval is configured.
 - The setup script has not been executed on the user's laptop. JCode must not be described as connected until the user runs it and verifies `jcode mcp list`.
 
+## Same-repository candidate benchmark — executed 2026-12-05
+
+All three engines were tested against the same SÁCH TRỜI checkout and Worker symbol SyncWriteCoordinator. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set.
+
+| Engine | Index result | MCP behavior observed | Main limitation / interpretation |
+|---|---|---|---|
+| Graphify 0.9.124 | 1,787 nodes, 3,377 edges, 88 communities; 151 represented source files; 4.83 s full build | query_graph returned 37 nodes / 87 edges; affected identified importing test files; get_node returned exact source file and line | Best combined repository graph + native visual explorer + impact query. Code-only scope excludes PDFs/images and other non-code content. 13 detected code files yielded no symbols; 6 files were unclassified. |
+| repo-graph-mcp 0.1.0 | 3,325 nodes, 9,780 edges in 1.136 s; 61 JS + 50 Python files; 366 test edges | search, source, impact and tests_for passed; source returned exact lines 653–692 for SyncWriteCoordinator; tests_for found indirect API tests | Strongest symbol/call/test index in this test. Direct test list was empty for the class, while indirect tests were found. Current index covered JS/Python; no native full-repository visual map. |
+| Atlas v1.0.6-beta.2 | 333 files / 34 production modules; dependency graph resolved only 1 internal edge | 18 MCP tools listed; scan, context pack, impact and root-cause returned structured results; context pack reported 74.4% token reduction in this run | Context-pack ranking is useful, but dependency graph was sparse and marked partial/degraded; impact confidence was low and root-cause had no stack-frame evidence. Not suitable as the primary dependency graph on this repository. |
+
+### Decision from the first benchmark
+
+1. Keep Graphify as the default map and baseline MCP server. It is the only tested candidate combining broad repository coverage, native graph viewer, communities, exact source locations, reverse impact, and successful Windows + Linux stdio smoke tests.
+2. Keep repo-graph-mcp as the strongest specialist candidate. Its AST-level symbol and test graph is materially richer in this run. Do not register it in JCode by default yet: compare impact/test results against hand-checked ground truth and test Windows runtime first.
+3. Do not select Atlas as the primary dependency graph. Its context pack may be useful later as an optional task-context tool, but its current dependency graph and impact confidence are too weak for safe change planning.
+4. Avoid running two graph servers for every routine task. JCode should query Graphify first; invoke repo-graph-mcp only for symbol-level caller/callee or test discovery if the second engine proves a measurable gain.
+5. Do not treat raw node/edge counts as accuracy. The engines index different abstractions and languages; counts are not directly comparable.
+
+### Reproducibility and run evidence
+
+- Graphify full-repository build and MCP smoke: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544575995 (commit d2dde0ca).
+- Graphify Windows runtime smoke, setup-script parse/dry-run, JS/Python unit tests, and desktop/mobile command-center Playwright tests: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544506584 (commit 909d211f).
+- Atlas and repo-graph-mcp same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544576018 (commit d2dde0ca).
+- Atlas and repo-graph-mcp smoke tests ran on Linux. Windows compatibility for these candidates remains unverified.
+- Graphify Windows runtime validation used a GitHub-hosted Windows runner, not the user's personal laptop.
+
+### Next benchmark stage
+
+Use a manually checked gold set of 10–15 SÁCH TRỜI tasks. Record expected files, symbols, source ranges, affected tests, and dependency paths before comparing engines. Score exact-file precision/recall, symbol accuracy, source-range accuracy, test recall, impact false positives, latency, memory, and setup friction. Include negative controls where the correct answer is not indexed / unknown. Only then decide whether repo-graph-mcp should become an on-demand specialist backend.
+
 ## Fair benchmark plan
 
 Compare Graphify 0.9.124, Atlas source MCP at a pinned commit, and repo-graph-mcp 0.1.0 at a pinned commit on the same SÁCH TRỜI commit.
@@ -122,11 +152,11 @@ Do not adopt a second engine unless it produces a measurable improvement on thes
 | Graphify full-repository code-only build | Verified in GitHub Actions |
 | Graphify schema adapter and unit tests | Verified |
 | Command-center code-evidence panel | Verified in desktop and 390px Playwright tests |
-| Self-contained map builder | Unit tests added; CI validation in progress |
-| Artifact packaging | Workflow updated to include the operational map and native viewer; awaiting final artifact inspection |
+| Self-contained map builder | Unit tests passed in CI |
+| Artifact packaging | Built and inspected; command-center.html, graph.html, graph.json and reports included |
 | JCode Graphify MCP skill | Added to project |
-| Windows setup script and guide | Added; Windows parser/dry-run validation pending |
-| Atlas / repo-graph-mcp benchmark | Not yet run |
+| Windows setup script and guide | Added; PowerShell parser and dry-run passed on Windows runner |
+| Atlas / repo-graph-mcp benchmark | Linux MCP smoke tests passed; comparative limitations documented; gold-set evaluation pending |
 | Merge to main / Pages deployment | Not performed |
 
 ## Sources
