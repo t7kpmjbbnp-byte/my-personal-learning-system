@@ -192,37 +192,41 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         self.assertEqual(result["task_status"], "COMPLETED")
 
     def test_two_process_connections_cannot_double_commit_same_decision(self):
-        other = OrchestratorV2(self.db_path)
+        self.o.close()
         barrier = threading.Barrier(2)
         successes, failures = [], []
         def synchronized_verifier(payload, signature):
             barrier.wait(timeout=5)
-            return self.signature_verifier(payload, signature)
-        def run(orchestrator):
+            return signature.get("value") == digest_json(payload)
+        def run():
+            db = None
             try:
+                # Each contender opens its own SQLite connection in its own thread.
+                db = OrchestratorV2(self.db_path)
                 result = consume_verification_decision(
-                    orchestrator, "p1", "t1", self.request, self.signed,
+                    db, "p1", "t1", self.request, self.signed,
                     synchronized_verifier, now=1150)
                 successes.append(result)
             except Exception as exc:
                 failures.append(exc)
-        threads = [threading.Thread(target=run, args=(db,)) for db in (self.o, other)]
+            finally:
+                if db is not None:
+                    db.close()
+        threads = [threading.Thread(target=run) for _ in range(2)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join(timeout=10)
-        try:
-            self.assertTrue(all(not thread.is_alive() for thread in threads))
-            self.assertEqual(len(successes), 1)
-            self.assertEqual(len(failures), 1)
-            self.assertIsInstance(failures[0], OrchestrationError)
-            self.assertEqual(self.o.task("p1", "t1")["status"], "COMPLETED")
-            self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM verification_runs").fetchone()[0], 1)
-            self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 1)
-            self.assertEqual(self.o.db.execute(
-                "SELECT COUNT(*) FROM events WHERE event_type='VERIFICATION_ACCEPTED'").fetchone()[0], 1)
-        finally:
-            other.close()
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(len(successes), 1, f"successes={successes!r}; failures={failures!r}")
+        self.assertEqual(len(failures), 1, f"successes={successes!r}; failures={failures!r}")
+        self.assertIsInstance(failures[0], OrchestrationError)
+        self.o = OrchestratorV2(self.db_path)
+        self.assertEqual(self.o.task("p1", "t1")["status"], "COMPLETED")
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM verification_runs").fetchone()[0], 1)
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 1)
+        self.assertEqual(self.o.db.execute(
+            "SELECT COUNT(*) FROM events WHERE event_type='VERIFICATION_ACCEPTED'").fetchone()[0], 1)
 
     def test_task_mutation_during_signature_verification_blocks_commit(self):
         def racing_verifier(payload, signature):
