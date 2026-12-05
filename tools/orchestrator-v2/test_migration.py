@@ -78,7 +78,16 @@ class MigrationTests(unittest.TestCase):
             legacy = v2.db.execute(
                 "SELECT payload_json FROM legacy_records WHERE source_table='tasks' AND record_key='t1'"
             ).fetchone()
-            self.assertIn("LEGACY_UNVERIFIED", legacy["payload_json"])
+            legacy_payload = json.loads(legacy["payload_json"])
+            self.assertEqual(legacy_payload["original_row"]["status"], "RUNNING")
+            self.assertEqual(legacy_payload["original_row"]["attempt"], 2)
+            self.assertEqual(legacy_payload["original_row"]["worker_id"], "w1")
+            self.assertEqual(legacy_payload["trust_status"], "LEGACY_UNVERIFIED")
+            legacy_worker = v2.db.execute(
+                "SELECT payload_json FROM legacy_records WHERE source_table='workers' AND record_key='w1'"
+            ).fetchone()
+            self.assertEqual(json.loads(legacy_worker["payload_json"])["original_row"]["status"], "RUNNING")
+            self.assertEqual(v2.worker("p1", "w1")["status"], "STOPPED")
             self.assertEqual(v2.event_count("p1"), 6)
             self.assertEqual(v2.db.execute("SELECT COUNT(*) FROM legacy_records WHERE source_table='idempotency'").fetchone()[0],2)
             v2.close()
