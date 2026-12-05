@@ -43,9 +43,9 @@
     {
       "id": "gitnexus",
       "name": "GitNexus",
-      "version": "1.6.12 stable (known FTS issue); 1.6.13-rc.256 (Linux PASS, Windows pending)",
+      "version": "1.6.13-rc.256 (Linux PASS; Windows indexing in progress)",
       "role": "specialist-code-graph-analysis",
-      "status": "candidate-index-tested-search-degraded",
+      "status": "candidate-linux-smoke-passed-keyword-only",
       "permissionProfile": "lab-read-report-only",
       "license": {
         "declared": "PolyForm-Noncommercial-1.0.0",
@@ -57,17 +57,17 @@
         "note": "Keep use restricted to non-commercial personal/educational purposes unless license terms change or a separate commercial license is obtained."
       },
       "platform": {
-        "windows": "Project pilot workflow targets Windows and Linux; full runtime result not yet re-verified in this benchmark round",
-        "linux": "Project pilot workflow targets Linux; current candidate smoke not rerun in this benchmark round",
+        "windows": "Index-only build and MCP smoke still in progress in latest run; previous Windows smoke reached MCP but failed in output harness before sys import was fixed",
+        "linux": "GitHub-hosted Linux runner: index-only build and MCP query/context/impact/diff smoke passed",
         "node": "22.18.0 or >=24.11.0"
       },
       "evidence": [
-        "GitNexus Analyzer 1.6.12 Linux index-only run: 264 files, 3,163 nodes, 6,265 edges, 105 clusters and 113 flows; index completed in 11.9 s.",
-        "GitNexus MCP stdio smoke passed for query, context, impact and diff-related tools; selected impact query reported 17 affected elements.",
-        "Critical limitation in this runner: LadybugDB FTS extension download returned HTTP 404, so full-text/BM25 search was disabled and MCP status reported DEGRADED. The smoke passing does not mean keyword search is healthy.",
+        "Pinned GitNexus Analyzer 1.6.13-rc.256 Linux index-only run: 266 files, 3,550 nodes, 7,675 edges, 109 clusters and 124 flows; indexing completed in 15.3 s.",
+        "MCP stdio smoke passed for query, context, impact and diff-related tools; SyncWriteCoordinator impact reported 37 impacted elements, HIGH risk, with 17 direct and 20 depth-2 results.",
+        "Graph integrity is marked unverified: 928 of 2,137 checked source-reference sites had unverified provenance. Treat impact results as hypotheses requiring source/test verification.",
+        "No embedding vectors were generated in index-only mode; query reported keyword-only results. This avoids paid embeddings but does not provide vector retrieval.",
         "PolyForm Noncommercial 1.0.0 license; not suitable for commercial use without separate permission/license.",
-        "Windows first run failed due unsupported --skip-embeddings flag; workflow corrected to supported --index-only and Windows rerun is pending.",
-        "Index-only mode avoids embedding generation and generated instruction-file changes; optional embeddings/AI/editor integrations were not tested."
+        "Windows index-only build and MCP smoke are being re-run after fixing the Python UTF-8 output harness; earlier Windows run built the index and query returned results before the harness failed while printing a Unicode arrow."
       ],
       "integration": {
         "adapter": false,
@@ -76,10 +76,11 @@
         "active": false
       },
       "notes": [
-        "Broad process/route, diff-impact, rename, and optional PDG/taint capabilities may be useful, but the first Linux smoke had FTS unavailable and keyword search degraded.",
-        "Do not use as primary map or default JCode MCP until FTS is reliably provisioned, Windows is validated, and gold-set accuracy is measured.",
+        "Potential advanced process/route, diff-impact, rename, and optional PDG/taint features; Linux smoke passes, but graph provenance warnings require careful verification.",
+        "No embeddings in index-only mode means keyword-only retrieval; do not assume semantic/vector search.",
+        "Do not use as primary map or default JCode MCP until Windows passes, graph integrity is reviewed, and a gold-set accuracy benchmark is complete.",
         "Restricted to non-commercial personal/educational use under PolyForm Noncommercial 1.0.0; no commercial or redistributed adoption without license review.",
-        "Index-only pilot is isolated; no learner progress, medical source PDFs, OCR, Notion exports, or credentials should be indexed."
+        "Index-only pilot is isolated; no learner progress, medical source PDFs, OCR, Notion exports, or credentials are indexed."
       ]
     },
     {
@@ -100,18 +101,16 @@
       },
       "platform": {
         "windows": "GitHub-hosted Windows runner: package install, full-repository graph build, and MCP stdio smoke passed; personal laptop not tested",
-        "linux": "Full-repository build, MCP stdio smoke, unit tests, and desktop/390px Playwright tests passed",
+        "linux": "Latest full-repository build, MCP smoke, and Playwright browser regression passed",
         "macos": "Not tested in this project"
       },
       "evidence": [
-        "Same-repository CI build at commit d2dde0ca: 1,787 nodes, 3,377 edges, 88 communities, 151 represented source files; 4.83 s full build.",
-        "Graphify detected 171 code files; 13 yielded no symbols; 6 files were unclassified; 156 non-code files were skipped by code-only mode.",
-        "MCP stdio smoke passed on Linux and Windows. query_graph returned 37 nodes / 87 edges for SyncWriteCoordinator; affected listed importing tests; get_node resolved sync-worker/src/index.js L654.",
-        "Code-only extraction, clustering, native HTML export and MCP graph queries require no paid API or LLM.",
-        "Native Graphify viewer includes per-community color controls; operational command-center embeds the graph evidence panel.",
-        "MCP exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles and PR analysis tools.",
-        "Windows GitHub Actions run 47544770531 installed graphifyy[mcp]==0.9.124, built the graph and passed a real local stdio MCP smoke test including graph_stats, query_graph, affected and get_section.",
-        "Windows run graph stats: 1,788 nodes, 3,378 edges, 89 communities; 95% extracted and 5% inferred; query around SyncWriteCoordinator returned 37 nodes and 87 edges, and affected analysis surfaced relevant Worker tests including Question Bank API coverage."
+        "Latest full-repository build at commit 3d180661ebb763288cd6d3841571e3ddc7ad40ac: Graphify 0.9.124; 1,844 nodes, 3,486 edges, 91 communities, 154 represented source files; 5.55 s build.",
+        "Graphify detected 174 code files; 13 yielded no symbols; 6 were unclassified; 156 non-code documents were skipped in code-only mode; no paid API or LLM was used.",
+        "Expanded Linux MCP stdio smoke passed for graph_stats, query_graph, affected, get_node, get_neighbors, get_community, god_nodes, import_cycles and shortest_path.",
+        "Playwright native viewer regression passed: community list, recolor, localStorage persistence, reload restore, visibility toggle and reset.",
+        "Windows GitHub Actions runner installed graphifyy[mcp]==0.9.124, built the graph and passed a local MCP stdio smoke; user's laptop not tested.",
+        "Source references resolve to the exact build commit; missing/unindexed files are unknown, not proof of no dependency."
       ],
       "integration": {
         "adapter": true,
@@ -120,12 +119,11 @@
         "active": false
       },
       "notes": [
-        "Default repository map and baseline MCP server. Keep the command-center as the default task view and native graph.html as the advanced explorer.",
-        "Do not use raw community clusters as semantic business domains.",
-        "Use query_graph to retrieve a bounded subgraph, affected before edits, and get_node to verify source file and line. get_section is for Markdown sections, not source-code bodies.",
-        "Windows GitHub runner passed the full Graphify MCP smoke; user laptop has not been connected.",
-        "Files missing from the graph are unknown, not proof of no dependency.",
-        "Windows CI installation/build/MCP/source lookup passed; this does not yet mean the user's local JCode instance has Graphify registered."
+        "Default repository map and baseline MCP server. Keep command-center.html as the task entry point and graph.html as the advanced full-graph explorer.",
+        "Use query_graph for bounded subgraphs, affected before edits, and get_node for exact source locations. Use shortest_path only when a relationship path is needed.",
+        "Use native viewer per-community color controls to distinguish technical clusters; do not treat structural clusters as semantic business domains.",
+        "Code-only graph excludes medical PDFs, images, learner progress and non-code data; unindexed files are unknown.",
+        "The generated command center exposes code coverage, direct dependencies/dependents, symbol counts, exact-commit source links and unmapped files."
       ]
     },
     {
@@ -254,7 +252,7 @@
       "name": "Codebase Graph MCP",
       "version": "0.4.3",
       "role": "file-level dependencies, Git churn, co-change and activity signals",
-      "status": "candidate-linux-smoke-passed",
+      "status": "candidate-linux-pass-windows-smoke-partial",
       "license": {
         "declared": "MIT",
         "verification": "Verified from upstream package.json"
@@ -266,18 +264,18 @@
         "note": "File-level graph is complementary to symbol-level Graphify rather than a direct replacement."
       },
       "platform": {
-        "windows": "Node.js 20+; not tested here",
+        "windows": "MCP stdio smoke passed on GitHub Windows runner; upstream npm suite 25/42 passed, 17 failed; co_change returned target file as its own row due path-separator mismatch; personal laptop not tested",
         "linux": "Node.js 20+",
         "macos": "Node.js 20+"
       },
       "evidence": [
         "Pinned upstream commit 02a6f3c08b9bbe1135ef61c971dfade260576f44; package version 0.4.3; MIT; Node >=20; runtime deps: MCP SDK, JSON5, Zod.",
-        "Upstream npm test passed 42/42 tests.",
-        "Clean isolated same-repository Linux MCP smoke passed for all 12 tools; indexed 114 supported files and 73 dependency edges.",
-        "impact_analysis for sync-worker/src/index.js surfaced 11 directly affected test files; detect_cycles reported no cycles in the supported-file graph.",
-        "Full Git history: 678 commits; sync-worker/src/index.js changed 11 times in 365 days; source-intake.test.js co-changed 4/5 times (0.80 correlation); api.test.js co-changed 2/3 times (0.67 correlation).",
-        "visualize_graph atlas=true successfully generated index.html and a whole-project graph; candidate checkout was isolated outside the target repository to avoid contaminating the graph.",
-        "Windows and personal laptop not tested; file-level graph does not replace symbol-level Graphify/repo-graph-mcp."
+        "Linux upstream npm test passed 42/42; all 12 MCP tools passed on the isolated SÁCH TRỜI checkout.",
+        "Windows MCP stdio smoke passed for all 12 tools; upstream npm test suite had 17 failures / 42 tests (25 passed), mainly platform/path-sensitive assertions.",
+        "Clean Linux index: 114 supported files, 73 dependency edges; impact_analysis for sync-worker/src/index.js surfaced 11 Worker test files; detect_cycles reported no cycles in supported-file graph.",
+        "Git history: 678 commits on Linux run; sync-worker/src/index.js changed 11 times in 365 days; source-intake.test.js co-changed 4/5 times (0.80); api.test.js 2/3 times (0.67).",
+        "Windows run also exposed a co_change path-normalization defect: sync-worker/src/index.js appeared as its own co-change row because path.relative returns backslashes while Git file paths use forward slashes.",
+        "visualize_graph atlas=true successfully generated index.html and whole-project graph; candidate checkout stayed outside the target repository."
       ],
       "integration": {
         "adapter": false,
@@ -286,11 +284,11 @@
         "active": false
       },
       "notes": [
-        "Potential optional Git-history risk layer: use file_churn and co_change to find files that frequently change together even when import edges do not show coupling.",
-        "Use multi_file_impact against a Git diff for PR-level risk triage; use visualize_graph atlas only when a directory-specific view helps.",
-        "Do not add as a default MCP server until Windows compatibility and usefulness against a labeled gold set are verified.",
-        "Only 114 supported files indexed in this checkout; treat coverage as a subset and do not infer safety for unindexed files.",
-        "New/small upstream project; keep pinned to exact commit and re-check maintenance before adoption."
+        "Potential optional Git-history risk layer on Linux: file_churn and co_change can expose hidden coupling not present in static import edges.",
+        "Windows MCP server responds, but upstream tests are only 25/42 and co_change includes the target file as its own row; do not use Windows co-change rankings until upstream fixes path normalization.",
+        "Use multi_file_impact against a Git diff for PR risk triage; use atlas only when a directory-level view helps.",
+        "Do not add as a default MCP server until Windows issues and usefulness against a labeled gold set are resolved.",
+        "Only 114 supported files indexed in this checkout; treat as a subset, not full repository coverage."
       ]
     }
   ]
