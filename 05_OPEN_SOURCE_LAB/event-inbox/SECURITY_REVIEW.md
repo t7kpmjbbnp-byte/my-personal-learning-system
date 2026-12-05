@@ -3,7 +3,7 @@
 **Review date:** 2026-12-05  
 **Reviewed PR:** [#288](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/288)  
 **Reviewed head:** pending CI for F-03 boundary hardening  
-**Verdict:** **NOT APPROVED for production integration.** Suitable only as an isolated prototype after the test-harness defect below is corrected and the remaining boundaries are kept explicit.
+**Verdict:** **NOT APPROVED for production integration.** The local restart harness defect has been corrected and rerun successfully. Remaining trust-boundary and tamper-evidence findings are still open.
 
 This is a source-level review of the PR and its CI evidence. It is not a penetration test, hosted Cloudflare assessment, or proof of production security.
 
@@ -50,11 +50,11 @@ This is acceptable only for the isolated local test harness. Loopback restrictio
 - Keep the store behind a private/internal boundary; if it must be callable across a network boundary, authenticate and authorize that boundary independently.
 - If storage is moved across a trust boundary, use a verifiable capability or authenticated internal protocol; a plain object plus digest is forgeable.
 
-### F-04 — Medium: SQLite append-only triggers are not tamper-evident storage
+### F-04 — Medium: SQLite append-only triggers are not tamper-evident storage (confirmed by executable negative test)
 
 **Location:** schema initialization in `sqlite-event-store.mjs` and `durable-object-event-store.mjs`.
 
-The triggers block ordinary UPDATE/DELETE statements against event and transition rows. They do not protect against a privileged actor or compromised code that can drop triggers, alter the schema, replace the database, or rewrite the file. The current event history is append-only by application convention, not cryptographically tamper-evident.
+The triggers block ordinary UPDATE/DELETE statements against event and transition rows. A new executable negative test deliberately drops `inbox_events_no_update`, rewrites the repository field, and confirms that the modified evidence is accepted by the current snapshot path. This demonstrates that the trigger is not a security boundary. A privileged actor or compromised code can also alter the schema, replace the database, or rewrite the file. The current event history is append-only by application convention, not cryptographically tamper-evident.
 
 **Required before treating this as a security-grade Evidence Ledger:**
 - State the threat model and privileged-writer boundary explicitly.
@@ -84,9 +84,9 @@ The major-version selector can download a different Wrangler release on later ru
 
 ## Required disposition
 
-1. Fix F-01 and rerun the local Workers runtime test before retaining the restart claim.
+1. **F-01 resolved in local test harness:** the workflow now terminates a dedicated process group, verifies the old endpoint is unreachable, and the corrected local Workers runtime restart test passed on commit `dd83422`.
 2. Keep the live-receiver and authenticated-storage boundary as hard gates; F-03 is only partially mitigated in this isolated prototype.
-3. Treat F-04 as a prerequisite for claiming tamper-evident evidence, not merely append-only application behavior.
+3. F-04 remains open. The privileged-writer bypass is now demonstrated by a passing negative security test; design and test a hash-chained evidence sequence plus externally anchored signed checkpoints before claiming tamper evidence.
 4. Pin the toolchain before depending on this CI job for security-sensitive evidence.
 
 **Final status: prototype review only; no production security approval, merge, namespace creation, or deployment is authorized by this report.**
