@@ -89,7 +89,7 @@ def main() -> int:
         args = [sys.executable, "-m", "graphify", "query", question]
         for seed in seeds:
             args.extend(["--seed", seed])
-        args.extend(["--graph", str(graph_path), "--budget", "900"])
+        args.extend(["--graph", str(graph_path), "--depth", "1", "--budget", "900"])
         result = run(args)
         (output / f"query-{query_id}.log").write_text(result.stdout, encoding="utf-8")
         if result.returncode:
