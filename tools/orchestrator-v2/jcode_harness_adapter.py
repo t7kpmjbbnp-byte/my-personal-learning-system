@@ -10,7 +10,7 @@ import hashlib
 import json
 import sqlite3
 import time
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 
 class AdapterError(RuntimeError):
@@ -215,9 +215,10 @@ class SpawnOutbox:
 class JCodeHarnessAdapter:
     REQUIRED_CAPABILITY = "swarm_control_v1"
 
-    def __init__(self, transport: Transport, outbox: SpawnOutbox):
+    def __init__(self, transport: Transport, outbox: SpawnOutbox,\n                 approval_verifier: Callable[[dict[str, Any], dict[str, str]], bool] | None = None):
         self.transport = transport
         self.outbox = outbox
+        self.approval_verifier = approval_verifier
         hello = transport.hello()
         if hello.get("api_version_major") != 1 or hello.get("api_version_minor", 0) < 12:
             raise UnsupportedCapability("Harness API v1.12 or newer is required")
@@ -259,6 +260,8 @@ class JCodeHarnessAdapter:
         """Stop requires an explicit scope-bound approval receipt."""
         if not isinstance(authorization, dict):
             raise AdapterError("explicit stop authorization receipt is required")
+        if self.approval_verifier is None:
+            raise AdapterError("trusted approval verifier is not configured; stop is disabled")
         expected = {"approved": True, "action": "stop",
                     "coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id}
         if any(authorization.get(k) != v for k, v in expected.items()):
@@ -266,6 +269,14 @@ class JCodeHarnessAdapter:
         approval_id = authorization.get("approval_id")
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise AdapterError("stop authorization approval_id is required")
+        scope = {"action": "stop", "coordinator_session_id": coordinator_session_id,
+                 "swarm_id": swarm_id}
+        try:
+            verified = self.approval_verifier(dict(authorization), scope)
+        except Exception as exc:
+            raise AdapterError("trusted approval verification failed") from exc
+        if verified is not True:
+            raise AdapterError("stop authorization signature/issuer/scope was not verified")
         result = self.transport.stop({"coordinator_session_id": coordinator_session_id,
                                       "swarm_id": swarm_id, "approval_id": approval_id})
         if result.get("coordinator_session_id") != coordinator_session_id or result.get("swarm_id") != swarm_id:
