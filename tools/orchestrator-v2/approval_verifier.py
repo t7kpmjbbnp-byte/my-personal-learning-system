@@ -103,6 +103,7 @@ class HmacApprovalVerifier:
     def verify(self, receipt: dict[str, Any], expected_scope: dict[str, str]) -> bool:
         if (not isinstance(receipt, dict) or receipt.get("alg") != "HS256"
                 or not isinstance(expected_scope, dict)
+                or not {"action", "coordinator_session_id", "swarm_id"}.issubset(expected_scope)
                 or any(not isinstance(k, str) or not isinstance(v, str) or not v
                        for k, v in expected_scope.items())):
             raise ApprovalVerificationError("unsupported receipt, algorithm or scope")
