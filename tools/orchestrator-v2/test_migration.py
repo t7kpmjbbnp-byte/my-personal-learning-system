@@ -42,6 +42,10 @@ class MigrationTests(unittest.TestCase):
             CREATE TABLE idempotency(
               project_id TEXT NOT NULL REFERENCES projects, idempotency_key TEXT NOT NULL,
               worker_id TEXT NOT NULL REFERENCES workers, PRIMARY KEY(project_id,idempotency_key));
+            CREATE TRIGGER events_no_update BEFORE UPDATE ON events
+              BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
+            CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+              BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
             """)
             db.execute("INSERT INTO projects VALUES('p1',1.0)")
             db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -141,6 +145,10 @@ class MigrationTests(unittest.TestCase):
             CREATE TABLE idempotency(
               project_id TEXT NOT NULL REFERENCES projects, idempotency_key TEXT NOT NULL,
               worker_id TEXT NOT NULL REFERENCES workers, PRIMARY KEY(project_id,idempotency_key));
+            CREATE TRIGGER events_no_update BEFORE UPDATE ON events
+              BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
+            CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+              BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
             """)
             db.executemany("INSERT INTO projects VALUES(?,?)", [("p1",1.0),("p2",1.0)])
             db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
