@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   execute-readonly-plan:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' && github.event.action == 'opened' && startsWith(github.event.issue.title, '[AI TASK]')) }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' && github.event.action == 'opened' && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, '[AI TASK]')) }}
     name: Intake → local model → native JCode Swarm → evidence
     runs-on: ubuntu-latest
     timeout-minutes: 59
