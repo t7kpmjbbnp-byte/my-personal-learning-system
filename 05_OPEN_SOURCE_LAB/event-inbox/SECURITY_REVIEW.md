@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-05  
 **Reviewed PR:** [#288](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/288)  
-**Reviewed head:** pending CI for raw-byte verification change  
+**Reviewed head:** pending CI for F-03 boundary hardening  
 **Verdict:** **NOT APPROVED for production integration.** Suitable only as an isolated prototype after the test-harness defect below is corrected and the remaining boundaries are kept explicit.
 
 This is a source-level review of the PR and its CI evidence. It is not a penetration test, hosted Cloudflare assessment, or proof of production security.
@@ -36,19 +36,19 @@ This resolves the source-level helper defect only. There is still no live HTTP w
 
 **Remaining gate before a live receiver is added:** implement a dedicated HTTP boundary that reads `request.arrayBuffer()` once, passes the resulting bytes unchanged, handles headers and secret retrieval safely, and is independently tested in the actual Worker runtime. The current implementation remains a prototype helper, not a production-ready HTTP webhook receiver.
 
-### F-03 — Medium: normalized-event storage API trusts its caller; test HTTP wrapper is unauthenticated
+### F-03 — Partially mitigated in prototype; production trust boundary remains open
 
 **Location:** `sqlite-event-store.mjs` and `durable-object-event-store.mjs`, `acceptVerifiedEvent()`; `cloudflare-runtime/worker.mjs`, `POST /accept`.
 
-The storage adapters validate only a small subset of normalized event fields and rely on the caller to have verified the webhook signature, repository allowlist, and event schema. The local test Worker exposes `/accept` directly and has no authentication; it accepts caller-supplied normalized events and caller-supplied digest strings.
+The storage adapters now enforce a shared normalized-evidence schema: delivery ID format, repository format, run identity/key consistency, workflow name length, conclusion/outcome consistency, commit SHA, constrained GitHub Actions URL, digest format, and received timestamp. The test Worker rejects non-loopback Host URLs, and CI binds Wrangler to `127.0.0.1`. The `/accept` route still accepts caller-supplied normalized events and digest strings within that loopback-only test harness.
 
-This is acceptable only for the isolated local test harness. The digest is not proof that a webhook was authenticated, and the `acceptVerifiedEvent` method name is not an enforcement boundary.
+This is acceptable only for the isolated local test harness. Loopback restriction is containment, not authentication. The digest is not proof that a webhook was authenticated, and the `acceptVerifiedEvent` method name is not an enforcement boundary. The validator is defense-in-depth; it cannot establish provenance or cryptographically bind the normalized object to the raw-body digest.
 
-**Required before production reuse:**
-- Never expose this test Worker or its `/accept` route publicly.
-- Put signature verification, strict schema validation, repository allowlisting, and byte digest calculation in a trusted receiver before calling the store.
+**Remaining requirements before production reuse:**
+- Never expose this test Worker or its `/accept` route publicly; loopback restriction is not a substitute for production authentication.
+- Put raw-byte signature verification, repository allowlisting, strict normalization, and digest calculation in one trusted receiver before calling the store.
 - Keep the store behind a private/internal boundary; if it must be callable across a network boundary, authenticate and authorize that boundary independently.
-- Validate all normalized fields and lengths defensively in the adapter as a second line of defense.
+- If storage is moved across a trust boundary, use a verifiable capability or authenticated internal protocol; a plain object plus digest is forgeable.
 
 ### F-04 — Medium: SQLite append-only triggers are not tamper-evident storage
 
@@ -85,7 +85,7 @@ The major-version selector can download a different Wrangler release on later ru
 ## Required disposition
 
 1. Fix F-01 and rerun the local Workers runtime test before retaining the restart claim.
-2. Keep F-02 and F-03 as hard gates before implementing any live webhook receiver.
+2. Keep the live-receiver and authenticated-storage boundary as hard gates; F-03 is only partially mitigated in this isolated prototype.
 3. Treat F-04 as a prerequisite for claiming tamper-evident evidence, not merely append-only application behavior.
 4. Pin the toolchain before depending on this CI job for security-sensitive evidence.
 
