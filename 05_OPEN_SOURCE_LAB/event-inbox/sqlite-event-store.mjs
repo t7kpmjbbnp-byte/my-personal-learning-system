@@ -7,7 +7,7 @@ export class SqliteEventStore {
   constructor(filename, { initialize = true } = {}) {
     this.db = new DatabaseSync(filename);
     this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-    if (initialize) this.db.exec(`
+    if (initialize) { this.db.exec(`
       CREATE TABLE IF NOT EXISTS inbox_events (
         id INTEGER PRIMARY KEY,
         delivery_id TEXT NOT NULL UNIQUE,
