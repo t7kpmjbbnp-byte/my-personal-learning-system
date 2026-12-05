@@ -263,11 +263,10 @@ class JCodeHarnessAdapter:
             raise AdapterError("explicit stop authorization receipt is required")
         if self.approval_verifier is None:
             raise AdapterError("trusted approval verifier is not configured; stop is disabled")
-        expected = {"approved": True, "action": "stop",
-                    "coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id}
-        if any(authorization.get(k) != v for k, v in expected.items()):
-            raise AdapterError("stop authorization scope/action/approval is invalid")
-        approval_id = authorization.get("approval_id")
+        payload = authorization.get("payload")
+        if not isinstance(payload, dict):
+            raise AdapterError("signed approval payload is required")
+        approval_id = payload.get("approval_id")
         if not isinstance(approval_id, str) or not approval_id.strip():
             raise AdapterError("stop authorization approval_id is required")
         scope = {"action": "stop", "coordinator_session_id": coordinator_session_id,
