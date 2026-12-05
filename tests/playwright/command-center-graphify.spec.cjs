@@ -10,7 +10,6 @@ const graph = {
   ],
   links: [
     { source: "worker_index", target: "auth", relation: "imports", confidence: "EXTRACTED", confidence_score: 1 },
-    { source: "worker_index", target: "routes", relation: "calls", confidence: "EXTRACTED", confidence_score: 1 },
     { source: "routes", target: "worker_index", relation: "calls", confidence: "EXTRACTED", confidence_score: 1 },
     { source: "worker_index", target: "worker_test", relation: "tested_by", confidence: "EXTRACTED", confidence_score: 1 }
   ]
@@ -34,10 +33,10 @@ test("command center shows code evidence for a selected system component", async
   await expect(inspector).toContainText("sync-worker/src/source-intake.js");
   await expect(inspector).toContainText("sync-worker/test/api.test.js");
   
-  const authLink = inspector.locator("a").filter({ hasText: "sync-worker/src/auth.js" });
+  const sourceIntakeLink = inspector.locator("a").filter({ hasText: "sync-worker/src/source-intake.js" });
   await expect(sourceIntakeLink).toHaveAttribute(
     "href",
-    "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/0123456789abcdef0123456789abcdef01234567/sync-worker/src/auth.js#L31"
+    "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/blob/0123456789abcdef0123456789abcdef01234567/sync-worker/src/source-intake.js#L87"
   );
   expect(pageErrors).toEqual([]);
 });
