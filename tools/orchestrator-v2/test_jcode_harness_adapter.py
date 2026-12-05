@@ -75,9 +75,9 @@ class FakeJCodeV112:
             raise ConnectionError("simulated network failure before remote spawn commit")
         key = (request["coordinator_session_id"], request["idempotency_key"])
         with self.spawn_lock:
-            self.spawn_calls += 1
             result = self.members.get(key)
             if result is None:
+                self.spawn_calls += 1
                 result = {"idempotency_key": request["idempotency_key"],
                           "request_digest": request["request_digest"],
                           "worker_session_id": "jcode-session-" + str(self.spawn_calls),
