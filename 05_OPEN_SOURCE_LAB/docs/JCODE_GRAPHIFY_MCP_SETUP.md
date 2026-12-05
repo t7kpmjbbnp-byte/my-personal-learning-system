@@ -26,10 +26,11 @@ pwsh -ExecutionPolicy Bypass -File .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-J
 
 The script:
 1. Creates an isolated Python virtual environment under Local AppData.
-2. Installs the currently tested pin `graphifyy[mcp]==0.9.124`.
-3. Builds a code-only graph and clusters without LLM labeling.
-4. Backs up the existing JCode config before registering the local MCP server.
-5. Adds a server named `graphify` using `stdio`.
+2. Creates the ignored `graphify-out/` folder in the repository for the graph.
+3. Installs the currently tested pin `graphifyy[mcp]==0.9.124`.
+4. Builds a code-only graph and clusters without LLM labeling.
+5. Backs up the existing JCode config before registering the local MCP server.
+6. Adds a server named `graphify` using `stdio`.
 
 Use `-DryRun` to inspect the paths and commands without installing or changing configuration:
 
