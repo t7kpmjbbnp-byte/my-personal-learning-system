@@ -1,4 +1,4 @@
-import { canonicalJson } from "./event-integrity-chain.mjs";
+import { canonicalJson, verifyChain, EVENT_CHAIN_ZERO_HASH } from "./event-integrity-chain.mjs";
 
 const encoder = new TextEncoder();
 
@@ -55,4 +55,25 @@ export async function anchorSignedCheckpoint(checkpoint, { putImmutable }) {
   const id = `event-chain/${checkpoint.sequence}-${checkpoint.recordHash}`;
   await putImmutable(id, canonicalJson(checkpoint));
   return { anchored: true, id };
+}
+
+/**
+ * Verify the local chain and compare its checkpointed prefix with a checkpoint
+ * fetched from the independently administered anchor destination.
+ */
+export async function verifyChainAgainstCheckpoint(records, checkpoint, options) {
+  const signature = await verifySignedCheckpoint(checkpoint, options);
+  if (!signature.valid) return signature;
+  const chain = verifyChain(records);
+  if (!chain.valid) return { ...chain, stage: "local_chain" };
+  if (checkpoint.sequence > records.length) {
+    return { valid: false, reason: "checkpoint_ahead_of_chain" };
+  }
+  const anchoredHash = checkpoint.sequence === 0
+    ? EVENT_CHAIN_ZERO_HASH
+    : records[checkpoint.sequence - 1]?.recordHash;
+  if (anchoredHash !== checkpoint.recordHash) {
+    return { valid: false, reason: "checkpoint_head_mismatch", sequence: checkpoint.sequence };
+  }
+  return { valid: true, sequence: checkpoint.sequence, recordHash: checkpoint.recordHash, localSequence: records.length };
 }
