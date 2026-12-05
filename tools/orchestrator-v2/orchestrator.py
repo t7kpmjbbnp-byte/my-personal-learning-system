@@ -231,8 +231,8 @@ class OrchestratorV2:
                         "worker_session_id": worker["session_id"]}
             if any(envelope.get(k) != v for k, v in expected.items()):
                 raise OrchestrationError("evidence binding mismatch")
-            if worker["status"] != "RUNNING":
-                raise OrchestrationError("worker is not RUNNING")
+            if worker["status"] not in {"RUNNING", "SUBMITTED"}:
+                raise OrchestrationError("worker is not active for evidence submission")
             if self.db.execute("SELECT 1 FROM evidence_artifacts WHERE evidence_id=?", (envelope["evidence_id"],)).fetchone():
                 raise OrchestrationError("duplicate evidence_id")
             now = time.time()
@@ -338,13 +338,19 @@ class OrchestratorV2:
                 or set(result_ids) != set(expected_ids)
                 or any(not isinstance(r, dict) or r.get("outcome") not in {"PASS", "FAIL", "INCOMPLETE"}
                        or not isinstance(r.get("evidence_ids", []), list)
+                       or not r.get("evidence_ids")
                        or not set(r.get("evidence_ids", [])).issubset(verified_evidence_ids)
                        for r in results)
             )
             outcomes = {r.get("outcome") for r in results if isinstance(r, dict)}
+            valid_worker_ids = {item["envelope"]["worker_id"] for item in evidence}
             if malformed:
                 decision = "INCOMPLETE"
                 reasons = ["CRITERIA_RESULT_SET_INCOMPLETE_OR_UNBOUND"]
+            elif policy == "ANY_ACCEPTED" and not valid_worker_ids:
+                decision, reasons = "INCOMPLETE", ["NO_VALID_WORKER_EVIDENCE"]
+            elif policy == "QUORUM" and len(valid_worker_ids) < task["quorum_required"]:
+                decision, reasons = "INCOMPLETE", ["QUORUM_NOT_REACHED"]
             elif "FAIL" in outcomes:
                 decision, reasons = "REJECTED", ["ACCEPTANCE_CRITERION_FAILED"]
             elif "INCOMPLETE" in outcomes:
