@@ -86,7 +86,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         attempt = self.o.db.execute("SELECT status FROM task_attempts WHERE attempt_id=?",
                                     (self.task["active_attempt_id"],)).fetchone()[0]
         self.assertEqual(attempt, "COMPLETED")
-        self.assertEqual(self.o.event_count("p1"), 8)
+        self.assertEqual(self.o.event_count("p1"), 10)
 
     def test_tampered_payload_or_signature_fails_closed(self):
         signed = copy.deepcopy(self.signed)
