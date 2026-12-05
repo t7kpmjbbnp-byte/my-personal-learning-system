@@ -64,22 +64,20 @@
 - [ ] **Step 4: Run** the targeted Playwright test at desktop and 390px viewport; expected: PASS without obscuring the existing component inspector.
 - [ ] **Step 5: Commit** `feat: add code evidence to command center`.
 
-### Task 3: Repair the advanced Graphify map adapter
+### Task 3: Retire the redundant custom graph viewer
 
 **Files:**
-- Modify: `03_KNOWLEDGE_GRAPH/graphify-map.html`
-- Modify: `tests/playwright/graphify-map.spec.cjs`
+- Delete: `03_KNOWLEDGE_GRAPH/graphify-map.html`
+- Delete: `tests/playwright/graphify-map.spec.cjs`
 
 **Interfaces:**
-- Graphify nodes read `source_file`, `source_location`, `file_type`, `community`, and `community_name`.
-- Graphify edges read `relation`, `confidence`, and `confidence_score`.
-- Embedded data uses `window.SACH_TROI_GRAPHIFY_DATA`; file-picker loading remains a fallback.
+- The existing Graphify-native `graph.html` remains the only advanced full-code-graph view.
+- The command center is the only default entry point.
 
-- [ ] **Step 1: Replace** the old mock schema in the test with a minimal fixture matching actual Graphify JSON.
-- [ ] **Step 2: Run** the targeted Playwright test; expected: FAIL on missing path/relation/community assertions.
-- [ ] **Step 3: Fix** node/edge normalization, source links, community labels, and embedded-data initialization.
-- [ ] **Step 4: Run** the targeted Playwright test; expected: PASS, including duplicate-ID rejection and mobile viewport.
-- [ ] **Step 5: Commit** `fix: parse Graphify native graph schema`.
+- [ ] **Step 1: Verify** the native Graphify viewer and its per-community color controls are still produced by the existing build script.
+- [ ] **Step 2: Delete** the unlinked custom viewer and its test, which uses a schema that does not match Graphify output.
+- [ ] **Step 3: Verify** no workflow, page, or navigation link depends on the retired custom page.
+- [ ] **Step 4: Commit** `refactor: keep one operational map and native Graphify viewer`.
 
 ### Task 4: Build a self-contained operational map artifact
 
@@ -90,13 +88,13 @@
 - Modify: `tests/graphify-code-intelligence.test.cjs`
 
 **Interfaces:**
-- Build script accepts `--repo-root`, `--graph-json`, `--command-center`, `--advanced-map`, and `--output-dir`.
-- It embeds a compact JSON payload in both HTML files and writes build metadata.
+- Build script accepts `--repo-root`, `--graph-json`, `--command-center`, and `--output-dir`.
+- It embeds a compact JSON payload in the command center and writes build metadata.
 - Generated artifacts stay outside the repository checkout.
 
 - [ ] **Step 1: Write failing tests** for safe JSON embedding, exact build commit, code-only filtering, and output files.
 - [ ] **Step 2: Run** the tests; expected: FAIL because the builder does not exist.
-- [ ] **Step 3: Implement** the builder and include the command center, advanced map, native Graphify viewer, graph JSON, report, and metadata in the artifact.
+- [ ] **Step 3: Implement** the builder and include the command center, native Graphify viewer, graph JSON, report, and metadata in the artifact.
 - [ ] **Step 4: Run** unit and browser tests; expected: PASS with no manual graph upload.
 - [ ] **Step 5: Commit** `feat: package self-contained operational graph map`.
 
