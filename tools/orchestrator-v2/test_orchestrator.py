@@ -117,7 +117,8 @@ class OrchestratorV2Tests(unittest.TestCase):
             "task_id": "t1", "attempt_id": row["attempt_id"], "worker_id": "w1",
             "worker_session_id": "s1",
             "artifact": {"content_digest": "sha256:wrong"},
-            "provenance": {}, "signature": {}
+            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:test"},
+            "resource_versions": [], "signature": {"algorithm": "test", "key_id": "test", "value": "test"}
         }
         with self.assertRaises(OrchestrationError):
             self.o.submit_evidence("p1", "w1", envelope, payload)
