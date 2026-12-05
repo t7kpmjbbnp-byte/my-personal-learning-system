@@ -45,6 +45,15 @@ jobs:
           PYTHONUTF8: "1"
         run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
 
+      - name: Install Playwright Chromium for native viewer regression
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Test native Graphify community color controls and persistence
+        run: node 05_OPEN_SOURCE_LAB/scripts/test_graphify_native_viewer.cjs "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html"
+
       - name: Smoke-test Graphify MCP stdio and source retrieval
         env:
           PYTHONUTF8: "1"
