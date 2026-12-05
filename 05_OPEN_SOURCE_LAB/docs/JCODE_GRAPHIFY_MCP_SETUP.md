@@ -45,7 +45,7 @@ If a Graphify server already exists in JCode, the script asks before replacing i
 pwsh -ExecutionPolicy Bypass -File .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1 -RefreshOnly
 ```
 
-This rebuilds the graph without changing JCode configuration. Graphify MCP reloads the updated graph JSON, so the running JCode session should not need to be restarted.
+This rebuilds `graphify-out/graph.json` without changing JCode configuration. Graphify MCP reloads the updated graph JSON, so the running JCode session should not need to be restarted. Keep the graph in this repository folder: moving it to Local AppData breaks source-section path resolution.
 
 ## Recommended agent behavior
 
@@ -65,7 +65,7 @@ The local setup deliberately pins Graphify 0.9.124, the version used by the curr
 
 ## Rollback
 
-The script creates a timestamped backup of `~/.jcode/config.json` before registration. To remove the server, use:
+The script creates a timestamped backup of `~/.jcode/config.json` before registration. The ignored `graphify-out/` folder can be deleted to remove generated graph data; the Python environment is separate under Local AppData. To remove the server, use:
 
 ```powershell
 jcode mcp remove graphify
