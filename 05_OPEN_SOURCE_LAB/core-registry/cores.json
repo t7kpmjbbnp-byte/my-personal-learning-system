@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "registryId": "sach-troi-engineering-core-registry",
-  "generatedAt": "2026-12-02",
+  "generatedAt": "2026-12-05",
   "cores": [
     {
       "id": "rea",
@@ -75,23 +75,72 @@
     {
       "id": "graphify",
       "name": "Graphify",
-      "version": null,
+      "version": "0.9.124 (tested); upstream v8 reports 0.9.126 (not yet regression-tested)",
       "role": "specialist-repository-graph-analysis",
-      "status": "candidate",
-      "permissionProfile": "lab-read-report-only",
+      "status": "evaluated",
+      "permissionProfile": "read-only-local",
       "license": {
-        "declared": "unverified",
-        "verification": "must recheck exact upstream repository and version"
+        "declared": "Apache-2.0",
+        "verification": "Verified from upstream Graphify repository LICENSE and pyproject.toml"
       },
       "cost": {
-        "software": "open-source-candidate",
-        "api": "unknown-until-workflow-reviewed"
+        "api": "Not required for code-only extraction, clustering, native HTML export, or MCP graph queries",
+        "runtime": "Local Python package and local graph JSON",
+        "note": "Semantic extraction modes may require a model/provider; they are not used in this code-only pipeline."
       },
       "platform": {
-        "windows": "prior evaluation context; current local installation not verified"
+        "windows": "Previous small pilot; full-repository build and MCP server still need Windows validation",
+        "linux": "Full-repository build and Node/Playwright CI verified",
+        "macos": "Not tested in this project"
       },
       "evidence": [
-        "prior project evaluation; current local installation not verified"
+        "Full-repository Graphify 0.9.124 run on isolated branch: latest verified run before final artifact packaging recorded 1,722 nodes, 3,266 edges, and 146 represented source files; counts vary with repository changes.",
+        "Code-only pipeline uses no paid API or LLM.",
+        "Native Graphify viewer includes per-community color controls.",
+        "MCP source exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles, and PR-analysis tools.",
+        "MCP implementation supports project_path, graph hot reload, and bounded task-oriented graph queries.",
+        "SÁCH TRỜI adapter unit tests and command-center desktop/390px Playwright tests passed in GitHub Actions."
+      ],
+      "integration": {
+        "adapter": true,
+        "sandboxVerified": true,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "Current baseline for the operational map; not yet selected as the permanent winner against Atlas and repo-graph-mcp.",
+        "Use command-center.html as the default work surface and native graph.html as the advanced view.",
+        "JCode MCP setup script and project skill are prepared but have not been run on the user's laptop.",
+        "MCP is local stdio; query logs are disabled in the setup; do not enable auto-approval.",
+        "Structural communities are not semantic business modules.",
+        "Files missing from the graph must be reported as unknown, not as dependency-free."
+      ]
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas Repository Intelligence",
+      "version": "v1.0.6-beta.2 source branch",
+      "role": "task-aware repository context, impact analysis, test discovery",
+      "status": "candidate",
+      "license": {
+        "declared": "Apache-2.0",
+        "verification": "Verified from upstream LICENSE"
+      },
+      "permissionProfile": "read-only-local",
+      "cost": {
+        "api": "Source MCP mode reports no LLM or paid API requirement",
+        "runtime": "Local Python source-mode MCP server",
+        "note": "Windows desktop app is beta; verify network egress and Windows source-mode behavior before adoption."
+      },
+      "platform": {
+        "windows": "Desktop app is Windows-only and beta; source MCP mode needs direct Windows validation",
+        "linux": "Source MCP mode documented; not independently tested here",
+        "macos": "Not independently tested"
+      },
+      "evidence": [
+        "Upstream README describes 18 MCP tools, task-oriented context packs, repo health, impact, test discovery, and error tracing.",
+        "Upstream benchmark claims 62 tasks across 11 repositories; self-reported and not reproduced.",
+        "Deep code analysis is documented for Python and JavaScript/TypeScript; other languages are primarily file-level."
       ],
       "integration": {
         "adapter": false,
@@ -100,8 +149,117 @@
         "active": false
       },
       "notes": [
-        "Keep independent from GitNexus; compare capabilities before selecting.",
-        "Do not assume a license or runtime installation from prior mention alone."
+        "High-priority benchmark candidate against Graphify on identical SÁCH TRỜI tasks.",
+        "Do not install the desktop app by default; evaluate source MCP mode first."
+      ]
+    },
+    {
+      "id": "repo-graph-mcp",
+      "name": "repo-graph-mcp",
+      "version": "0.1.0 (Beta)",
+      "role": "AST symbol graph, callers/callees, path tracing, test discovery",
+      "status": "candidate",
+      "license": {
+        "declared": "MIT",
+        "verification": "Verified from upstream pyproject.toml"
+      },
+      "permissionProfile": "read-only-local",
+      "cost": {
+        "api": "No embeddings, LLM, or paid API required per upstream description",
+        "runtime": "Local Python MCP server; optional tree-sitter dependencies for JS/TS",
+        "note": "Python 3.11+; verify Windows parser wheels and MCP compatibility."
+      },
+      "platform": {
+        "windows": "Not tested",
+        "linux": "Python 3.11+ documented",
+        "macos": "Python 3.11+ documented"
+      },
+      "evidence": [
+        "Upstream pyproject pins version 0.1.0 and marks development status Beta.",
+        "AST graph tools include symbol lookup, callers/callees, path-between, tests-for, impact, and reindex.",
+        "Upstream token-saving benchmark is self-reported and not reproduced."
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "High-priority benchmark candidate for symbol-level call/test tracing.",
+        "Do not add as a second default MCP server unless it materially outperforms Graphify."
+      ]
+    },
+    {
+      "id": "code-system-graph",
+      "name": "Code System Graph",
+      "version": "1.2.1",
+      "role": "cross-repository architecture, API/event/schema/package contracts",
+      "status": "candidate",
+      "license": {
+        "declared": "Apache-2.0",
+        "verification": "Verified from upstream Cargo.toml"
+      },
+      "permissionProfile": "read-only-local",
+      "cost": {
+        "api": "Local-first; no paid API requirement identified",
+        "runtime": "Windows x64 binary or Rust 1.96 source build",
+        "note": "More setup than Graphify; evaluate only if cross-repository contracts are needed."
+      },
+      "platform": {
+        "windows": "Prebuilt x64 binary documented",
+        "linux": "Rust source build",
+        "macos": "Rust source build"
+      },
+      "evidence": [
+        "Upstream Cargo workspace version 1.2.1, Rust 1.96.0, Apache-2.0.",
+        "README describes local cross-repository code intelligence and MCP read-only-by-default behavior.",
+        "Optional CodeGraph integration is available for deeper symbol-level analysis."
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "Future candidate for multi-repository architecture; not required for the current single-repository operational map."
+      ]
+    },
+    {
+      "id": "codebase-graph-mcp",
+      "name": "Codebase Graph MCP",
+      "version": "0.4.3",
+      "role": "file-level dependencies, Git churn, co-change and activity signals",
+      "status": "candidate",
+      "license": {
+        "declared": "MIT",
+        "verification": "Verified from upstream package.json"
+      },
+      "permissionProfile": "read-only-local",
+      "cost": {
+        "api": "Local MCP server; no paid API requirement identified",
+        "runtime": "Node.js 20+",
+        "note": "File-level graph is complementary to symbol-level Graphify rather than a direct replacement."
+      },
+      "platform": {
+        "windows": "Node.js 20+; not tested here",
+        "linux": "Node.js 20+",
+        "macos": "Node.js 20+"
+      },
+      "evidence": [
+        "Upstream package.json version 0.4.3, MIT, Node >=20.",
+        "README describes 12 MCP tools and Git churn/co-change/activity analysis.",
+        "Language coverage includes Python, JavaScript/TypeScript, and Rust at the repository/file graph level."
+      ],
+      "integration": {
+        "adapter": false,
+        "sandboxVerified": false,
+        "approved": false,
+        "active": false
+      },
+      "notes": [
+        "Evaluate only if Git history and co-change signals improve PR risk prediction."
       ]
     }
   ]
