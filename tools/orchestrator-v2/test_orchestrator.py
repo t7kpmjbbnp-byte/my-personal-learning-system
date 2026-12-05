@@ -68,6 +68,20 @@ class OrchestratorV2Tests(unittest.TestCase):
         with self.assertRaises(OrchestrationError):
             self.verify()
 
+    def test_cannot_add_worker_after_collection_begins(self):
+        self.start_pair()
+        self.submit("w1", "s1", "ev1")
+        with self.assertRaises(OrchestrationError):
+            self.spawn("w3", "s3", "k3")
+
+    def test_one_worker_can_submit_multiple_artifacts(self):
+        self.start_pair()
+        self.submit("w1", "s1", "ev1")
+        self.submit("w1", "s1", "ev1b")
+        self.submit("w2", "s2", "ev2")
+        self.assertEqual(self.o.db.execute(
+            "SELECT COUNT(*) FROM evidence_artifacts WHERE worker_id='w1'").fetchone()[0], 2)
+
     def test_task_completes_only_after_independent_verification(self):
         self.start_pair()
         self.submit("w1", "s1", "ev1")
