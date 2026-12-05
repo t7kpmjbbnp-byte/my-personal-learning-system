@@ -128,6 +128,7 @@ class IndependentVerifierContractTests(unittest.TestCase):
             self.run_verify()
 
     def test_expired_request_is_rejected(self):
+        self.request["issued_at"] = 900
         self.request["expires_at"] = 999
         with self.assertRaisesRegex(VerificationError, "expired"):
             self.run_verify()
