@@ -190,7 +190,7 @@ class OrchestratorV2:
                 if task["status"] != "PENDING":
                     raise OrchestrationError("task has no active attempt")
                 attempt_id = self._new_attempt(project_id, task)
-            elif task["status"] not in {"DISPATCHING", "RUNNING", "COLLECTING"}:
+            elif task["status"] not in {"DISPATCHING", "RUNNING"}:
                 raise OrchestrationError("task cannot accept another worker in its current state")
             now = time.time()
             self.db.execute(
@@ -268,7 +268,7 @@ class OrchestratorV2:
 
     def register_wait(self, project_id, attempt_id, coordinator_session_id, worker_ids,
                       dependency_id, timeout=3600, mode="all"):
-        if not worker_ids or mode not in {"all", "any"} or timeout <= 0:
+        if not worker_ids or len(worker_ids) != len(set(worker_ids)) or mode not in {"all", "any"} or timeout <= 0:
             raise OrchestrationError("invalid wait request")
         with self.tx():
             rows = [self._worker(project_id, wid) for wid in worker_ids]
