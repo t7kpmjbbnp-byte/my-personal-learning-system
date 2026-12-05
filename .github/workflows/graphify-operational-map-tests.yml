@@ -11,6 +11,12 @@ on:
       - "03_KNOWLEDGE_GRAPH/command-center.html"
       - "05_OPEN_SOURCE_LAB/scripts/build_operational_map.py"
       - "05_OPEN_SOURCE_LAB/tests/test_build_operational_map.py"
+      - ".jcode/skills/graphify-code-intelligence/SKILL.md"
+      - "05_OPEN_SOURCE_LAB/windows/Setup-Graphify-JCode-MCP.ps1"
+      - "05_OPEN_SOURCE_LAB/docs/JCODE_GRAPHIFY_MCP_SETUP.md"
+      - "05_OPEN_SOURCE_LAB/docs/CODE_INTELLIGENCE_ENGINE_AUDIT_2026-12-05.md"
+      - "05_OPEN_SOURCE_LAB/core-registry/cores.json"
+      - "05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py"
       - ".github/workflows/graphify-operational-map-tests.yml"
   workflow_dispatch:
 
@@ -41,3 +47,24 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Test command center Graphify evidence panel
         run: npx playwright test tests/playwright/command-center-graphify.spec.cjs --config=playwright.config.cjs
+
+  windows-setup-script:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and dry-run Graphify JCode setup script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            "05_OPEN_SOURCE_LAB/windows/Setup-Graphify-JCode-MCP.ps1",
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | Format-List
+            exit 1
+          }
+          & .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1 -DryRun
