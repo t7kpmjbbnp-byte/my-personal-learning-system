@@ -73,3 +73,18 @@ considered.
   rechecked before committing a decision.
 - `ANY_ACCEPTED` and `QUORUM` require per-worker criterion results, preventing
   partial results from different workers being combined into one passing result.
+
+- Signed verifier requests are persisted per Attempt before dispatch to the
+  independent verifier; the request record is append-only under ordinary SQL.
+- The Orchestrator consumer verifies the signed decision, compares issuer,
+  audience, project, task, attempt, plan, criteria, policy, nonce, evidence and
+  resource digests, and checks worker/criterion acceptance semantics.
+- Signature verification runs outside the write transaction. A fresh
+  Task/Attempt/Worker/Evidence snapshot is compared under `BEGIN IMMEDIATE`;
+  Task and Attempt transitions use conditional compare-and-swap updates.
+- The signed decision envelope and request digest are retained in the append-only
+  Event Log for audit. Replays cannot complete a Task that is no longer awaiting
+  verification.
+- These controls are a local prototype. The registered request still must be
+  created by a trusted Orchestrator path, and the injected signature verifier
+  must be replaced by an authenticated production verifier before use.
