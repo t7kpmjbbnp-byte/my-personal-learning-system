@@ -11,7 +11,12 @@ const event = {
   deliveryId: "12345678-1234-4234-8234-123456789abc",
   runKey: "owner/repo:123456:1",
   repository: "owner/repo",
+  workflowName: "Synthetic workflow",
+  runId: 123456,
+  runAttempt: 1,
+  conclusion: "success",
   headSha: "a".repeat(40),
+  runUrl: "https://github.com/owner/repo/actions/runs/123456",
   outcome: "ci_success"
 };
 const rawBody = JSON.stringify({ synthetic: true, run: 123456 });
