@@ -63,7 +63,7 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
                     "question": "Trace the Question Bank API implementation and its related tests",
                     "mode": "bfs",
                     "depth": 2,
-                    "token_budget": 3000,
+                    "token_budget": 6000,
                     "seeds": [str(source_node["id"])],
                     "demote_docs": True,
                 },
