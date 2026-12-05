@@ -15,31 +15,49 @@
 
 The existing design document explicitly describes the simulator as non-integrated and states that no upstream JCode fork/runtime integration has been created. The read-only pilot document says its workflow is proposed/not yet run and requires a successful Actions run plus JCode session evidence before claiming agent execution.
 
-## 2. Important source/pin inconsistency
+## 2. Source reconciliation — resolved
 
-Two different JCode source coordinates are currently recorded:
+The two pinned repositories are **different products, not two forks of one codebase**:
 
-| Location | Recorded source |
-|---|---|
-| Swarm API design contract | `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798623e` |
-| Read-only pilot installer | `cnjack/jcode@24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac` |
-
-These references may represent related upstream/fork histories, but the repository evidence reviewed here does not establish that they are the same source lineage or expose identical Harness/Swarm APIs. Do not build or claim compatibility against both implicitly. First select the canonical upstream repository, record its license and exact immutable commit, and re-run API/source inspection against that commit.
-
-## 3. Adapter capability assessment
-
-| Required capability | Current evidence | Assessment |
+| Property | Swarm contract source | Read-only pilot source |
 |---|---|---|
-| Harness session create/attach/send | Design contract records stable Harness API v1.11 operations | Existing base for a client transport; not yet integrated |
-| Typed Swarm spawn/list/await/stop/report | Design contract says these are internal protocol operations, not exposed as typed public Harness operations at the reviewed pin | **Blocking gap** |
-| Server-generated worker session IDs | Existing internal spawn path is described as returning an ID | Reuse exact server ID; never synthesize it |
-| Spawn idempotency | Design contract proposes passing an Orchestrator-generated idempotency key and deduplicating at JCode | Not yet demonstrated against a real JCode server |
-| Typed wait dependency ID | Design contract says current public tool path places dependency ID in human-readable summary text | **Blocking gap**; adapter must not parse prose |
-| Worker lifecycle and reports | Design contract proposes typed member snapshots and persisted completion reports | Not yet proven through a public typed API |
-| Project/coordinator authorization | Contract requires coordinator-session scoping and ownership checks | Not implemented or independently tested against a real runtime |
-| Stop authorization | Contract treats stop as destructive and policy-gated | Requires explicit capability/approval adapter |
-| Windows transport | Contract describes NDJSON and named-pipe transport support | Must compile/test against the selected pinned source |
-| Runtime evidence | Pilot is plan-mode/read-only and marked not yet run | No real Swarm runtime evidence |
+| Repository | `1jehuang/jcode` | `cnjack/jcode` |
+| Exact commit | `57ef87ac5efc7c53a1b66b5b884ef4104798623e` | `24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac` |
+| Implementation | Rust workspace; Cargo.toml package `jcode` v1.4.1 | Go module `github.com/cnjack/jcode`; Go 1.26 |
+| Product description | High-performance coding agents; native server-managed Swarm | Terminal/browser/desktop coding agent; agent teams |
+| License at pinned commit | MIT, copyright Jeremy Huang (2025) | MIT, copyright Jack (2026) |
+| Relevant capability | Native Swarm protocol and worker lifecycle | Agent-team feature, separate Go runtime |
+
+The commit metadata confirms different histories and different implementations. The first pin is a Rust Cargo workspace; the second is a Go module with a different dependency graph and CLI/product architecture. They must not be treated as interchangeable, compatible forks, or one vendor's version of the other.
+
+**Canonical target for the SÁCH TRỜI Swarm adapter: `1jehuang/jcode`.** This is the source already named by the approved Swarm API contract and it is the repository whose source contains the native Swarm protocol. The `cnjack/jcode` read-only pilot is a separate experiment and is not evidence that the selected Rust Swarm runtime has been installed or tested. Keep that pilot isolated; do not silently retarget or combine it with the Rust adapter work.
+
+Source evidence:
+- [1jehuang/jcode pinned commit](https://github.com/1jehuang/jcode/commit/57ef87ac5efc7c53a1b66b5b884ef4104798623e)
+- [1jehuang/jcode Cargo manifest](https://github.com/1jehuang/jcode/blob/57ef87ac5efc7c53a1b66b5b884ef4104798623e/Cargo.toml)
+- [1jehuang/jcode license](https://github.com/1jehuang/jcode/blob/57ef87ac5efc7c53a1b66b5b884ef4104798623e/LICENSE)
+- [cnjack/jcode pinned commit](https://github.com/cnjack/jcode/commit/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac)
+- [cnjack/jcode Go module](https://github.com/cnjack/jcode/blob/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac/go.mod)
+- [cnjack/jcode license](https://github.com/cnjack/jcode/blob/24aba5df9143c4dceb8a67cd9d86ce3b1a8fedac/LICENSE)
+
+## 3. Verified API boundary at the selected Rust pin
+
+Direct source inspection at `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798623e` refines the earlier assessment:
+
+| Surface | Verified source behavior | Adapter implication |
+|---|---|---|
+| Stable Harness API | `jcode-harness-api` declares API major 1, minor 11; versioned NDJSON Hello handshake; session create/attach/send/tool-result operations | Suitable transport/session foundation |
+| Harness Swarm runtime command | `RuntimeCommand::Swarm` returns status/config/member data; it is status-oriented, not a typed spawn/list/await/stop command set | Not sufficient for lifecycle control |
+| Internal Swarm protocol | Typed `CommSpawn`, `CommList`, `CommAwaitMembers`, `CommStop`, `CommReport`, and related requests exist in `jcode-protocol` | Native lifecycle exists, but is not exported as typed Harness requests |
+| Spawn identity | `CommSpawn` accepts `request_nonce`; successful response returns server-generated `new_session_id` | Preserve exact server ID and test nonce dedupe |
+| Mutation recovery | `swarm_mutation_state.rs` persists mutation state/final responses and serializes in-flight duplicate handling | Useful native idempotency primitive; verify crash windows and TTL before relying on it |
+| Await identity | Internal await state persists and derives a dependency ID; public tool response currently returns human-readable summary containing the ID | Add typed `dependency_id` to the Harness response; never parse prose |
+| Worker reports | `CommReport` accepts structured status/message/validation/follow-up/tldr fields | A report exists, but it is not automatically a cryptographically authenticated artifact |
+| Windows transport | Harness bridge uses transport abstraction with Unix sockets and Windows named pipes | Preserve this abstraction and add Windows CI |
+
+The gap is therefore **not absence of native Swarm functionality**. The gap is that the stable public Harness API v1.11 does not expose the internal typed lifecycle requests and responses. The approved proposal to add a minor-version API (v1.12) remains a reasonable path, subject to upstream source tests and compatibility review.
+
+The native `request_nonce` and persisted mutation state are promising but must not be assumed to provide an Orchestrator-controlled idempotency key with the exact semantics required. Inspect how the nonce contributes to the mutation key, its persistence TTL, and crash behavior; then prove duplicate spawn after daemon restart against a real pinned runtime.
 
 ## 4. Integration risks in Orchestrator v2
 
@@ -74,7 +92,7 @@ Every method should return typed values/errors, preserve opaque server-generated
 
 ## 6. Minimum upstream acceptance gates
 
-- Resolve the canonical upstream/fork and immutable source commit; inspect license and maintenance status.
+- Canonical source is resolved for the Swarm adapter: `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798623e` (MIT). The separate `cnjack/jcode` pilot is not the target runtime.
 - Add a public minor-version API with capability negotiation and typed Swarm operations, preserving existing API clients.
 - Add typed `dependency_id`; remove any need to parse IDs from assistant prose.
 - Prove idempotent spawn across client timeout/restart and coordinator restart.
@@ -85,6 +103,6 @@ Every method should return typed values/errors, preserve opaque server-generated
 
 ## 7. Decision
 
-**Do not write a production JCode adapter against the current public API.** The typed Swarm boundary and source pin are not sufficiently established. The next safe engineering step is a source-reconciliation/API spike on a dedicated JCode fork or upstream PR, followed by an adapter fake-transport contract suite. Keep Orchestrator v2 and the independent verifier runtime-agnostic until those gates pass.
+**Do not write a production JCode adapter against Harness API v1.11 yet.** Source reconciliation is now resolved: use the Rust `1jehuang/jcode` Swarm runtime; the Go `cnjack/jcode` pilot is a separate product and must not be used as runtime evidence. The next safe engineering step is a bounded API spike on a dedicated fork of the pinned Rust source: expose typed Swarm operations and dependency IDs through the versioned Harness API, then run compatibility, authorization, idempotency, restart and Windows transport tests. Keep Orchestrator v2 and the independent verifier runtime-agnostic until those gates pass. Keep Orchestrator v2 and the independent verifier runtime-agnostic until those gates pass.
 
 No merge, upstream fork, JCode installation, production credential, learner-data access, or deployment was performed during this review.
