@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from orchestrator import OrchestratorV2, OrchestrationError, digest_json
-from signed_decision_consumer import consume_verification_decision
+from signed_decision_consumer import consume_verification_decision, register_verification_request
 
 
 class SignedDecisionConsumerTests(unittest.TestCase):
@@ -49,6 +49,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
             "required_worker_ids": ["w1", "w2"], "execution_policy": "ALL_REQUIRED",
             "quorum_required": None,
         }
+        register_verification_request(self.o, "p1", "t1", self.request)
         self.payload = {
             "schema_version": "independent-verification-decision-v1",
             "verifier_id": "independent-verifier-1", "issuer": self.request["issuer"],
@@ -86,7 +87,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         attempt = self.o.db.execute("SELECT status FROM task_attempts WHERE attempt_id=?",
                                     (self.task["active_attempt_id"],)).fetchone()[0]
         self.assertEqual(attempt, "COMPLETED")
-        self.assertEqual(self.o.event_count("p1"), 10)
+        self.assertEqual(self.o.event_count("p1"), 11)
 
     def test_tampered_payload_or_signature_fails_closed(self):
         signed = copy.deepcopy(self.signed)
