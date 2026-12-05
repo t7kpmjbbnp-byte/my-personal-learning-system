@@ -52,7 +52,7 @@ async def exercise(root: Path) -> dict[str, str]:
             # Find a concrete symbol from indexed source, then use its stable ID
             # to exercise source, impact and test discovery without hard-coded symbols.
             payload = json.loads(search)
-            candidates = payload.get("results", []) if isinstance(payload, dict) else []
+            candidates = payload.get("matches", []) if isinstance(payload, dict) else []
             if not candidates and isinstance(payload, list):
                 candidates = payload
             symbol = next(
