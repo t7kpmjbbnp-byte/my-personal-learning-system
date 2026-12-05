@@ -8,6 +8,20 @@
 
 Test whether JCode can inspect the SÁCH TRỜI repository from a GitHub-hosted runner without requiring the owner's Windows laptop to run the coding agent and without using a paid model API.
 
+## Graphify code intelligence in the pilot
+
+Before JCode starts, the workflow installs the pinned Graphify CLI and builds a
+code-only graph outside the checkout. JCode receives the absolute graph path
+through GRAPHIFY_GRAPH_PATH and is instructed to use query, explain, path and
+affected for navigation before reading the exact source files and tests.
+
+This deliberately uses local CLI subprocesses instead of MCP: it keeps the
+pilot read-only and avoids another daemon/configuration layer. The graph, HTML,
+operational-check logs and report are uploaded with the JCode evidence. This
+integration is not yet an end-to-end JCode acceptance result until the manual
+workflow run proves that JCode actually invokes Graphify and uses the returned
+source locations correctly.
+
 ## Design
 
 - GitHub Actions `workflow_dispatch` only; no push, pull-request, or scheduled trigger.
