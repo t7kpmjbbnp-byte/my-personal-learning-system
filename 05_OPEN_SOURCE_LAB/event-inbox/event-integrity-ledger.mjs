@@ -50,7 +50,7 @@ export function verifyIntegrityLedger(snapshot) {
     const key = payload?.table + ":" + payload?.rowId;
     const projection = expected.get(key);
     if (!projection || seen.has(key) || projection.kind !== record.kind ||
-        canonicalJson(projection) !== canonicalJson(payload)) {
+        canonicalJson({ table: projection.table, rowId: projection.rowId, row: projection.row }) !== canonicalJson(payload)) {
       return { valid: false, reason: "projection_mismatch", sequence: record.sequence, table: payload?.table, rowId: payload?.rowId };
     }
     seen.add(key);
