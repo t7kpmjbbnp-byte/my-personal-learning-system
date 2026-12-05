@@ -198,3 +198,5 @@ However, on this repository Atlas reported only **1 resolved dependency edge** i
 3. **Keep Atlas as a context-pack / debugging candidate, not the primary dependency graph.** Its task retrieval and stack-frame handling are useful; its dependency graph and impact confidence are currently too weak on this repository to trust for change safety.
 4. Do not install all three on the user's laptop at once. The next decision should be based on a fixed gold set of real tasks and false-positive/false-negative review, then integrate only the best-performing capabilities.
 
+
+The GitNexus smoke harness was corrected to match the published 1.6.12 MCP schema (the newer `response_sections` / `chain_depth` arguments are not accepted by that published binary) and its source syntax was fixed after CI exposed an escaped-newline issue. The next candidate workflow run checks context/impact independently of the FTS warning.
