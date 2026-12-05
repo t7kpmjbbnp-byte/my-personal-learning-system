@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { DurableObjectEventStore } from "../durable-object-event-store.mjs";
-import { isLoopbackRequest } from "./local-only-boundary.mjs";
+import { isLoopbackRequest } from "../local-only-boundary.mjs";
 
 /**
  * Local-only runtime wrapper. This is not imported by sync-worker and has no
