@@ -330,3 +330,21 @@ test("legacy database history is marked unanchored and new appends fail closed",
   const second = { ...event, deliveryId: "72345678-1234-4234-8234-123456789abc", runKey: "owner/repo:123457:1", runId: 123457 };
   assert.throws(() => migrated.acceptVerifiedEvent(second, "d".repeat(64)), /baseline is unanchored/);
 });
+
+
+test("ledger refuses new appends after prior-chain corruption", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+  store.db.exec("DROP TRIGGER event_integrity_ledger_no_update");
+  store.db.exec("UPDATE event_integrity_ledger SET record_hash = lower(hex(randomblob(32))) WHERE sequence = 1");
+  const second = {
+    ...event,
+    deliveryId: "82345678-1234-4234-8234-123456789abc",
+    runKey: "owner/repo:123458:1",
+    runId: 123458
+  };
+  assert.throws(() => store.acceptVerifiedEvent(second, "e".repeat(64)), /prior chain failed verification/);
+  assert.equal(store.snapshot().events.length, 1);
+});
