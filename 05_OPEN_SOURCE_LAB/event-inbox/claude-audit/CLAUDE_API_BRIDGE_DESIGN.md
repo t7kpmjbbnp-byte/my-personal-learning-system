@@ -22,6 +22,27 @@ A manual dispatch is intentionally the first automation trigger. Do not start wi
 
 After the manual pilot is validated, a separate design review may consider an automatic trigger. Any automatic design must keep the API credential outside PR-controlled workflows, never execute PR code, pin the reviewed workflow implementation to the trusted default branch, and restrict who may trigger the audit.
 
+
+
+## 2A. Preferred authentication: GitHub Actions Workload Identity Federation (WIF)
+
+Prefer Anthropic Workload Identity Federation over a long-lived `ANTHROPIC_API_KEY` secret when the account supports it.
+
+Anthropic documents GitHub Actions as an OIDC provider. The workflow requests an OIDC token with job-level `id-token: write`; Anthropic validates the issuer and claims against a federation rule and issues a short-lived access token. This removes the need to store a static Anthropic API key in GitHub Secrets.
+
+Requirements and constraints:
+- An administrator/owner role in the Anthropic organization is required to configure the issuer, service account and federation rule.
+- The GitHub job must request OIDC only for the dedicated audit job; do not grant `id-token: write` at workflow-wide scope.
+- Restrict the federation rule to this exact repository, owner, protected default branch, dedicated workflow and protected GitHub Environment. Do not use a broad subject prefix that could match pull-request runs or arbitrary branches.
+- Prefer an environment-bound subject such as `repo:<owner>/<repo>:environment:claude-audit-readonly`, together with exact repository/owner/ref/workflow claims where available. Verify the actual JWT claims before finalizing the rule.
+- Use a short token lifetime (the Anthropic guide's wizard defaults to 600 seconds) and the narrowest available OAuth scope.
+- The job must run trusted workflow code from the default branch, never PR-controlled workflow code.
+- WIF is authentication, not free usage. Claude API inference remains separately metered and billed.
+
+If WIF cannot be configured because the Anthropic organization role or feature is unavailable, the fallback is a dedicated, expiring, workspace-scoped API key stored in a protected GitHub Environment secret. Do not put the key in repository files or expose it to any job that executes PR-controlled code.
+
+Official guide: https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions
+
 ## 2. Anthropic API boundary
 
 The Claude Platform documents the Messages API at:
