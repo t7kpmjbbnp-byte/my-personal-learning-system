@@ -69,7 +69,7 @@ jobs:
           scope = os.environ.get("TASK_SCOPE", "")
           issue_title = os.environ.get("ISSUE_TITLE", "")
           if not scope:
-              match = re.match(r"^\\[AI TASK\\]\\[(repository-audit|documentation|synthetic-swarm-test)\\]", issue_title)
+              match = re.match(r"^\[AI TASK\]\[(repository-audit|documentation|synthetic-swarm-test)\]", issue_title)
               scope = match.group(1) if match else "repository-audit"
           if not task.strip():
               raise SystemExit("Task cannot be empty.")
@@ -202,7 +202,8 @@ jobs:
           import json, os
           from pathlib import Path
           task = json.dumps(os.environ["TASK_TEXT"], ensure_ascii=False)
-          scope = os.environ["TASK_SCOPE"]
+          manifest = json.loads(Path(os.environ["RUNNER_TEMP"], "task-intake", "task-manifest.json").read_text(encoding="utf-8"))
+          scope = manifest["scope"]
           prompt = f"""/no_think
           /effort swarm
           You are the root coordinator running a bounded, read-only task.
@@ -370,19 +371,25 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         shell: bash
         run: |
-          {
-            echo "## JCode Cloud Task"
-            echo
-            echo "- Scope: `$TASK_SCOPE`"
-            echo "- Run: `$RUN_ID`"
-            if [ -n "${{ github.event.issue.html_url }}" ]; then
-              echo "- GitHub task: ${{ github.event.issue.html_url }}"
-            fi
-            echo "- Execution: **read-only plan; no repository writes**"
-            echo "- Runtime: **Rust JCode + runner-local Ollama Qwen3 4B**"
-            echo "- Acceptance requires two distinct worker sessions, wait/re-wake evidence, final report, and unchanged checkout."
-            echo "- Do not use task input for secrets, patient data, or private learner records."
-          } >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads(Path(os.environ["RUNNER_TEMP"], "task-intake", "task-manifest.json").read_text(encoding="utf-8"))
+          lines = [
+              "## JCode Cloud Task",
+              "",
+              f"- Task ID: `{manifest.get('task_id')}`",
+              f"- Scope: `{manifest.get('scope')}`",
+              f"- Run: `{os.environ['RUN_ID']}`",
+              f"- GitHub task: {manifest.get('issue_url') or 'manual workflow dispatch'}",
+              "- Execution: **read-only plan; no repository writes**",
+              "- Runtime: **Rust JCode + runner-local Ollama Qwen3 4B**",
+              "- Acceptance requires two distinct worker sessions, wait/re-wake evidence, final report, and unchanged checkout.",
+              "- Do not use task input for secrets, patient data, or private learner records.",
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Upload task and Swarm evidence
         if: always()
