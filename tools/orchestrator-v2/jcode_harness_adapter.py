@@ -254,6 +254,45 @@ class JCodeHarnessAdapter:
         return {"coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id,
                 "members": normalized, "informational_only": True}
 
+    def stop_swarm(self, coordinator_session_id: str, swarm_id: str,
+                   authorization: dict[str, Any]) -> dict[str, Any]:
+        """Stop requires an explicit scope-bound approval receipt."""
+        if not isinstance(authorization, dict):
+            raise AdapterError("explicit stop authorization receipt is required")
+        expected = {"approved": True, "action": "stop",
+                    "coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id}
+        if any(authorization.get(k) != v for k, v in expected.items()):
+            raise AdapterError("stop authorization scope/action/approval is invalid")
+        approval_id = authorization.get("approval_id")
+        if not isinstance(approval_id, str) or not approval_id.strip():
+            raise AdapterError("stop authorization approval_id is required")
+        result = self.transport.stop({"coordinator_session_id": coordinator_session_id,
+                                      "swarm_id": swarm_id, "approval_id": approval_id})
+        if result.get("coordinator_session_id") != coordinator_session_id or result.get("swarm_id") != swarm_id:
+            raise AdapterError("JCode stop response scope binding missing or mismatched")
+        status = result.get("status")
+        if status not in {"stop_requested", "already_stopped"}:
+            raise AdapterError("JCode stop response status is invalid")
+        return {"coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id,
+                "status": status, "approval_id": approval_id}
+
+    def get_report(self, coordinator_session_id: str, swarm_id: str,
+                   worker_session_id: str) -> dict[str, Any]:
+        """Return diagnostics only; reports are never trusted task evidence."""
+        result = self.transport.get_report({"coordinator_session_id": coordinator_session_id,
+                                            "swarm_id": swarm_id,
+                                            "worker_session_id": worker_session_id})
+        for key, expected in (("coordinator_session_id", coordinator_session_id),
+                              ("swarm_id", swarm_id), ("worker_session_id", worker_session_id)):
+            if result.get(key) != expected:
+                raise AdapterError(f"JCode report {key} binding missing or mismatched")
+        status, summary = result.get("status"), result.get("summary")
+        if not isinstance(status, str) or not status or not isinstance(summary, str):
+            raise AdapterError("JCode report status and summary must be typed strings")
+        return {"coordinator_session_id": coordinator_session_id, "swarm_id": swarm_id,
+                "worker_session_id": worker_session_id, "status": status,
+                "summary": summary, "trusted_evidence": False}
+
     def await_members(self, coordinator_session_id: str, idempotency_key: str,
                       request: dict[str, Any]) -> dict[str, Any]:
         row = self.outbox.prepare_await(coordinator_session_id,idempotency_key,request)
