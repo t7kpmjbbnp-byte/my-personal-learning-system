@@ -55,7 +55,6 @@ These repositories were not adequately considered in the earlier tool selection.
 | [Code System Graph](https://github.com/dertin/code-system-graph) | 1.2.1; Apache-2.0 | Cross-repository services, API, event, schema, package, and architecture-contract graph | Local MCP; Windows x64 binary available; source build requires Rust 1.96 | **Future candidate** if the system spans multiple repositories |
 | [Codebase Graph MCP](https://github.com/0xbyt4/codebase-graph-mcp) | 0.4.3; MIT | File dependency graph plus Git churn, co-change, and activity signals; 12 MCP tools reported | Local MCP; Node 20+; no paid API required | **Complementary candidate** for change-risk/history, not a replacement for symbol graph |
 | [OpenFlowKit](https://github.com/openflowkit/openflowkit) | 2.2.0; MIT | Architecture canvas, code-as-diagram, agent/MCP editing, diagram validation | Local-first; Node 22.22+; broad application dependency tree | **Do not add by default**; overlaps with the current map and adds a large UI/runtime surface |
-| [CodeFlow](https://github.com/codeflow-labs/codeflow) | Repository license and current release need a separate verification pass | Offline browser-based repository map, blast-radius and ownership views, security/health signals | Human-facing browser workflow; no verified JCode MCP path in this audit | **Watchlist**, not an agent backend |
 | [GitDiagram](https://github.com/ahmedkhaleel2004/gitdiagram) | MIT | Fast repository architecture diagrams and hosted MCP workflow | Hosted workflow is not the default for private/offline source; self-hosting requires additional infrastructure | **Not selected** for the local-first setup |
 
 ### Candidate-specific caveats
@@ -65,7 +64,7 @@ These repositories were not adequately considered in the earlier tool selection.
 - **Code System Graph:** the strongest candidate for cross-repository architecture contracts, but that capability is not yet a demonstrated requirement for the current single-repository map. Do not install Rust tooling just to obtain another visualization.
 - **Codebase Graph MCP:** potentially useful for Git churn and co-change risk that Graphify does not emphasize. Its file-level graph is not a substitute for symbol-level evidence.
 - **OpenFlowKit:** a capable product, but the current problem is not a lack of diagramming UI. Adopting it now would add another interface and a large dependency surface.
-- **CodeFlow / GitDiagram:** useful references for UX and visualization, but neither is currently selected as the JCode code-intelligence backend.
+- **GitDiagram:** useful reference for fast public-repository diagrams, but the hosted workflow is not selected for private/local source code.
 
 ## Recommended composition
 
@@ -138,6 +137,5 @@ Do not adopt a second engine unless it produces a measurable improvement on thes
 - Code System Graph: https://github.com/dertin/code-system-graph
 - Codebase Graph MCP: https://github.com/0xbyt4/codebase-graph-mcp
 - OpenFlowKit: https://github.com/openflowkit/openflowkit
-- CodeFlow: https://github.com/codeflow-labs/codeflow
 - GitDiagram: https://github.com/ahmedkhaleel2004/gitdiagram
 - JCode MCP configuration: https://github.com/cnjack/jcode
