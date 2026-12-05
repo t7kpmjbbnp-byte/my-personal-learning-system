@@ -69,6 +69,10 @@ class BuildOperationalMapTests(unittest.TestCase):
             self.assertTrue((output / "graph.json").is_file())
             self.assertTrue((output / "graphify-meta.json").is_file())
             self.assertTrue((output / "README.txt").is_file())
+            readme = (output / "README.txt").read_text(encoding="utf-8")
+            self.assertIn("FAST PATH", readme)
+            self.assertIn("Direct dependency panels show direct graph edges", readme)
+            self.assertIn("not yet registered as an active JCode tool", readme)
 
             match = re.search(
                 r'<script id="sach-troi-graphify-data" type="application/json">(.*?)</script>',
