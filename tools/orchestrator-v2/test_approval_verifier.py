@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+import sqlite3
 import tempfile
 import threading
 import unittest
@@ -107,6 +108,27 @@ class ApprovalVerifierTests(unittest.TestCase):
         )
         with self.assertRaises(ApprovalVerificationError):
             self.verifier.verify(receipt, self.scope)
+
+    def test_replay_store_failure_fails_closed_without_masking_error(self):
+        self.verifier.db.close()
+        self.assertFalse(self.verifier(self.receipt(), self.scope))
+        # Re-open a harmless connection so tearDown can close the verifier.
+        self.verifier.db = sqlite3.connect(":memory:")
+
+    def test_keyring_is_snapshotted_at_construction(self):
+        keys = {"trusted-issuer": {"key-2026": self.key}}
+        verifier = HmacApprovalVerifier(
+            keys,
+            expected_issuer="trusted-issuer",
+            expected_audience="sach-troi-jcode-adapter",
+            replay_db_path=str(Path(self.tmp.name) / "snapshot.sqlite"),
+            clock=lambda: self.now,
+        )
+        keys["trusted-issuer"]["key-2026"] = b"z" * 32
+        try:
+            self.assertTrue(verifier.verify(self.receipt(jti="snapshot-key"), self.scope))
+        finally:
+            verifier.close()
 
     def test_concurrent_replay_has_exactly_one_winner(self):
         receipt = self.receipt()
