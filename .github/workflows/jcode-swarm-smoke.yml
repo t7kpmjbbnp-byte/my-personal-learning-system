@@ -345,9 +345,11 @@ jobs:
               "Do not change status, rename tasks, or claim completion. Stop after "
               "the update. The harness will make the second await_members call."
           )
+          # Keep auto-poke OFF until the dependency is attached to the todos.
+          # Enabling it here deadlocks: CLI waits before the model can issue todo.update.
           updated = invoke(
               "04-set-todo-waiting-on", "todo", update_prompt,
-              resume=root_session, wait_for_dependency=True, timeout=1500,
+              resume=root_session, wait_for_dependency=False, timeout=240,
           )
           update_call = exactly_one(updated, "todo")
           update_args = update_call["args"]
@@ -377,9 +379,10 @@ jobs:
               "timeout_minutes=5, notify=true, wake=true. Inspect the returned "
               "worker reports. Do not infer success from labels or prior prose."
           )
+          # Dependency is attached now; auto-poke belongs on this resumed turn.
           final = invoke(
               "05-collect-worker-reports", "swarm", final_prompt,
-              resume=root_session,
+              resume=root_session, wait_for_dependency=True, timeout=1500,
           )
           final_call = exactly_one(final, "swarm", "await_members")
           if set(final_call["args"].get("session_ids", [])) != {worker_a, worker_b}:
