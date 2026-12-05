@@ -1,0 +1,61 @@
+# Orchestrator v2 prototype
+
+This directory contains an isolated, standard-library-only SQLite prototype for
+the SÁCH TRỜI Task → Attempt → Worker → Evidence → Verification model.
+
+## Run tests
+
+```bash
+python -m unittest -v
+```
+
+No network access, paid API, hosted database, cloud GPU, or real JCode runtime is
+used. The test signature verifier is a test double only; it is not production
+cryptography and must never be used to authorize real actions.
+
+## Core invariants
+
+- One Task may have multiple Workers within one Attempt.
+- A Worker submission does not complete its Task.
+- A Wait barrier uses WAIT_COMPLETED / WAIT_TIMED_OUT, never Task success states.
+- Evidence binds Project, Task, Attempt, Worker, and exact JCode session.
+- Artifact digests are recalculated from the supplied artifact payload.
+- Signature verification and acceptance evaluation are injected, mandatory
+  trust boundaries. Missing verifiers fail closed.
+- Only an ACCEPTED independent verification may complete a Task.
+- Retries create a new Attempt and preserve earlier evidence and verification.
+- Idempotency binds the complete canonical request digest.
+- SQLite Event Log blocks ordinary UPDATE and DELETE statements. This does not
+  protect against an actor who can directly modify or replace the database file.
+
+## Execution policies
+
+- `ALL_REQUIRED`: every dispatched Worker must submit evidence; any failed,
+  stopped, timed-out, or missing worker prevents acceptance.
+- `ANY_ACCEPTED`: all dispatched workers must reach a terminal state before
+  verification; the evaluator decides whether at least one valid result is enough.
+- `QUORUM`: all dispatched workers must reach a terminal state and the number
+  of workers with signature-valid evidence must meet `quorum_required`.
+
+The prototype intentionally waits for all dispatched workers to become terminal
+before verification, including ANY_ACCEPTED and QUORUM. This avoids marking a
+Task complete while other workers remain active. A later adapter may implement
+early cancellation only with explicit, tested semantics.
+
+## Migration
+
+`migrate_v1.py` reads a v1 SQLite database read-only and writes a new v2 file.
+It refuses to overwrite an existing target, checks SQLite integrity, preserves
+the original Event Log IDs and stores legacy task payloads, waits, and
+idempotency records as opaque `legacy_records`. Legacy evidence is marked
+`LEGACY_UNVERIFIED`; it is never promoted to trusted evidence.
+
+Example:
+
+```bash
+python migrate_v1.py old.sqlite new-v2.sqlite
+```
+
+The source database is not modified. This migration is a prototype and must pass
+the migration and rollback acceptance suite before any real user database is
+considered.
