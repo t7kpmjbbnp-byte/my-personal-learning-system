@@ -9,7 +9,10 @@ export class SqliteEventStore {
   constructor(filename, { initialize = true } = {}) {
     this.db = new DatabaseSync(filename);
     this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
-    if (initialize) { this.db.exec(`
+    if (initialize) {
+      const hadInboxTable = Boolean(this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'inbox_events'").get());
+      const legacyEventCount = hadInboxTable ? this.db.prepare("SELECT COUNT(*) AS count FROM inbox_events").get().count : 0;
+      this.db.exec(`
       CREATE TABLE IF NOT EXISTS inbox_events (
         id INTEGER PRIMARY KEY,
         delivery_id TEXT NOT NULL UNIQUE,
@@ -19,6 +22,11 @@ export class SqliteEventStore {
         raw_body_sha256 TEXT NOT NULL,
         event_json TEXT NOT NULL,
         received_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS event_integrity_meta (
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        baseline_state TEXT NOT NULL CHECK(baseline_state IN ('fresh','unanchored','anchored')),
+        created_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS event_integrity_ledger (
         sequence INTEGER PRIMARY KEY,
@@ -74,6 +82,11 @@ export class SqliteEventStore {
       CREATE TRIGGER IF NOT EXISTS task_transitions_no_delete
         BEFORE DELETE ON task_transitions BEGIN SELECT RAISE(ABORT, 'task_transitions is append-only'); END;
     `);
+      this.db.prepare("INSERT OR IGNORE INTO event_integrity_meta(id, baseline_state, created_at) VALUES (1, ?, ?)")
+        .run(legacyEventCount > 0 ? "unanchored" : "fresh", new Date().toISOString());
+      if (legacyEventCount > 0 && this.db.prepare("SELECT COUNT(*) AS count FROM event_integrity_ledger").get().count === 0) {
+        this.db.prepare("UPDATE event_integrity_meta SET baseline_state = 'unanchored' WHERE id = 1").run();
+      }
       const taskColumns = this.db.prepare("PRAGMA table_info(coordinator_tasks)").all();
       if (!taskColumns.some((column) => column.name === "lease_token")) {
         this.db.exec("ALTER TABLE coordinator_tasks ADD COLUMN lease_token TEXT");
@@ -82,6 +95,8 @@ export class SqliteEventStore {
   }
 
   appendIntegrity(kind, occurredAt, table, row) {
+    const meta = this.db.prepare("SELECT baseline_state FROM event_integrity_meta WHERE id = 1").get();
+    if (meta?.baseline_state === "unanchored") throw new Error("legacy evidence baseline is unanchored; checkpointed migration is required");
     return appendIntegrityLedger({
       getHead: () => this.db.prepare("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1").get(),
       insert: (record) => this.db.prepare(
@@ -249,7 +264,8 @@ export class SqliteEventStore {
       eventTransitions: this.db.prepare("SELECT * FROM event_transitions ORDER BY id").all(),
       tasks: this.db.prepare("SELECT * FROM coordinator_tasks ORDER BY created_at, task_id").all(),
       taskTransitions: this.db.prepare("SELECT * FROM task_transitions ORDER BY id").all(),
-      integrityLedger: this.db.prepare("SELECT * FROM event_integrity_ledger ORDER BY sequence").all()
+      integrityLedger: this.db.prepare("SELECT * FROM event_integrity_ledger ORDER BY sequence").all(),
+      integrityMeta: this.db.prepare("SELECT baseline_state FROM event_integrity_meta WHERE id = 1").get()
     };
   }
 
