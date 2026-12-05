@@ -33,11 +33,14 @@ class IndependentVerifierContractTests(unittest.TestCase):
             "evidence_refs": [
                 {"evidence_id": "ev-a", "artifact_digest": digest(self.payloads[0])},
                 {"evidence_id": "ev-b", "artifact_digest": digest(self.payloads[1])},
-            ]}
+            ],
+            "required_worker_ids": ["worker-a", "worker-b"],
+            "execution_policy": "ANY_ACCEPTED", "quorum_required": None}
         self.policy = {
             "decision": "ALLOW", "signature_valid": True, "plan_hash": "sha256:plan", "policy_digest": "sha256:policy",
             "project_id": "p1", "task_id": "t1", "attempt_id": "a1",
-            "capabilities": ["repo.read"], "resources": [{"resource_id": "doc-1", "version": "v7"}]}
+            "capabilities": ["repo.read"], "resources": [{"resource_id": "doc-1", "version": "v7"}],
+            "execution_policy": "ANY_ACCEPTED", "quorum_required": None}
         self.trust = {
             "authenticated": True, "issuer": "sach-troi", "audience": "orchestrator-v2",
             "sequence": 4, "issued_at": 900, "expires_at": 1200, "max_age": 500,
@@ -154,6 +157,25 @@ class IndependentVerifierContractTests(unittest.TestCase):
     def test_unverified_worker_session_is_rejected(self):
         self.evidence[0]["envelope"]["worker_session_id"] = "spoofed-session"
         with self.assertRaisesRegex(VerificationError, "worker/session identity"):
+            self.run_verify()
+
+    def test_all_required_policy_rejects_one_failed_worker(self):
+        self.request["execution_policy"] = "ALL_REQUIRED"
+        self.policy["execution_policy"] = "ALL_REQUIRED"
+        result = self.run_verify()
+        self.assertEqual(result["payload"]["decision"], "REJECTED")
+
+    def test_quorum_policy_counts_distinct_workers(self):
+        self.request["execution_policy"] = "QUORUM"
+        self.request["quorum_required"] = 2
+        self.policy["execution_policy"] = "QUORUM"
+        self.policy["quorum_required"] = 2
+        result = self.run_verify()
+        self.assertEqual(result["payload"]["decision"], "INCOMPLETE")
+
+    def test_evidence_from_unrequested_worker_is_rejected(self):
+        self.evidence[0]["envelope"]["worker_id"] = "intruder"
+        with self.assertRaisesRegex(VerificationError, "outside required worker"):
             self.run_verify()
 
 
