@@ -105,7 +105,11 @@ class AdapterContractTests(unittest.TestCase):
         self.path = str(Path(self.tmp.name) / "outbox.sqlite")
         self.transport = FakeJCodeV112()
         self.outbox = SpawnOutbox(self.path)
-        self.adapter = JCodeHarnessAdapter(\n            self.transport, self.outbox,\n            approval_verifier=lambda receipt, scope: receipt.get("signature_valid") is True\n                and all(receipt.get(k) == v for k, v in scope.items())\n        )
+        self.adapter = JCodeHarnessAdapter(
+            self.transport, self.outbox,
+            approval_verifier=lambda receipt, scope: receipt.get("signature_valid") is True
+                and all(receipt.get(k) == v for k, v in scope.items())
+        )
         self.request = {"lane_id": "lane-a", "working_dir": "/workspace",
                         "initial_message": "Execute bounded task", "spawn_mode": "headless"}
 
@@ -113,7 +117,16 @@ class AdapterContractTests(unittest.TestCase):
         self.outbox.close()
         self.tmp.cleanup()
 
-    def test_stop_fails_closed_without_trusted_verifier(self):\n        adapter = JCodeHarnessAdapter(self.transport, self.outbox)\n        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",\n                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1",\n                    "signature_valid": True}\n        with self.assertRaises(AdapterError):\n            adapter.stop_swarm("coord-1", "swarm-1", approval)\n        self.assertEqual(self.transport.stop_calls, 0)\n\n    def test_stop_fails_closed_without_explicit_scope_bound_approval(self):
+    def test_stop_fails_closed_without_trusted_verifier(self):
+        adapter = JCodeHarnessAdapter(self.transport, self.outbox)
+        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
+                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1",
+                    "signature_valid": True}
+        with self.assertRaises(AdapterError):
+            adapter.stop_swarm("coord-1", "swarm-1", approval)
+        self.assertEqual(self.transport.stop_calls, 0)
+
+    def test_stop_fails_closed_without_explicit_scope_bound_approval(self):
         with self.assertRaises(AdapterError):
             self.adapter.stop_swarm("coord-1", "swarm-1", {})
         self.assertEqual(self.transport.stop_calls, 0)
@@ -125,9 +138,17 @@ class AdapterContractTests(unittest.TestCase):
         self.assertEqual(result["status"], "stop_requested")
         self.assertEqual(self.transport.stop_calls, 1)
 
-    def test_stop_rejects_unverified_receipt(self):\n        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",\n                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1"}\n        with self.assertRaises(AdapterError):\n            self.adapter.stop_swarm("coord-1", "swarm-1", approval)\n        self.assertEqual(self.transport.stop_calls, 0)\n\n    def test_stop_rejects_approval_for_different_swarm(self):
+    def test_stop_rejects_unverified_receipt(self):
         approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
-                    "coordinator_session_id": "coord-1", "swarm_id": "other",\n                    "signature_valid": True}
+                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1"}
+        with self.assertRaises(AdapterError):
+            self.adapter.stop_swarm("coord-1", "swarm-1", approval)
+        self.assertEqual(self.transport.stop_calls, 0)
+
+    def test_stop_rejects_approval_for_different_swarm(self):
+        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
+                    "coordinator_session_id": "coord-1", "swarm_id": "other",
+                    "signature_valid": True}
         with self.assertRaises(AdapterError):
             self.adapter.stop_swarm("coord-1", "swarm-1", approval)
         self.assertEqual(self.transport.stop_calls, 0)
