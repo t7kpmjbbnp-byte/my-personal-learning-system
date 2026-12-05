@@ -2,7 +2,7 @@
 
 **Task-ID:** ST-ORCH-001 (tracked through the existing orchestration hub, Issue #205)  
 **Status:** pilot workflow proposed; not yet run  
-**Branch:** `feat/jcode-ollama-github-readonly-pilot-20261203`
+**Branch:** `graphify-run/operational-workbench-20261205`
 
 ## Purpose
 
