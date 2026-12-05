@@ -76,7 +76,7 @@ async def exercise(atlas_root: Path, repo_root: Path) -> dict[str, str]:
                 "atlas_root_cause",
                 arguments={
                     "repo_path": str(repo_root),
-                    "error": "Cloud progress sync request returns HTTP 503 from the Worker. Trace likely root-cause candidates and relevant source evidence.",
+                    "error": "TypeError: Cannot read properties of undefined (reading 'topicId')\n    at SyncWriteCoordinator.handleRequest (sync-worker/src/index.js:666:15)\n    at Object.fetch (sync-worker/src/index.js:779:18)",
                 },
             ))
             if not root_cause.strip():
