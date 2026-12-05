@@ -61,6 +61,8 @@ source locations correctly.
 ## Acceptance criteria
 
 - [ ] Workflow syntax and repository CI pass.
+- [ ] Graphify code graph builds successfully and is uploaded with the JCode evidence.
+- [ ] JCode invokes a relevant Graphify query, reads the returned source locations, and uses path/affected when dependency or impact analysis is required.
 - [ ] Manual workflow run completes successfully on the public GitHub-hosted runner.
 - [ ] Ollama model tool-call probe passes.
 - [ ] JCode completes a real read-only repository inspection and returns a useful plan.
