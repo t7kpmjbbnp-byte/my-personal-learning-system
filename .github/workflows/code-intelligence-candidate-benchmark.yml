@@ -60,3 +60,30 @@ jobs:
           git -C "$RUNNER_TEMP/atlas" checkout e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f
       - name: Smoke-test Atlas scan, context pack, impact and root-cause MCP tools
         run: python 05_OPEN_SOURCE_LAB/scripts/smoke_test_atlas_mcp.py --atlas-root "$RUNNER_TEMP/atlas" --repo-root "$GITHUB_WORKSPACE"
+
+  repo-graph-mcp-windows:
+    name: Verify repo-graph-mcp on Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned repo-graph-mcp and TypeScript parsers
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "repo-graph-mcp[typescript] @ git+https://github.com/MartinCastroAlvarez/repo-graph-mcp@b7defe48ad38f73c234c7a4565cc1f2476bae1c2"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Index repository on Windows
+        shell: pwsh
+        run: |
+          repo-graph index --root "$env:GITHUB_WORKSPACE" --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke-test repo-graph MCP stdio on Windows
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python 05_OPEN_SOURCE_LAB/scripts/smoke_test_repo_graph_mcp.py --repo-root "$env:GITHUB_WORKSPACE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
