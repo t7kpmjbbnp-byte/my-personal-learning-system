@@ -1,43 +1,57 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
+const MAX_BODY_BYTES = 256_000;
 const ALLOWED_EVENTS = new Set(["workflow_run"]);
 const ALLOWED_ACTIONS = new Set(["completed"]);
 const ALLOWED_CONCLUSIONS = new Set(["success", "failure", "cancelled", "timed_out", "action_required", "neutral", "skipped", "stale"]);
 
+function isByteArray(value) {
+  return value instanceof Uint8Array;
+}
+
 function safeEqualHex(left, right) {
-  if (!/^[a-f0-9]{64}$/i.test(left) || !/^[a-f0-9]{64}$/i.test(right)) return false;
+  if (typeof left !== "string" || typeof right !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(left) || !/^[a-f0-9]{64}$/i.test(right)) return false;
   const a = Buffer.from(left, "hex");
   const b = Buffer.from(right, "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function signPayload(rawBody, secret) {
+export function signPayload(rawBodyBytes, secret) {
+  if (!isByteArray(rawBodyBytes)) throw new TypeError("Webhook body must be raw bytes.");
   if (typeof secret !== "string" || secret.length < 16) throw new Error("Webhook secret must be at least 16 characters.");
-  return `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`;
+  return `sha256=${createHmac("sha256", secret).update(rawBodyBytes).digest("hex")}`;
 }
 
 /**
- * Verify and normalize one GitHub workflow_run webhook.
- * This prototype deliberately accepts only completed workflow runs from one
- * configured repository. It does not execute jobs, call APIs, or mutate GitHub.
+ * Verify the exact HTTP body bytes before decoding or parsing JSON.
+ * Pass request.arrayBuffer() as Uint8Array; never pass decoded request text.
  */
-export function ingestWorkflowRun({ rawBody, signature, deliveryId, eventName, secret, allowedRepository, seenDeliveryIds = new Set(), seenRunKeys = new Set() }) {
-  if (typeof rawBody !== "string" || rawBody.length === 0 || rawBody.length > 256_000) {
+export function ingestWorkflowRun({ rawBodyBytes, signature, deliveryId, eventName, secret, allowedRepository, seenDeliveryIds = new Set(), seenRunKeys = new Set() }) {
+  if (!isByteArray(rawBodyBytes) || rawBodyBytes.byteLength === 0 || rawBodyBytes.byteLength > MAX_BODY_BYTES) {
     return { status: "rejected", reason: "invalid_body_size" };
   }
   if (typeof deliveryId !== "string" || !/^[a-f0-9-]{16,80}$/i.test(deliveryId)) {
     return { status: "rejected", reason: "invalid_delivery_id" };
   }
-  if (seenDeliveryIds.has(deliveryId)) return { status: "duplicate", reason: "delivery_replayed" };
   if (!ALLOWED_EVENTS.has(eventName)) return { status: "rejected", reason: "event_not_allowlisted" };
   if (typeof secret !== "string" || secret.length < 16) return { status: "rejected", reason: "secret_not_configured" };
 
-  const expected = signPayload(rawBody, secret).slice("sha256=".length);
-  const supplied = typeof signature === "string" ? signature.replace(/^sha256=/, "") : "";
+  const expected = signPayload(rawBodyBytes, secret).slice("sha256=".length);
+  const supplied = typeof signature === "string" && signature.startsWith("sha256=")
+    ? signature.slice("sha256=".length)
+    : "";
   if (!safeEqualHex(expected, supplied)) return { status: "rejected", reason: "signature_invalid" };
 
+  const rawBodySha256 = createHash("sha256").update(rawBodyBytes).digest("hex");
   let payload;
-  try { payload = JSON.parse(rawBody); } catch { return { status: "rejected", reason: "json_invalid" }; }
+  try {
+    const decoded = new TextDecoder("utf-8", { fatal: true }).decode(rawBodyBytes);
+    payload = JSON.parse(decoded);
+  } catch {
+    return { status: "rejected", reason: "json_invalid" };
+  }
+  if (seenDeliveryIds.has(deliveryId)) return { status: "duplicate", reason: "delivery_replayed" };
   if (payload.action !== "completed" || !ALLOWED_ACTIONS.has(payload.action)) {
     return { status: "ignored", reason: "action_not_supported" };
   }
@@ -71,7 +85,7 @@ export function ingestWorkflowRun({ rawBody, signature, deliveryId, eventName, s
     runUrl: typeof run.html_url === "string" && run.html_url.startsWith("https://github.com/") ? run.html_url : null,
     outcome
   });
-  return { status: "accepted", event };
+  return { status: "accepted", event, rawBodySha256 };
 }
 
 /** Deterministic coordinator: emits a review task, never an execution command. */
