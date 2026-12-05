@@ -34,7 +34,7 @@ Upstream v8 branch reports: `0.9.126` (not yet regression-tested on SÁCH TRỜI
 | Multi-project context | Query another repository/worktree that has its own Graphify graph |
 | MCP hot reload | Reload changed graph JSON without restarting the MCP server |
 
-The MCP server is not just a viewer backend. Its query/impact tools are the more valuable integration point for JCode.
+The MCP server is not just a viewer backend. Its query/impact tools are the more valuable integration point for JCode. The Windows CI smoke test also verifies the pinned package can build the graph and serve source-backed MCP queries on Windows; it does not register the server in the user's local JCode config.
 
 ### Current repository evidence
 
@@ -176,7 +176,7 @@ The following are CI smoke tests, not a complete accuracy benchmark. Both candid
 
 | Engine | Pin | CI result | What was actually exercised | Important observation |
 |---|---|---|---|---|
-| Graphify | `graphifyy[mcp]==0.9.124` | PASS, run 47544230450 | `graph_stats`, `query_graph`, `affected`, `get_section` over stdio; source section resolved from the repo | Strong baseline for general graph queries and source-grounded code investigation |
+| Graphify | `graphifyy[mcp]==0.9.124` | PASS, Linux run 47544230450 and Windows run 47544770531 | `graph_stats`, `query_graph`, `affected`, `get_section` over stdio; source section resolved from the repo on both operating systems | Windows run: 1,788 nodes, 3,378 edges, 89 communities; 95% extracted / 5% inferred; the query found 37 nodes and 87 edges around `SyncWriteCoordinator`, and impact analysis surfaced Worker API tests including Question Bank API coverage |
 | repo-graph-mcp | commit `b7defe48ad38f73c234c7a4565cc1f2476bae1c2` | PASS, run 47544672411 | indexed same checkout; MCP `stats`, `search`, `source`, `impact`, `tests_for` | 111 files, 3,321 nodes, 9,766 edges; 103 name-matched edges. Correctly found `SyncWriteCoordinator` at `sync-worker/src/index.js:654`, returned its source and related API tests |
 | Atlas | commit `e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f` | PASS, run 47544672411 | `atlas_scan_repo`, `atlas_build_context_pack`, `atlas_what_breaks`, `atlas_root_cause`, `atlas_repo_health` | Scanned 333 files / 34 production modules; task context pack reported 74.4% token reduction on a recommended source slice; stack-frame resolver mapped 2/2 supplied frames to source |
 
