@@ -40,7 +40,7 @@ The reusable suite in `event-store-contract.mjs` defines adapter-neutral conform
 - Event receipt and initial `received` transition commit atomically.
 - Unique constraints protect delivery ID and semantic run key, including concurrent duplicate requests.
 - Evidence and transition history are guarded against ordinary UPDATE/DELETE statements by SQLite triggers.
-- **Security limitation:** these triggers are not tamper evidence. A privileged-writer negative test drops the update trigger and rewrites an evidence row successfully, demonstrating that direct database access can bypass the guard. No hash chain or externally anchored signed checkpoint exists yet.
+- **Security limitation:** these triggers are not tamper evidence. A privileged-writer negative test drops the update trigger and rewrites an evidence row successfully, demonstrating that direct database access can bypass the guard. A shared synchronous SHA-256/canonicalization/chain-verification primitive and fixed test vector now exist, but they are not yet integrated into either adapter or persisted with evidence. There is still no chain ledger, signed checkpoint, or external anchor.
 - Pending events can be materialized into tasks after restart.
 - Claims use expiring leases and random fencing tokens; expired or stale claims are rejected.
 - Receipt/enqueue rollback, concurrent receipt/claim, restart recovery, and additive lease-token migration have synthetic tests.
@@ -72,6 +72,8 @@ node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-
 The GitHub Actions workflow runs all four suites plus the isolated Wrangler local-runtime restart test. Wrangler is invoked through `npx wrangler@4`; no dependency is added to the production Worker package. Synthetic events, fake digests and temporary local persistence are used. The test has no Cloudflare credentials and uses `--local`.
 
 ## Independent security review
+
+See [INTEGRITY_CHAIN_DESIGN.md](./INTEGRITY_CHAIN_DESIGN.md) for the proposed chain and checkpoint model. The current pure primitives are in [event-integrity-chain.mjs](./event-integrity-chain.mjs); adapter integration and external anchoring remain pending.
 
 See [SECURITY_REVIEW.md](./SECURITY_REVIEW.md). The review found that the local restart test may not actually stop the old Wrangler/workerd process (F-01). Therefore the previously reported restart/persistence pass is not reliable until the process-group cleanup and stopped-port assertion are fixed and CI is rerun. The report also records production-readiness gates for raw-byte HMAC verification, the trusted storage boundary, and tamper-evident evidence. This prototype is **not approved for production integration**.
 
