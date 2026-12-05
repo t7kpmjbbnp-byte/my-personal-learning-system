@@ -48,7 +48,7 @@ class SpawnOutbox:
     """Durable local intent/result ledger; safe to reopen after process restart."""
 
     def __init__(self, db_path: str):
-        self.db = sqlite3.connect(db_path, isolation_level=None, timeout=5)
+        self.db = sqlite3.connect(db_path, isolation_level=None, timeout=5, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA busy_timeout=5000")
         self.db.execute("""
