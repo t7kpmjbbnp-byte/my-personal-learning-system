@@ -33,7 +33,7 @@ class MigrationTests(unittest.TestCase):
             """)
             db.execute("INSERT INTO projects VALUES('p1',1.0)")
             db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-                       ("t1","p1","legacy task","RUNNING","normal",1,3,"w1",
+                       ("t1","p1","legacy task","RUNNING","normal",2,3,"w1",
                         json.dumps({"ok": True}),json.dumps({"old_report":"data"}),2.0,3.0))
             db.execute("INSERT INTO workers VALUES(?,?,?,?,?,?,?)",
                        ("w1","p1","session-1","t1","RUNNING",2.0,3.0))
@@ -59,7 +59,10 @@ class MigrationTests(unittest.TestCase):
             v2.create_task("p1","child","dependent",[{"criterion_id":"c1"}])
             v2.add_dependency("p1","child","t1")
             self.assertFalse(v2.dependencies_ready("p1","child"))
-            self.assertEqual(v2.db.execute("SELECT MAX(attempt_number) FROM task_attempts WHERE task_id='t1'").fetchone()[0],1)
+            self.assertEqual(v2.db.execute("SELECT MAX(attempt_number) FROM task_attempts WHERE task_id='t1'").fetchone()[0],2)
+            v2.retry("p1","t1")
+            v2.spawn("p1","t1","new-worker","new-session","coord","new-key",{"retry":True})
+            self.assertEqual(v2.db.execute("SELECT MAX(attempt_number) FROM task_attempts WHERE task_id='t1'").fetchone()[0],3)
             legacy = v2.db.execute(
                 "SELECT payload_json FROM legacy_records WHERE source_table='tasks' AND record_key='t1'"
             ).fetchone()

@@ -126,7 +126,7 @@ class OrchestratorV2:
                     execution_policy="ALL_REQUIRED", quorum_required=None, max_attempts=3):
         if execution_policy not in EXECUTION_POLICIES:
             raise OrchestrationError("unsupported execution policy")
-        if execution_policy == "QUORUM" and (not isinstance(quorum_required, int) or quorum_required < 1):
+        if execution_policy == "QUORUM" and (not isinstance(quorum_required, int) or isinstance(quorum_required, bool) or quorum_required < 1):
             raise OrchestrationError("QUORUM requires quorum_required >= 1")
         if execution_policy != "QUORUM" and quorum_required is not None:
             raise OrchestrationError("quorum_required is only valid for QUORUM")
@@ -262,6 +262,8 @@ class OrchestratorV2:
             raise OrchestrationError("evidence envelope is incomplete")
         if envelope.get("schema_version") != "1.0":
             raise OrchestrationError("unsupported evidence envelope version")
+        if not isinstance(envelope.get("evidence_id"), str) or not envelope["evidence_id"].strip():
+            raise OrchestrationError("evidence_id must be a non-empty string")
         provenance = envelope.get("provenance")
         signature = envelope.get("signature")
         capability_digest = provenance.get("capability_context_digest") if isinstance(provenance, dict) else None
@@ -282,7 +284,8 @@ class OrchestratorV2:
         if len(resource_ids) != len(set(resource_ids)):
             raise OrchestrationError("resource_versions contains duplicate resource_id values")
         if (not isinstance(signature, dict)
-                or not all(signature.get(k) for k in ("algorithm", "key_id", "value"))):
+                or not all(isinstance(signature.get(k), str) and signature[k].strip()
+                           for k in ("algorithm", "key_id", "value"))):
             raise OrchestrationError("evidence signature metadata is incomplete")
         artifact = envelope["artifact"]
         if not isinstance(artifact, dict) or artifact.get("content_digest") != digest_json(artifact_payload):
@@ -428,15 +431,20 @@ class OrchestratorV2:
             expected = [c["criterion_id"] for c in criteria]
             if not isinstance(results, list) or len(results) != len(expected):
                 return None
-            ids = [r.get("criterion_id") for r in results if isinstance(r, dict)]
-            if len(ids) != len(set(ids)) or set(ids) != set(expected):
+            if any(not isinstance(r, dict) for r in results):
+                return None
+            ids = [r.get("criterion_id") for r in results]
+            if (any(not isinstance(value, str) or not value for value in ids)
+                    or len(ids) != len(set(ids)) or set(ids) != set(expected)):
                 return None
             normalized = []
             for result in results:
                 if not isinstance(result, dict) or result.get("outcome") not in {"PASS", "FAIL", "INCOMPLETE"}:
                     return None
                 refs = result.get("evidence_ids")
-                if not isinstance(refs, list) or len(refs) != len(set(refs)):
+                if (not isinstance(refs, list)
+                        or any(not isinstance(ref, str) or not ref for ref in refs)
+                        or len(refs) != len(set(refs))):
                     return None
                 if result["outcome"] == "PASS" and not refs:
                     return None
@@ -469,8 +477,9 @@ class OrchestratorV2:
             worker_results = evaluation.get("worker_results")
             expected_workers = {w["worker_id"] for w in workers}
             supplied = [r.get("worker_id") for r in worker_results if isinstance(r, dict)] if isinstance(worker_results, list) else []
-            if (not isinstance(worker_results, list) or len(supplied) != len(set(supplied))
-                    or set(supplied) != expected_workers):
+            if (not isinstance(worker_results, list) or any(not isinstance(r, dict) for r in worker_results)
+                    or any(not isinstance(wid, str) or not wid for wid in supplied)
+                    or len(supplied) != len(set(supplied)) or set(supplied) != expected_workers):
                 decision, reasons = "INCOMPLETE", ["WORKER_RESULT_SET_INCOMPLETE_OR_UNBOUND"]
             else:
                 accepted_workers = 0

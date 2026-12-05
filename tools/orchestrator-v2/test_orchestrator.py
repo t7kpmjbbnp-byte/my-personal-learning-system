@@ -263,6 +263,13 @@ class OrchestratorV2Tests(unittest.TestCase):
         with self.assertRaises(OrchestrationError):
             self.o.submit_evidence("p1","w1",env,payload)
 
+    def test_malformed_evaluator_ids_fail_closed(self):
+        self.start_pair(); self.submit("w1","s1","ev1"); self.submit("w2","s2","ev2")
+        def malformed(task,workers,evidence):
+            return {"criteria_results":[{"criterion_id":["not","hashable"],"outcome":"PASS","evidence_ids":["ev1"]}]}
+        result=self.o.verify_attempt("p1","t1",lambda e:True,malformed,"test")
+        self.assertEqual(result["decision"],"INCOMPLETE")
+
     def test_event_log_is_append_only(self):
         with self.assertRaises(Exception):
             self.o.db.execute("UPDATE events SET event_type='tampered' WHERE event_id=1")
