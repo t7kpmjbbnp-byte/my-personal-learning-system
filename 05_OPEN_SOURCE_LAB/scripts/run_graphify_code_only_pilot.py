@@ -35,13 +35,13 @@ def main() -> int:
     if version.returncode:
         raise SystemExit("Graphify is not installed.\n" + version.stdout)
 
-    # Scan the repository itself, not a hand-maintained list of folders.
-    # --code-only keeps learner records, medical PDFs, images and other
-    # non-code corpus material out of this code graph; .gitignore is honored.
+    # Scan the whole checkout, not a hand-maintained allowlist. Keep the graph
+    # focused on authored source by excluding the vendored minified renderer.
     started = time.perf_counter()
     build = run([
         sys.executable, "-m", "graphify", "extract", str(root),
         "--code-only", "--force", "--out", str(output), "--timing",
+        "--exclude", "03_KNOWLEDGE_GRAPH/vendor/**",
     ])
     elapsed = time.perf_counter() - started
     (output / "build.log").write_text(build.stdout, encoding="utf-8")
@@ -56,6 +56,14 @@ def main() -> int:
     edges = graph.get("links", graph.get("edges", []))
     if not nodes:
         raise SystemExit("Graphify produced an empty graph; refusing to publish an empty map.")
+
+    # Produce the report and named structural communities without a model call.
+    cluster = run([
+        sys.executable, "-m", "graphify", "cluster-only", str(output), "--no-label",
+    ])
+    (output / "cluster.log").write_text(cluster.stdout, encoding="utf-8")
+    if cluster.returncode:
+        raise SystemExit(f"Graphify clustering/report failed (exit {cluster.returncode}). See {output / 'cluster.log'}")
 
     # Export Graphify's own interactive force-directed viewer.
     export = run([
@@ -72,8 +80,11 @@ def main() -> int:
         output / "graph.html",
     ]
     html_path = next((p for p in html_candidates if p.is_file()), None)
+    report_path = output / "graphify-out" / "GRAPH_REPORT.md"
     if html_path is None:
         raise SystemExit("Graphify export command succeeded but graph.html was not found.")
+    if not report_path.is_file():
+        raise SystemExit("Graphify cluster-only completed but GRAPH_REPORT.md was not found.")
 
     source_files = sorted({
         str(n.get("source_file", "")).replace("\\", "/")
@@ -92,11 +103,15 @@ def main() -> int:
         f"- Edges: {len(edges)}",
         f"- Native viewer: {html_path.name}",
         "- Scope: complete Git checkout, Graphify-supported code files only; repository ignore rules honored.",
+        "- Excluded: vendored minified Three.js bundle to reduce third-party noise.",
         "- Excluded by mode: learner progress, medical/source PDFs, images and other non-code content.",
-        "- No LLM/API key used for code AST extraction.",
+        "- No LLM/API key used for code AST extraction, clustering or HTML export.",
         "",
         "## Graphify build output",
         *[f"    {line}" for line in build.stdout[-10000:].splitlines()],
+        "",
+        "## Clustering/report output",
+        *[f"    {line}" for line in cluster.stdout[-5000:].splitlines()],
         "",
         "## HTML export output",
         *[f"    {line}" for line in export.stdout[-5000:].splitlines()],
@@ -110,6 +125,7 @@ def main() -> int:
     print(f"Nodes: {len(nodes)} | Edges: {len(edges)}")
     print(f"Build: {elapsed:.2f}s")
     print(f"Native HTML: {html_path}")
+    print(f"Graph report: {report_path}")
     return 0
 
 if __name__ == "__main__":
