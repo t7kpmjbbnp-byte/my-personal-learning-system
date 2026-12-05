@@ -50,12 +50,14 @@ Direct source inspection at `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798
 | Harness Swarm runtime command | `RuntimeCommand::Swarm` returns status/config/member data; it is status-oriented, not a typed spawn/list/await/stop command set | Not sufficient for lifecycle control |
 | Internal Swarm protocol | Typed `CommSpawn`, `CommList`, `CommAwaitMembers`, `CommStop`, `CommReport`, and related requests exist in `jcode-protocol` | Native lifecycle exists, but is not exported as typed Harness requests |
 | Spawn identity | `CommSpawn` accepts `request_nonce`; successful response returns server-generated `new_session_id` | Preserve exact server ID and test nonce dedupe |
-| Mutation recovery | `swarm_mutation_state.rs` persists mutation state/final responses and serializes in-flight duplicate handling | Useful native idempotency primitive; verify crash windows and TTL before relying on it |
-| Await identity | Internal await state persists and derives a dependency ID; public tool response currently returns human-readable summary containing the ID | Add typed `dependency_id` to the Harness response; never parse prose |
-| Worker reports | `CommReport` accepts structured status/message/validation/follow-up/tldr fields | A report exists, but it is not automatically a cryptographically authenticated artifact |
+| Mutation recovery | `swarm_mutation_state.rs` hashes coordinator + action + spawn parameters (including request nonce), persists final responses, and joins in-flight duplicate calls | Final-response replay TTL is only **30 seconds**; pending state TTL is **30 minutes**. This is not a durable long-term idempotency ledger |
+| Await identity | Internal `CommAwaitMembersResponse` is typed (`completed`, member snapshots, summary, `background_started`) but has no `dependency_id`; await state derives/persists the dependency ID and the public tool summary carries it as prose | Add typed `dependency_id` to the Harness response; never parse prose |
+| Worker reports | `CommReport` accepts structured status/message/validation/follow-up/tldr fields; `CommReportResponse` returns status/message | A report exists, but it is not automatically a cryptographically authenticated artifact |
 | Windows transport | Harness bridge uses transport abstraction with Unix sockets and Windows named pipes | Preserve this abstraction and add Windows CI |
 
 The gap is therefore **not absence of native Swarm functionality**. The gap is that the stable public Harness API v1.11 does not expose the internal typed lifecycle requests and responses. The approved proposal to add a minor-version API (v1.12) remains a reasonable path, subject to upstream source tests and compatibility review.
+
+The native spawn replay implementation is useful but narrower than the Orchestrator needs: its mutation key includes the coordinator session, action, swarm ID, lane, working directory, initial message, request nonce, spawn mode, effort, model and label. Persisted final responses expire after 30 seconds; pending mutation records expire after 30 minutes. The adapter must not assume a timeout followed by a long restart is protected by that short replay cache. A v1.12 extension should accept the Orchestrator's stable idempotency key and persist the key-to-worker-session mapping for a retention period aligned with the Orchestrator's retry/audit horizon. Prove this with a daemon restart and a duplicate spawn test.
 
 The native `request_nonce` and persisted mutation state are promising but must not be assumed to provide an Orchestrator-controlled idempotency key with the exact semantics required. Inspect how the nonce contributes to the mutation key, its persistence TTL, and crash behavior; then prove duplicate spawn after daemon restart against a real pinned runtime.
 
@@ -95,7 +97,7 @@ Every method should return typed values/errors, preserve opaque server-generated
 - Canonical source is resolved for the Swarm adapter: `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798623e` (MIT). The separate `cnjack/jcode` pilot is not the target runtime.
 - Add a public minor-version API with capability negotiation and typed Swarm operations, preserving existing API clients.
 - Add typed `dependency_id`; remove any need to parse IDs from assistant prose.
-- Prove idempotent spawn across client timeout/restart and coordinator restart.
+- Extend/verify spawn dedupe beyond the native 30-second final-response TTL; prove idempotent spawn across client timeout, daemon restart and coordinator restart.
 - Prove list/await/report/stop authorization and cross-session rejection.
 - Prove wait completion and timeout are distinct and never set Orchestrator Task success.
 - Run serialization, API compatibility, integration, crash/restart, duplicate request, and Windows named-pipe tests against a real JCode server.
