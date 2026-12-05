@@ -1,16 +1,20 @@
 """Tests for the optional Ed25519 verifier (install its requirements file)."""
+import importlib.util
 import tempfile
 import threading
 import unittest
 from pathlib import Path
 
-from nacl.signing import SigningKey
+NACL_AVAILABLE = importlib.util.find_spec("nacl") is not None
+if NACL_AVAILABLE:
+    from nacl.signing import SigningKey
+    from ed25519_approval_verifier import (
+        Ed25519ApprovalVerifier, canonical_payload,
+    )
 
-from ed25519_approval_verifier import (
-    Ed25519ApprovalVerifier, canonical_payload,
-)
 
 
+@unittest.skipUnless(NACL_AVAILABLE, "install optional PyNaCl extra to run Ed25519 tests")
 class Ed25519ApprovalVerifierTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
