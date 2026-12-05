@@ -72,17 +72,22 @@ async def exercise(server_dir: Path, repo_root: Path) -> dict[str, str]:
             churn = await call("file_churn", {"days": 365})
             cochange = await call("co_change", {"file": source, "days": 365})
 
-            if "sync-worker/test/api.test.js" not in dependents:
-                raise RuntimeError("get_dependents did not surface Worker API tests")
-            if "sync-worker/test/api.test.js" not in impact:
-                raise RuntimeError("impact_analysis did not surface Worker API tests")
+            # path.relative uses native separators on Windows; normalize only
+            # for assertions so the same evidence check works on both OSes.
+            dependents_normalized = dependents.replace("\\", "/")
+            impact_normalized = impact.replace("\\", "/")
+            multi_normalized = multi.replace("\\", "/")
+            if "sync-worker/test/api.test.js" not in dependents_normalized:
+                raise RuntimeError(f"get_dependents did not surface Worker API tests: {dependents[:1200]}")
+            if "sync-worker/test/api.test.js" not in impact_normalized:
+                raise RuntimeError(f"impact_analysis did not surface Worker API tests: {impact[:1200]}")
             if "Files:" not in overview or "Dependencies:" not in overview:
                 raise RuntimeError("project_overview did not return project totals")
             if ".candidate" in overview or "codebase-graph-mcp" in overview:
                 raise RuntimeError("candidate checkout contaminated the target repository graph")
             if ".candidate" in cycles or "codebase-graph-mcp" in cycles:
                 raise RuntimeError("cycle report contains candidate fixture files, not target-repository cycles")
-            if "sync-worker/src/index.js" not in multi:
+            if "sync-worker/src/index.js" not in multi_normalized:
                 raise RuntimeError("multi_file_impact did not identify changed source file")
 
             atlas_dir = repo_root / ".codebase-graph-eval-atlas"
