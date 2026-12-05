@@ -23,7 +23,7 @@ async def exercise(root: Path) -> dict[str, str]:
 
     params = StdioServerParameters(
         command="npx",
-        args=["--yes", "gitnexus@1.6.12", "mcp"],
+        args=["--yes", "gitnexus@1.6.13-rc.256", "mcp"],
         cwd=str(root),
         env={**os.environ, "CI": "1", "GITNEXUS_MCP_DEFAULT_MAX_TOKENS": "6000"},
     )
