@@ -13,7 +13,7 @@ permissions:
 jobs:
   synthetic-contract-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,3 +29,57 @@ jobs:
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/event-store.conformance.test.mjs
       - name: Run simulated Durable Object adapter conformance tests
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-event-store.conformance.test.mjs
+      - name: Run isolated local Workers runtime and restart-persistence test
+        shell: bash
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -euo pipefail
+          persist_dir="${RUNNER_TEMP}/event-inbox-do-persist"
+          log_file="${RUNNER_TEMP}/event-inbox-wrangler.log"
+          config="05_OPEN_SOURCE_LAB/event-inbox/cloudflare-runtime/wrangler.jsonc"
+          smoke="05_OPEN_SOURCE_LAB/event-inbox/cloudflare-runtime/smoke.mjs"
+          port=8791
+
+          start_worker() {
+            npx --yes wrangler@4 dev --local --config "$config" \
+              --ip 127.0.0.1 --port "$port" --persist-to "$persist_dir" \
+              --show-interactive-dev-session=false >"$log_file" 2>&1 &
+            echo $!
+          }
+
+          wait_for_worker() {
+            for attempt in $(seq 1 90); do
+              if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then
+                return 0
+              fi
+              if ! kill -0 "$worker_pid" 2>/dev/null; then
+                cat "$log_file"
+                return 1
+              fi
+              sleep 1
+            done
+            cat "$log_file"
+            echo "Local Wrangler runtime did not become ready in 90 seconds."
+            return 1
+          }
+
+          stop_worker() {
+            kill "$worker_pid" 2>/dev/null || true
+            wait "$worker_pid" 2>/dev/null || true
+            sleep 2
+          }
+
+          worker_pid="$(start_worker)"
+          cleanup() {
+            stop_worker
+          }
+          trap cleanup EXIT
+
+          wait_for_worker
+          node "$smoke" seed
+          stop_worker
+
+          worker_pid="$(start_worker)"
+          wait_for_worker
+          node "$smoke" verify
