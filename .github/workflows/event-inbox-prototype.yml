@@ -25,6 +25,8 @@ jobs:
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/github-event-inbox.test.mjs
       - name: Run shared synchronous integrity-chain primitive tests
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-chain.test.mjs
+      - name: Run signed checkpoint and external anchor contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-checkpoint.test.mjs
       - name: Run normalized evidence and local-only boundary tests
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-evidence-validation.test.mjs
       - name: Run durable SQLite inbox and recovery tests
