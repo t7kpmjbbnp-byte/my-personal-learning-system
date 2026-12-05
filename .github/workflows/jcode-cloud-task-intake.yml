@@ -1,6 +1,6 @@
 name: JCode cloud task intake (read-only Swarm plan)
 
-run-name: JCode task #${{ github.run_number }} · ${{ inputs.task_scope }}
+run-name: 'JCode task #${{ github.run_number }} · ${{ inputs.task_scope }}'
 
 on:
   workflow_dispatch:
@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p task-intake
+          mkdir -p "$RUNNER_TEMP/task-intake"
           python - <<'PY'
           import datetime, json, os, re
           from pathlib import Path
@@ -92,7 +92,7 @@ jobs:
               "worker_count": 0,
               "created_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
           }
-          Path("task-intake/task-manifest.json").write_text(
+          Path(os.environ["RUNNER_TEMP"], "task-intake", "task-manifest.json").write_text(
               json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
           )
           print("Task validated. Execution is limited to a read-only plan; no repository writes are permitted.")
@@ -230,8 +230,9 @@ jobs:
           from pathlib import Path
 
           root = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence"
+          root.mkdir(parents=True, exist_ok=True)
           log = root / "jcode-swarm.ndjson"
-          manifest_path = Path("task-intake/task-manifest.json")
+          manifest_path = Path(os.environ["RUNNER_TEMP"], "task-intake", "task-manifest.json")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {
               "schema_version": 2, "task_id": os.environ["TASK_ID"], "scope": os.environ["TASK_SCOPE"]
           }
@@ -370,7 +371,7 @@ jobs:
         with:
           name: jcode-cloud-task-${{ github.run_id }}
           path: |
-            task-intake/task-manifest.json
+            ${{ runner.temp }}/task-intake/task-manifest.json
             ${{ runner.temp }}/swarm-evidence/
             ${{ runner.temp }}/ollama.log
             ${{ runner.temp }}/ollama-models.txt
