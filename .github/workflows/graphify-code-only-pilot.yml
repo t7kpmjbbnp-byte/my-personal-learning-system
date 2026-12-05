@@ -28,6 +28,8 @@ jobs:
           node-version: "22"
       - name: Run Graphify schema adapter tests
         run: node --test tests/graphify-code-intelligence.test.cjs
+      - name: Test self-contained operational map builder
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_build_operational_map.py"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
