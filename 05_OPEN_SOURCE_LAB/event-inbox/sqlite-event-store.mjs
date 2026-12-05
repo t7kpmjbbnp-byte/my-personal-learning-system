@@ -98,7 +98,10 @@ export class SqliteEventStore {
     const meta = this.db.prepare("SELECT baseline_state FROM event_integrity_meta WHERE id = 1").get();
     if (meta?.baseline_state === "unanchored") throw new Error("legacy evidence baseline is unanchored; checkpointed migration is required");
     return appendIntegrityLedger({
-      getHead: () => this.db.prepare("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1").get(),
+      getRecords: () => this.db.prepare("SELECT sequence, kind, occurred_at, payload_json, previous_hash, record_hash FROM event_integrity_ledger ORDER BY sequence").all().map((row) => ({
+        sequence: row.sequence, kind: row.kind, occurredAt: row.occurred_at,
+        payload: JSON.parse(row.payload_json), previousHash: row.previous_hash, recordHash: row.record_hash
+      })),
       insert: (record) => this.db.prepare(
         "INSERT INTO event_integrity_ledger(sequence, kind, occurred_at, payload_json, previous_hash, record_hash) VALUES (?, ?, ?, ?, ?, ?)"
       ).run(record.sequence, record.kind, record.occurredAt, JSON.stringify(record.payload), record.previousHash, record.recordHash)
