@@ -64,8 +64,8 @@ test("reclaims an expired task lease after process restart and records attempts"
   const claimB = restarted.claimNext("worker-B", { now: "2026-12-05T04:00:02.000Z", leaseMs: 100 });
   assert.equal(claimB.lease_owner, "worker-B");
   assert.equal(claimB.attempts, 2);
-  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-A").reason, "claim_not_owned");
-  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-B").status, "review_required");
+  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-A", claimA.lease_token).reason, "claim_not_owned");
+  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-B", claimB.lease_token).status, "review_required");
 });
 
 test("concurrent duplicate deliveries commit only one event", async (t) => {
@@ -114,4 +114,83 @@ test("rejects malformed normalized evidence and missing raw body", (t) => {
   assert.deepEqual(store.accept(event, ""), {
     status: "rejected", reason: "event_or_raw_body_invalid"
   });
+});
+
+
+test("expired lease is fenced even before another worker reclaims it", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  store.accept(event, rawBody);
+  store.enqueuePending("2026-12-05T04:00:00.000Z");
+  const claim = store.claimNext("worker-A", { now: "2026-12-05T04:00:01.000Z", leaseMs: 100 });
+  const stale = store.markReviewRequired(claim.task_id, "worker-A", claim.lease_token, "2026-12-05T04:00:01.101Z");
+  assert.deepEqual(stale, { status: "blocked", reason: "claim_not_owned" });
+  assert.equal(store.snapshot().tasks[0].status, "claimed");
+});
+
+test("a reclaimed task rejects the previous fencing token even if worker ID is reused", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  store.accept(event, rawBody);
+  store.enqueuePending("2026-12-05T04:00:00.000Z");
+  const first = store.claimNext("same-worker", { now: "2026-12-05T04:00:01.000Z", leaseMs: 100 });
+  const second = store.claimNext("same-worker", { now: "2026-12-05T04:00:02.000Z", leaseMs: 100 });
+  assert.notEqual(first.lease_token, second.lease_token);
+  assert.equal(store.markReviewRequired(second.task_id, "same-worker", first.lease_token, "2026-12-05T04:00:02.001Z").reason, "claim_not_owned");
+  assert.equal(store.markReviewRequired(second.task_id, "same-worker", second.lease_token, "2026-12-05T04:00:02.002Z").status, "review_required");
+});
+
+test("receipt transaction rolls back event if initial transition append fails", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  store.db.exec("CREATE TRIGGER fail_received BEFORE INSERT ON event_transitions BEGIN SELECT RAISE(ABORT, 'injected crash boundary'); END;");
+  assert.throws(() => store.accept(event, rawBody), /injected crash boundary/);
+  assert.equal(store.snapshot().events.length, 0);
+  store.db.exec("DROP TRIGGER fail_received");
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+});
+
+test("enqueue transaction rolls back task if transition append fails", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  store.accept(event, rawBody);
+  store.db.exec("CREATE TRIGGER fail_queued BEFORE INSERT ON task_transitions BEGIN SELECT RAISE(ABORT, 'injected crash boundary'); END;");
+  assert.throws(() => store.enqueuePending(), /injected crash boundary/);
+  assert.equal(store.snapshot().tasks.length, 0);
+  store.db.exec("DROP TRIGGER fail_queued");
+  assert.deepEqual(store.enqueuePending(), { enqueued: 1 });
+});
+
+test("two coordinator workers cannot claim the same queued task", async (t) => {
+  const filename = tempDb(t);
+  const seed = new SqliteEventStore(filename);
+  seed.accept(event, rawBody);
+  seed.enqueuePending("2026-12-05T04:00:00.000Z");
+  seed.close();
+  const moduleUrl = new URL("./sqlite-event-store.mjs", import.meta.url).href;
+  const source = `
+    const { parentPort, workerData } = require("node:worker_threads");
+    import(workerData.moduleUrl).then(({ SqliteEventStore }) => {
+      const store = new SqliteEventStore(workerData.filename, { initialize: false });
+      const result = store.claimNext(workerData.workerId, { now: "2026-12-05T04:00:01.000Z", leaseMs: 5000 });
+      store.close();
+      parentPort.postMessage(result ? result.task_id : null);
+    }).catch((error) => { throw error; });
+  `;
+  const runWorker = (workerId) => new Promise((resolve, reject) => {
+    const worker = new Worker(source, { eval: true, workerData: { filename, moduleUrl, workerId } });
+    worker.once("message", resolve);
+    worker.once("error", reject);
+    worker.once("exit", (code) => { if (code !== 0) reject(new Error(`worker exited ${code}`)); });
+  });
+  const results = await Promise.all([runWorker("coordinator-A"), runWorker("coordinator-B")]);
+  assert.equal(results.filter(Boolean).length, 1);
+  assert.equal(results.filter((value) => value === null).length, 1);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.snapshot().taskTransitions.filter((row) => row.to_status === "claimed").length, 1);
 });
