@@ -60,6 +60,11 @@ export class SqliteEventStore {
       CREATE TRIGGER IF NOT EXISTS task_transitions_no_delete
         BEFORE DELETE ON task_transitions BEGIN SELECT RAISE(ABORT, 'task_transitions is append-only'); END;
     `);
+      const taskColumns = this.db.prepare("PRAGMA table_info(coordinator_tasks)").all();
+      if (!taskColumns.some((column) => column.name === "lease_token")) {
+        this.db.exec("ALTER TABLE coordinator_tasks ADD COLUMN lease_token TEXT");
+      }
+    }
   }
 
   accept(event, rawBody, receivedAt = new Date().toISOString()) {
@@ -136,6 +141,7 @@ export class SqliteEventStore {
     }
     const nowMs = Date.parse(now);
     if (!Number.isFinite(nowMs)) throw new Error("now must be a valid ISO timestamp");
+    const nowIso = new Date(nowMs).toISOString();
     const leaseUntil = new Date(nowMs + leaseMs).toISOString();
     this.db.exec("BEGIN IMMEDIATE");
     try {
@@ -143,7 +149,7 @@ export class SqliteEventStore {
         SELECT * FROM coordinator_tasks
         WHERE status = 'queued' OR (status = 'claimed' AND lease_until <= ?)
         ORDER BY created_at, task_id LIMIT 1
-      `).get(now);
+      `).get(nowIso);
       if (!task) {
         this.db.exec("COMMIT");
         return null;
@@ -154,11 +160,11 @@ export class SqliteEventStore {
         UPDATE coordinator_tasks
         SET status = 'claimed', lease_owner = ?, lease_token = ?, lease_until = ?, attempts = attempts + 1, updated_at = ?
         WHERE task_id = ?
-      `).run(workerId, leaseToken, leaseUntil, now, task.task_id);
+      `).run(workerId, leaseToken, leaseUntil, nowIso, task.task_id);
       this.db.prepare(`
         INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at)
         VALUES (?, ?, 'claimed', ?, ?, ?)
-      `).run(task.task_id, fromStatus, workerId, JSON.stringify({ leaseUntil, attempt: task.attempts + 1 }), now);
+      `).run(task.task_id, fromStatus, workerId, JSON.stringify({ leaseUntil, attempt: task.attempts + 1 }), nowIso);
       this.db.exec("COMMIT");
       return { ...task, status: "claimed", lease_owner: workerId, lease_token: leaseToken, lease_until: leaseUntil, attempts: task.attempts + 1 };
     } catch (error) {
@@ -168,21 +174,24 @@ export class SqliteEventStore {
   }
 
   markReviewRequired(taskId, workerId, leaseToken, now = new Date().toISOString()) {
+    const nowMs = Date.parse(now);
+    if (!Number.isFinite(nowMs)) throw new Error("now must be a valid ISO timestamp");
+    const nowIso = new Date(nowMs).toISOString();
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const task = this.db.prepare("SELECT * FROM coordinator_tasks WHERE task_id = ?").get(taskId);
-      if (!task || task.status !== "claimed" || task.lease_owner !== workerId || task.lease_token !== leaseToken || !task.lease_until || task.lease_until <= now) {
+      if (!task || task.status !== "claimed" || task.lease_owner !== workerId || task.lease_token !== leaseToken || !task.lease_until || Date.parse(task.lease_until) <= nowMs) {
         this.db.exec("ROLLBACK");
         return { status: "blocked", reason: "claim_not_owned" };
       }
       this.db.prepare(`
         UPDATE coordinator_tasks SET status = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL, updated_at = ?
         WHERE task_id = ?
-      `).run(TASK_REVIEW, now, taskId);
+      `).run(TASK_REVIEW, nowIso, taskId);
       this.db.prepare(`
         INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at)
         VALUES (?, 'claimed', ?, ?, '{}', ?)
-      `).run(taskId, TASK_REVIEW, workerId, now);
+      `).run(taskId, TASK_REVIEW, workerId, nowIso);
       this.db.exec("COMMIT");
       return { status: TASK_REVIEW, taskId };
     } catch (error) {
