@@ -27,6 +27,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Python for Graphify
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Build read-only Graphify code graph
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install --disable-pip-version-check graphifyy==0.9.126
+          python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
+
       - name: Install Ollama and start temporary local server
         shell: bash
         run: |
@@ -129,12 +142,96 @@ jobs:
           HOME: ${{ runner.temp }}/jcode-home
           JCODE_DEFAULT_MODE: plan
           JCODE_TASK: ${{ inputs.task }}
+          GRAPHIFY_GRAPH_PATH: ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jcode-artifacts"
           # Avoid JCode's deferred persistent-goal tool, which prompts for approval in CI.
-          export JCODE_TASK="${JCODE_TASK}"$'\n\nExecution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings.'
+          export JCODE_TASK="${JCODE_TASK}"          {
+            echo "JCode version:"
+            jcode version
+            echo
+            echo "Model: ollama/qwen2.5:3b"
+            echo "Mode: plan (read-only)"
+            echo
+            echo "===== JCODE SESSION OUTPUT ====="
+          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          # JCode v0.13.11 initializes Bubble Tea even for -p; provide a PTY in CI.
+          timeout --signal=TERM --kill-after=15s 55m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
+            | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          {
+            echo
+            echo "===== SESSION INDEX ====="
+            jcode sessions
+          } 2>&1 | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          if [ -d "$HOME/.jcode/sessions" ]; then
+            cp -R "$HOME/.jcode/sessions" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -f "$HOME/.jcode/debug.log" ]; then
+            cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Read-only pilot modified the checkout; refusing to treat this run as safe."
+            git status --short
+            exit 1
+          fi
+          echo "Read-only checkout check passed."
+
+      - name: Upload JCode session evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-readonly-pilot-evidence
+          path: |
+            ${{ runner.temp }}/jcode-artifacts/
+            ${{ runner.temp }}/sach-troi-graphify-full/
+            ${{ runner.temp }}/ollama.log
+            ${{ runner.temp }}/ollama-tool-probe-response.json
+          if-no-files-found: warn
+          retention-days: 7
+\n\nGraphify code graph: '"${GRAPHIFY_GRAPH_PATH}"          {
+            echo "JCode version:"
+            jcode version
+            echo
+            echo "Model: ollama/qwen2.5:3b"
+            echo "Mode: plan (read-only)"
+            echo
+            echo "===== JCODE SESSION OUTPUT ====="
+          } | tee "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          # JCode v0.13.11 initializes Bubble Tea even for -p; provide a PTY in CI.
+          timeout --signal=TERM --kill-after=15s 55m script -q -e -c 'jcode -p "$JCODE_TASK"' /dev/null 2>&1 \
+            | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          {
+            echo
+            echo "===== SESSION INDEX ====="
+            jcode sessions
+          } 2>&1 | tee -a "$RUNNER_TEMP/jcode-artifacts/jcode-plan.log"
+          if [ -d "$HOME/.jcode/sessions" ]; then
+            cp -R "$HOME/.jcode/sessions" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -f "$HOME/.jcode/debug.log" ]; then
+            cp "$HOME/.jcode/debug.log" "$RUNNER_TEMP/jcode-artifacts/"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Read-only pilot modified the checkout; refusing to treat this run as safe."
+            git status --short
+            exit 1
+          fi
+          echo "Read-only checkout check passed."
+
+      - name: Upload JCode session evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jcode-readonly-pilot-evidence
+          path: |
+            ${{ runner.temp }}/jcode-artifacts/
+            ${{ runner.temp }}/ollama.log
+            ${{ runner.temp }}/ollama-tool-probe-response.json
+          if-no-files-found: warn
+          retention-days: 7
+\nUse the prebuilt Graphify graph as the first navigation step for codebase questions. Run read-only commands with python -m graphify: query "<question>" --graph "$GRAPHIFY_GRAPH_PATH"; explain "<symbol-or-file>" --graph "$GRAPHIFY_GRAPH_PATH"; path "<A>" "<B>" --graph "$GRAPHIFY_GRAPH_PATH"; affected "<symbol-or-file>" --depth 2 --graph "$GRAPHIFY_GRAPH_PATH". Use only names found in the repository/graph. If Graphify returns no match or ambiguity, say so and fall back to source search. Verify important findings by reading the exact source files and tests; the graph is navigation evidence, not proof of behavior. Do not modify or rebuild the graph during this pilot.\n\nExecution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings.'
           {
             echo "JCode version:"
             jcode version
