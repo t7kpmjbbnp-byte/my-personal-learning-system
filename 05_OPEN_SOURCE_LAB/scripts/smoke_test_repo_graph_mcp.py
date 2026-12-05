@@ -72,6 +72,10 @@ async def exercise(root: Path) -> dict[str, str]:
                 ))
                 if not source.strip() or not impact.strip() or not tests.strip():
                     raise RuntimeError("source/impact/tests_for returned empty output")
+                if "sync-worker/src/index.js" not in source:
+                    raise RuntimeError("source lookup did not resolve to the Worker source file")
+                if "sync-worker/test/api.test.js" not in impact or "sync-worker/test/api.test.js" not in tests:
+                    raise RuntimeError("impact/test discovery did not surface the Worker API tests")
             else:
                 source = "SKIPPED: no symbol candidate returned by search"
                 impact = "SKIPPED: no symbol candidate returned by search"
