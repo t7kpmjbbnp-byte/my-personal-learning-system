@@ -62,20 +62,12 @@
         "node": "22.18.0 or >=24.11.0"
       },
       "evidence": [
-        "Upstream package gitnexus/package.json version 1.6.12; Node engine ^22.18.0 || >=24.11.0; 44 runtime dependencies.",
-        "Upstream LICENSE is PolyForm Noncommercial 1.0.0, not MIT or Apache-2.0.",
-        "Existing SÁCH TRỜI pilot script uses --index-only, creates a temporary isolated Git corpus, and excludes learner progress, medical PDFs, OCR, Notion exports and credentials.",
-        "Pilot queries include status, context, impact and trace for SyncWriteCoordinator-related symbols; this workflow has not been rerun as part of the latest Graphify/Atlas/repo-graph comparison.",
-        "GitNexus 1.6.12 index-only build succeeded on Linux CI without injecting AGENTS.md/CLAUDE.md or enabling embeddings.",
-        "MCP server starts and list_repos discovers the indexed SÁCH TRỜI repository.",
-        "LadybugDB FTS extension download returned HTTP 404 for the v0.18.1 Linux extension; GitNexus reports full-text/BM25 search disabled. This is a material limitation for the primary query workflow.",
-        "An initial MCP smoke attempt exposed a mismatch between current main-branch source schema and the published 1.6.12 tool schema; the test was corrected to the published tool arguments. Symbol context and impact are being tested separately.",
-        "Stable 1.6.12 Linux MCP smoke test passed for list_repos, context, impact and detect_changes (run 47545716811). Query was explicitly marked degraded because the FTS extension could not be downloaded.",
-        "Context resolved SyncWriteCoordinator to sync-worker/src/index.js and returned source text. Impact returned 17 affected symbols, risk HIGH, and surfaced sync-worker/test/api.test.js plus sync-worker/test/question-bank-api.test.js.",
-        "Upstream GitNexus issue #4065 reproduces the same exact 1.6.12 FTS URL 404; the reporter said the latest RC worked. RC 1.6.13-rc.256 is now under CI retest.",
-        "GitNexus 1.6.13-rc.256 Linux MCP smoke passed (run 47545943465): query returned keyword-only results with embeddings disabled, context resolved SyncWriteCoordinator, impact returned 37 affected symbols with HIGH risk, and detect_changes returned no changes.",
-        "RC impact surfaced sync-worker/test/api.test.js and sync-worker/test/question-bank-api.test.js; graph_integrity reported 923 unverified source-reference edges, so source/test review remains mandatory.",
-        "RC Linux no longer showed the stable 1.6.12 FTS HTTP 404; it reported no embedding vectors, expected because embeddings were disabled."
+        "GitNexus Analyzer 1.6.12 Linux index-only run: 264 files, 3,163 nodes, 6,265 edges, 105 clusters and 113 flows; index completed in 11.9 s.",
+        "GitNexus MCP stdio smoke passed for query, context, impact and diff-related tools; selected impact query reported 17 affected elements.",
+        "Critical limitation in this runner: LadybugDB FTS extension download returned HTTP 404, so full-text/BM25 search was disabled and MCP status reported DEGRADED. The smoke passing does not mean keyword search is healthy.",
+        "PolyForm Noncommercial 1.0.0 license; not suitable for commercial use without separate permission/license.",
+        "Windows first run failed due unsupported --skip-embeddings flag; workflow corrected to supported --index-only and Windows rerun is pending.",
+        "Index-only mode avoids embedding generation and generated instruction-file changes; optional embeddings/AI/editor integrations were not tested."
       ],
       "integration": {
         "adapter": false,
@@ -84,13 +76,10 @@
         "active": false
       },
       "notes": [
-        "Interesting code-intelligence candidate with CLI context, impact and trace capabilities.",
-        "Only permitted for non-commercial personal/educational use under the current PolyForm Noncommercial license.",
-        "Do not integrate into commercial or redistributed SÁCH TRỜI deployments without a license review.",
-        "Do not assume --index-only tests embeddings, AI wiki, editor integration or MCP server behavior.",
-        "Do not select as the default engine while clean installs have FTS/BM25 disabled; verify whether the extension 404 is transient/upstream before considering adoption.",
-        "Stable 1.6.12 is not selected while BM25/FTS query is degraded on clean install. Evaluate RC 1.6.13-rc.256 only after Linux and Windows CI, and do not install editor hooks or generated skills automatically.",
-        "RC 1.6.13-rc.256 is promising as an optional advanced impact/process engine, but wait for Windows CI and review the 923 unverified-edge warning. Do not replace Graphify or enable GitNexus hooks/rename automatically."
+        "Broad process/route, diff-impact, rename, and optional PDG/taint capabilities may be useful, but the first Linux smoke had FTS unavailable and keyword search degraded.",
+        "Do not use as primary map or default JCode MCP until FTS is reliably provisioned, Windows is validated, and gold-set accuracy is measured.",
+        "Restricted to non-commercial personal/educational use under PolyForm Noncommercial 1.0.0; no commercial or redistributed adoption without license review.",
+        "Index-only pilot is isolated; no learner progress, medical source PDFs, OCR, Notion exports, or credentials should be indexed."
       ]
     },
     {
@@ -161,10 +150,12 @@
         "macos": "Not independently tested"
       },
       "evidence": [
-        "Pinned Atlas source-mode MCP smoke passed: 18 tools listed; scan, context pack, impact and root-cause returned structured results.",
-        "On this checkout, Atlas scanned 333 files / 34 production modules but resolved only 1 internal dependency edge; graph health was partial/degraded.",
-        "Context pack returned symbol-ranked files and reported 74.4% token reduction in this run; impact confidence was low and root-cause had no resolved stack frames.",
-        "Upstream 62-task / 11-repository benchmark remains self-reported and was not reproduced."
+        "Pinned Atlas v1.0.6-beta.2 source-mode MCP smoke passed on Linux; 18 MCP tools were exposed.",
+        "Latest run scanned 335 files / 35 production modules, but resolved only 1 internal dependency edge; graph health was partial/degraded.",
+        "Context pack for the test task returned symbol-ranked files and reported 74.4% token reduction; confidence MEDIUM with score 95, but graph-only evidence was capped because dependency graph is degraded.",
+        "Impact analysis returned LOW confidence, no direct/indirect impact, and relied on reverse-import closure plus same-subsystem coupling.",
+        "Root-cause analysis resolved 2 of 2 supplied stack frames to sync-worker/src/index.js and returned confidence HIGH (75); this tests supplied stack-trace mapping, not autonomous incident diagnosis.",
+        "Windows runtime and personal laptop not tested; upstream 62-task / 11-repository benchmark remains self-reported and was not reproduced."
       ],
       "integration": {
         "adapter": false,
@@ -173,8 +164,9 @@
         "active": false
       },
       "notes": [
-        "Not selected as the primary dependency graph for SÁCH TRỜI because its current dependency graph is sparse and impact confidence is low.",
-        "Potential future optional context-pack assistant only if a gold-set benchmark proves value.",
+        "Not selected as the primary dependency graph for SÁCH TRỜI: only 1 internal dependency edge was resolved in this run, graph health partial/degraded, and impact confidence low.",
+        "Potential optional context-pack assistant only if a gold-set benchmark proves value; context pack is more promising than dependency/impact graph in this test.",
+        "Root-cause mapping can be useful when a real stack trace is available; supplied synthetic trace is not evidence of autonomous diagnosis.",
         "Linux source-mode smoke passed; Windows runtime and personal laptop not tested."
       ]
     },
@@ -200,13 +192,13 @@
         "macos": "Python 3.11+ documented"
       },
       "evidence": [
-        "Pinned repo-graph-mcp 0.1.0 source commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 indexed the checkout: 3,325 nodes and 9,780 edges; 111 files (61 JavaScript, 50 Python).",
-        "Index time: 1.136 s on Linux and 1.516 s on Windows.",
+        "Pinned repo-graph-mcp 0.1.0 source commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 indexed the checkout: latest Linux run 3,332 nodes and 9,800 edges across 113 files (62 JavaScript, 51 Python); 1.129 s.",
         "MCP stdio smoke passed on Linux and Windows for stats, search, source, impact and tests_for.",
-        "SyncWriteCoordinator source returned exact lines 653-692; tests_for found indirect API tests, while the direct test list for the class was empty.",
-        "Index contains 103 name-matched edges; validate relation precision against a gold set before relying on impact results.",
-        "Upstream token-saving benchmark is self-reported and was not reproduced.",
-        "Windows CI run indexed 112 files, 3,329 nodes and 9,793 edges with 0 parse errors; source, impact and tests_for MCP calls passed."
+        "Latest index breakdown: 210 classes, 804 functions, 1,283 methods, 517 symbols, 344 tests; 2,590 calls, 3,158 definitions, 608 imports, 3,078 references, 366 test edges.",
+        "103 name-matched edges; SyncWriteCoordinator resolved at sync-worker/src/index.js:654, source lines 653-692; impact and indirect API test discovery returned expected API test files.",
+        "Direct test list for the class was empty; tests_for returned indirect tests through makeEnv. Validate precision/recall against a gold set before relying on impact results.",
+        "Linux and Windows GitHub runner MCP smoke tests passed; personal laptop not tested. Current index covered JavaScript and Python.",
+        "Upstream token-saving benchmark is self-reported and was not reproduced."
       ],
       "integration": {
         "adapter": false,
