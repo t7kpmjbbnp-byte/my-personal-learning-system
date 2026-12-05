@@ -41,7 +41,8 @@ class OrchestratorV2Tests(unittest.TestCase):
             "worker_id": worker,
             "worker_session_id": session,
             "artifact": {"type": "test_report", "content_digest": digest_json(payload)},
-            "provenance": {"runtime_id": "test-runtime"},
+            "provenance": {"runtime_id": "test-runtime", "capability_context_digest": "sha256:test"},
+            "resource_versions": [],
             "signature": {"algorithm": "test-only", "key_id": "test-key", "value": "test-signature"}
         }
         self.o.submit_evidence("p1", worker, envelope, payload)
@@ -158,6 +159,15 @@ class OrchestratorV2Tests(unittest.TestCase):
         self.assertEqual(old_count, 2)
         self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM evidence_artifacts WHERE attempt_id=?",
                                            (old_attempt,)).fetchone()[0], 2)
+
+    def test_worker_timeout_does_not_complete_task(self):
+        self.start_pair()
+        self.o.timeout_worker("p1", "w1")
+        self.o.timeout_worker("p1", "w2")
+        self.assertEqual(self.o.task("p1", "t1")["status"], "COLLECTING")
+        result = self.verify()
+        self.assertEqual(result["decision"], "REJECTED")
+        self.assertEqual(self.o.task("p1", "t1")["status"], "FAILED")
 
     def test_wait_barrier_is_not_task_success(self):
         self.start_pair()
