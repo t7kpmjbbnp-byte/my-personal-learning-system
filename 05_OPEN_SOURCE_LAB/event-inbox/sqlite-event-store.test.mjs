@@ -65,7 +65,7 @@ test("reclaims an expired task lease after process restart and records attempts"
   assert.equal(claimB.lease_owner, "worker-B");
   assert.equal(claimB.attempts, 2);
   assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-A", claimA.lease_token).reason, "claim_not_owned");
-  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-B", claimB.lease_token).status, "review_required");
+  assert.equal(restarted.markReviewRequired(claimB.task_id, "worker-B", claimB.lease_token, "2026-12-05T04:00:02.050Z").status, "review_required");
 });
 
 test("concurrent duplicate deliveries commit only one event", async (t) => {
