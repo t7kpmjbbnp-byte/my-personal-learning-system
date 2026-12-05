@@ -55,7 +55,7 @@ class Ed25519ApprovalVerifierTests(unittest.TestCase):
     @property
     def scope(self):
         return {
-            "action": "stop_swarm",
+            "action": "stop",
             "coordinator_session_id": "coord-1",
             "swarm_id": "swarm-1",
         }
