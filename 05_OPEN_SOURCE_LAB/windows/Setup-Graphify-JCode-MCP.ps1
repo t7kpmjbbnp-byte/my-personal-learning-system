@@ -95,7 +95,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 & $VenvPython -m graphify cluster-only $RepoRoot --no-label
-if ($LASTEXITCODE -ne 0) { throw "Graphify clustering failed." }
+if ($LASTEXITCODE -ne 0) {
+    if (Test-Path $PreviousGraph) {
+        Copy-Item -Path $PreviousGraph -Destination $GraphJson -Force
+        Write-Warning "Graphify clustering failed; previous graph restored."
+    }
+    throw "Graphify clustering failed."
+}
 
 if (-not (Test-Path $GraphJson)) {
     throw "Graphify did not produce the expected graph file: $GraphJson"
