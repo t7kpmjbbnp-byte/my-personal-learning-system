@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 
 const TASK_REVIEW = "review_required";
@@ -31,6 +31,7 @@ export class SqliteEventStore {
         recommendation TEXT NOT NULL,
         status TEXT NOT NULL CHECK(status IN ('queued','claimed','review_required','completed','blocked')),
         lease_owner TEXT,
+        lease_token TEXT,
         lease_until TEXT,
         attempts INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,
@@ -148,33 +149,34 @@ export class SqliteEventStore {
         return null;
       }
       const fromStatus = task.status;
+      const leaseToken = randomUUID();
       this.db.prepare(`
         UPDATE coordinator_tasks
-        SET status = 'claimed', lease_owner = ?, lease_until = ?, attempts = attempts + 1, updated_at = ?
+        SET status = 'claimed', lease_owner = ?, lease_token = ?, lease_until = ?, attempts = attempts + 1, updated_at = ?
         WHERE task_id = ?
-      `).run(workerId, leaseUntil, now, task.task_id);
+      `).run(workerId, leaseToken, leaseUntil, now, task.task_id);
       this.db.prepare(`
         INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at)
         VALUES (?, ?, 'claimed', ?, ?, ?)
       `).run(task.task_id, fromStatus, workerId, JSON.stringify({ leaseUntil, attempt: task.attempts + 1 }), now);
       this.db.exec("COMMIT");
-      return { ...task, status: "claimed", lease_owner: workerId, lease_until: leaseUntil, attempts: task.attempts + 1 };
+      return { ...task, status: "claimed", lease_owner: workerId, lease_token: leaseToken, lease_until: leaseUntil, attempts: task.attempts + 1 };
     } catch (error) {
       this.db.exec("ROLLBACK");
       throw error;
     }
   }
 
-  markReviewRequired(taskId, workerId, now = new Date().toISOString()) {
+  markReviewRequired(taskId, workerId, leaseToken, now = new Date().toISOString()) {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const task = this.db.prepare("SELECT * FROM coordinator_tasks WHERE task_id = ?").get(taskId);
-      if (!task || task.status !== "claimed" || task.lease_owner !== workerId) {
+      if (!task || task.status !== "claimed" || task.lease_owner !== workerId || task.lease_token !== leaseToken || !task.lease_until || task.lease_until <= now) {
         this.db.exec("ROLLBACK");
         return { status: "blocked", reason: "claim_not_owned" };
       }
       this.db.prepare(`
-        UPDATE coordinator_tasks SET status = ?, lease_owner = NULL, lease_until = NULL, updated_at = ?
+        UPDATE coordinator_tasks SET status = ?, lease_owner = NULL, lease_token = NULL, lease_until = NULL, updated_at = ?
         WHERE task_id = ?
       `).run(TASK_REVIEW, now, taskId);
       this.db.prepare(`
