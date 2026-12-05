@@ -18,10 +18,10 @@ const payload = {
   }
 };
 function request(overrides = {}) {
-  const rawBody = JSON.stringify(overrides.payload ?? payload);
+  const rawBodyBytes = new TextEncoder().encode(JSON.stringify(overrides.payload ?? payload));
   return {
-    rawBody,
-    signature: signPayload(rawBody, secret),
+    rawBodyBytes,
+    signature: signPayload(rawBodyBytes, secret),
     deliveryId: "12345678-1234-4234-8234-123456789abc",
     eventName: "workflow_run",
     secret,
@@ -30,11 +30,13 @@ function request(overrides = {}) {
   };
 }
 
-test("accepts an authentic, allowlisted completed run", () => {
-  const result = ingestWorkflowRun(request());
+test("accepts an authentic, allowlisted completed run and returns exact-byte digest", () => {
+  const req = request();
+  const result = ingestWorkflowRun(req);
   assert.equal(result.status, "accepted");
   assert.equal(result.event.outcome, "ci_success");
   assert.equal(result.event.headSha, "a".repeat(40));
+  assert.match(result.rawBodySha256, /^[a-f0-9]{64}$/);
 });
 
 test("rejects a forged signature", () => {
@@ -73,14 +75,14 @@ test("ignores workflow events that are not completed", () => {
 });
 
 test("rejects malformed or oversized bodies before parsing", () => {
-  assert.equal(ingestWorkflowRun(request({ rawBody: " ".repeat(256001) })).reason, "invalid_body_size");
-  assert.equal(ingestWorkflowRun(request({ rawBody: "not-json" })).reason, "signature_invalid");
+  const tooLarge = new Uint8Array(256_001);
+  assert.equal(ingestWorkflowRun(request({ rawBodyBytes: tooLarge })).reason, "invalid_body_size");
+  assert.equal(ingestWorkflowRun(request({ rawBodyBytes: new Uint8Array([0xff, 0xfe]) })).reason, "signature_invalid");
 });
 
 test("blocks malformed coordinator events", () => {
   assert.deepEqual(proposeNextStep(null), { state: "blocked", reason: "event_schema_invalid", actions: [] });
 });
-
 
 test("rejects invalid delivery identifiers before processing", () => {
   assert.equal(ingestWorkflowRun(request({ deliveryId: "bad" })).reason, "invalid_delivery_id");
@@ -119,4 +121,43 @@ test("does not trust arbitrary external run URLs", () => {
   const externalUrl = { ...payload, workflow_run: { ...payload.workflow_run, html_url: "https://evil.example/steal" } };
   const result = ingestWorkflowRun(request({ payload: externalUrl }));
   assert.equal(result.event.runUrl, null);
+});
+
+test("verifies UTF-8 multibyte payload bytes without decoding before HMAC", () => {
+  const unicodePayload = { ...payload, workflow_run: { ...payload.workflow_run, name: "Kiểm thử tiêu hóa 🧪" } };
+  const req = request({ payload: unicodePayload });
+  const result = ingestWorkflowRun(req);
+  assert.equal(result.status, "accepted");
+  assert.equal(result.event.workflowName, "Kiểm thử tiêu hóa 🧪");
+});
+
+test("rejects a signature when any exact body byte changes", () => {
+  const req = request();
+  const changed = req.rawBodyBytes.slice();
+  changed[changed.length - 2] ^= 1;
+  assert.equal(ingestWorkflowRun({ ...req, rawBodyBytes: changed }).reason, "signature_invalid");
+});
+
+test("enforces maximum size in bytes, including multibyte UTF-8", () => {
+  const prefix = new TextEncoder().encode('{"padding":"');
+  const suffix = new TextEncoder().encode('"}');
+  const payloadBytes = new Uint8Array(256_001);
+  payloadBytes.set(prefix);
+  payloadBytes.set(suffix, payloadBytes.length - suffix.length);
+  assert.equal(ingestWorkflowRun(request({ rawBodyBytes: payloadBytes })).reason, "invalid_body_size");
+});
+
+test("rejects correctly signed invalid UTF-8 before JSON parsing", () => {
+  const rawBodyBytes = new Uint8Array([0x7b, 0x22, 0x78, 0x22, 0x3a, 0x22, 0xff, 0x22, 0x7d]);
+  assert.equal(ingestWorkflowRun(request({ rawBodyBytes, signature: signPayload(rawBodyBytes, secret) })).reason, "json_invalid");
+});
+
+test("requires the exact sha256 signature prefix", () => {
+  const req = request();
+  assert.equal(ingestWorkflowRun({ ...req, signature: req.signature.slice(7) }).reason, "signature_invalid");
+});
+
+test("rejects string bodies; callers must supply exact request bytes", () => {
+  const req = request();
+  assert.equal(ingestWorkflowRun({ ...req, rawBodyBytes: new TextDecoder().decode(req.rawBodyBytes) }).reason, "invalid_body_size");
 });
