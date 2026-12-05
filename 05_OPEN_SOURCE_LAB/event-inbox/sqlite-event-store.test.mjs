@@ -305,3 +305,28 @@ test("security boundary: privileged writer can rewrite an unanchored chain and r
   assert.equal(store.verifyIntegrity().valid, true);
   assert.equal(store.snapshot().events[0].repository, "attacker/rewritten");
 });
+
+
+test("legacy database history is marked unanchored and new appends fail closed", (t) => {
+  const filename = tempDb(t);
+  const { DatabaseSync } = require("node:sqlite");
+  const legacy = new DatabaseSync(filename);
+  legacy.exec(`
+    CREATE TABLE inbox_events (
+      id INTEGER PRIMARY KEY, delivery_id TEXT NOT NULL UNIQUE, run_key TEXT NOT NULL UNIQUE,
+      repository TEXT NOT NULL, head_sha TEXT NOT NULL, raw_body_sha256 TEXT NOT NULL,
+      event_json TEXT NOT NULL, received_at TEXT NOT NULL
+    );
+  `);
+  legacy.prepare(`
+    INSERT INTO inbox_events(delivery_id, run_key, repository, head_sha, raw_body_sha256, event_json, received_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(event.deliveryId, event.runKey, event.repository, event.headSha, "c".repeat(64), JSON.stringify(event), "2026-12-05T00:00:00.000Z");
+  legacy.close();
+
+  const migrated = new SqliteEventStore(filename);
+  t.after(() => migrated.close());
+  assert.deepEqual(migrated.verifyIntegrity(), { valid: false, reason: "baseline_unanchored" });
+  const second = { ...event, deliveryId: "72345678-1234-4234-8234-123456789abc", runKey: "owner/repo:123457:1", runId: 123457 };
+  assert.throws(() => migrated.acceptVerifiedEvent(second, "d".repeat(64)), /baseline is unanchored/);
+});
