@@ -98,3 +98,11 @@ considered.
 - These controls are a local prototype. The registered request still must be
   created by a trusted Orchestrator path, and the injected signature verifier
   must be replaced by an authenticated production verifier before use.
+
+## JCode adapter readiness
+
+The post-recovery assessment is recorded in
+`docs/architecture/JCODE_ADAPTER_READINESS_REVIEW.md`. The current decision is
+NO-GO for a real Swarm adapter until the canonical upstream source/commit is
+reconciled and typed, version-negotiated Swarm operations are publicly available.
+The read-only Plan-mode pilot is not evidence of real Swarm integration.
