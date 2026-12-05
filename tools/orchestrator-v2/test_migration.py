@@ -87,7 +87,7 @@ class MigrationTests(unittest.TestCase):
                 "SELECT payload_json FROM legacy_records WHERE source_table='workers' AND record_key='w1'"
             ).fetchone()
             self.assertEqual(json.loads(legacy_worker["payload_json"])["original_row"]["status"], "RUNNING")
-            self.assertEqual(v2.worker("p1", "w1")["status"], "STOPPED")
+            self.assertEqual(v2.db.execute("SELECT status FROM workers WHERE worker_id='w1'").fetchone()["status"], "STOPPED")
             self.assertEqual(v2.event_count("p1"), 6)
             self.assertEqual(v2.db.execute("SELECT COUNT(*) FROM legacy_records WHERE source_table='idempotency'").fetchone()[0],2)
             v2.close()
