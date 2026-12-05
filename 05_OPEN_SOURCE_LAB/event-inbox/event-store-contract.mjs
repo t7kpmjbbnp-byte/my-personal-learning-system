@@ -33,6 +33,7 @@ export function registerEventStoreContractTests({ test, assert, createStore, cre
     const snapshot = store.snapshot();
     assert.equal(snapshot.events.length, 1);
     assert.equal(snapshot.events[0].raw_body_sha256, digest);
+    assert.deepEqual(store.verifyIntegrity().valid, true);
   });
 
   test("contract: rejects malformed evidence digests and event identities", (t) => {
@@ -58,6 +59,7 @@ export function registerEventStoreContractTests({ test, assert, createStore, cre
     assert.deepEqual(restarted.enqueuePending("2026-12-05T05:00:02.000Z"), { enqueued: 0 });
     assert.equal(restarted.snapshot().tasks.length, 1);
     assert.equal(restarted.snapshot().tasks[0].status, "queued");
+    assert.equal(restarted.verifyIntegrity().valid, true);
   });
 
   test("contract: only the current unexpired lease token can complete review handoff", (t) => {
@@ -82,5 +84,6 @@ export function registerEventStoreContractTests({ test, assert, createStore, cre
       store.markReviewRequired(second.task_id, "worker-B", second.lease_token, "2026-12-05T05:00:02.020Z"),
       { status: "review_required", taskId: second.task_id }
     );
+    assert.equal(store.verifyIntegrity().valid, true);
   });
 }
