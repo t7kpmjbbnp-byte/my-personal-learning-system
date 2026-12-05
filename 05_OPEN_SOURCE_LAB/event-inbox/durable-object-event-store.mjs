@@ -117,7 +117,10 @@ export class DurableObjectEventStore {
     const meta = this.rows("SELECT baseline_state FROM event_integrity_meta WHERE id = 1")[0];
     if (meta?.baseline_state === "unanchored") throw new Error("legacy evidence baseline is unanchored; checkpointed migration is required");
     return appendIntegrityLedger({
-      getHead: () => this.rows("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1")[0],
+      getRecords: () => this.rows("SELECT sequence, kind, occurred_at, payload_json, previous_hash, record_hash FROM event_integrity_ledger ORDER BY sequence").map((row) => ({
+        sequence: row.sequence, kind: row.kind, occurredAt: row.occurred_at,
+        payload: JSON.parse(row.payload_json), previousHash: row.previous_hash, recordHash: row.record_hash
+      })),
       insert: (record) => this.sql.exec(
         "INSERT INTO event_integrity_ledger(sequence, kind, occurred_at, payload_json, previous_hash, record_hash) VALUES (?, ?, ?, ?, ?, ?)",
         record.sequence, record.kind, record.occurredAt, JSON.stringify(record.payload), record.previousHash, record.recordHash
