@@ -386,3 +386,19 @@ class OrchestratorV2:
             self.db.execute("UPDATE workers SET status='STOPPED',updated_at=? WHERE worker_id=?", (now, worker_id))
             self._event(project_id, "worker", worker_id, "WORKER_STOPPED")
             # Stopping one worker never changes the Task's terminal status.
+
+            pass
+
+    def task(self, project_id, task_id):
+        return dict(self._task(project_id, task_id))
+
+    def workers_for_attempt(self, project_id, task_id):
+        task = self._task(project_id, task_id)
+        if not task["active_attempt_id"]:
+            return []
+        return [dict(r) for r in self.db.execute(
+            "SELECT * FROM workers WHERE project_id=? AND attempt_id=? ORDER BY created_at,worker_id",
+            (project_id, task["active_attempt_id"]))]
+
+    def event_count(self, project_id):
+        return self.db.execute("SELECT COUNT(*) FROM events WHERE project_id=?", (project_id,)).fetchone()[0]
