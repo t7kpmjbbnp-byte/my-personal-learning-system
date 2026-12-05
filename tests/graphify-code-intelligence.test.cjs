@@ -9,6 +9,7 @@ const {
 
 const fixture = {
   built_at_commit: "0123456789abcdef0123456789abcdef01234567",
+  graph: { schema_version: 1, graphify_version: "0.9.124" },
   nodes: [
     { id: "auth_login", label: "login()", source_file: "src/auth.js", source_location: "L12", file_type: "code", community: 3, community_name: "Community 3" },
     { id: "auth_validate", label: "validate()", source_file: "src/auth.js", source_location: "L31", file_type: "code", community: 3, community_name: "Community 3" },
@@ -33,6 +34,7 @@ test("normalizes Graphify native source, community, relation and confidence fiel
   assert.equal(graph.links[0].relation, "calls");
   assert.equal(graph.links[2].confidence, "INFERRED");
   assert.equal(graph.meta.builtAtCommit, fixture.built_at_commit);
+  assert.equal(graph.meta.graphVersion, "0.9.124");
 });
 
 test("aggregates multiple symbols per file and reports missing files as unknown", () => {
