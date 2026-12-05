@@ -59,7 +59,7 @@ This preserves the simple workflow-oriented map, adds source-backed code intelli
 - `command-center.html`: user-facing system map and component inspector.
 - `graphify-code-intelligence.js`: pure normalization and aggregation helpers for Graphify's real `nodes` / `links` schema.
 - `build_operational_map.py`: generates a self-contained HTML artifact by embedding a compact, code-only Graphify graph and build metadata; generated data is not committed to the repository.
-- `graphify-map.html`: advanced graph explorer; correct schema handling, community metadata, relation labels, source links, and embedded-data support.
+- Native Graphify `graph.html`: advanced code-graph view, including the existing per-community color controls. Do not maintain a second custom graph viewer.
 - JCode: local stdio MCP connection to the selected code-intelligence engine. Do not commit a project-level MCP config that silently launches third-party tools for every contributor; provide an explicit local setup guide/script instead.
 - CI: build the graph, generate the operational map artifact, run schema/unit/browser checks, and upload the artifact. Do not deploy it.
 
@@ -79,8 +79,8 @@ This preserves the simple workflow-oriented map, adds source-backed code intelli
 2. Selecting a component shows mapped/unmapped source-file counts, symbol count, direct dependency/dependent summaries, and source links with line anchors.
 3. The map displays evidence confidence and does not convert missing graph data into a “safe/no dependency” assertion.
 4. A fixture using Graphify's actual `source_file`, `source_location`, `community_name`, and `relation` fields passes tests.
-5. The advanced graph adapter correctly reads the real Graphify schema and keeps the existing system-map view intact.
-6. The generated artifact includes the operational map, advanced map, native Graphify viewer, graph report, and build metadata.
+5. The redundant custom `graphify-map.html` prototype and its schema-mismatched test are retired; the native Graphify viewer remains the only advanced graph view.
+6. The generated artifact includes the self-contained operational map, native Graphify viewer, graph report, and build metadata.
 7. JCode's local MCP setup is documented with stdio transport, read-only usage guidance, and approval preserved.
 8. Atlas and repo-graph-mcp are evaluated on the same SÁCH TRỜI tasks before any replacement decision.
 9. All changes remain on the isolated working branch; no merge or deployment occurs.
