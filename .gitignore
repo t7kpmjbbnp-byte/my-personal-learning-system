@@ -1,0 +1,3 @@
+# Local Graphify output used by the JCode MCP server.
+# The graph is regenerated from tracked source and must not be committed.
+graphify-out/
