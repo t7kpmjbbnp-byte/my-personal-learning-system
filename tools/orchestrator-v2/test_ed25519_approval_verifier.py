@@ -1,4 +1,4 @@
-"""Optional Ed25519 verifier tests, including the adapter stop trust boundary."""
+"""Optional Ed25519 verifier tests, including the adapter stop authorization boundary."""
 import importlib.util
 import tempfile
 import threading
