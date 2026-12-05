@@ -450,9 +450,10 @@ class OrchestratorV2:
 
         result_rows, policy = [], task["execution_policy"]
         if policy == "ALL_REQUIRED":
-            if any(w["status"] != "SUBMITTED" or not evidence_by_worker.get(w["worker_id"])
-                   for w in workers):
-                decision, reasons = "REJECTED", ["ALL_REQUIRED_WORKER_NOT_SUBMITTED_OR_UNVERIFIED"]
+            if any(w["status"] != "SUBMITTED" for w in workers):
+                decision, reasons = "REJECTED", ["ALL_REQUIRED_WORKER_NOT_SUBMITTED"]
+            elif any(not evidence_by_worker.get(w["worker_id"]) for w in workers):
+                decision, reasons = "INCOMPLETE", ["ALL_REQUIRED_EVIDENCE_NOT_VERIFIED"]
             else:
                 normalized = validate_results(evaluation.get("criteria_results"), valid_ids)
                 if normalized is None:
@@ -537,7 +538,7 @@ class OrchestratorV2:
                 raise OrchestrationError("retry limit reached")
             self.db.execute("UPDATE tasks SET status='PENDING',active_attempt_id=NULL,updated_at=? WHERE task_id=?",
                             (time.time(), task_id))
-            self._event(project_id, "task", task_id, "TASK_RETRY_QUEUED", {"previous_attempt_count": count})
+            self._event(project_id, "task", task_id, "TASK_RETRY_QUEUED", {"previous_attempt_count": last_number})
 
     def stop_worker(self, project_id, worker_id):
         with self.tx():

@@ -204,8 +204,11 @@ class OrchestratorV2Tests(unittest.TestCase):
     def test_any_accepted_requires_one_worker_to_pass_every_criterion(self):
         criteria=[{"criterion_id":"c1"},{"criterion_id":"c2"}]
         self.o.create_task("p1","any-task","Any",criteria,execution_policy="ANY_ACCEPTED")
-        for wid,sid,key in [("aw1","as1","ak1"),("aw2","as2","ak2")]:
-            self.o.spawn("p1","any-task",wid,sid,"coord-1",key,{"id":wid}); self.o.start("p1",wid)
+        pairs=[("aw1","as1","ak1"),("aw2","as2","ak2")]
+        for wid,sid,key in pairs:
+            self.o.spawn("p1","any-task",wid,sid,"coord-1",key,{"id":wid})
+        for wid,sid,key in pairs: self.o.start("p1",wid)
+        for wid,sid,key in pairs:
             payload={"id":wid}; row=self.o._worker("p1",wid)
             env={"schema_version":"1.0","evidence_id":"ev-"+wid,"project_id":"p1","task_id":"any-task",
                  "attempt_id":row["attempt_id"],"worker_id":wid,"worker_session_id":sid,
@@ -222,8 +225,11 @@ class OrchestratorV2Tests(unittest.TestCase):
 
     def test_quorum_counts_workers_not_artifact_count(self):
         self.o.create_task("p1","q-task","Quorum",[{"criterion_id":"c1"}],execution_policy="QUORUM",quorum_required=2)
-        for i in range(3):
-            wid=f"qw{i}"; sid=f"qs{i}"; self.o.spawn("p1","q-task",wid,sid,"coord-1",f"qk{i}",{"i":i}); self.o.start("p1",wid)
+        pairs=[(f"qw{i}",f"qs{i}",f"qk{i}") for i in range(3)]
+        for i,(wid,sid,key) in enumerate(pairs):
+            self.o.spawn("p1","q-task",wid,sid,"coord-1",key,{"i":i})
+        for wid,sid,key in pairs: self.o.start("p1",wid)
+        for i,(wid,sid,key) in enumerate(pairs):
             payload={"worker":wid}; row=self.o._worker("p1",wid)
             env={"schema_version":"1.0","evidence_id":f"qev{i}","project_id":"p1","task_id":"q-task",
                  "attempt_id":row["attempt_id"],"worker_id":wid,"worker_session_id":sid,
