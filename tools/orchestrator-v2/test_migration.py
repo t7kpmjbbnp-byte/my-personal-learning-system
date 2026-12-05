@@ -55,6 +55,7 @@ class MigrationTests(unittest.TestCase):
             v2 = OrchestratorV2(str(target))
             task = v2.task("p1", "t1")
             self.assertEqual(task["status"], "INCOMPLETE")
+            self.assertEqual(v2.event_count("p1"), 1)
             v2.create_task("p1","child","dependent",[{"criterion_id":"c1"}])
             v2.add_dependency("p1","child","t1")
             self.assertFalse(v2.dependencies_ready("p1","child"))

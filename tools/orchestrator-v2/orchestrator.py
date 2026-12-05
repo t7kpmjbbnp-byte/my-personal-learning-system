@@ -172,7 +172,7 @@ class OrchestratorV2:
                         (attempt_id, task["task_id"], next_number, "DISPATCHING", now, now))
         self.db.execute("UPDATE tasks SET active_attempt_id=?,status='DISPATCHING',updated_at=? WHERE task_id=?",
                         (attempt_id, now, task["task_id"]))
-        self._event(project_id, "attempt", attempt_id, "ATTEMPT_CREATED", {"attempt_number": count + 1})
+        self._event(project_id, "attempt", attempt_id, "ATTEMPT_CREATED", {"attempt_number": next_number})
         return attempt_id
 
     def add_dependency(self, project_id, task_id, parent_task_id):
