@@ -22,6 +22,12 @@ class FakeJCodeV112:
         return {"api_version_major": 1, "api_version_minor": 12,
                 "capabilities": ["swarm_control_v1"]}
 
+    def list_members(self, request):
+        return {"coordinator_session_id": request["coordinator_session_id"],
+                "swarm_id": request["swarm_id"],
+                "members": [{"worker_session_id": "worker-1", "status": "running",
+                             "lane_id": "lane-a"}]}
+
     def find_spawn(self, coordinator_session_id, idempotency_key):
         return self.members.get((coordinator_session_id, idempotency_key))
 
@@ -72,6 +78,30 @@ class AdapterContractTests(unittest.TestCase):
     def tearDown(self):
         self.outbox.close()
         self.tmp.cleanup()
+
+    def test_list_members_returns_typed_informational_snapshot(self):
+        result = self.adapter.list_members("coord-1", "swarm-1")
+        self.assertEqual(result["members"][0]["worker_session_id"], "worker-1")
+        self.assertTrue(result["informational_only"])
+
+    def test_list_members_rejects_wrong_swarm_binding(self):
+        class WrongSwarm(FakeJCodeV112):
+            def list_members(self, request):
+                return {"coordinator_session_id": request["coordinator_session_id"],
+                        "swarm_id": "another-swarm", "members": []}
+        adapter = JCodeHarnessAdapter(WrongSwarm(), self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.list_members("coord-1", "swarm-1")
+
+    def test_list_members_rejects_duplicate_session_ids(self):
+        class Duplicate(FakeJCodeV112):
+            def list_members(self, request):
+                member = {"worker_session_id": "worker-1", "status": "running"}
+                return {"coordinator_session_id": request["coordinator_session_id"],
+                        "swarm_id": request["swarm_id"], "members": [member, member]}
+        adapter = JCodeHarnessAdapter(Duplicate(), self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.list_members("coord-1", "swarm-1")
 
     def test_spawn_persists_exact_server_session_and_is_idempotent(self):
         first = self.adapter.spawn("coord-1", "task-1-attempt-1-worker-1", self.request)
