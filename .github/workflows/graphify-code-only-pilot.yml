@@ -37,11 +37,14 @@ jobs:
           PYTHONUTF8: "1"
         run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-pilot"
 
-      - name: Upload pilot report
+      - name: Upload graph, report and query evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: graphify-pilot-${{ matrix.os }}
-          path: ${{ runner.temp }}/sach-troi-graphify-pilot/pilot-report.md
+          path: |
+            ${{ runner.temp }}/sach-troi-graphify-pilot/graphify-out/graph.json
+            ${{ runner.temp }}/sach-troi-graphify-pilot/pilot-report.md
+            ${{ runner.temp }}/sach-troi-graphify-pilot/query.log
           if-no-files-found: warn
           retention-days: 7
