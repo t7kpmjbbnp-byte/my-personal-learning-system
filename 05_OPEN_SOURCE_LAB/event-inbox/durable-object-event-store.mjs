@@ -1,4 +1,5 @@
 import { validateNormalizedEvidence } from "./event-evidence-validation.mjs";
+import { appendIntegrityLedger, verifyIntegrityLedger } from "./event-integrity-ledger.mjs";
 
 /**
  * SQLite-backed Cloudflare Durable Object storage adapter.
@@ -32,6 +33,18 @@ export class DurableObjectEventStore {
             event_json TEXT NOT NULL,
             received_at TEXT NOT NULL
           );
+          CREATE TABLE IF NOT EXISTS event_integrity_ledger (
+            sequence INTEGER PRIMARY KEY,
+            kind TEXT NOT NULL,
+            occurred_at TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            previous_hash TEXT NOT NULL,
+            record_hash TEXT NOT NULL UNIQUE
+          );
+          CREATE TRIGGER IF NOT EXISTS event_integrity_ledger_no_update
+            BEFORE UPDATE ON event_integrity_ledger BEGIN SELECT RAISE(ABORT, 'event_integrity_ledger is append-only'); END;
+          CREATE TRIGGER IF NOT EXISTS event_integrity_ledger_no_delete
+            BEFORE DELETE ON event_integrity_ledger BEGIN SELECT RAISE(ABORT, 'event_integrity_ledger is append-only'); END;
           CREATE TABLE IF NOT EXISTS event_transitions (
             id INTEGER PRIMARY KEY,
             event_id INTEGER NOT NULL REFERENCES inbox_events(id),
@@ -86,6 +99,16 @@ export class DurableObjectEventStore {
     return this.sql.exec(query, ...bindings).toArray();
   }
 
+  appendIntegrity(kind, occurredAt, table, row) {
+    return appendIntegrityLedger({
+      getHead: () => this.rows("SELECT sequence, record_hash FROM event_integrity_ledger ORDER BY sequence DESC LIMIT 1")[0],
+      insert: (record) => this.sql.exec(
+        "INSERT INTO event_integrity_ledger(sequence, kind, occurred_at, payload_json, previous_hash, record_hash) VALUES (?, ?, ?, ?, ?, ?)",
+        record.sequence, record.kind, record.occurredAt, JSON.stringify(record.payload), record.previousHash, record.recordHash
+      )
+    }, kind, occurredAt, table, row);
+  }
+
   acceptVerifiedEvent(event, rawBodySha256, receivedAt = new Date().toISOString()) {
     if (!validateNormalizedEvidence(event, rawBodySha256, receivedAt)) {
       return { status: "rejected", reason: "event_or_digest_invalid" };
@@ -138,6 +161,8 @@ export class DurableObjectEventStore {
           "INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at) VALUES (?, NULL, 'queued', 'coordinator', '{}', ?)",
           taskId, now
         );
+        const transitionRow = this.rows("SELECT * FROM task_transitions WHERE task_id = ? ORDER BY id DESC LIMIT 1", taskId)[0];
+        this.appendIntegrity("task.transition", now, "task_transitions", transitionRow);
       }
       return { enqueued: pending.length };
     });
@@ -169,6 +194,8 @@ export class DurableObjectEventStore {
         "INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at) VALUES (?, ?, 'claimed', ?, ?, ?)",
         task.task_id, task.status, workerId, JSON.stringify({ leaseUntil, attempt: nextAttempt }), nowIso
       );
+      const transitionRow = this.rows("SELECT * FROM task_transitions WHERE task_id = ? ORDER BY id DESC LIMIT 1", task.task_id)[0];
+      this.appendIntegrity("task.transition", nowIso, "task_transitions", transitionRow);
       return {
         ...task, status: "claimed", lease_owner: workerId,
         lease_token: leaseToken, lease_until: leaseUntil, attempts: nextAttempt
@@ -194,6 +221,8 @@ export class DurableObjectEventStore {
         "INSERT INTO task_transitions(task_id, from_status, to_status, actor, detail_json, occurred_at) VALUES (?, 'claimed', 'review_required', ?, '{}', ?)",
         taskId, workerId, nowIso
       );
+      const transitionRow = this.rows("SELECT * FROM task_transitions WHERE task_id = ? ORDER BY id DESC LIMIT 1", taskId)[0];
+      this.appendIntegrity("task.transition", nowIso, "task_transitions", transitionRow);
       return { status: "review_required", taskId };
     });
   }
@@ -203,7 +232,10 @@ export class DurableObjectEventStore {
       events: this.rows("SELECT * FROM inbox_events ORDER BY id"),
       eventTransitions: this.rows("SELECT * FROM event_transitions ORDER BY id"),
       tasks: this.rows("SELECT * FROM coordinator_tasks ORDER BY created_at, task_id"),
-      taskTransitions: this.rows("SELECT * FROM task_transitions ORDER BY id")
+      taskTransitions: this.rows("SELECT * FROM task_transitions ORDER BY id"),
+      integrityLedger: this.rows("SELECT * FROM event_integrity_ledger ORDER BY sequence")
     };
   }
+
+  verifyIntegrity() { return verifyIntegrityLedger(this.snapshot()); }
 }
