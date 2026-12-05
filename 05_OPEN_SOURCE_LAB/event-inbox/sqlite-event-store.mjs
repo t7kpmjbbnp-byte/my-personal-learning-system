@@ -67,13 +67,25 @@ export class SqliteEventStore {
     }
   }
 
+  // Convenience helper for local tests. Live receivers should pass the digest
+  // of the exact raw request bytes through acceptVerifiedEvent().
   accept(event, rawBody, receivedAt = new Date().toISOString()) {
-    if (!event || event.schemaVersion !== 1 || !event.deliveryId || !event.runKey ||
-        !event.repository || !/^[a-f0-9]{40}$/i.test(event.headSha || "") ||
-        typeof rawBody !== "string" || rawBody.length === 0) {
+    if (typeof rawBody !== "string" || rawBody.length === 0) {
       return { status: "rejected", reason: "event_or_raw_body_invalid" };
     }
     const digest = createHash("sha256").update(rawBody).digest("hex");
+    return this.acceptVerifiedEvent(event, digest, receivedAt);
+  }
+
+  // Provider-neutral contract: the receiver verifies the signature and supplies
+  // only normalized evidence plus the SHA-256 digest; no raw body or secret.
+  acceptVerifiedEvent(event, rawBodySha256, receivedAt = new Date().toISOString()) {
+    if (!event || event.schemaVersion !== 1 || !event.deliveryId || !event.runKey ||
+        !event.repository || !/^[a-f0-9]{40}$/i.test(event.headSha || "") ||
+        typeof rawBodySha256 !== "string" || !/^[a-f0-9]{64}$/i.test(rawBodySha256)) {
+      return { status: "rejected", reason: "event_or_digest_invalid" };
+    }
+    const digest = rawBodySha256.toLowerCase();
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.db.prepare(
