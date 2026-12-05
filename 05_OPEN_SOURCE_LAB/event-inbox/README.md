@@ -8,7 +8,7 @@ GitHub Actions completion events should become durable, reviewable evidence and 
 
 `GitHub Actions workflow_run:completed → HTTPS webhook receiver → signature verification → repository/event allowlist → idempotency check → append-only event inbox → deterministic coordinator → review notification`
 
-Implemented here: raw-byte HMAC verification and synthetic signature/normalization contract, a local SQLite reference adapter, a provider-neutral storage contract, a Durable Object storage adapter, a local Workers-runtime test wrapper, deterministic review-task creation, leases/fencing, and conformance tests. Not implemented: live receiver, hosted Cloudflare runtime verification, external notification, ChatGPT wake-up, or any production integration.
+Implemented here: raw-byte HMAC verification and synthetic signature/normalization contract, a local SQLite reference adapter, a provider-neutral storage contract, a Durable Object storage adapter, a loopback-restricted local Workers-runtime test wrapper, deterministic review-task creation, leases/fencing, and conformance tests. Not implemented: live receiver, hosted Cloudflare runtime verification, external notification, ChatGPT wake-up, or any production integration.
 
 ## Event contract
 
@@ -23,7 +23,7 @@ Implemented here: raw-byte HMAC verification and synthetic signature/normalizati
 
 ## Storage boundary and contract
 
-The trusted receiver must verify the signature over raw bytes, decode/parse and allowlist the payload, then pass only normalized verified event data and the returned SHA-256 digest of those exact bytes. The storage adapter still trusts its caller; the current test-only HTTP wrapper is unauthenticated and must never be exposed publicly. The storage adapter must not receive the webhook secret or raw request body.
+The trusted receiver must verify the signature over raw bytes, decode/parse and allowlist the payload, then pass only normalized verified event data and the returned SHA-256 digest of those exact bytes. The storage adapter still trusts its caller; schema validation is defense-in-depth, not proof of authentication. The test-only HTTP wrapper rejects non-loopback Host URLs and CI binds Wrangler to `127.0.0.1`; this is local test containment, not an authentication mechanism, and it must never be exposed publicly. The storage adapter must not receive the webhook secret or raw request body.
 
 See [event-store-contract.md](./event-store-contract.md). The required interface is:
 
