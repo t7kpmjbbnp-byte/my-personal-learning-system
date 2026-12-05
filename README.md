@@ -7,6 +7,8 @@
 - **[Giới thiệu dự án dành cho mọi người](https://t7kpmjbbnp-byte.github.io/my-personal-learning-system/gioi-thieu-sach-troi.html)** — mục tiêu, thành phần, hành trình phát triển và giới hạn hiện tại.
 - **[Sảnh học tập SÁCH TRỜI](https://t7kpmjbbnp-byte.github.io/my-personal-learning-system/)** — giao diện bắt đầu.
 - **[Architecture Intelligence](https://t7kpmjbbnp-byte.github.io/my-personal-learning-system/command-center.html)** — khám phá hệ thống theo quy trình, chọn từng thành phần để xem chức năng, kết nối và tệp mã nguồn.
+- **[Graphify Repository Map](./03_KNOWLEDGE_GRAPH/graphify-map.html)** — bản đồ node–edge tương tác; nạp artifact `graph.json` từ GitHub Actions để xem đồ thị mã nguồn Graphify.
+- **[Kết nối Graphify với JCode](./05_OPEN_SOURCE_LAB/GRAPHIFY_JCODE_MCP_SETUP.md)** — thiết lập MCP stdio chỉ đọc trên Windows để JCode truy vấn đồ thị mã nguồn.
 
 ## Các lớp chính
 
