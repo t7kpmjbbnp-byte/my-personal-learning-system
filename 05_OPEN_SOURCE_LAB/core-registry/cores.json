@@ -121,7 +121,7 @@
       "name": "Atlas Repository Intelligence",
       "version": "v1.0.6-beta.2 source branch",
       "role": "task-aware repository context, impact analysis, test discovery",
-      "status": "candidate",
+      "status": "candidate-tested",
       "license": {
         "declared": "Apache-2.0",
         "verification": "Verified from upstream LICENSE"
@@ -140,17 +140,22 @@
       "evidence": [
         "Upstream README describes 18 MCP tools, task-oriented context packs, repo health, impact, test discovery, and error tracing.",
         "Upstream benchmark claims 62 tasks across 11 repositories; self-reported and not reproduced.",
-        "Deep code analysis is documented for Python and JavaScript/TypeScript; other languages are primarily file-level."
+        "Deep code analysis is documented for Python and JavaScript/TypeScript; other languages are primarily file-level.",
+        "CI source-mode MCP smoke test passed on the same SÁCH TRỜI checkout at upstream commit e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f (run 47544672411).",
+        "Tested atlas_scan_repo, atlas_build_context_pack, atlas_what_breaks, atlas_root_cause, and atlas_repo_health.",
+        "Atlas scanned 333 files / 34 production modules; context pack reported 74.4% token reduction for one task; synthetic source-backed stack trace resolved 2/2 frames.",
+        "Dependency graph reported only 1 resolved edge and impact analysis returned low confidence for sync-worker/src/index.js; not accepted as the primary impact engine."
       ],
       "integration": {
         "adapter": false,
-        "sandboxVerified": false,
+        "sandboxVerified": true,
         "approved": false,
         "active": false
       },
       "notes": [
         "High-priority benchmark candidate against Graphify on identical SÁCH TRỜI tasks.",
-        "Do not install the desktop app by default; evaluate source MCP mode first."
+        "Do not install the desktop app by default; evaluate source MCP mode first.",
+        "Keep as a context-pack and stack-trace triage candidate; do not trust its dependency impact analysis on this repository until the low resolved-edge count is explained."
       ]
     },
     {
@@ -158,7 +163,7 @@
       "name": "repo-graph-mcp",
       "version": "0.1.0 (Beta)",
       "role": "AST symbol graph, callers/callees, path tracing, test discovery",
-      "status": "candidate",
+      "status": "candidate-tested",
       "license": {
         "declared": "MIT",
         "verification": "Verified from upstream pyproject.toml"
@@ -177,17 +182,22 @@
       "evidence": [
         "Upstream pyproject pins version 0.1.0 and marks development status Beta.",
         "AST graph tools include symbol lookup, callers/callees, path-between, tests-for, impact, and reindex.",
-        "Upstream token-saving benchmark is self-reported and not reproduced."
+        "Upstream token-saving benchmark is self-reported and not reproduced.",
+        "CI smoke test passed on SÁCH TRỜI using pinned upstream commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 (run 47544672411).",
+        "Indexed 111 files, 3,321 nodes and 9,766 edges; no parse errors were reported.",
+        "MCP symbol search found SyncWriteCoordinator in sync-worker/src/index.js:654; source retrieval, impact and indirect test discovery returned source-backed results.",
+        "103 graph edges were name-matched rather than exactly resolved; accuracy still needs a manually reviewed gold set."
       ],
       "integration": {
         "adapter": false,
-        "sandboxVerified": false,
+        "sandboxVerified": true,
         "approved": false,
         "active": false
       },
       "notes": [
         "High-priority benchmark candidate for symbol-level call/test tracing.",
-        "Do not add as a second default MCP server unless it materially outperforms Graphify."
+        "Do not add as a second default MCP server unless it materially outperforms Graphify.",
+        "Promising focused engine for symbol/source/test navigation; do not add as a second always-on MCP server until its impact/test precision is benchmarked."
       ]
     },
     {
