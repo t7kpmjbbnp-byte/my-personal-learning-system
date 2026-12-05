@@ -1,30 +1,14 @@
 #!/usr/bin/env python3
-"""Run a privacy-bounded Graphify pilot against selected SÁCH TRỜI code only."""
+"""Build the native Graphify code graph for the complete SÁCH TRỜI checkout."""
 from __future__ import annotations
 
-import argparse
 import json
 import platform
-import shutil
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-
-ALLOWLIST = (
-    ("03_KNOWLEDGE_GRAPH", "*.js"),
-    ("04_SOURCE_ENGINE", "*.py"),
-    ("sync-worker/src", "*.js"),
-    ("sync-worker/test", "*.js"),
-)
-EXACT_FILES = ("sync-worker/package.json",)
-QUESTION = (
-    "Show the callers, callees, and test files connected to authentication, "
-    "event validation, and the write coordinator in the Cloudflare sync worker."
-)
-SEEDS = ("SyncWriteCoordinator", "validateEventInput()", "verifySessionToken()")
-
 
 def run(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
@@ -32,21 +16,8 @@ def run(args: list[str]) -> subprocess.CompletedProcess[str]:
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
     )
 
-
-def selected_files(root: Path) -> list[Path]:
-    found: set[Path] = set()
-    for folder, pattern in ALLOWLIST:
-        base = root / folder
-        if base.is_dir():
-            found.update(p for p in base.glob(pattern) if p.is_file() and not p.is_symlink())
-    for rel in EXACT_FILES:
-        p = root / rel
-        if p.is_file() and not p.is_symlink():
-            found.add(p)
-    return sorted(found)
-
-
 def main() -> int:
+    import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -58,40 +29,23 @@ def main() -> int:
         raise SystemExit(f"Not a Git checkout: {root}")
     if output == root or root in output.parents:
         raise SystemExit("Output directory must be outside the repository checkout.")
-
-    files = selected_files(root)
-    if not files:
-        raise SystemExit("The allowlist matched zero code files; refusing an empty run.")
-
-    input_dir = output / "input"
-    if input_dir.exists():
-        shutil.rmtree(input_dir)
-    input_dir.mkdir(parents=True)
-    copied: list[str] = []
-    for source in files:
-        rel = source.relative_to(root)
-        target = input_dir / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source, target)
-        copied.append(rel.as_posix())
-
     output.mkdir(parents=True, exist_ok=True)
-    graphify_out = output / "graphify-out"
-    if graphify_out.exists():
-        shutil.rmtree(graphify_out)
-    version = run([sys.executable, "-m", "graphify", "--version"])
-    if version.returncode != 0:
-        raise SystemExit("Graphify is not installed in this Python environment.\n" + version.stdout)
 
+    version = run([sys.executable, "-m", "graphify", "--version"])
+    if version.returncode:
+        raise SystemExit("Graphify is not installed.\n" + version.stdout)
+
+    # Scan the repository itself, not a hand-maintained list of folders.
+    # --code-only keeps learner records, medical PDFs, images and other
+    # non-code corpus material out of this code graph; .gitignore is honored.
     started = time.perf_counter()
     build = run([
-        sys.executable, "-m", "graphify", "extract", str(input_dir),
-        "--code-only", "--no-cluster", "--no-gitignore",
-        "--out", str(output), "--timing",
+        sys.executable, "-m", "graphify", "extract", str(root),
+        "--code-only", "--force", "--out", str(output), "--timing",
     ])
     elapsed = time.perf_counter() - started
     (output / "build.log").write_text(build.stdout, encoding="utf-8")
-    if build.returncode != 0:
+    if build.returncode:
         raise SystemExit(f"Graphify extraction failed (exit {build.returncode}). See {output / 'build.log'}")
 
     graph_path = output / "graphify-out" / "graph.json"
@@ -101,57 +55,62 @@ def main() -> int:
     nodes = graph.get("nodes", [])
     edges = graph.get("links", graph.get("edges", []))
     if not nodes:
-        raise SystemExit("Graphify produced an empty graph; pilot fails.")
+        raise SystemExit("Graphify produced an empty graph; refusing to publish an empty map.")
 
-    query = run([
-        sys.executable, "-m", "graphify", "query", QUESTION,
-        *[arg for seed in SEEDS for arg in ("--seed", seed)],
-        "--graph", str(graph_path), "--budget", "2604",
+    # Export Graphify's own interactive force-directed viewer.
+    export = run([
+        sys.executable, "-m", "graphify", "export", "html",
+        "--graph", str(graph_path),
     ])
-    (output / "query.log").write_text(query.stdout, encoding="utf-8")
-    if query.returncode != 0:
-        raise SystemExit(f"Graphify query failed (exit {query.returncode}). See {output / 'query.log'}")
+    (output / "export-html.log").write_text(export.stdout, encoding="utf-8")
+    if export.returncode:
+        raise SystemExit(f"Graphify HTML export failed (exit {export.returncode}). See {output / 'export-html.log'}")
 
+    html_candidates = [
+        output / "graphify-out" / "graph.html",
+        graph_path.parent / "graph.html",
+        output / "graph.html",
+    ]
+    html_path = next((p for p in html_candidates if p.is_file()), None)
+    if html_path is None:
+        raise SystemExit("Graphify export command succeeded but graph.html was not found.")
+
+    source_files = sorted({
+        str(n.get("source_file", "")).replace("\\", "/")
+        for n in nodes if isinstance(n, dict) and n.get("source_file")
+    })
     report = [
-        "# SÁCH TRỜI — Graphify code-only pilot",
+        "# SÁCH TRỜI — Full-repository Graphify code graph",
         "",
-        f"- Timestamp (UTC): {datetime.now(timezone.utc).isoformat()}",
+        f"- Generated (UTC): {datetime.now(timezone.utc).isoformat()}",
         f"- Platform: {platform.platform()}",
         f"- Python: {platform.python_version()}",
         f"- Graphify: {version.stdout.strip()}",
-        f"- Build duration: {elapsed:.2f} seconds",
-        f"- Input files: {len(copied)}",
-        f"- Graph nodes: {len(nodes)}",
-        f"- Graph edges: {len(edges)}",
-        "- Mode: --code-only --no-cluster (no LLM semantic extraction; clustering deferred)",
-        "- Data boundary: only allowlisted .js, .py, and sync-worker/package.json files were copied",
-        "",
-        "## Included files",
-        *[f"- {name}" for name in copied],
+        f"- Build duration: {elapsed:.2f}s",
+        f"- Indexed source files represented in graph: {len(source_files)}",
+        f"- Nodes: {len(nodes)}",
+        f"- Edges: {len(edges)}",
+        f"- Native viewer: {html_path.name}",
+        "- Scope: complete Git checkout, Graphify-supported code files only; repository ignore rules honored.",
+        "- Excluded by mode: learner progress, medical/source PDFs, images and other non-code content.",
+        "- No LLM/API key used for code AST extraction.",
         "",
         "## Graphify build output",
-        *[f"    {line}" for line in build.stdout[-12000:].splitlines()],
+        *[f"    {line}" for line in build.stdout[-10000:].splitlines()],
         "",
-        "## Graph query",
-        f"> {QUESTION}",
-        "- Seeds: " + ", ".join(SEEDS),
+        "## HTML export output",
+        *[f"    {line}" for line in export.stdout[-5000:].splitlines()],
         "",
-        *[f"    {line}" for line in query.stdout[-12000:].splitlines()],
-        "",
-        "## Limitations",
-        "- Tests deterministic code extraction and graph queries, not semantic document extraction.",
-        "- Community detection is skipped in this first Windows/Linux smoke test.",
-        "- No source PDFs, medical notes, learner progress, Notion exports, or credentials are included.",
+        "## Indexed source paths",
+        *[f"- {path}" for path in source_files],
     ]
-    report_path = output / "pilot-report.md"
-    report_path.write_text("\n".join(report) + "\n", encoding="utf-8")
+    (output / "full-repository-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     print(f"Graphify: {version.stdout.strip()}")
-    print(f"Files copied: {len(copied)}")
+    print(f"Files represented: {len(source_files)}")
     print(f"Nodes: {len(nodes)} | Edges: {len(edges)}")
     print(f"Build: {elapsed:.2f}s")
-    print(f"Report: {report_path}")
+    print(f"Native HTML: {html_path}")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
