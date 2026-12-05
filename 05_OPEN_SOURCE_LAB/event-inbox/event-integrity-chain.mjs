@@ -78,12 +78,29 @@ function canonicalValue(value, seen) {
   seen.add(value);
   let result;
   if (Array.isArray(value)) {
-    result = "[" + value.map((item) => canonicalValue(item, seen)).join(",") + "]";
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some((key) => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+      throw new TypeError("Canonical JSON arrays cannot have extra properties");
+    }
+    const items = [];
+    for (let index = 0; index < value.length; index++) {
+      if (!Object.prototype.hasOwnProperty.call(value, index)) throw new TypeError("Canonical JSON arrays cannot be sparse");
+      items.push(canonicalValue(value[index], seen));
+    }
+    result = "[" + items.join(",") + "]";
   } else {
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) throw new TypeError("Canonical JSON requires plain objects");
-    const keys = Object.keys(value).sort(compareCodePoints);
-    result = "{" + keys.map((key) => JSON.stringify(key) + ":" + canonicalValue(value[key], seen)).join(",") + "}";
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.some((key) => typeof key !== "string")) throw new TypeError("Canonical JSON does not permit symbol keys");
+    const keys = ownKeys.sort(compareCodePoints);
+    result = "{" + keys.map((key) => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor?.enumerable || !Object.prototype.hasOwnProperty.call(descriptor, "value")) {
+        throw new TypeError("Canonical JSON requires enumerable data properties");
+      }
+      return JSON.stringify(key) + ":" + canonicalValue(descriptor.value, seen);
+    }).join(",") + "}";
   }
   seen.delete(value);
   return result;
@@ -109,7 +126,13 @@ export function verifyChain(records) {
   for (let index = 0; index < records.length; index++) {
     const record = records[index];
     const expectedSequence = index + 1;
-    if (!record || record.sequence !== expectedSequence) {
+    const expectedKeys = ["kind", "occurredAt", "payload", "previousHash", "recordHash", "sequence"];
+    if (!record || typeof record !== "object" ||
+        Reflect.ownKeys(record).length !== expectedKeys.length ||
+        expectedKeys.some((key) => !Object.prototype.hasOwnProperty.call(record, key))) {
+      return { valid: false, reason: "record_shape_invalid", sequence: expectedSequence };
+    }
+    if (record.sequence !== expectedSequence) {
       return { valid: false, reason: "sequence_mismatch", sequence: expectedSequence };
     }
     if (record.previousHash !== previousHash) {
