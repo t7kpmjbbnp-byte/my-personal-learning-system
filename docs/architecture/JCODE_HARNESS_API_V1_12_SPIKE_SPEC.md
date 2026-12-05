@@ -15,6 +15,32 @@ Expose the selected Rust JCode runtime's existing native Swarm operations throug
 - JCode status/report is operational telemetry, not proof that an Orchestrator Task satisfies its acceptance criteria.
 - Independent verifier remains the only authority that can accept evidence and complete an Orchestrator Task.
 
+## 1A. Source audit — pinned Rust commit
+
+Inspected the pinned source directly at `1jehuang/jcode@57ef87ac5efc7c53a1b66b5b884ef4104798623e` (commit title: `fix(ci): refresh Cargo.lock, clippy fixes, update jobs default test`). This section distinguishes the public Harness API from the internal protocol; they are not interchangeable.
+
+### Public boundary actually present at the pinned commit
+
+- `crates/jcode-harness-api/src/lib.rs` declares `API_VERSION_MAJOR = 1`, `API_VERSION_MINOR = 11`.
+- `crates/jcode-harness-api/src/requests.rs` exposes `ApiRequest::RuntimeCommand`, not typed Swarm spawn/list/await/stop/report requests.
+- `crates/jcode-harness-api/src/runtime_commands.rs` includes `RuntimeCommand::Swarm`; this is a runtime command, not a mutation API. In the runtime command handler, `Swarm` is processed as a status-only command.
+- The public Harness API therefore does **not** expose the internal `CommSpawn`, `CommList`, `CommStop`, `CommReport`, or `CommAwaitMembers` request variants at this pinned revision.
+
+### Internal protocol actually present
+
+- `crates/jcode-protocol/src/wire.rs` contains typed internal requests `CommSpawn`, `CommList`, `CommStop`, `CommReport`, and `CommAwaitMembers`.
+- Spawn accepts an optional `request_nonce`; the server derives a mutation key from coordinator session, action, swarm ID, lane, working directory, initial message, nonce, spawn mode, effort, model and label. The server returns `CommSpawnResponse.new_session_id`.
+- The native mutation state in `server/swarm_mutation_state.rs` is persisted to local JSON state, but its final-response replay TTL is 30 seconds and pending-state TTL is 30 minutes. This is useful short-window duplicate suppression, not a durable Orchestrator idempotency contract across a long retry/audit horizon.
+- Await state is separately persisted in `server/await_members_state.rs`; its final-state TTL is 6 hours and pending-state TTL is 24 hours. It derives a dependency ID from the persisted request key and creation timestamp. However, `CommAwaitMembersResponse` in `wire/events.rs` contains `completed`, `members`, `summary`, and `background_started`—not a typed `dependency_id`. The public tool's summary prose must not be treated as a typed transport field.
+- `CommReportResponse` contains status/message and is operational output, not cryptographically authenticated evidence.
+- Stop is a destructive coordinator-only internal operation targeting a worker session; it has no receipt-verification field in this internal request schema. The Orchestrator-side approval gate must therefore remain authoritative and must run before any stop request is sent.
+
+### Compatibility decision
+
+**NO-GO:** a real adapter cannot implement the current PR #290 contract by speaking only public Harness API v1.11. The internal protocol is an implementation detail and should not be treated as a stable external API.
+
+**GO:** proceed with a bounded upstream v1.12 public-API spike on the pinned source. Additive minor-version negotiation and a capability such as `swarm_control_v1` are required. The spike must expose typed request/response variants and retain Orchestrator-owned authorization, idempotency and evidence verification. Do not connect the real daemon until the upstream API exists, is version-negotiated, and passes its own tests.
+
 ## 2. Version negotiation and capability
 
 Keep `API_VERSION_MAJOR = 1`; increment `API_VERSION_MINOR` from 11 to 12.
@@ -124,7 +150,7 @@ Add response variants without changing existing v1.11 event serialization:
 
 ## 5. Durable idempotency and crash recovery
 
-The inspected native Rust implementation already accepts `request_nonce` for `CommSpawn` and persists mutation results, but its final-response replay TTL is 30 seconds and pending mutation TTL is 30 minutes. That is insufficient as a long-horizon Orchestrator idempotency guarantee.
+The inspected native Rust implementation accepts `request_nonce` for internal `CommSpawn` and persists mutation results, but the spawn/stop/assign mutation cache has a 30-second final-response replay TTL and 30-minute pending TTL. Await state is a separate persisted mechanism with 6-hour final-state and 24-hour pending-state TTLs. Neither mechanism supplies the full public Harness idempotency contract required here. This is insufficient as a long-horizon Orchestrator idempotency guarantee.
 
 The v1.12 extension must:
 1. Persist `(coordinator_session_id, idempotency_key, request_digest, worker_session_id, lane_id, created_at, status)` in durable JCode state.
