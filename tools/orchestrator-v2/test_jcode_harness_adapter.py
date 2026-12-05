@@ -28,6 +28,7 @@ class FakeJCodeV112:
         result = self.members.get(key)
         if result is None:
             result = {"idempotency_key": request["idempotency_key"],
+                      "request_digest": request["request_digest"],
                       "worker_session_id": "jcode-session-" + str(self.spawn_calls),
                       "lane_id": "lane-a", "reused_existing": False}
             self.members[key] = result
@@ -100,7 +101,8 @@ class AdapterContractTests(unittest.TestCase):
     def test_missing_session_id_is_rejected_and_intent_retained(self):
         class Malformed(FakeJCodeV112):
             def spawn(self, request):
-                return {"idempotency_key": request["idempotency_key"]}
+                return {"idempotency_key": request["idempotency_key"],
+                        "request_digest": request["request_digest"]}
         adapter = JCodeHarnessAdapter(Malformed(), self.outbox)
         with self.assertRaises(AdapterError):
             adapter.spawn("coord-1", "bad-response", self.request)
