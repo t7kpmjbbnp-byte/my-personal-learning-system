@@ -17,6 +17,7 @@ on:
       - "05_OPEN_SOURCE_LAB/docs/CODE_INTELLIGENCE_ENGINE_AUDIT_2026-12-05.md"
       - "05_OPEN_SOURCE_LAB/core-registry/cores.json"
       - "05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py"
+      - "05_OPEN_SOURCE_LAB/scripts/smoke_test_graphify_mcp.py"
       - ".github/workflows/graphify-operational-map-tests.yml"
   workflow_dispatch:
 
@@ -68,3 +69,31 @@ jobs:
             exit 1
           }
           & .\05_OPEN_SOURCE_LAB\windows\Setup-Graphify-JCode-MCP.ps1 -DryRun
+
+  windows-graphify-mcp-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Graphify MCP
+        run: python -m pip install --disable-pip-version-check "graphifyy[mcp]==0.9.124"
+      - name: Build local code graph
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP "sach-troi-graphify-windows"
+          python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $graph = Join-Path $output "graphify-out\graph.json"
+          if (-not (Test-Path $graph)) { throw "Graphify graph JSON was not produced: $graph" }
+          "GRAPHIFY_OUTPUT=$output" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Smoke-test Graphify MCP stdio and source lookup on Windows
+        shell: pwsh
+        env:
+          GRAPHIFY_QUERY_LOG_DISABLE: "1"
+        run: |
+          python 05_OPEN_SOURCE_LAB/scripts/smoke_test_graphify_mcp.py --repo-root $env:GITHUB_WORKSPACE --graph-json "$env:GRAPHIFY_OUTPUT\graphify-out\graph.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
