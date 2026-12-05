@@ -88,6 +88,32 @@ class Ed25519ApprovalVerifierTests(unittest.TestCase):
         finally:
             outbox.close()
 
+    def test_invalid_ed25519_receipt_never_dispatches_adapter_stop(self):
+        from jcode_harness_adapter import AdapterError, JCodeHarnessAdapter, SpawnOutbox
+
+        class StopTransport:
+            def __init__(self):
+                self.stop_calls = 0
+            def hello(self):
+                return {"api_version_major": 1, "api_version_minor": 12,
+                        "capabilities": ["swarm_control_v1"]}
+            def stop(self, request):
+                self.stop_calls += 1
+                return {"coordinator_session_id": request["coordinator_session_id"],
+                        "swarm_id": request["swarm_id"], "status": "stop_requested"}
+
+        transport = StopTransport()
+        outbox = SpawnOutbox(str(Path(self.temp.name) / "adapter-invalid.sqlite"))
+        adapter = JCodeHarnessAdapter(transport, outbox, approval_verifier=self.verifier)
+        try:
+            receipt = self.receipt()
+            receipt["signature"] = "00" * 64
+            with self.assertRaises(AdapterError):
+                adapter.stop_swarm("coord-1", "swarm-1", receipt)
+            self.assertEqual(transport.stop_calls, 0)
+        finally:
+            outbox.close()
+
     def test_signature_and_payload_mutation_rejected(self):
         receipt = self.receipt()
         receipt["signature"] = "00" * 64
