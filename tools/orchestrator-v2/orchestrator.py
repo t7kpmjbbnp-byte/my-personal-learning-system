@@ -221,9 +221,20 @@ class OrchestratorV2:
 
     def submit_evidence(self, project_id, worker_id, envelope, artifact_payload):
         required = {"schema_version", "evidence_id", "project_id", "task_id", "attempt_id",
-                    "worker_id", "worker_session_id", "artifact", "provenance", "signature"}
+                    "worker_id", "worker_session_id", "artifact", "provenance", "resource_versions", "signature"}
         if not isinstance(envelope, dict) or not required.issubset(envelope):
             raise OrchestrationError("evidence envelope is incomplete")
+        if envelope.get("schema_version") != "1.0":
+            raise OrchestrationError("unsupported evidence envelope version")
+        provenance = envelope.get("provenance")
+        signature = envelope.get("signature")
+        if (not isinstance(provenance, dict) or not provenance.get("runtime_id")
+                or not provenance.get("capability_context_digest")
+                or not isinstance(envelope.get("resource_versions"), list)):
+            raise OrchestrationError("evidence provenance or resource versions are incomplete")
+        if (not isinstance(signature, dict)
+                or not all(signature.get(k) for k in ("algorithm", "key_id", "value"))):
+            raise OrchestrationError("evidence signature metadata is incomplete")
         artifact = envelope["artifact"]
         if not isinstance(artifact, dict) or artifact.get("content_digest") != digest_json(artifact_payload):
             raise OrchestrationError("artifact digest mismatch")
