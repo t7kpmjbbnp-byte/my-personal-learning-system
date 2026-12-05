@@ -220,7 +220,7 @@ def consume_verification_decision(orchestrator, project_id: str, task_id: str,
         else:
             require(len(passed) >= task["quorum_required"], "QUORUM decision does not meet quorum")
     criterion_ids = payload["criterion_ids"]
-    expected_criteria = [c["criterion_id"] for c in __import__("json").loads(task["acceptance_criteria_json"])]
+    expected_criteria = [c["criterion_id"] for c in json.loads(task["acceptance_criteria_json"])]
     require(isinstance(criterion_ids, list) and len(criterion_ids) == len(set(criterion_ids))
             and set(criterion_ids) == set(expected_criteria), "decision criterion set mismatch")
 
@@ -243,6 +243,14 @@ def consume_verification_decision(orchestrator, project_id: str, task_id: str,
         verification_id = "ver_" + uuid.uuid4().hex
         timestamp = time.time()
         reason_codes = ["SIGNED_DECISION_CONSUMED"]
+        # Durable, globally unique nonce consumption shares the Task commit transaction.
+        # A crash rolls this insert back; a committed decision permanently reserves it.
+        orchestrator.db.execute(
+            "INSERT INTO consumed_verification_nonces "
+            "(issuer,audience,nonce,project_id,task_id,attempt_id,decision_digest,consumed_at) "
+            "VALUES(?,?,?,?,?,?,?,?)",
+            (payload["issuer"], payload["audience"], payload["nonce"], project_id, task_id,
+             attempt_id, digest_json(signed_decision), timestamp))
         orchestrator.db.execute(
             "INSERT INTO verification_runs VALUES(?,?,?,?,?,?,?)",
             (verification_id, task_id, attempt_id, payload["decision"], payload["verifier_id"],
