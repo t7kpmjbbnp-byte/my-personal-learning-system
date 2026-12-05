@@ -1,0 +1,97 @@
+# Independent Security Review — Event Inbox Prototype
+
+**Review date:** 2026-12-05  
+**Reviewed PR:** [#288](https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/pull/288)  
+**Reviewed head:** `5399d7c8c17f17bdf48c6a5e749f301291ee08c6`  
+**Verdict:** **NOT APPROVED for production integration.** Suitable only as an isolated prototype after the test-harness defect below is corrected and the remaining boundaries are kept explicit.
+
+This is a source-level review of the PR and its CI evidence. It is not a penetration test, hosted Cloudflare assessment, or proof of production security.
+
+## Findings
+
+### F-01 — High: local restart test can pass without stopping the old runtime
+
+**Location:** `.github/workflows/event-inbox-prototype.yml`, especially `start_worker()`, `stop_worker()`, and the seed/restart sequence (approximately lines 44–84).
+
+The script starts Wrangler in the background from command substitution (`worker_pid="$(start_worker)"`) and later kills only that PID. Wrangler/Miniflare starts child processes, including `workerd`. Killing the launcher PID does not reliably terminate its descendants. The workflow's cleanup log showed orphaned Node/workerd processes.
+
+The second `wait_for_worker()` only checks whether `/health` responds. If the first runtime remains alive, the second start may fail to bind the port while the health check succeeds against the old runtime. The persistence assertion then passes without having tested a restart.
+
+**Impact:** The previously reported “restart/persistence passed” result is not reliable evidence of restart recovery.
+
+**Required correction before relying on this test:**
+- Launch Wrangler in a dedicated process group and terminate the whole group, not only the launcher PID.
+- After stopping, assert the health endpoint becomes unreachable before starting the second instance.
+- After restart, assert the new Wrangler process is alive and the endpoint is served by that new process.
+- Preserve separate logs for the first and second runtime starts; fail if the second instance reports address-in-use.
+- Re-run CI and inspect process cleanup evidence.
+
+### F-02 — Medium: webhook verification API does not operate on raw bytes
+
+**Location:** `github-event-inbox.mjs`, `signPayload()` and `ingestWorkflowRun()` (approximately lines 14–16 and 25–43).
+
+The verifier accepts only a JavaScript string and applies the 256,000 limit to `rawBody.length`, which counts UTF-16 code units rather than request bytes. GitHub's signature is defined over the exact request body bytes. A future receiver that decodes the body before verification risks changing the byte sequence, and the current size check does not enforce a 256 KB byte limit.
+
+**Required before a live receiver is added:**
+- Read the request body once as bytes (for example, `arrayBuffer()`).
+- Enforce the limit using byte length before parsing.
+- Verify HMAC over those exact bytes.
+- Parse JSON only after successful signature verification.
+- Add tests for multibyte UTF-8 payloads, invalid encodings, boundary byte sizes, and signature mismatch after byte changes.
+
+The current implementation is a prototype helper, not a production-ready HTTP webhook receiver.
+
+### F-03 — Medium: normalized-event storage API trusts its caller; test HTTP wrapper is unauthenticated
+
+**Location:** `sqlite-event-store.mjs` and `durable-object-event-store.mjs`, `acceptVerifiedEvent()`; `cloudflare-runtime/worker.mjs`, `POST /accept`.
+
+The storage adapters validate only a small subset of normalized event fields and rely on the caller to have verified the webhook signature, repository allowlist, and event schema. The local test Worker exposes `/accept` directly and has no authentication; it accepts caller-supplied normalized events and caller-supplied digest strings.
+
+This is acceptable only for the isolated local test harness. The digest is not proof that a webhook was authenticated, and the `acceptVerifiedEvent` method name is not an enforcement boundary.
+
+**Required before production reuse:**
+- Never expose this test Worker or its `/accept` route publicly.
+- Put signature verification, strict schema validation, repository allowlisting, and byte digest calculation in a trusted receiver before calling the store.
+- Keep the store behind a private/internal boundary; if it must be callable across a network boundary, authenticate and authorize that boundary independently.
+- Validate all normalized fields and lengths defensively in the adapter as a second line of defense.
+
+### F-04 — Medium: SQLite append-only triggers are not tamper-evident storage
+
+**Location:** schema initialization in `sqlite-event-store.mjs` and `durable-object-event-store.mjs`.
+
+The triggers block ordinary UPDATE/DELETE statements against event and transition rows. They do not protect against a privileged actor or compromised code that can drop triggers, alter the schema, replace the database, or rewrite the file. The current event history is append-only by application convention, not cryptographically tamper-evident.
+
+**Required before treating this as a security-grade Evidence Ledger:**
+- State the threat model and privileged-writer boundary explicitly.
+- Consider a hash-chained event sequence with canonical serialization and periodic signed checkpoints anchored outside the same database.
+- Add tamper/substitution tests that modify the database or remove triggers and then verify detection.
+- Do not describe trigger-protected SQLite rows as immutable against an administrator.
+
+### F-05 — Low/Medium: CI tool version is not reproducible
+
+**Location:** `.github/workflows/event-inbox-prototype.yml`, `npx --yes wrangler@4`.
+
+The major-version selector can download a different Wrangler release on later runs. This weakens reproducibility and expands the supply-chain surface.
+
+**Recommended:** pin an exact Wrangler version and preferably lock its package integrity; record the version in CI output. Consider pinning third-party GitHub Actions to reviewed commit SHAs in the same hardening pass.
+
+## Positive controls observed
+
+- HMAC comparison uses `timingSafeEqual` after hex-format and length checks.
+- Repository, event name, action, conclusion, run ID, attempt, and commit SHA are checked in the synthetic webhook verifier.
+- SQL statements use bound parameters for event/task data.
+- Delivery ID and semantic run identity have database uniqueness constraints.
+- Event receipt plus initial transition and task creation plus initial transition are transactionally grouped.
+- Lease claims use random fencing tokens and expiry checks.
+- Event and transition rows have ordinary UPDATE/DELETE guards.
+- The coordinator emits review recommendations only; no merge/deploy/write executor is present.
+- The PR does not modify production `sync-worker/`, its bindings, secrets, or deployment configuration.
+
+## Required disposition
+
+1. Fix F-01 and rerun the local Workers runtime test before retaining the restart claim.
+2. Keep F-02 and F-03 as hard gates before implementing any live webhook receiver.
+3. Treat F-04 as a prerequisite for claiming tamper-evident evidence, not merely append-only application behavior.
+4. Pin the toolchain before depending on this CI job for security-sensitive evidence.
+
+**Final status: prototype review only; no production security approval, merge, namespace creation, or deployment is authorized by this report.**
