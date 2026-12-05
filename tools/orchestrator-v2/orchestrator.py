@@ -402,9 +402,16 @@ class OrchestratorV2:
             now = time.time()
             self.db.execute("UPDATE workers SET status='STOPPED',updated_at=? WHERE worker_id=?", (now, worker_id))
             self._event(project_id, "worker", worker_id, "WORKER_STOPPED")
-            # Stopping one worker never changes the Task's terminal status.
-
-            pass
+            # Stopping one worker never marks the Task successful. When the
+            # whole dispatched set is terminal, move to collection/verification.
+            remaining = self.db.execute(
+                "SELECT COUNT(*) FROM workers WHERE attempt_id=? AND status NOT IN ('SUBMITTED','FAILED','STOPPED','TIMED_OUT')",
+                (worker["attempt_id"],)).fetchone()[0]
+            if remaining == 0:
+                self.db.execute("UPDATE tasks SET status='COLLECTING',updated_at=? WHERE task_id=?",
+                                (now, worker["task_id"]))
+                self.db.execute("UPDATE task_attempts SET status='COLLECTING',updated_at=? WHERE attempt_id=?",
+                                (now, worker["attempt_id"]))
 
     def task(self, project_id, task_id):
         return dict(self._task(project_id, task_id))
