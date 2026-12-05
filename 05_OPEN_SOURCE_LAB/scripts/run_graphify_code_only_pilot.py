@@ -10,6 +10,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from build_operational_map import build_operational_map
+
 def run(args: list[str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         args, text=True, encoding="utf-8", errors="replace",
@@ -199,6 +201,7 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
         f"- Nodes: {len(nodes)}",
         f"- Edges: {len(edges)}",
         f"- Native viewer: {html_path.name}",
+        "- Operational map: command-center.html (self-contained, no manual graph upload).",
         "- Scope: complete Git checkout, Graphify-supported code files only; repository ignore rules honored.",
         "- Excluded: vendored minified Three.js bundle to reduce third-party noise.",
         "- Excluded by mode: learner progress, medical/source PDFs, images and other non-code content.",
@@ -217,11 +220,20 @@ document.getElementById('reset-community-colors').addEventListener('click', () =
         *[f"- {path}" for path in source_files],
     ]
     (output / "full-repository-report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
+    operational_map = build_operational_map(
+        repo_root=root,
+        graph_json=graph_path,
+        command_center=root / "03_KNOWLEDGE_GRAPH" / "command-center.html",
+        output_dir=output,
+        graph_html=html_path,
+        graph_report=report_path,
+    )
     print(f"Graphify: {version.stdout.strip()}")
     print(f"Files represented: {len(source_files)}")
     print(f"Nodes: {len(nodes)} | Edges: {len(edges)}")
     print(f"Build: {elapsed:.2f}s")
     print(f"Native HTML: {html_path}")
+    print(f"Operational map: {operational_map}")
     print(f"Graph report: {report_path}")
     return 0
 
