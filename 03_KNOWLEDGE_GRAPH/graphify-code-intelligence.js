@@ -99,7 +99,7 @@
       meta: {
         builtAtCommit: String(graph.built_at_commit ?? graph.commit_sha ?? ""),
         generatedAt: String(graph.generated_at ?? graph.generatedAt ?? ""),
-        graphVersion: String(graph.graph_version ?? graph.version ?? ""),
+        graphVersion: String(graph.graphify_version ?? graph.version ?? (graph.graph && graph.graph.graphify_version) ?? ""),
       },
     };
   }
