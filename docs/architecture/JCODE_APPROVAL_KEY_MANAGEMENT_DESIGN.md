@@ -111,3 +111,18 @@ This is a candidate selection, not yet an integration result. No dependency has 
 - Verify that the issuer private key is never loaded by the adapter; only public verification keys are accepted.
 - Keep the HMAC reference verifier isolated and label it non-production.
 - Do not enable real Stop dispatch until the issuer, key distribution, revocation, durable shared replay ledger and JCode v1.12 API gates in this document are met.
+
+
+## 3B. Ed25519 verifier prototype — 2026-12-05
+
+An isolated prototype has now been added at `tools/orchestrator-v2/ed25519_approval_verifier.py`, with the optional pinned dependency in `requirements-approval-verifier.txt` and tests in `test_ed25519_approval_verifier.py`.
+
+Implemented in this prototype:
+- PyNaCl `VerifyKey` only; constructor accepts public-key bytes and has no private-key/signing path.
+- Strict receipt envelope (`alg`, `payload`, `signature`) and canonical JSON signature verification.
+- Required issuer, audience, key ID, JTI, approval ID, action, coordinator, swarm, issued-at and expiry claims.
+- Complete expected action/coordinator/swarm scope matching, bounded clock skew and maximum receipt lifetime.
+- SQLite WAL + FULL synchronous replay ledger, unique `(issuer, jti)`, and transactional single-use consumption.
+- Tests for valid/invalid signatures, signed-payload mutation, issuer/audience/scope/time rejection, replay after verifier restart, and concurrent replay through independent SQLite connections.
+
+The default adapter and existing HMAC reference remain unchanged. The Ed25519 verifier is not connected to `stop_swarm`; no real action can be authorized by it yet. The existing CI run on this commit is the ordinary Orchestrator v2 workflow and does not by itself establish that the optional PyNaCl suite has passed on Windows and Ubuntu. A dedicated cross-platform job, binary-wheel installation proof, published test vector and production key lifecycle/replay-service work remain open acceptance items.
