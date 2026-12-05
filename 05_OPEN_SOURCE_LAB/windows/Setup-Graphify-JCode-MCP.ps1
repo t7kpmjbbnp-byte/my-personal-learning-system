@@ -104,6 +104,10 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (-not (Test-Path $GraphJson)) {
+    if (Test-Path $PreviousGraph) {
+        Copy-Item -Path $PreviousGraph -Destination $GraphJson -Force
+        Write-Warning "Graphify graph output is missing; previous graph restored."
+    }
     throw "Graphify did not produce the expected graph file: $GraphJson"
 }
 
