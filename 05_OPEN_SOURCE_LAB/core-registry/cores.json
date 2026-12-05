@@ -182,15 +182,16 @@
         "note": "Python 3.11+; verify Windows parser wheels and MCP compatibility."
       },
       "platform": {
-        "windows": "Not tested",
+        "windows": "GitHub-hosted Windows runner: package install, indexing, and MCP stdio smoke passed",
         "linux": "Pinned MCP runtime smoke passed on SÁCH TRỜI; Windows not yet tested",
         "macos": "Python 3.11+ documented"
       },
       "evidence": [
-        "Pinned repo-graph-mcp 0.1.0 source commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 indexed the checkout in 1.136 s: 3,325 nodes and 9,780 edges.",
-        "Index breakdown: 61 JavaScript and 50 Python files; 366 test edges; symbols include classes, functions and methods.",
-        "MCP stdio smoke passed for search, source, impact and tests_for; SyncWriteCoordinator source returned exact lines 653-692.",
-        "tests_for found indirect API tests for SyncWriteCoordinator; direct test list was empty in this run.",
+        "Pinned repo-graph-mcp 0.1.0 source commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 indexed the checkout: 3,325 nodes and 9,780 edges; 111 files (61 JavaScript, 50 Python).",
+        "Index time: 1.136 s on Linux and 1.516 s on Windows.",
+        "MCP stdio smoke passed on Linux and Windows for stats, search, source, impact and tests_for.",
+        "SyncWriteCoordinator source returned exact lines 653-692; tests_for found indirect API tests, while the direct test list for the class was empty.",
+        "Index contains 103 name-matched edges; validate relation precision against a gold set before relying on impact results.",
         "Upstream token-saving benchmark is self-reported and was not reproduced."
       ],
       "integration": {
@@ -202,7 +203,7 @@
       "notes": [
         "Strongest specialist candidate for symbol-level callers/callees and test discovery in the first same-repository smoke test.",
         "Do not add as a default second MCP server yet; compare impact and test recall against a hand-checked gold set.",
-        "Linux MCP smoke passed; Windows parser/runtime and personal laptop remain untested.",
+        "Linux and Windows GitHub runner MCP smoke tests passed; personal laptop not tested.",
         "Current index covered JavaScript and Python; do not assume other repository languages are indexed."
       ]
     },
