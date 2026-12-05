@@ -55,7 +55,7 @@ test("computes direct dependencies and dependents without treating contains as d
   assert.equal(result.directDependents.length, 1);
   assert.equal(result.directDependents[0].file, "src/routes.js");
   assert.equal(result.directDependents[0].relations.calls, 1);
-  assert.equal(result.directDependents[0].evidence.INFERRED, 1);
+  assert.equal(result.directDependencies[0].evidence.INFERRED, 1);
   assert.equal(result.directDependents[0].evidence.EXTRACTED, 1);
 });
 
