@@ -139,3 +139,29 @@ Do not adopt a second engine unless it produces a measurable improvement on thes
 - OpenFlowKit: https://github.com/openflowkit/openflowkit
 - GitDiagram: https://github.com/ahmedkhaleel2004/gitdiagram
 - JCode MCP configuration: https://github.com/cnjack/jcode
+
+## Reproduced candidate tests on the same SÁCH TRỜI checkout
+
+The following are CI smoke tests, not a complete accuracy benchmark. Both candidates were pinned and launched as local MCP servers against the same checked-out repository. Their outputs are evidence for tool availability and fit; they do not establish an overall winner.
+
+| Engine | Pin | CI result | What was actually exercised | Important observation |
+|---|---|---|---|---|
+| Graphify | `graphifyy[mcp]==0.9.124` | PASS, run 47544230450 | `graph_stats`, `query_graph`, `affected`, `get_section` over stdio; source section resolved from the repo | Strong baseline for general graph queries and source-grounded code investigation |
+| repo-graph-mcp | commit `b7defe48ad38f73c234c7a4565cc1f2476bae1c2` | PASS, run 47544672411 | indexed same checkout; MCP `stats`, `search`, `source`, `impact`, `tests_for` | 111 files, 3,321 nodes, 9,766 edges; 103 name-matched edges. Correctly found `SyncWriteCoordinator` at `sync-worker/src/index.js:654`, returned its source and related API tests |
+| Atlas | commit `e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f` | PASS, run 47544672411 | `atlas_scan_repo`, `atlas_build_context_pack`, `atlas_what_breaks`, `atlas_root_cause`, `atlas_repo_health` | Scanned 333 files / 34 production modules; task context pack reported 74.4% token reduction on a recommended source slice; stack-frame resolver mapped 2/2 supplied frames to source |
+
+### Findings that change the selection
+
+**Atlas has a valuable capability that Graphify's current workflow does not provide as directly:** task-scoped context packs with ranked files, symbol slices, confidence, token estimates, a change-plan workflow, and stack-trace root-cause triage. This is worth preserving as a candidate feature even if Atlas is not selected as the primary graph engine.
+
+However, on this repository Atlas reported only **1 resolved dependency edge** in its production dependency graph. Its impact response for `sync-worker/src/index.js` therefore had **low confidence**, no direct resolved impact, and relied on same-subsystem coupling to list likely files. The context pack also ranked `sync-worker/laptop-ocr-agent/agent.py` first for the cloud progress-sync task. Atlas's stack-frame test used a synthetic trace whose two file/line frames were deliberately drawn from existing source; it verifies frame resolution, not diagnosis of a real production incident. Its 74.4% token-reduction figure is an output from this single test task, not an independently measured saving against Graphify.
+
+**repo-graph-mcp demonstrated stronger symbol-level test tracing** on this checkout: it found `SyncWriteCoordinator` and surfaced API tests that reach it through the test helper. Its graph is deterministic and useful for source/caller/test navigation. It should still be treated cautiously: 103 edges were name-matched rather than exactly resolved, and the smoke test does not yet measure precision/recall against a manually curated gold set. The first CI run before the search-response parser fix did not exercise symbol follow-up calls; the later pinned run did and is the result reported above.
+
+### Updated decision
+
+1. **Keep Graphify as the primary graph and visualization baseline.** It has the broadest demonstrated fit for the current command-center and local MCP workflow.
+2. **Keep repo-graph-mcp as a focused symbol/test-tracing candidate.** Do not register it as a second always-on MCP server yet; benchmark its impact/test results against manually verified expected files.
+3. **Keep Atlas as a context-pack / debugging candidate, not the primary dependency graph.** Its task retrieval and stack-frame handling are useful; its dependency graph and impact confidence are currently too weak on this repository to trust for change safety.
+4. Do not install all three on the user's laptop at once. The next decision should be based on a fixed gold set of real tasks and false-positive/false-negative review, then integrate only the best-performing capabilities.
+
