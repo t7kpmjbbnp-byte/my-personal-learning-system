@@ -79,7 +79,7 @@ function canonicalValue(value, seen) {
   let result;
   if (Array.isArray(value)) {
     const ownKeys = Reflect.ownKeys(value);
-    if (ownKeys.some((key) => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= value.length))) {
+    if (ownKeys.some((key) => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length))) {
       throw new TypeError("Canonical JSON arrays cannot have extra properties");
     }
     const items = [];
