@@ -1,8 +1,13 @@
+import hashlib
+import hmac
+import json
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 
+from approval_verifier import HmacApprovalVerifier, canonical_payload
 from jcode_harness_adapter import (
     AdapterError, IdempotencyConflict, JCodeHarnessAdapter,
     SpawnOutbox, UnsupportedCapability,
@@ -105,15 +110,32 @@ class AdapterContractTests(unittest.TestCase):
         self.path = str(Path(self.tmp.name) / "outbox.sqlite")
         self.transport = FakeJCodeV112()
         self.outbox = SpawnOutbox(self.path)
-        self.adapter = JCodeHarnessAdapter(
-            self.transport, self.outbox,
-            approval_verifier=lambda receipt, scope: receipt.get("signature_valid") is True
-                and all(receipt.get(k) == v for k, v in scope.items())
+        self.approval_key = b"z" * 32
+        self.approval_verifier = HmacApprovalVerifier(
+            {"trusted-issuer": {"key-1": self.approval_key}},
+            expected_issuer="trusted-issuer",
+            expected_audience="sach-troi-jcode-adapter",
+            replay_db_path=str(Path(self.tmp.name) / "approval-replay.sqlite"),
         )
+        self.adapter = JCodeHarnessAdapter(self.transport, self.outbox,
+                                           approval_verifier=self.approval_verifier)
         self.request = {"lane_id": "lane-a", "working_dir": "/workspace",
                         "initial_message": "Execute bounded task", "spawn_mode": "headless"}
 
+    def signed_approval(self, **changes):
+        now = int(time.time())
+        payload = {
+            "iss": "trusted-issuer", "aud": "sach-troi-jcode-adapter",
+            "kid": "key-1", "jti": "approval-jti-" + str(time.time_ns()),
+            "approval_id": "approval-42", "action": "stop",
+            "coordinator_session_id": "coord-1", "swarm_id": "swarm-1",
+            "iat": now, "exp": now + 120,
+        }
+        payload.update(changes)
+        signature = hmac.new(self.approval_key, canonical_payload(payload), hashlib.sha256).hexdigest()
+        return {"alg": "HS256", "payload": payload, "signature": signature}
     def tearDown(self):
+        self.approval_verifier.close()
         self.outbox.close()
         self.tmp.cleanup()
 
@@ -132,24 +154,20 @@ class AdapterContractTests(unittest.TestCase):
         self.assertEqual(self.transport.stop_calls, 0)
 
     def test_stop_accepts_explicit_approval_receipt_and_returns_bound_status(self):
-        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
-                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1",
-                    "signature_valid": True}
+        approval = self.signed_approval()
         result = self.adapter.stop_swarm("coord-1", "swarm-1", approval)
         self.assertEqual(result["status"], "stop_requested")
         self.assertEqual(self.transport.stop_calls, 1)
 
     def test_stop_rejects_unverified_receipt(self):
-        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
-                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1"}
+        approval = self.signed_approval()
+        approval["signature"] = "00" * 32
         with self.assertRaises(AdapterError):
             self.adapter.stop_swarm("coord-1", "swarm-1", approval)
         self.assertEqual(self.transport.stop_calls, 0)
 
     def test_stop_rejects_approval_for_different_swarm(self):
-        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
-                    "coordinator_session_id": "coord-1", "swarm_id": "other",
-                    "signature_valid": True}
+        approval = self.signed_approval(swarm_id="other")
         with self.assertRaises(AdapterError):
             self.adapter.stop_swarm("coord-1", "swarm-1", approval)
         self.assertEqual(self.transport.stop_calls, 0)
