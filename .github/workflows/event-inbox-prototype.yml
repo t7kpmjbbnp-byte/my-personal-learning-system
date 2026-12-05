@@ -25,3 +25,5 @@ jobs:
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/github-event-inbox.test.mjs
       - name: Run durable SQLite inbox and recovery tests
         run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/sqlite-event-store.test.mjs
+      - name: Run provider-neutral Event Store conformance tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/event-store.conformance.test.mjs
