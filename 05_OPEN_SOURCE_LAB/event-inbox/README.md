@@ -81,6 +81,18 @@ See [INTEGRITY_CHAIN_DESIGN.md](./INTEGRITY_CHAIN_DESIGN.md) for the threat mode
 
 See [SECURITY_REVIEW.md](./SECURITY_REVIEW.md). F-04 is partially mitigated by the internally verifiable chain and projection reconciliation, but remains open until signed checkpoints are anchored in a real independent trust domain. This prototype is **not approved for production integration**.
 
+## B2 Object Lock + Sigstore keyless security harness
+
+See [PROVIDER_SECURITY_TESTS.md](./PROVIDER_SECURITY_TESTS.md). The synthetic contract suite checks B2 COMPLIANCE retention, create-only checkpoint writes, and overwrite/delete rejection; it also checks strict Sigstore issuer/identity/workflow binding, certificate time, artifact digest, and fail-closed certificate/signature/Rekor verifier results.
+
+Run locally with Node 22:
+
+```bash
+node --test 05_OPEN_SOURCE_LAB/event-inbox/provider-security-contract.test.mjs
+```
+
+These are fake-provider contract tests, not real B2 API or Sigstore bundle integration tests. The callbacks that verify certificate chains, artifact signatures and Rekor inclusion are test doubles. No credentials, network calls, real bucket, signing identity, or SÁCH TRỜI data are used. Provider access remains blocked pending a separately approved real-adapter test plan and independent review.
+
 ## Coordinator safety
 
 The pure-function coordinator and storage adapters create review work only. CI success recommends verifying required checks and reviewing the diff; CI failure recommends inspecting failed job logs and classifying the failure. Neither state authorizes code writes.
