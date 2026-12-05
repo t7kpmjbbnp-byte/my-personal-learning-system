@@ -98,7 +98,7 @@ These repositories were not adequately considered in the earlier tool selection.
 
 ## Same-repository candidate benchmark — executed 2026-12-05
 
-Four engines were tested against the same SÁCH TRỜI checkout and Worker symbol SyncWriteCoordinator. Codebase Graph MCP was added as a Git-history/file-level complement. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set.
+Four engines were tested against the same SÁCH TRỜI checkout and Worker symbol SyncWriteCoordinator. Codebase Graph MCP was added as a Git-history/file-level complement. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set.
 
 | Engine | Index result | MCP behavior observed | Main limitation / interpretation |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Use a manually checked gold set of 10–15 SÁCH TRỜI tasks. Record expected f
 
 ## Fair benchmark plan
 
-Compare Graphify 0.9.124, Atlas source MCP at a pinned commit, and repo-graph-mcp 0.1.0 at a pinned commit on the same SÁCH TRỜI commit.
+Compare Graphify 0.9.124, Atlas source MCP, repo-graph-mcp 0.1.0, and Codebase Graph MCP 0.4.3 at pinned commits on the same SÁCH TRỜI commit.
 
 Use identical tasks:
 
