@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from typing import Callable, Any
 
 
@@ -60,7 +59,7 @@ class IndependentVerifier:
         # Validate exact request identity and bounded freshness before touching evidence.
         required = ("project_id", "task_id", "attempt_id", "plan_hash", "criteria_digest",
                     "policy_digest", "nonce", "issued_at", "expires_at", "capabilities",
-                    "resources", "evidence_refs")
+                    "resources", "evidence_refs", "required_worker_ids", "execution_policy")
         _require(isinstance(request, dict) and all(k in request for k in required),
                  "malformed verification request")
         _require(request.get("issuer") == self.issuer, "wrong request issuer")
@@ -77,6 +76,20 @@ class IndependentVerifier:
                  "invalid or duplicate capabilities")
         _require(isinstance(request["resources"], list), "resources must be a list")
         _require(isinstance(request["evidence_refs"], list), "evidence_refs must be a list")
+        required_workers = request["required_worker_ids"]
+        _require(isinstance(required_workers, list) and required_workers
+                 and all(isinstance(x, str) and x for x in required_workers)
+                 and len(required_workers) == len(set(required_workers)),
+                 "invalid required worker identities")
+        execution_policy = request["execution_policy"]
+        _require(execution_policy in {"ALL_REQUIRED", "ANY_ACCEPTED", "QUORUM"},
+                 "unsupported execution policy")
+        quorum_required = request.get("quorum_required")
+        if execution_policy == "QUORUM":
+            _require(isinstance(quorum_required, int) and not isinstance(quorum_required, bool)
+                     and 1 <= quorum_required <= len(required_workers), "invalid quorum requirement")
+        else:
+            _require(quorum_required is None, "quorum is only valid for QUORUM policy")
         request_digest = digest(request)
 
         # Trust snapshot must be authenticated by its distribution adapter and fresh.
@@ -108,6 +121,9 @@ class IndependentVerifier:
                  and policy.get("task_id") == request["task_id"]
                  and policy.get("attempt_id") == request["attempt_id"],
                  "policy task binding mismatch")
+        _require(policy.get("execution_policy") == execution_policy
+                 and policy.get("quorum_required") == quorum_required,
+                 "policy execution policy mismatch")
         policy_resources = policy.get("resources")
         _require(isinstance(policy_resources, list), "policy resource scope missing")
         _require({(r.get("resource_id"), r.get("version")) for r in policy_resources}
@@ -136,6 +152,7 @@ class IndependentVerifier:
             _require(isinstance(env.get("worker_session_id"), str) and env["worker_session_id"],
                      "missing worker session")
             worker_id = env["worker_id"]
+            _require(worker_id in required_workers, "evidence worker is outside required worker set")
             _require(self.worker_identity_resolver(worker_id, env["worker_session_id"], request) is True,
                      "worker/session identity is not authenticated")
             seen_workers.add(worker_id)
@@ -180,7 +197,15 @@ class IndependentVerifier:
         for wid, mapped in result_by_worker.items():
             if all(mapped[c]["outcome"] == "PASS" for c in criterion_ids):
                 passed_workers.append(wid)
-        decision = "ACCEPTED" if passed_workers else "REJECTED"
+        _require(set(result_by_worker) == seen_workers, "criterion results do not cover exact evidence worker set")
+        if execution_policy == "ALL_REQUIRED":
+            decision = ("INCOMPLETE" if seen_workers != set(required_workers)
+                        else ("ACCEPTED" if set(passed_workers) == set(required_workers) else "REJECTED"))
+        elif execution_policy == "ANY_ACCEPTED":
+            decision = "ACCEPTED" if passed_workers else "REJECTED"
+        else:
+            decision = ("ACCEPTED" if len(passed_workers) >= quorum_required
+                        else ("INCOMPLETE" if len(seen_workers) < quorum_required else "REJECTED"))
         _require(bool(result_by_worker), "no worker criterion results")
 
         # Atomically reserve the nonce at the adapter boundary before issuing a decision.
