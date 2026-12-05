@@ -111,12 +111,17 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
 
 Workflow: `.github/workflows/jcode-cloud-task-intake.yml`
 
-After this workflow is merged into the repository's default branch and enabled:
+After this workflow is merged into the repository's default branch:
 
-1. Open **Actions → JCode cloud task intake (read-only Swarm plan) → Run workflow**.
-2. Enter one task (maximum 2,000 characters) and select `repository-audit`, `documentation`, or `synthetic-swarm-test`.
-3. Do not enter secrets, patient information, private learner records, or unpublished confidential material.
-4. Inspect the run summary and download the `jcode-cloud-task-<run-id>` artifact.
+**Chat-first intake (preferred):**
+1. Submit the task to ChatGPT.
+2. ChatGPT creates one GitHub Issue titled `[AI TASK][repository-audit] <short title>`, `[AI TASK][documentation] <short title>`, or `[AI TASK][synthetic-swarm-test] <short title>`. The issue body contains the task description.
+3. Opening that issue automatically triggers this workflow. The GitHub Issue number is the stable task ID.
+4. Inspect the linked Actions run and download the `jcode-cloud-task-<run-id>` artifact.
+
+**Manual fallback:** open **Actions → JCode cloud task intake (read-only Swarm plan) → Run workflow**, enter one task (maximum 2,000 characters), and select an allowed scope.
+
+Do not enter secrets, patient information, private learner records, or unpublished confidential material.
 
 The workflow uses a temporary GitHub-hosted Ubuntu runner, Rust JCode release v1.4.0, and runner-local Ollama/Qwen3 4B. It does not require an installation on the owner's laptop or a paid model API. The runner must prove two distinct native worker sessions, an await/wake barrier, resumed reports, a final result, and an unchanged checkout before the task is marked `PLAN_ONLY`.
 
