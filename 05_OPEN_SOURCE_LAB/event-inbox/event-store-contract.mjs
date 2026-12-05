@@ -13,7 +13,12 @@ export function registerEventStoreContractTests({ test, assert, createStore, cre
     deliveryId: "12345678-1234-4234-8234-123456789abc",
     runKey: "owner/repo:987654:1",
     repository: "owner/repo",
+    workflowName: "Synthetic workflow",
+    runId: 987654,
+    runAttempt: 1,
+    conclusion: "success",
     headSha: "b".repeat(40),
+    runUrl: "https://github.com/owner/repo/actions/runs/987654",
     outcome: "ci_success"
   };
   const digest = "c".repeat(64);
