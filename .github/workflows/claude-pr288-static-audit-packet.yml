@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout source for isolated tests
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Run packet-builder unit tests (no credentials, no network)
         run: node --test 05_OPEN_SOURCE_LAB/event-inbox/claude-audit/build-audit-packet.test.mjs
 
@@ -46,6 +48,8 @@ jobs:
     steps:
       - name: Checkout trusted default-branch workflow code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Validate packet builder
         shell: bash
