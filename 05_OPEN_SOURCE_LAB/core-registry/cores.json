@@ -45,7 +45,7 @@
       "name": "GitNexus",
       "version": "1.6.12",
       "role": "specialist-code-graph-analysis",
-      "status": "candidate",
+      "status": "candidate-index-tested-search-degraded",
       "permissionProfile": "lab-read-report-only",
       "license": {
         "declared": "PolyForm-Noncommercial-1.0.0",
@@ -65,7 +65,11 @@
         "Upstream package gitnexus/package.json version 1.6.12; Node engine ^22.18.0 || >=24.11.0; 44 runtime dependencies.",
         "Upstream LICENSE is PolyForm Noncommercial 1.0.0, not MIT or Apache-2.0.",
         "Existing SÁCH TRỜI pilot script uses --index-only, creates a temporary isolated Git corpus, and excludes learner progress, medical PDFs, OCR, Notion exports and credentials.",
-        "Pilot queries include status, context, impact and trace for SyncWriteCoordinator-related symbols; this workflow has not been rerun as part of the latest Graphify/Atlas/repo-graph comparison."
+        "Pilot queries include status, context, impact and trace for SyncWriteCoordinator-related symbols; this workflow has not been rerun as part of the latest Graphify/Atlas/repo-graph comparison.",
+        "GitNexus 1.6.12 index-only build succeeded on Linux CI without injecting AGENTS.md/CLAUDE.md or enabling embeddings.",
+        "MCP server starts and list_repos discovers the indexed SÁCH TRỜI repository.",
+        "LadybugDB FTS extension download returned HTTP 404 for the v0.18.1 Linux extension; GitNexus reports full-text/BM25 search disabled. This is a material limitation for the primary query workflow.",
+        "An initial MCP smoke attempt exposed a mismatch between current main-branch source schema and the published 1.6.12 tool schema; the test was corrected to the published tool arguments. Symbol context and impact are being tested separately."
       ],
       "integration": {
         "adapter": false,
@@ -77,7 +81,8 @@
         "Interesting code-intelligence candidate with CLI context, impact and trace capabilities.",
         "Only permitted for non-commercial personal/educational use under the current PolyForm Noncommercial license.",
         "Do not integrate into commercial or redistributed SÁCH TRỜI deployments without a license review.",
-        "Do not assume --index-only tests embeddings, AI wiki, editor integration or MCP server behavior."
+        "Do not assume --index-only tests embeddings, AI wiki, editor integration or MCP server behavior.",
+        "Do not select as the default engine while clean installs have FTS/BM25 disabled; verify whether the extension 404 is transient/upstream before considering adoption."
       ]
     },
     {
