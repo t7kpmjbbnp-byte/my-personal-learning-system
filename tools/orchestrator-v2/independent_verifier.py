@@ -80,8 +80,9 @@ class IndependentVerifier:
         request_digest = digest(request)
 
         # Trust snapshot must be authenticated by its distribution adapter and fresh.
-        _require(isinstance(trust, dict) and trust.get("authenticated") is True,
-                 "trust snapshot is not authenticated")
+        _require(isinstance(trust, dict), "malformed trust snapshot")
+        _require(self.trust_snapshot_verifier(trust) is True,
+                 "trust snapshot signature/authenticity invalid")
         _require(trust.get("issuer") == self.issuer and trust.get("audience") == self.audience,
                  "trust snapshot issuer/audience mismatch")
         _require(isinstance(trust.get("sequence"), int) and trust["sequence"] > 0,
