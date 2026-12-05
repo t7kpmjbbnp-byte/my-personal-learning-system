@@ -44,7 +44,7 @@ def migrate_v1_database(source_path, target_path):
                        "payload_json", "created_at"],
             "idempotency": ["project_id", "idempotency_key", "worker_id"],
         }
-        present = {r["name"] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        present = {r["name"] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
         if set(expected_schema) != present:
             missing = sorted(set(expected_schema) - present)
             unexpected = sorted(present - set(expected_schema))
