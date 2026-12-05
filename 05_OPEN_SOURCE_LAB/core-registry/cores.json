@@ -75,7 +75,7 @@
     {
       "id": "graphify",
       "name": "Graphify",
-      "version": "0.9.124 (tested); upstream v8 reports 0.9.126 (not yet regression-tested)",
+      "version": "0.9.124 (tested)",
       "role": "specialist-repository-graph-analysis",
       "status": "evaluated",
       "permissionProfile": "read-only-local",
@@ -89,17 +89,17 @@
         "note": "Semantic extraction modes may require a model/provider; they are not used in this code-only pipeline."
       },
       "platform": {
-        "windows": "Previous small pilot; full-repository build and MCP server still need Windows validation",
-        "linux": "Full-repository build and Node/Playwright CI verified",
+        "windows": "GitHub-hosted Windows runner: package install, full-repository graph build, and MCP stdio smoke passed; personal laptop not tested",
+        "linux": "Full-repository build, MCP stdio smoke, unit tests, and desktop/390px Playwright tests passed",
         "macos": "Not tested in this project"
       },
       "evidence": [
-        "Full-repository Graphify 0.9.124 run on isolated branch: latest verified run before final artifact packaging recorded 1,722 nodes, 3,266 edges, and 146 represented source files; counts vary with repository changes.",
-        "Code-only pipeline uses no paid API or LLM.",
-        "Native Graphify viewer includes per-community color controls.",
-        "MCP source exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles, and PR-analysis tools.",
-        "MCP implementation supports project_path, graph hot reload, and bounded task-oriented graph queries.",
-        "SÁCH TRỜI adapter unit tests and command-center desktop/390px Playwright tests passed in GitHub Actions."
+        "Same-repository CI build at commit d2dde0ca: 1,787 nodes, 3,377 edges, 88 communities, 151 represented source files; 4.83 s full build.",
+        "Graphify detected 171 code files; 13 yielded no symbols; 6 files were unclassified; 156 non-code files were skipped by code-only mode.",
+        "MCP stdio smoke passed on Linux and Windows. query_graph returned 37 nodes / 87 edges for SyncWriteCoordinator; affected listed importing tests; get_node resolved sync-worker/src/index.js L654.",
+        "Code-only extraction, clustering, native HTML export and MCP graph queries require no paid API or LLM.",
+        "Native Graphify viewer includes per-community color controls; operational command-center embeds the graph evidence panel.",
+        "MCP exposes query_graph, affected, shortest_path, get_node, get_neighbors, get_section, get_community, god_nodes, graph_stats, import_cycles and PR analysis tools."
       ],
       "integration": {
         "adapter": true,
@@ -108,12 +108,11 @@
         "active": false
       },
       "notes": [
-        "Current baseline for the operational map; not yet selected as the permanent winner against Atlas and repo-graph-mcp.",
-        "Use command-center.html as the default work surface and native graph.html as the advanced view.",
-        "JCode MCP setup script and project skill are prepared but have not been run on the user's laptop.",
-        "MCP is local stdio; query logs are disabled in the setup; do not enable auto-approval.",
-        "Structural communities are not semantic business modules.",
-        "Files missing from the graph must be reported as unknown, not as dependency-free."
+        "Default repository map and baseline MCP server. Keep the command-center as the default task view and native graph.html as the advanced explorer.",
+        "Do not use raw community clusters as semantic business domains.",
+        "Use query_graph to retrieve a bounded subgraph, affected before edits, and get_node to verify source file and line. get_section is for Markdown sections, not source-code bodies.",
+        "Windows GitHub runner passed the full Graphify MCP smoke; user laptop has not been connected.",
+        "Files missing from the graph are unknown, not proof of no dependency."
       ]
     },
     {
@@ -134,17 +133,14 @@
       },
       "platform": {
         "windows": "Desktop app is Windows-only and beta; source MCP mode needs direct Windows validation",
-        "linux": "Source MCP mode documented; not independently tested here",
+        "linux": "Source-mode MCP smoke passed on the SÁCH TRỜI checkout",
         "macos": "Not independently tested"
       },
       "evidence": [
-        "Upstream README describes 18 MCP tools, task-oriented context packs, repo health, impact, test discovery, and error tracing.",
-        "Upstream benchmark claims 62 tasks across 11 repositories; self-reported and not reproduced.",
-        "Deep code analysis is documented for Python and JavaScript/TypeScript; other languages are primarily file-level.",
-        "CI source-mode MCP smoke test passed on the same SÁCH TRỜI checkout at upstream commit e3d42f0135adaa9e66f5c6de127e4d71d9b2ca5f (run 47544672411).",
-        "Tested atlas_scan_repo, atlas_build_context_pack, atlas_what_breaks, atlas_root_cause, and atlas_repo_health.",
-        "Atlas scanned 333 files / 34 production modules; context pack reported 74.4% token reduction for one task; synthetic source-backed stack trace resolved 2/2 frames.",
-        "Dependency graph reported only 1 resolved edge and impact analysis returned low confidence for sync-worker/src/index.js; not accepted as the primary impact engine."
+        "Pinned Atlas source-mode MCP smoke passed: 18 tools listed; scan, context pack, impact and root-cause returned structured results.",
+        "On this checkout, Atlas scanned 333 files / 34 production modules but resolved only 1 internal dependency edge; graph health was partial/degraded.",
+        "Context pack returned symbol-ranked files and reported 74.4% token reduction in this run; impact confidence was low and root-cause had no resolved stack frames.",
+        "Upstream 62-task / 11-repository benchmark remains self-reported and was not reproduced."
       ],
       "integration": {
         "adapter": false,
@@ -153,9 +149,9 @@
         "active": false
       },
       "notes": [
-        "High-priority benchmark candidate against Graphify on identical SÁCH TRỜI tasks.",
-        "Do not install the desktop app by default; evaluate source MCP mode first.",
-        "Keep as a context-pack and stack-trace triage candidate; do not trust its dependency impact analysis on this repository until the low resolved-edge count is explained."
+        "Not selected as the primary dependency graph for SÁCH TRỜI because its current dependency graph is sparse and impact confidence is low.",
+        "Potential future optional context-pack assistant only if a gold-set benchmark proves value.",
+        "Linux source-mode smoke passed; Windows runtime and personal laptop not tested."
       ]
     },
     {
@@ -176,17 +172,15 @@
       },
       "platform": {
         "windows": "Not tested",
-        "linux": "Python 3.11+ documented",
+        "linux": "Pinned MCP runtime smoke passed on SÁCH TRỜI; Windows not yet tested",
         "macos": "Python 3.11+ documented"
       },
       "evidence": [
-        "Upstream pyproject pins version 0.1.0 and marks development status Beta.",
-        "AST graph tools include symbol lookup, callers/callees, path-between, tests-for, impact, and reindex.",
-        "Upstream token-saving benchmark is self-reported and not reproduced.",
-        "CI smoke test passed on SÁCH TRỜI using pinned upstream commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 (run 47544672411).",
-        "Indexed 111 files, 3,321 nodes and 9,766 edges; no parse errors were reported.",
-        "MCP symbol search found SyncWriteCoordinator in sync-worker/src/index.js:654; source retrieval, impact and indirect test discovery returned source-backed results.",
-        "103 graph edges were name-matched rather than exactly resolved; accuracy still needs a manually reviewed gold set."
+        "Pinned repo-graph-mcp 0.1.0 source commit b7defe48ad38f73c234c7a4565cc1f2476bae1c2 indexed the checkout in 1.136 s: 3,325 nodes and 9,780 edges.",
+        "Index breakdown: 61 JavaScript and 50 Python files; 366 test edges; symbols include classes, functions and methods.",
+        "MCP stdio smoke passed for search, source, impact and tests_for; SyncWriteCoordinator source returned exact lines 653-692.",
+        "tests_for found indirect API tests for SyncWriteCoordinator; direct test list was empty in this run.",
+        "Upstream token-saving benchmark is self-reported and was not reproduced."
       ],
       "integration": {
         "adapter": false,
@@ -195,9 +189,10 @@
         "active": false
       },
       "notes": [
-        "High-priority benchmark candidate for symbol-level call/test tracing.",
-        "Do not add as a second default MCP server unless it materially outperforms Graphify.",
-        "Promising focused engine for symbol/source/test navigation; do not add as a second always-on MCP server until its impact/test precision is benchmarked."
+        "Strongest specialist candidate for symbol-level callers/callees and test discovery in the first same-repository smoke test.",
+        "Do not add as a default second MCP server yet; compare impact and test recall against a hand-checked gold set.",
+        "Linux MCP smoke passed; Windows parser/runtime and personal laptop remain untested.",
+        "Current index covered JavaScript and Python; do not assume other repository languages are indexed."
       ]
     },
     {
