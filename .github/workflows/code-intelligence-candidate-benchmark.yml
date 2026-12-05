@@ -192,3 +192,48 @@ jobs:
           path: .codebase-graph-eval-atlas/
           if-no-files-found: ignore
           retention-days: 7
+
+  codebase-graph-mcp-windows:
+    name: Verify Codebase Graph MCP on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.0"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install MCP client SDK
+        run: python -m pip install --disable-pip-version-check "mcp>=1.0,<3"
+      - name: Checkout pinned candidate outside target repository
+        shell: pwsh
+        run: |
+          git clone --no-checkout https://github.com/0xbyt4/codebase-graph-mcp "$env:RUNNER_TEMP\codebase-graph-mcp"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C "$env:RUNNER_TEMP\codebase-graph-mcp" fetch --depth 1 origin 02a6f3c08b9bbe1135ef61c971dfade260576f44
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git -C "$env:RUNNER_TEMP\codebase-graph-mcp" checkout --detach FETCH_HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Install candidate runtime dependencies
+        working-directory: ${{ runner.temp }}/codebase-graph-mcp
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run upstream candidate unit tests
+        working-directory: ${{ runner.temp }}/codebase-graph-mcp
+        run: npm test
+      - name: Smoke-test MCP dependency, impact, git-history and atlas tools
+        shell: pwsh
+        run: |
+          python 05_OPEN_SOURCE_LAB/scripts/smoke_test_codebase_graph_mcp.py --server-dir "$env:RUNNER_TEMP\codebase-graph-mcp" --repo-root "$env:GITHUB_WORKSPACE"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload generated atlas evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codebase-graph-mcp-atlas-evidence-windows
+          path: .codebase-graph-eval-atlas/
+          if-no-files-found: ignore
+          retention-days: 7
