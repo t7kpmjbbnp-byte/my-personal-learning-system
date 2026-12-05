@@ -68,4 +68,4 @@ Do not place a signing private key in SQLite, the same Durable Object storage, s
 5. A privileged writer can still rewrite an entire unanchored chain; documentation and tests must state this limitation.
 6. No external signing key, live receiver, production Worker binding, production deployment, merge, or learner-data write is introduced by this work.
 
-**Current implementation status:** no hash-chain module, chain table, verifier, signed checkpoint, or external anchor exists yet. This document records the proposed design only.
+**Current implementation status:** a shared pure JavaScript SHA-256, canonical JSON, chain-record and in-memory verifier module now exists with a fixed test vector. It is not yet connected to either persistence adapter; no chain table, atomic ledger append, projection reconciliation, signed checkpoint, or external anchor exists. This document remains the design authority for those pending steps.
