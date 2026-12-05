@@ -69,6 +69,10 @@ node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-
 
 The GitHub Actions workflow runs all four suites plus the isolated Wrangler local-runtime restart test. Wrangler is invoked through `npx wrangler@4`; no dependency is added to the production Worker package. Synthetic events, fake digests and temporary local persistence are used. The test has no Cloudflare credentials and uses `--local`.
 
+## Independent security review
+
+See [SECURITY_REVIEW.md](./SECURITY_REVIEW.md). The review found that the local restart test may not actually stop the old Wrangler/workerd process (F-01). Therefore the previously reported restart/persistence pass is not reliable until the process-group cleanup and stopped-port assertion are fixed and CI is rerun. The report also records production-readiness gates for raw-byte HMAC verification, the trusted storage boundary, and tamper-evident evidence. This prototype is **not approved for production integration**.
+
 ## Coordinator safety
 
 The pure-function coordinator and storage adapters create review work only. CI success recommends verifying required checks and reviewing the diff; CI failure recommends inspecting failed job logs and classifying the failure. Neither state authorizes code writes.
