@@ -55,7 +55,7 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --disable-pip-version-check "graphifyy[mcp]==0.9.124"
-          python -c "from graphify.serve import _build_server; import sys; _build_server(sys.argv[1]); print('Graphify MCP loaded full-repository graph successfully')" "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json"
+          python 05_OPEN_SOURCE_LAB/scripts/test_graphify_mcp_stdio.py "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json"
           $testHome = Join-Path $env:RUNNER_TEMP "graphify-jcode-home"
           $testJcode = Join-Path $testHome ".jcode"
           New-Item -ItemType Directory -Force -Path $testJcode | Out-Null
