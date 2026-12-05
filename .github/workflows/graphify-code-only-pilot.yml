@@ -1,36 +1,25 @@
-name: Graphify code-only pilot
+name: Graphify full-repository native map
 
 on:
+  push:
+    branches:
+      - "graphify-run/**"
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "03_KNOWLEDGE_GRAPH/graphify-map.html"
-      - "05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py"
-      - ".github/workflows/graphify-code-only-pilot.yml"
-      - "03_KNOWLEDGE_GRAPH/*.js"
-      - "04_SOURCE_ENGINE/*.py"
-      - "sync-worker/src/*.js"
-      - "sync-worker/test/*.js"
-      - "sync-worker/package.json"
 
 permissions:
   contents: read
 
 concurrency:
-  group: graphify-code-only-pilot-${{ github.ref }}
+  group: graphify-full-repository-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   graphify:
-    name: Graphify on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    name: Build native Graphify map
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -42,19 +31,22 @@ jobs:
       - name: Install pinned Graphify
         run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
 
-      - name: Build and query allowlisted code graph
+      - name: Extract full repository code graph and export native HTML
         env:
           PYTHONUTF8: "1"
-        run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-pilot"
+        run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
 
-      - name: Upload graph, report and query evidence
+      - name: Upload native graph and evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: graphify-pilot-${{ matrix.os }}
+          name: sach-troi-full-repository-graphify
           path: |
-            ${{ runner.temp }}/sach-troi-graphify-pilot/graphify-out/graph.json
-            ${{ runner.temp }}/sach-troi-graphify-pilot/pilot-report.md
-            ${{ runner.temp }}/sach-troi-graphify-pilot/query.log
-          if-no-files-found: warn
-          retention-days: 7
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/GRAPH_REPORT.md
+            ${{ runner.temp }}/sach-troi-graphify-full/full-repository-report.md
+            ${{ runner.temp }}/sach-troi-graphify-full/build.log
+            ${{ runner.temp }}/sach-troi-graphify-full/export-html.log
+          if-no-files-found: error
+          retention-days: 14
