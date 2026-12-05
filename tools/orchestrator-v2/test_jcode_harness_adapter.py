@@ -14,6 +14,9 @@ class FakeJCodeV112:
         self.spawn_calls = 0
         self.members = {}
         self.crash_after_remote_spawn = False
+        self.await_calls = 0
+        self.waits = {}
+        self.crash_after_remote_await = False
 
     def hello(self):
         return {"api_version_major": 1, "api_version_minor": 12,
@@ -21,6 +24,24 @@ class FakeJCodeV112:
 
     def find_spawn(self, coordinator_session_id, idempotency_key):
         return self.members.get((coordinator_session_id, idempotency_key))
+
+    def find_await(self, coordinator_session_id, idempotency_key):
+        return self.waits.get((coordinator_session_id,idempotency_key))
+
+    def await_members(self, request):
+        self.await_calls += 1
+        key = (request["coordinator_session_id"],request["idempotency_key"])
+        result = self.waits.get(key)
+        if result is None:
+            result = {"idempotency_key":request["idempotency_key"],
+                      "request_digest":request["request_digest"],
+                      "dependency_id":"dependency-" + str(self.await_calls),
+                      "completed":False,"timed_out":False}
+            self.waits[key] = result
+        if self.crash_after_remote_await:
+            self.crash_after_remote_await = False
+            raise ConnectionError("simulated lost await response after remote registration")
+        return result
 
     def spawn(self, request):
         self.spawn_calls += 1
@@ -98,6 +119,47 @@ class AdapterContractTests(unittest.TestCase):
         with self.assertRaises(UnsupportedCapability):
             JCodeHarnessAdapter(OldServer(), self.outbox)
 
+
+
+    def test_await_returns_typed_dependency_id_and_is_idempotent(self):
+        request = {"session_ids":["jcode-session-1"],"target_status":["completed"],
+                   "mode":"all","timeout_secs":30,"background":True}
+        first = self.adapter.await_members("coord-1","await-key",request)
+        second = self.adapter.await_members("coord-1","await-key",request)
+        self.assertEqual(first["dependency_id"],"dependency-1")
+        self.assertEqual(second["dependency_id"],first["dependency_id"])
+        self.assertEqual(self.transport.await_calls,1)
+        self.assertEqual(self.outbox.get_await("coord-1","await-key")["status"],"REGISTERED")
+
+    def test_await_restart_reconciles_lost_response_without_duplicate(self):
+        request = {"session_ids":["jcode-session-1"],"mode":"all","timeout_secs":30}
+        self.transport.crash_after_remote_await = True
+        with self.assertRaises(ConnectionError):
+            self.adapter.await_members("coord-1","await-restart",request)
+        self.assertEqual(self.outbox.get_await("coord-1","await-restart")["status"],"INTENT")
+        self.outbox.close()
+        self.outbox = SpawnOutbox(self.path)
+        self.adapter = JCodeHarnessAdapter(self.transport,self.outbox)
+        result = self.adapter.await_members("coord-1","await-restart",request)
+        self.assertEqual(result["dependency_id"],"dependency-1")
+        self.assertEqual(self.transport.await_calls,1)
+
+    def test_await_key_cannot_be_reused_with_changed_request(self):
+        request = {"session_ids":["session-a"],"mode":"all","timeout_secs":30}
+        self.adapter.await_members("coord-1","await-stable",request)
+        with self.assertRaises(IdempotencyConflict):
+            self.adapter.await_members("coord-1","await-stable",
+                                       dict(request,timeout_secs=60))
+        self.assertEqual(self.transport.await_calls,1)
+
+    def test_await_rejects_ambiguous_terminal_flags(self):
+        class Ambiguous(FakeJCodeV112):
+            def await_members(self, request):
+                result = super().await_members(request)
+                return dict(result,completed=True,timed_out=True)
+        adapter = JCodeHarnessAdapter(Ambiguous(),self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.await_members("coord-1","ambiguous",{"session_ids":["s1"]})
 
     def test_response_with_wrong_request_digest_is_rejected(self):
         class WrongDigest(FakeJCodeV112):
