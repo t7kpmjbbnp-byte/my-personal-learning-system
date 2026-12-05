@@ -182,7 +182,7 @@
         "note": "Python 3.11+; verify Windows parser wheels and MCP compatibility."
       },
       "platform": {
-        "windows": "GitHub-hosted Windows runner: package install, indexing, and MCP stdio smoke passed",
+        "windows": "CI installation, indexing and MCP smoke test passed on SÁCH TRỜI (run 47545146258)",
         "linux": "Pinned MCP runtime smoke passed on SÁCH TRỜI; Windows not yet tested",
         "macos": "Python 3.11+ documented"
       },
@@ -192,7 +192,8 @@
         "MCP stdio smoke passed on Linux and Windows for stats, search, source, impact and tests_for.",
         "SyncWriteCoordinator source returned exact lines 653-692; tests_for found indirect API tests, while the direct test list for the class was empty.",
         "Index contains 103 name-matched edges; validate relation precision against a gold set before relying on impact results.",
-        "Upstream token-saving benchmark is self-reported and was not reproduced."
+        "Upstream token-saving benchmark is self-reported and was not reproduced.",
+        "Windows CI run indexed 112 files, 3,329 nodes and 9,793 edges with 0 parse errors; source, impact and tests_for MCP calls passed."
       ],
       "integration": {
         "adapter": false,
