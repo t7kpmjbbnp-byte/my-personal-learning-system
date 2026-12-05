@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/orchestrator-v2-multiworker-evidence
+      - feat/jcode-adapter-outbox-contract
     paths:
       - "tools/orchestrator-v2/**"
       - ".github/workflows/orchestrator-v2.yml"
