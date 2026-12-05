@@ -17,6 +17,7 @@ class FakeJCodeV112:
         self.await_calls = 0
         self.waits = {}
         self.crash_after_remote_await = False
+        self.stop_calls = 0
 
     def hello(self):
         return {"api_version_major": 1, "api_version_minor": 12,
@@ -27,6 +28,14 @@ class FakeJCodeV112:
                 "swarm_id": request["swarm_id"],
                 "members": [{"worker_session_id": "worker-1", "status": "running",
                              "lane_id": "lane-a"}]}
+
+    def stop(self, request):
+        self.stop_calls += 1
+        return {"coordinator_session_id": request["coordinator_session_id"],
+                "swarm_id": request["swarm_id"], "status": "stop_requested"}
+
+    def get_report(self, request):
+        return {**request, "status": "running", "summary": "Diagnostic snapshot"}
 
     def find_spawn(self, coordinator_session_id, idempotency_key):
         return self.members.get((coordinator_session_id, idempotency_key))
@@ -78,6 +87,37 @@ class AdapterContractTests(unittest.TestCase):
     def tearDown(self):
         self.outbox.close()
         self.tmp.cleanup()
+
+    def test_stop_fails_closed_without_explicit_scope_bound_approval(self):
+        with self.assertRaises(AdapterError):
+            self.adapter.stop_swarm("coord-1", "swarm-1", {})
+        self.assertEqual(self.transport.stop_calls, 0)
+
+    def test_stop_accepts_explicit_approval_receipt_and_returns_bound_status(self):
+        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
+                    "coordinator_session_id": "coord-1", "swarm_id": "swarm-1"}
+        result = self.adapter.stop_swarm("coord-1", "swarm-1", approval)
+        self.assertEqual(result["status"], "stop_requested")
+        self.assertEqual(self.transport.stop_calls, 1)
+
+    def test_stop_rejects_approval_for_different_swarm(self):
+        approval = {"approved": True, "action": "stop", "approval_id": "approval-42",
+                    "coordinator_session_id": "coord-1", "swarm_id": "other"}
+        with self.assertRaises(AdapterError):
+            self.adapter.stop_swarm("coord-1", "swarm-1", approval)
+        self.assertEqual(self.transport.stop_calls, 0)
+
+    def test_report_is_untrusted_diagnostic_not_evidence(self):
+        result = self.adapter.get_report("coord-1", "swarm-1", "worker-1")
+        self.assertFalse(result["trusted_evidence"])
+
+    def test_report_rejects_mismatched_worker_binding(self):
+        class WrongWorker(FakeJCodeV112):
+            def get_report(self, request):
+                return {**request, "worker_session_id": "different", "status": "completed", "summary": "ok"}
+        adapter = JCodeHarnessAdapter(WrongWorker(), self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.get_report("coord-1", "swarm-1", "worker-1")
 
     def test_list_members_returns_typed_informational_snapshot(self):
         result = self.adapter.list_members("coord-1", "swarm-1")
