@@ -1,0 +1,26 @@
+name: Graphify operational map unit tests
+
+on:
+  push:
+    branches:
+      - "graphify-run/**"
+    paths:
+      - "03_KNOWLEDGE_GRAPH/graphify-code-intelligence.js"
+      - "tests/graphify-code-intelligence.test.cjs"
+      - ".github/workflows/graphify-operational-map-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test Graphify graph normalization and component impact summaries
+        run: node --test tests/graphify-code-intelligence.test.cjs
