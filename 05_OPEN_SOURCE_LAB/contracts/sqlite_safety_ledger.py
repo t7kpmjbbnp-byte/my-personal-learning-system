@@ -149,6 +149,16 @@ class SQLiteSafetyLedger:
                 CREATE INDEX IF NOT EXISTS idx_claims_state ON execution_claims(state);
                 CREATE INDEX IF NOT EXISTS idx_events_entity ON ledger_events(entity_type, entity_id);
 
+                CREATE TRIGGER IF NOT EXISTS approval_policy_binding_pair_insert
+                BEFORE INSERT ON approval_records
+                WHEN (NEW.policy_decision_id IS NULL) != (NEW.policy_decision_digest IS NULL)
+                BEGIN SELECT RAISE(ABORT, 'policy decision binding must be complete'); END;
+
+                CREATE TRIGGER IF NOT EXISTS approval_policy_binding_pair_update
+                BEFORE UPDATE OF policy_decision_id, policy_decision_digest ON approval_records
+                WHEN (NEW.policy_decision_id IS NULL) != (NEW.policy_decision_digest IS NULL)
+                BEGIN SELECT RAISE(ABORT, 'policy decision binding must be complete'); END;
+
                 CREATE TRIGGER IF NOT EXISTS approval_records_no_update
                 BEFORE UPDATE ON approval_records
                 BEGIN SELECT RAISE(ABORT, 'approval records are immutable'); END;

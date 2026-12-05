@@ -283,6 +283,22 @@ class SQLiteSafetyLedgerTests(unittest.TestCase):
             self.assertEqual(
                 check.execute("SELECT schema_version FROM ledger_meta").fetchone()[0], 2
             )
+            with self.assertRaises(sqlite3.IntegrityError):
+                check.execute("""
+                    INSERT INTO approval_records(
+                        approval_id, task_id, plan_hash, capabilities_json,
+                        resources_json, approver_id, approved_at, expires_at,
+                        nonce_hash, recorded_at, policy_decision_id, policy_decision_digest
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+                """, (
+                    "approval_partial_v2", "task_synthetic_001",
+                    "sha256:" + "c" * 64, '["fixture.read"]',
+                    '[{"resourceId":"fixture-001","scope":"metadata-read"}]',
+                    "synthetic-human", NOW, "2026-12-05T15:00:00Z",
+                    __import__("hashlib").sha256(b"another-legacy-nonce-0001").hexdigest(),
+                    NOW, "decision_synthetic_002",
+                ))
+            check.rollback()
         finally:
             check.close()
 
