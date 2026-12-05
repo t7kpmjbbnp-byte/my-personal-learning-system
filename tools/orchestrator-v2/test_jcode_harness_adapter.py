@@ -28,7 +28,7 @@ class FakeJCodeV112:
         result = self.members.get(key)
         if result is None:
             result = {"idempotency_key": request["idempotency_key"],
-                      "worker_session_id": "jcode-session-001",
+                      "worker_session_id": "jcode-session-" + str(self.spawn_calls),
                       "lane_id": "lane-a", "reused_existing": False}
             self.members[key] = result
         if self.crash_after_remote_spawn:
