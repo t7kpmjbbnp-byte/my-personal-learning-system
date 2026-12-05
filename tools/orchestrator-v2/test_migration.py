@@ -62,6 +62,10 @@ class MigrationTests(unittest.TestCase):
 
             result = migrate_v1_database(source, target)
             self.assertEqual(result["integrity_check"], "ok")
+            self.assertEqual(result["reconciliation"], "PASS")
+            self.assertTrue(result["source_schema_fingerprint"].startswith("sha256:"))
+            self.assertTrue(result["target_schema_fingerprint"].startswith("sha256:"))
+            self.assertEqual(result["source_manifest"], result["target_projection_manifest"])
             self.assertEqual(result["events"], source_events)
 
             src_check = sqlite3.connect(source)
