@@ -36,7 +36,7 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
             await session.initialize()
             listed = await session.list_tools()
             tool_names = {tool.name for tool in listed.tools}
-            required = {"graph_stats", "query_graph", "affected", "get_node"}
+            required = {"graph_stats", "query_graph", "affected", "get_node", "get_neighbors", "get_community", "god_nodes", "import_cycles", "shortest_path"}
             missing = sorted(required - tool_names)
             if missing:
                 raise RuntimeError(f"Graphify MCP is missing expected tools: {missing}")
@@ -92,12 +92,58 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
                     f"Graphify MCP get_node did not resolve source-backed code node: {node_details[:500]}"
                 )
 
+            neighbors = _result_text(await session.call_tool(
+                "get_neighbors",
+                arguments={"node_id": str(source_node["id"]), "token_budget": 1200},
+            ))
+            if not neighbors.strip():
+                raise RuntimeError("Graphify MCP get_neighbors returned no content.")
+
+            community_id = source_node.get("community")
+            if community_id is None:
+                raise RuntimeError("Source node has no Graphify community ID.")
+            community = _result_text(await session.call_tool(
+                "get_community",
+                arguments={"community_id": int(community_id), "token_budget": 1200},
+            ))
+            if not community.strip():
+                raise RuntimeError("Graphify MCP get_community returned no content.")
+
+            hubs = _result_text(await session.call_tool(
+                "god_nodes", arguments={"top_n": 5}
+            ))
+            if not hubs.strip():
+                raise RuntimeError("Graphify MCP god_nodes returned no content.")
+
+            cycles = _result_text(await session.call_tool(
+                "import_cycles", arguments={"max_cycle_length": 5, "top_n": 5}
+            ))
+            if not cycles.strip():
+                raise RuntimeError("Graphify MCP import_cycles returned no content.")
+
+            path_result = _result_text(await session.call_tool(
+                "shortest_path",
+                arguments={
+                    "source": "SyncWriteCoordinator",
+                    "target": "question-bank-api.test.js",
+                    "max_hops": 6,
+                    "undirected": True,
+                },
+            ))
+            if not path_result.strip():
+                raise RuntimeError("Graphify MCP shortest_path returned no content.")
+
             return {
                 "tools": ", ".join(sorted(tool_names)),
                 "graph_stats": stats[:1200],
                 "query_graph": query[:1800],
                 "affected": affected[:1800],
                 "get_node": node_details[:1200],
+                "get_neighbors": neighbors[:1200],
+                "get_community": community[:1200],
+                "god_nodes": hubs[:1200],
+                "import_cycles": cycles[:1200],
+                "shortest_path": path_result[:1200],
             }
 
 
