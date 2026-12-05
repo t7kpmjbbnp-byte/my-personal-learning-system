@@ -36,7 +36,11 @@ def migrate_v1_database(source_path, target_path):
             raise ValueError("source does not match the v1 simulator schema")
         dst = OrchestratorV2(temp_name)
         with dst.tx():
+            project_count = 0
+            task_count = 0
+            event_count = 0
             for row in src.execute("SELECT * FROM projects ORDER BY created_at, project_id"):
+                project_count += 1
                 dst.db.execute("INSERT INTO projects VALUES(?,?)", (row["project_id"], row["created_at"]))
 
             worker_rows = list(src.execute("SELECT * FROM workers ORDER BY created_at, worker_id"))
@@ -45,6 +49,7 @@ def migrate_v1_database(source_path, target_path):
                 workers_by_task.setdefault(worker["task_id"], []).append(worker)
 
             for task in src.execute("SELECT * FROM tasks ORDER BY created_at, task_id"):
+                task_count += 1
                 related = workers_by_task.get(task["task_id"], [])
                 legacy_attempt = int(task["attempt"] or 0)
                 has_history = legacy_attempt > 0 or bool(related) or bool(task["evidence_json"]) or bool(task["result_json"])
@@ -105,6 +110,7 @@ def migrate_v1_database(source_path, target_path):
             if not expected.issubset(set(event_columns)):
                 raise ValueError("legacy events schema is incomplete")
             for event in src.execute("SELECT * FROM events ORDER BY event_id"):
+                event_count += 1
                 dst.db.execute(
                     "INSERT INTO events(event_id,project_id,entity_type,entity_id,event_type,payload_json,created_at) VALUES(?,?,?,?,?,?,?)",
                     tuple(event[k] for k in ("event_id", "project_id", "entity_type", "entity_id",
@@ -119,7 +125,7 @@ def migrate_v1_database(source_path, target_path):
             raise RuntimeError("migrated database failed SQLite integrity_check")
         os.replace(temp_name, target)
         return {"target_path": str(target), "integrity_check": integrity,
-                "projects": len(present), "tasks": len(workers_by_task) + 0,
+                "projects": project_count, "tasks": task_count, "events": event_count,
                 "legacy_evidence_trust": "LEGACY_UNVERIFIED"}
     except Exception:
         if dst is not None:
