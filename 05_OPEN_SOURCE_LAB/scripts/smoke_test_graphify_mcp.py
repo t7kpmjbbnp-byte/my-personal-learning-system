@@ -78,6 +78,11 @@ async def _exercise_server(repo_root: Path, graph_path: Path, graph: dict[str, A
             if not affected.strip() or "Affected nodes" not in affected:
                 raise RuntimeError(f"Graphify MCP affected returned no impact result: {affected[:500]}")
 
+            if "question-bank-api.test.js" not in query and "question-bank-api.test.js" not in affected:
+                raise RuntimeError("Graphify impact context did not surface the Question Bank API test.")
+            if "sync-worker/test/api.test.js" not in affected:
+                raise RuntimeError("Graphify impact analysis did not surface the Worker API test suite.")
+
             node_details = _result_text(await session.call_tool(
                 "get_node",
                 arguments={"node_id": str(source_node["id"])},
