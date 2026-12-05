@@ -72,6 +72,10 @@ These repositories were not adequately considered in the earlier tool selection.
 - **OpenFlowKit:** a capable product, but the current problem is not a lack of diagramming UI. Adopting it now would add another interface and a large dependency surface.
 - **GitDiagram:** useful reference for fast public-repository diagrams, but the hosted workflow is not selected for private/local source code.
 - **Codebase Graph MCP:** pinned to upstream commit `02a6f3c08b9bbe1135ef61c971dfade260576f44` (v0.4.3, MIT). Its distinctive value is Git-history `file_churn` / `co_change`, combined multi-file impact, and per-directory HTML atlas; these complement Graphify's visual code communities and repo-graph-mcp's symbol graph. It is a small, relatively new project (3 GitHub stars at inspection), so run upstream tests plus a same-repository smoke before considering adoption. Do not index its generated atlas or candidate checkout into the source graph.
+  - Clean isolated Linux run passed: upstream `npm test` 42/42; all 12 MCP tools listed and exercised. It indexed 114 supported files and 73 dependency edges; impact on `sync-worker/src/index.js` identified 11 directly affected test files; cycle detector reported none in the supported-file graph.
+  - Git-history value was demonstrated on 678 commits: `sync-worker/src/index.js` changed 11 times in 365 days; `sync-worker/test/source-intake.test.js` co-changed 4/5 times (0.80 correlation), and `sync-worker/test/api.test.js` 2/3 times (0.67). This surfaces test coupling that the import graph alone does not encode.
+  - Generated a per-directory HTML atlas successfully. The first contaminated run was discarded; the clean rerun keeps the candidate checkout outside SÁCH TRỜI and verifies no candidate paths leak into the target graph.
+  - Scope remains file-level, not symbol-level; 114 files is the supported/indexed subset, not the full repository. Windows and the user's laptop are not yet tested.
 
 ## Recommended composition
 
