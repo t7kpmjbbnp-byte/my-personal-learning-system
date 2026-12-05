@@ -1,6 +1,7 @@
 import copy
 import sqlite3
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -11,7 +12,8 @@ from signed_decision_consumer import consume_verification_decision, register_ver
 class SignedDecisionConsumerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.o = OrchestratorV2(str(Path(self.tmp.name) / "v2.sqlite"))
+        self.db_path = str(Path(self.tmp.name) / "v2.sqlite")
+        self.o = OrchestratorV2(self.db_path)
         self.o.create_project("p1")
         self.criteria = [{"criterion_id": "c1", "description": "valid"}]
         self.o.create_task("p1", "t1", "signed decision test", self.criteria)
@@ -89,6 +91,8 @@ class SignedDecisionConsumerTests(unittest.TestCase):
                                     (self.task["active_attempt_id"],)).fetchone()[0]
         self.assertEqual(attempt, "COMPLETED")
         self.assertEqual(self.o.event_count("p1"), 11)
+        self.assertEqual(self.o.db.execute(
+            "SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 1)
 
     def test_registered_request_is_immutable_and_append_only(self):
         attempt_id = self.task["active_attempt_id"]
@@ -151,6 +155,74 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         self.consume()
         with self.assertRaisesRegex(OrchestrationError, "not awaiting"):
             self.consume()
+
+    def test_nonce_and_completion_roll_back_together_on_commit_failure(self):
+        self.o.db.execute("""
+            CREATE TRIGGER fail_task_completion BEFORE UPDATE ON tasks
+            WHEN NEW.status='COMPLETED'
+            BEGIN SELECT RAISE(ABORT,'simulated process crash during commit'); END
+        """)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "simulated process crash"):
+            self.consume()
+        self.assertEqual(self.o.task("p1", "t1")["status"], "COLLECTING")
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM verification_runs").fetchone()[0], 0)
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 0)
+        self.assertEqual(self.o.db.execute(
+            "SELECT COUNT(*) FROM events WHERE event_type='VERIFICATION_ACCEPTED'").fetchone()[0], 0)
+
+        # Reopen as after process restart; remove the injected failure and replay safely.
+        self.o.close()
+        self.o = OrchestratorV2(self.db_path)
+        self.o.db.execute("DROP TRIGGER fail_task_completion")
+        result = self.consume()
+        self.assertEqual(result["task_status"], "COMPLETED")
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 1)
+
+    def test_crash_after_signature_check_before_commit_is_recoverable(self):
+        def crash_after_signature(payload, signature):
+            self.assertTrue(self.signature_verifier(payload, signature))
+            raise SystemExit("simulated process termination before transaction")
+        with self.assertRaisesRegex(SystemExit, "simulated process termination"):
+            self.consume(verifier=crash_after_signature)
+        self.assertEqual(self.o.task("p1", "t1")["status"], "COLLECTING")
+        self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 0)
+        self.o.close()
+        self.o = OrchestratorV2(self.db_path)
+        result = self.consume()
+        self.assertEqual(result["task_status"], "COMPLETED")
+
+    def test_two_process_connections_cannot_double_commit_same_decision(self):
+        other = OrchestratorV2(self.db_path)
+        barrier = threading.Barrier(2)
+        successes, failures = [], []
+        def synchronized_verifier(payload, signature):
+            barrier.wait(timeout=5)
+            return self.signature_verifier(payload, signature)
+        def run(orchestrator):
+            try:
+                result = consume_verification_decision(
+                    orchestrator, "p1", "t1", self.request, self.signed,
+                    synchronized_verifier, now=1150)
+                successes.append(result)
+            except Exception as exc:
+                failures.append(exc)
+        threads = [threading.Thread(target=run, args=(db,)) for db in (self.o, other)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=10)
+        try:
+            self.assertTrue(all(not thread.is_alive() for thread in threads))
+            self.assertEqual(len(successes), 1)
+            self.assertEqual(len(failures), 1)
+            self.assertIsInstance(failures[0], OrchestrationError)
+            self.assertEqual(self.o.task("p1", "t1")["status"], "COMPLETED")
+            self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM verification_runs").fetchone()[0], 1)
+            self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM consumed_verification_nonces").fetchone()[0], 1)
+            self.assertEqual(self.o.db.execute(
+                "SELECT COUNT(*) FROM events WHERE event_type='VERIFICATION_ACCEPTED'").fetchone()[0], 1)
+        finally:
+            other.close()
 
     def test_task_mutation_during_signature_verification_blocks_commit(self):
         def racing_verifier(payload, signature):
