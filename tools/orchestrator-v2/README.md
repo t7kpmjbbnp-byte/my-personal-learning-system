@@ -106,3 +106,26 @@ The post-recovery assessment is recorded in
 NO-GO for a real Swarm adapter until the canonical upstream source/commit is
 reconciled and typed, version-negotiated Swarm operations are publicly available.
 The read-only Plan-mode pilot is not evidence of real Swarm integration.
+
+## Cloud task intake — native JCode Swarm read-only pilot
+
+Workflow: `.github/workflows/jcode-cloud-task-intake.yml`
+
+After this workflow is merged into the repository's default branch and enabled:
+
+1. Open **Actions → JCode cloud task intake (read-only Swarm plan) → Run workflow**.
+2. Enter one task (maximum 2,000 characters) and select `repository-audit`, `documentation`, or `synthetic-swarm-test`.
+3. Do not enter secrets, patient information, private learner records, or unpublished confidential material.
+4. Inspect the run summary and download the `jcode-cloud-task-<run-id>` artifact.
+
+The workflow uses a temporary GitHub-hosted Ubuntu runner, Rust JCode release v1.4.0, and runner-local Ollama/Qwen3 4B. It does not require an installation on the owner's laptop or a paid model API. The runner must prove two distinct native worker sessions, an await/wake barrier, resumed reports, a final result, and an unchanged checkout before the task is marked `PLAN_ONLY`.
+
+**Important boundaries:**
+
+- This is a real JCode native Swarm execution on a temporary cloud runner, not a connection to the JCode daemon on the owner's Windows laptop.
+- It is read-only planning and repository inspection. It cannot edit files, create commits, push, merge, deploy, access Notion/Cloudflare, or modify learner records.
+- The workflow is not yet wired to the SQLite Orchestrator v2 database or PR #290's outbox adapter. GitHub Actions run metadata is the task record for this pilot; the manifest and detailed evidence artifact are retained for 7 days. This is not yet the durable cross-device task ledger.
+- A successful workflow-file CI check is not runtime acceptance. Runtime acceptance requires a completed manual intake run with verified worker/session/wait evidence and a clean checkout.
+- The workflow is on this Draft PR branch. It becomes manually runnable from the Actions tab only after the change is merged to the default branch. No merge or deployment is implied.
+
+The separate native Swarm smoke workflow is also run on this Orchestrator branch to validate the pinned JCode/Ollama runtime before the intake path is treated as usable.
