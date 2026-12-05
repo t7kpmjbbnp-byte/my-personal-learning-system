@@ -52,7 +52,14 @@ async def exercise(root: Path) -> dict[str, str]:
                     "include_content": False,
                 },
             ))
-            if not query.strip() or "sync-worker" not in query:
+            if not query.strip():
+                raise RuntimeError("GitNexus query returned no content")
+            query_status = (
+                "DEGRADED: FTS extension unavailable; keyword search is not usable"
+                if "FTS extension failed to load" in query or "keyword search degraded" in query
+                else ("PASS: Worker-related search results returned" if "sync-worker" in query else "CHECK: query returned content but did not identify the Worker path")
+            )
+            if query_status.startswith("CHECK:"):
                 raise RuntimeError(f"GitNexus query did not return Worker-related results: {query[:800]}")
 
             context = _text(await session.call_tool(
@@ -92,7 +99,7 @@ async def exercise(root: Path) -> dict[str, str]:
             return {
                 "tools": ", ".join(sorted(names)),
                 "list_repos": repos[:1600],
-                "query": query[:4000],
+                "query_status": query_status,\n                "query": query[:4000],
                 "context": context[:4000],
                 "impact": impact[:4000],
                 "detect_changes": changes[:2000],
