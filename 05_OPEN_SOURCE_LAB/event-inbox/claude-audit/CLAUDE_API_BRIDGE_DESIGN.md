@@ -71,8 +71,9 @@ Minimum intended job permissions:
 
 - `contents: read`
 - `pull-requests: read`
+- `id-token: write` only at the dedicated audit job level when using Anthropic WIF; omit it when using a protected API-key secret.
 
-No `contents: write`, `pull-requests: write`, `actions: write`, deployments, packages write, id-token write, or administration permission.
+No `contents: write`, `pull-requests: write`, `actions: write`, deployments, packages write, workflow-wide `id-token: write`, or administration permission.
 
 Further controls:
 - Workflow source must come from the trusted default branch, not the PR branch.
