@@ -98,28 +98,30 @@ These repositories were not adequately considered in the earlier tool selection.
 
 ## Same-repository candidate benchmark — executed 2026-12-05
 
-All three engines were tested against the same SÁCH TRỜI checkout and Worker symbol SyncWriteCoordinator. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set.
+Four engines were tested against the same SÁCH TRỜI checkout and Worker symbol SyncWriteCoordinator. Codebase Graph MCP was added as a Git-history/file-level complement. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set. These are real smoke tests of their local MCP interfaces, not README-only evaluations. They are not yet a full precision/recall benchmark against a manually labeled ground-truth set.
 
 | Engine | Index result | MCP behavior observed | Main limitation / interpretation |
 |---|---|---|---|
-| Graphify 0.9.124 | 1,787 nodes, 3,377 edges, 88 communities; 151 represented source files; 4.83 s full build | query_graph returned 37 nodes / 87 edges; affected identified importing test files; get_node returned exact source file and line | Best combined repository graph + native visual explorer + impact query. Code-only scope excludes PDFs/images and other non-code content. 13 detected code files yielded no symbols; 6 files were unclassified. |
-| repo-graph-mcp 0.1.0 | 3,325 nodes, 9,780 edges in 1.136 s; 61 JS + 50 Python files; 366 test edges | search, source, impact and tests_for passed; source returned exact lines 653–692 for SyncWriteCoordinator; tests_for found indirect API tests | Strongest symbol/call/test index in this test. Direct test list was empty for the class, while indirect tests were found. Current index covered JS/Python; no native full-repository visual map. |
-| Atlas v1.0.6-beta.2 | 333 files / 34 production modules; dependency graph resolved only 1 internal edge | 18 MCP tools listed; scan, context pack, impact and root-cause returned structured results; context pack reported 74.4% token reduction in this run | Context-pack ranking is useful, but dependency graph was sparse and marked partial/degraded; impact confidence was low and root-cause had no stack-frame evidence. Not suitable as the primary dependency graph on this repository. |
+| Graphify 0.9.124 | 1,840 nodes, 3,472 edges, 96 communities; 154 represented source files; 4.43 s full build | query_graph, affected, get_node, get_neighbors, get_community, god_nodes, import_cycles and shortest_path passed; browser test passed recolor, persistence, reload, visibility and reset | Best combined repository map + native visual explorer + impact query. Code-only scope excludes PDFs/images and other non-code content. 13 detected code files yielded no symbols; 6 files were unclassified. |
+| repo-graph-mcp 0.1.0 | 3,332 nodes, 9,800 edges; 113 files (62 JS, 51 Python); 1.129 s Linux | Linux + Windows MCP smoke passed; exact source lines 653–692; impact and tests_for found Worker API tests | Strongest specialist symbol/call/test index in this run. Direct test list was empty for the class, while indirect tests were found. JS/Python only; no native full-repository visual map. |
+| Atlas v1.0.6-beta.2 | 335 files / 35 production modules; only 1 resolved internal dependency edge | 18 tools; context pack reported 74.4% token reduction (MEDIUM confidence); impact LOW confidence; supplied stack trace root-cause mapped 2/2 frames (HIGH confidence) | Potential context-pack helper, but dependency graph is partial/degraded and impact is weak. Root-cause result used a supplied synthetic trace, not autonomous discovery. Not the primary dependency graph. |
+| Codebase Graph MCP 0.4.3 | 114 supported files, 73 dependency edges; 678 Git commits in 365-day history | Upstream tests 42/42; all 12 MCP tools passed; impact surfaced 11 Worker tests; file_churn/co_change and per-directory atlas passed | Distinctive Git-history risk layer: source-intake.test.js co-changed with sync-worker/src/index.js 4/5 times (0.80); api.test.js 2/3 (0.67). File-level, not symbol-level; Linux only. |
 
 ### Decision from the first benchmark
 
 1. Keep Graphify as the default map and baseline MCP server. It combines broad repository coverage, native graph viewer, communities, exact source locations, reverse impact, and successful Windows + Linux stdio smoke tests.
-2. Keep repo-graph-mcp as the strongest specialist candidate. Its AST-level symbol and test graph is materially richer in this run. Do not register it in JCode by default yet: compare impact/test results against hand-checked ground truth and Windows runtime has now passed; compare impact/test results against hand-checked ground truth first.
-3. Do not select Atlas as the primary dependency graph. Its context pack may be useful later as an optional task-context tool, but its current dependency graph and impact confidence are too weak for safe change planning.
-4. Avoid running two graph servers for every routine task. JCode should query Graphify first; invoke repo-graph-mcp only for symbol-level caller/callee or test discovery if the second engine proves a measurable gain.
-5. Do not treat raw node/edge counts as accuracy. The engines index different abstractions and languages; counts are not directly comparable.
+2. Keep repo-graph-mcp as the strongest specialist candidate for symbol-level lookup, callers/callees and test discovery. Linux and Windows smoke tests pass; do not register it in JCode by default until impact/test precision is checked against hand-verified ground truth.
+3. Evaluate Codebase Graph MCP as an optional Git-history risk layer, not a default always-on server. Its co-change and file-churn signals add information absent from static imports, but the project is small/new and file-level only; test Windows and compare its rankings against real PR outcomes.
+4. Do not select Atlas as the primary dependency graph. Its context pack may be useful later as an optional task-context tool, but its current dependency graph and impact confidence are too weak for safe change planning.
+5. Avoid running several graph servers for every routine task. JCode should query Graphify first; invoke repo-graph-mcp only for symbol-level caller/callee or test discovery if the second engine proves a measurable gain.
+6. Do not treat raw node/edge counts as accuracy. The engines index different abstractions and languages; counts are not directly comparable.
 
 ### Reproducibility and run evidence
 
-- Graphify full-repository build and MCP smoke: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544575995 (commit d2dde0ca).
+- Graphify full-repository build, native browser regression and expanded MCP smoke: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47546638372.
 - Graphify Windows runtime smoke, setup-script parse/dry-run, JS/Python unit tests, and desktop/mobile command-center Playwright tests: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544506584 (commit 909d211f).
-- Atlas and repo-graph-mcp same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47545024041 (commit 996d9103).
-- Atlas and repo-graph-mcp smoke tests ran on Linux. Windows compatibility for these candidates remains unverified.
+- Atlas, repo-graph-mcp, GitNexus and Codebase Graph MCP same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47546911103 (GitNexus Windows still running at the time of this report).
+- repo-graph-mcp passed MCP smoke on Linux and Windows; Codebase Graph MCP and Atlas passed on Linux; GitNexus Linux passed with FTS degraded and Windows remains under test.
 - Graphify Windows runtime validation used a GitHub-hosted Windows runner, not the user's personal laptop.
 
 ### Next benchmark stage
