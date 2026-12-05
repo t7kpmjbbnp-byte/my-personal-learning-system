@@ -117,6 +117,58 @@ test.describe("Scene 3 satellite pointer interactions", () => {
     });
   }
 
+  test("a pinch does not select when the stationary pointer is released first", async ({ page }) => {
+    await openPlanetScene(page, 8);
+    const target = await getFirstVisibleSatelliteTarget(page);
+
+    await page.locator("#planet3d").evaluate((canvas, point) => {
+      const stationary = { x: point.x, y: point.y };
+      const moving = { x: point.x + 110, y: point.y };
+      const send = (type, pointerId, position) => canvas.dispatchEvent(new PointerEvent(type, {
+        bubbles: true,
+        pointerId,
+        pointerType: "touch",
+        clientX: position.x,
+        clientY: position.y
+      }));
+
+      send("pointerdown", 2101, stationary);
+      send("pointerdown", 2102, moving);
+      send("pointermove", 2102, { x: moving.x + 35, y: moving.y });
+      // Reverse the release order: the stationary finger leaves first.
+      send("pointerup", 2101, stationary);
+      send("pointerup", 2102, { x: moving.x + 35, y: moving.y });
+    }, target);
+
+    await expect(page.locator("#satelliteDetail")).toBeHidden();
+  });
+
+  test("a fully cancelled multi-pointer sequence resets for the next clean tap", async ({ page }) => {
+    await openPlanetScene(page, 8);
+    const target = await getFirstVisibleSatelliteTarget(page);
+
+    await page.locator("#planet3d").evaluate((canvas, point) => {
+      const send = (type, pointerId, x) => canvas.dispatchEvent(new PointerEvent(type, {
+        bubbles: true,
+        pointerId,
+        pointerType: "touch",
+        clientX: x,
+        clientY: point.y
+      }));
+
+      send("pointerdown", 2201, point.x + 110);
+      send("pointerdown", 2202, point.x);
+      send("pointercancel", 2201, point.x + 110);
+      send("pointercancel", 2202, point.x);
+    }, target);
+
+    await expect(page.locator("#satelliteDetail")).toBeHidden();
+    await dispatchTap(page, target);
+    await expect(page.locator("#satelliteDetail")).toBeVisible();
+    await expect(page.locator("#satelliteDetail h3"))
+      .toHaveText(`Fixture Satellite ${target.index + 1}`);
+  });
+
   test("a two-pointer pinch ending over a satellite does not open that lesson", async ({ page }) => {
     await openPlanetScene(page, 8);
     const target = await getFirstVisibleSatelliteTarget(page);
