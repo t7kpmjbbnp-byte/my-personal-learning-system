@@ -108,6 +108,12 @@ async def exercise(root: Path) -> dict[str, str]:
 
 
 def main() -> int:
+    # GitNexus emits Unicode arrows and other symbols; Windows runners may
+    # default to a legacy console code page unless stdout is explicitly UTF-8.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, required=True)
     args = parser.parse_args()
