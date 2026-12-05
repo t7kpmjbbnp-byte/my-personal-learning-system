@@ -30,6 +30,7 @@ function createBoundStore(filename) {
     claimNext: store.claimNext.bind(store),
     markReviewRequired: store.markReviewRequired.bind(store),
     snapshot: store.snapshot.bind(store),
+    verifyIntegrity: store.verifyIntegrity.bind(store),
     close: () => storage.close()
   };
 }
