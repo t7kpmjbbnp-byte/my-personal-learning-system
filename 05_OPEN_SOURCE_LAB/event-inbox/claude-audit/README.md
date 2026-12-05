@@ -15,7 +15,7 @@ This folder is a read-only audit handoff packet for the exact PR #288 snapshot:
 
 ## Status
 
-- Documents prepared on a separate branch rooted at the pinned PR snapshot.
+- Audit handoff documents and a static packet builder are maintained on a separate review branch; the packet builder refuses any PR head other than the pinned snapshot.
 - PR #288 source files were not changed by this packet.
 - A dedicated GitHub Actions WIF token-exchange check was added on `main` and completed successfully on 2026-12-05: HTTP 200, 599-second token lifetime.
 - The workflow did not call the Anthropic Messages API; no Claude inference was run and no inference charge was incurred by that check.
