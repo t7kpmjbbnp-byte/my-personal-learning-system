@@ -9,6 +9,8 @@ on:
       - "tests/graphify-code-intelligence.test.cjs"
       - "tests/playwright/command-center-graphify.spec.cjs"
       - "03_KNOWLEDGE_GRAPH/command-center.html"
+      - "05_OPEN_SOURCE_LAB/scripts/build_operational_map.py"
+      - "05_OPEN_SOURCE_LAB/tests/test_build_operational_map.py"
       - ".github/workflows/graphify-operational-map-tests.yml"
   workflow_dispatch:
 
@@ -26,6 +28,12 @@ jobs:
           node-version: "22"
       - name: Test Graphify graph normalization and component impact summaries
         run: node --test tests/graphify-code-intelligence.test.cjs
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test self-contained operational map builder
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_build_operational_map.py"
       - name: Install Playwright
         run: |
           npm init -y
