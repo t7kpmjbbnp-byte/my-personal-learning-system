@@ -1,0 +1,111 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from jcode_harness_adapter import (
+    AdapterError, IdempotencyConflict, JCodeHarnessAdapter,
+    SpawnOutbox, UnsupportedCapability,
+)
+
+
+class FakeJCodeV112:
+    """In-memory fake transport; deliberately not a real JCode daemon."""
+    def __init__(self):
+        self.spawn_calls = 0
+        self.members = {}
+        self.crash_after_remote_spawn = False
+
+    def hello(self):
+        return {"api_version_major": 1, "api_version_minor": 12,
+                "capabilities": ["swarm_control_v1"]}
+
+    def find_spawn(self, coordinator_session_id, idempotency_key):
+        return self.members.get((coordinator_session_id, idempotency_key))
+
+    def spawn(self, request):
+        self.spawn_calls += 1
+        key = (request["coordinator_session_id"], request["idempotency_key"])
+        result = self.members.get(key)
+        if result is None:
+            result = {"idempotency_key": request["idempotency_key"],
+                      "worker_session_id": "jcode-session-001",
+                      "lane_id": "lane-a", "reused_existing": False}
+            self.members[key] = result
+        if self.crash_after_remote_spawn:
+            self.crash_after_remote_spawn = False
+            raise ConnectionError("simulated lost response after remote commit")
+        return result
+
+
+class AdapterContractTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = str(Path(self.tmp.name) / "outbox.sqlite")
+        self.transport = FakeJCodeV112()
+        self.outbox = SpawnOutbox(self.path)
+        self.adapter = JCodeHarnessAdapter(self.transport, self.outbox)
+        self.request = {"lane_id": "lane-a", "working_dir": "/workspace",
+                        "initial_message": "Execute bounded task", "spawn_mode": "headless"}
+
+    def tearDown(self):
+        self.outbox.close()
+        self.tmp.cleanup()
+
+    def test_spawn_persists_exact_server_session_and_is_idempotent(self):
+        first = self.adapter.spawn("coord-1", "task-1-attempt-1-worker-1", self.request)
+        second = self.adapter.spawn("coord-1", "task-1-attempt-1-worker-1", self.request)
+        self.assertEqual(first["worker_session_id"], "jcode-session-001")
+        self.assertEqual(second["worker_session_id"], first["worker_session_id"])
+        self.assertEqual(self.transport.spawn_calls, 1)
+        self.assertEqual(self.outbox.get("coord-1", "task-1-attempt-1-worker-1")["status"], "DISPATCHED")
+
+    def test_crash_after_remote_spawn_recovers_without_duplicate(self):
+        self.transport.crash_after_remote_spawn = True
+        with self.assertRaises(ConnectionError):
+            self.adapter.spawn("coord-1", "worker-key", self.request)
+        row = self.outbox.get("coord-1", "worker-key")
+        self.assertEqual(row["status"], "INTENT")
+        self.outbox.close()
+
+        self.outbox = SpawnOutbox(self.path)
+        self.adapter = JCodeHarnessAdapter(self.transport, self.outbox)
+        recovered = self.adapter.spawn("coord-1", "worker-key", self.request)
+        self.assertEqual(recovered["worker_session_id"], "jcode-session-001")
+        self.assertEqual(self.transport.spawn_calls, 1)
+        self.assertEqual(self.outbox.get("coord-1", "worker-key")["status"], "DISPATCHED")
+
+    def test_same_key_changed_request_fails_closed(self):
+        self.adapter.spawn("coord-1", "stable-key", self.request)
+        changed = dict(self.request, initial_message="different work")
+        with self.assertRaises(IdempotencyConflict):
+            self.adapter.spawn("coord-1", "stable-key", changed)
+        self.assertEqual(self.transport.spawn_calls, 1)
+
+    def test_idempotency_key_is_scoped_to_coordinator(self):
+        self.adapter.spawn("coord-1", "same-key", self.request)
+        self.adapter.spawn("coord-2", "same-key", self.request)
+        self.assertEqual(self.transport.spawn_calls, 2)
+        self.assertNotEqual(
+            self.outbox.get("coord-1", "same-key")["worker_session_id"],
+            self.outbox.get("coord-2", "same-key")["worker_session_id"]
+        )
+
+    def test_missing_v112_capability_is_rejected(self):
+        class OldServer(FakeJCodeV112):
+            def hello(self):
+                return {"api_version_major": 1, "api_version_minor": 11, "capabilities": []}
+        with self.assertRaises(UnsupportedCapability):
+            JCodeHarnessAdapter(OldServer(), self.outbox)
+
+    def test_missing_session_id_is_rejected_and_intent_retained(self):
+        class Malformed(FakeJCodeV112):
+            def spawn(self, request):
+                return {"idempotency_key": request["idempotency_key"]}
+        adapter = JCodeHarnessAdapter(Malformed(), self.outbox)
+        with self.assertRaises(AdapterError):
+            adapter.spawn("coord-1", "bad-response", self.request)
+        self.assertEqual(self.outbox.get("coord-1", "bad-response")["status"], "INTENT")
+
+
+if __name__ == "__main__":
+    unittest.main()
