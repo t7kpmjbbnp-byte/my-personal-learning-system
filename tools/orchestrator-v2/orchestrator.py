@@ -93,6 +93,12 @@ class OrchestratorV2:
         CREATE TABLE IF NOT EXISTS legacy_records(
           source_table TEXT NOT NULL, record_key TEXT NOT NULL, payload_json TEXT NOT NULL,
           PRIMARY KEY(source_table, record_key));
+        CREATE TABLE IF NOT EXISTS consumed_verification_nonces(
+          issuer TEXT NOT NULL, audience TEXT NOT NULL, nonce TEXT NOT NULL,
+          project_id TEXT NOT NULL REFERENCES projects, task_id TEXT NOT NULL REFERENCES tasks,
+          attempt_id TEXT NOT NULL REFERENCES task_attempts, decision_digest TEXT NOT NULL,
+          consumed_at REAL NOT NULL,
+          PRIMARY KEY(issuer, audience, nonce));
         CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
           BEGIN SELECT RAISE(ABORT,'events are append-only'); END;
         CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
