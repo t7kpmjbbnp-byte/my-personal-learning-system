@@ -148,10 +148,14 @@ export class DurableObjectEventStore {
       );
       const inserted = this.rows("SELECT id FROM inbox_events WHERE delivery_id = ?", event.deliveryId)[0];
       if (!inserted) throw new Error("event receipt insert was not observable inside transaction");
+      const eventRow = this.rows("SELECT * FROM inbox_events WHERE id = ?", inserted.id)[0];
+      this.appendIntegrity("event.received", receivedAt, "inbox_events", eventRow);
       this.sql.exec(
         "INSERT INTO event_transitions(event_id, state, detail_json, occurred_at) VALUES (?, 'received', '{}', ?)",
         inserted.id, receivedAt
       );
+      const transitionRow = this.rows("SELECT * FROM event_transitions WHERE event_id = ? ORDER BY id DESC LIMIT 1", inserted.id)[0];
+      this.appendIntegrity("event.transition", receivedAt, "event_transitions", transitionRow);
       return { status: "accepted", eventId: inserted.id, rawBodySha256: digest };
     });
   }
