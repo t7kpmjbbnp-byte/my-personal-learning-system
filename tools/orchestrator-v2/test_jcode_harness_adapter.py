@@ -54,7 +54,7 @@ class AdapterContractTests(unittest.TestCase):
     def test_spawn_persists_exact_server_session_and_is_idempotent(self):
         first = self.adapter.spawn("coord-1", "task-1-attempt-1-worker-1", self.request)
         second = self.adapter.spawn("coord-1", "task-1-attempt-1-worker-1", self.request)
-        self.assertEqual(first["worker_session_id"], "jcode-session-001")
+        self.assertEqual(first["worker_session_id"], "jcode-session-1")
         self.assertEqual(second["worker_session_id"], first["worker_session_id"])
         self.assertEqual(self.transport.spawn_calls, 1)
         self.assertEqual(self.outbox.get("coord-1", "task-1-attempt-1-worker-1")["status"], "DISPATCHED")
@@ -70,7 +70,7 @@ class AdapterContractTests(unittest.TestCase):
         self.outbox = SpawnOutbox(self.path)
         self.adapter = JCodeHarnessAdapter(self.transport, self.outbox)
         recovered = self.adapter.spawn("coord-1", "worker-key", self.request)
-        self.assertEqual(recovered["worker_session_id"], "jcode-session-001")
+        self.assertEqual(recovered["worker_session_id"], "jcode-session-1")
         self.assertEqual(self.transport.spawn_calls, 1)
         self.assertEqual(self.outbox.get("coord-1", "worker-key")["status"], "DISPATCHED")
 
