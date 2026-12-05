@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feat/jcode-cloud-swarm-control-plane
+      - feat/orchestrator-v2-multiworker-evidence
     paths:
       - ".github/workflows/jcode-swarm-smoke.yml"
 
