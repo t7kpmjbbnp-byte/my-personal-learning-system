@@ -62,7 +62,7 @@ These repositories were not adequately considered in the earlier tool selection.
 ### Candidate-specific caveats
 
 - **Atlas:** its 62-task / 11-repository benchmark is an upstream claim, not an independent result. The source-mode MCP server and Windows desktop app are separate deployment paths. Test the source-mode MCP server on the actual Windows laptop before relying on it.
-- **repo-graph-mcp:** the README's token-saving benchmark is self-reported. It is attractive for symbol-level call/test tracing; Linux smoke tests passed, with Windows validation running separately.
+- **repo-graph-mcp:** the README's token-saving benchmark is self-reported. Its Linux and Windows smoke tests passed on SÁCH TRỜI, including source, impact, and test discovery. It is attractive for symbol-level call/test tracing; 103 name-matched edges still require accuracy review.
 - **GitNexus:** unusually broad process/route, diff-impact, rename, and optional PDG/taint capabilities. It may cover features that are not present in the current baseline, but its native dependency footprint and PolyForm Noncommercial license require explicit evaluation. Benchmark it in index-only mode; do not run its setup hooks or write generated instruction files during evaluation.
 - **Code System Graph:** the strongest candidate for cross-repository architecture contracts, but that capability is not yet a demonstrated requirement for the current single-repository map. Do not install Rust tooling just to obtain another visualization.
 - **Codebase Graph MCP:** potentially useful for Git churn and co-change risk that Graphify does not emphasize. Its file-level graph is not a substitute for symbol-level evidence.
