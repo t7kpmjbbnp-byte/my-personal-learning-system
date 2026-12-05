@@ -86,6 +86,97 @@ def main() -> int:
     if not report_path.is_file():
         raise SystemExit("Graphify cluster-only completed but GRAPH_REPORT.md was not found.")
 
+    # Add editable, persistent community colors to Graphify's native HTML viewer.
+    # This is presentation-only: graph.json and graph topology remain unchanged.
+    html = html_path.read_text(encoding="utf-8")
+    legend_marker = "const LEGEND = [];"
+    legend_bootstrap = r"""
+const LEGEND = [];
+// Build the community legend from extracted nodes (Graphify's export can leave
+// LEGEND empty). Preserve original colors so users can restore the defaults.
+const COMMUNITY_DEFAULT_COLORS = new Map();
+for (const n of RAW_NODES) {
+  if (!Number.isInteger(n.community)) continue;
+  const cid = n.community;
+  if (!COMMUNITY_DEFAULT_COLORS.has(cid)) {
+    COMMUNITY_DEFAULT_COLORS.set(cid, n.color && n.color.background || '#4E79A7');
+  }
+}
+const COMMUNITY_COLOR_KEY = 'graphify-community-colors:' + location.pathname;
+let COMMUNITY_SAVED_COLORS = {};
+try { COMMUNITY_SAVED_COLORS = JSON.parse(localStorage.getItem(COMMUNITY_COLOR_KEY) || '{}') || {}; } catch (_) {}
+const COMMUNITY_COUNTS = new Map();
+for (const n of RAW_NODES) {
+  if (Number.isInteger(n.community)) COMMUNITY_COUNTS.set(n.community, (COMMUNITY_COUNTS.get(n.community) || 0) + 1);
+}
+for (const [cid, count] of COMMUNITY_COUNTS) {
+  LEGEND.push({cid, label: 'Community ' + cid, count,
+    color: COMMUNITY_SAVED_COLORS[cid] || COMMUNITY_DEFAULT_COLORS.get(cid)});
+}
+"""
+    if legend_marker not in html:
+        raise SystemExit("Graphify HTML structure changed: LEGEND marker not found.")
+    html = html.replace(legend_marker, legend_bootstrap.strip(), 1)
+    color_css = """
+  .legend-color { width: 24px; height: 22px; padding: 0; border: 1px solid var(--input-border); border-radius: 4px; background: transparent; cursor: pointer; flex-shrink: 0; }
+  .legend-color::-webkit-color-swatch-wrapper { padding: 2px; }
+  .legend-color::-webkit-color-swatch { border: 0; border-radius: 2px; }
+  #reset-community-colors { margin-left: auto; border: 1px solid var(--input-border); border-radius: 4px; background: var(--bg); color: var(--text-2); padding: 3px 7px; font-size: 11px; cursor: pointer; }
+"""
+    html = html.replace('  #theme-wrap { display: flex;', color_css + '  #theme-wrap { display: flex;', 1)
+    html = html.replace(
+        '<label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label>',
+        '<label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label><button type="button" id="reset-community-colors" title="Restore Graphify default colors">Reset colors</button>',
+        1,
+    )
+    old_row = '''  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>`;'''
+    new_row = '''  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>
+    <input class="legend-color" type="color" value="${c.color}" title="Change color for ${c.label}" aria-label="Change color for ${c.label}">`;
+  const colorPicker = item.querySelector('.legend-color');
+  colorPicker.addEventListener('click', event => event.stopPropagation());
+  colorPicker.addEventListener('input', event => {
+    event.stopPropagation();
+    const color = colorPicker.value;
+    c.color = color;
+    item.querySelector('.legend-dot').style.background = color;
+    const patch = RAW_NODES.filter(n => n.community === c.cid).map(n => ({
+      id: n.id, color: {background: color, border: color,
+        highlight: {background: '#ffffff', border: color}}
+    }));
+    nodesDS.update(patch);
+    COMMUNITY_SAVED_COLORS[c.cid] = color;
+    try { localStorage.setItem(COMMUNITY_COLOR_KEY, JSON.stringify(COMMUNITY_SAVED_COLORS)); } catch (_) {}
+  });'''
+    if old_row not in html:
+        raise SystemExit("Graphify HTML structure changed: community row template not found.")
+    html = html.replace(old_row, new_row, 1)
+    html = html.replace(
+        'enableLegendReordering(legendEl);',
+        """enableLegendReordering(legendEl);
+document.getElementById('reset-community-colors').addEventListener('click', () => {
+  COMMUNITY_SAVED_COLORS = {};
+  try { localStorage.removeItem(COMMUNITY_COLOR_KEY); } catch (_) {}
+  LEGEND.forEach(c => {
+    c.color = COMMUNITY_DEFAULT_COLORS.get(c.cid) || '#4E79A7';
+    const row = legendEl.querySelector('[data-community="' + c.cid + '"]');
+    if (row) {
+      row.querySelector('.legend-dot').style.background = c.color;
+      row.querySelector('.legend-color').value = c.color;
+    }
+    nodesDS.update(RAW_NODES.filter(n => n.community === c.cid).map(n => ({
+      id: n.id, color: {background: c.color, border: c.color,
+        highlight: {background: '#ffffff', border: c.color}}
+    })));
+  });
+});""",
+        1,
+    )
+    html_path.write_text(html, encoding="utf-8")
+
     source_files = sorted({
         str(n.get("source_file", "")).replace("\\", "/")
         for n in nodes if isinstance(n, dict) and n.get("source_file")
