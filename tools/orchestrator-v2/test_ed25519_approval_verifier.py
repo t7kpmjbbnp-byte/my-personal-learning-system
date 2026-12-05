@@ -41,7 +41,7 @@ class Ed25519ApprovalVerifierTests(unittest.TestCase):
         value = {
             "iss": "trusted-issuer", "aud": "sach-troi-orchestrator",
             "kid": "key-1", "jti": "jti-001", "approval_id": "approval-001",
-            "action": "stop_swarm", "coordinator_session_id": "coord-1",
+            "action": "stop", "coordinator_session_id": "coord-1",
             "swarm_id": "swarm-1", "iat": self.now - 1, "exp": self.now + 120,
         }
         value.update(changes)
@@ -63,6 +63,30 @@ class Ed25519ApprovalVerifierTests(unittest.TestCase):
     def test_valid_receipt_accepted_once(self):
         self.assertTrue(self.verifier.verify(self.receipt(), self.scope))
         self.assertFalse(self.verifier(self.receipt(), self.scope))
+
+    def test_ed25519_verifier_injected_into_adapter_stop_boundary(self):
+        from jcode_harness_adapter import JCodeHarnessAdapter, SpawnOutbox
+
+        class StopTransport:
+            def __init__(self):
+                self.stop_calls = 0
+            def hello(self):
+                return {"api_version_major": 1, "api_version_minor": 12,
+                        "capabilities": ["swarm_control_v1"]}
+            def stop(self, request):
+                self.stop_calls += 1
+                return {"coordinator_session_id": request["coordinator_session_id"],
+                        "swarm_id": request["swarm_id"], "status": "stop_requested"}
+
+        transport = StopTransport()
+        outbox = SpawnOutbox(str(Path(self.temp.name) / "adapter.sqlite"))
+        adapter = JCodeHarnessAdapter(transport, outbox, approval_verifier=self.verifier)
+        try:
+            result = adapter.stop_swarm("coord-1", "swarm-1", self.receipt())
+            self.assertEqual(result["status"], "stop_requested")
+            self.assertEqual(transport.stop_calls, 1)
+        finally:
+            outbox.close()
 
     def test_signature_and_payload_mutation_rejected(self):
         receipt = self.receipt()
