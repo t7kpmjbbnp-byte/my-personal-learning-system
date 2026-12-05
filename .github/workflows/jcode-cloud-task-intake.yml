@@ -1,8 +1,10 @@
 name: JCode cloud task intake (read-only Swarm plan)
 
-run-name: 'JCode task #${{ github.run_number }} · ${{ inputs.task_scope }}'
+run-name: 'JCode task · ${{ github.event.issue.number || github.run_number }}'
 
 on:
+  issues:
+    types: [opened]
   workflow_dispatch:
     inputs:
       task:
@@ -21,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 concurrency:
   group: jcode-cloud-task-intake
@@ -28,6 +31,7 @@ concurrency:
 
 jobs:
   execute-readonly-plan:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'issues' && github.event.action == 'opened' && startsWith(github.event.issue.title, '[AI TASK]')) }}
     name: Intake → local model → native JCode Swarm → evidence
     runs-on: ubuntu-latest
     timeout-minutes: 59
@@ -44,12 +48,15 @@ jobs:
 
       - name: Validate task and create intake manifest
         env:
-          TASK_TEXT: ${{ inputs.task }}
-          TASK_SCOPE: ${{ inputs.task_scope }}
-          TASK_ID: ${{ github.run_id }}
-          ACTOR: ${{ github.actor }}
+          TASK_TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.task || github.event.issue.body }}
+          TASK_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.task_scope || '' }}
+          RUN_ID: ${{ github.run_id }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ACTOR: ${{ github.event.sender.login }}
           REPOSITORY: ${{ github.repository }}
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
@@ -60,6 +67,10 @@ jobs:
 
           task = os.environ.get("TASK_TEXT", "")
           scope = os.environ.get("TASK_SCOPE", "")
+          issue_title = os.environ.get("ISSUE_TITLE", "")
+          if not scope:
+              match = re.match(r"^\\[AI TASK\\]\\[(repository-audit|documentation|synthetic-swarm-test)\\]", issue_title)
+              scope = match.group(1) if match else "repository-audit"
           if not task.strip():
               raise SystemExit("Task cannot be empty.")
           if len(task) > 2000:
@@ -78,7 +89,10 @@ jobs:
               raise SystemExit("Unsupported task scope.")
           manifest = {
               "schema_version": 2,
-              "task_id": os.environ["TASK_ID"],
+              "task_id": (f"ST-GH-ISSUE-{os.environ['ISSUE_NUMBER']}" if os.environ.get("ISSUE_NUMBER") else f"ST-GH-RUN-{os.environ['RUN_ID']}"),
+              "issue_number": os.environ.get("ISSUE_NUMBER") or None,
+              "issue_url": os.environ.get("ISSUE_URL") or None,
+              "issue_title": issue_title or None,
               "repository": os.environ["REPOSITORY"],
               "ref": os.environ["REF_NAME"],
               "requested_by": os.environ["ACTOR"],
@@ -178,8 +192,9 @@ jobs:
 
       - name: Run native JCode Swarm in read-only mode
         env:
-          TASK_TEXT: ${{ inputs.task }}
-          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_TEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.task || github.event.issue.body }}
+          TASK_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.task_scope || '' }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         shell: bash
         run: |
           set -euo pipefail
@@ -221,7 +236,8 @@ jobs:
         if: always()
         env:
           TASK_ID: ${{ github.run_id }}
-          TASK_SCOPE: ${{ inputs.task_scope }}
+          TASK_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.task_scope || '' }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
         shell: bash
         run: |
           set -euo pipefail
@@ -234,7 +250,7 @@ jobs:
           log = root / "jcode-swarm.ndjson"
           manifest_path = Path(os.environ["RUNNER_TEMP"], "task-intake", "task-manifest.json")
           manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {
-              "schema_version": 2, "task_id": os.environ["TASK_ID"], "scope": os.environ["TASK_SCOPE"]
+              "schema_version": 2, "task_id": os.environ["TASK_ID"], "scope": os.environ.get("TASK_SCOPE", "")
           }
           events = []
           if log.exists():
@@ -359,6 +375,9 @@ jobs:
             echo
             echo "- Scope: `$TASK_SCOPE`"
             echo "- Run: `$RUN_ID`"
+            if [ -n "${{ github.event.issue.html_url }}" ]; then
+              echo "- GitHub task: ${{ github.event.issue.html_url }}"
+            fi
             echo "- Execution: **read-only plan; no repository writes**"
             echo "- Runtime: **Rust JCode + runner-local Ollama Qwen3 4B**"
             echo "- Acceptance requires two distinct worker sessions, wait/re-wake evidence, final report, and unchanged checkout."
