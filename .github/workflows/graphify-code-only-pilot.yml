@@ -1,4 +1,4 @@
-name: Graphify full-repository native map
+name: SÁCH TRỜI operational code map
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   graphify:
-    name: Build native Graphify map
+    name: Build operational code map
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,13 +28,14 @@ jobs:
           node-version: "22"
       - name: Run Graphify schema adapter tests
         run: node --test tests/graphify-code-intelligence.test.cjs
-      - name: Test self-contained operational map builder
-        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_build_operational_map.py"
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+
+      - name: Test self-contained operational map builder
+        run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_build_operational_map.py"
 
       - name: Install pinned Graphify
         run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
@@ -48,11 +49,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sach-troi-full-repository-graphify
+          name: sach-troi-operational-code-map
           path: |
-            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html
-            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json
-            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/GRAPH_REPORT.md
+            ${{ runner.temp }}/sach-troi-graphify-full/command-center.html
+            ${{ runner.temp }}/sach-troi-graphify-full/graph.html
+            ${{ runner.temp }}/sach-troi-graphify-full/graph.json
+            ${{ runner.temp }}/sach-troi-graphify-full/GRAPH_REPORT.md
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-meta.json
+            ${{ runner.temp }}/sach-troi-graphify-full/README.txt
             ${{ runner.temp }}/sach-troi-graphify-full/full-repository-report.md
             ${{ runner.temp }}/sach-troi-graphify-full/build.log
             ${{ runner.temp }}/sach-troi-graphify-full/cluster.log
