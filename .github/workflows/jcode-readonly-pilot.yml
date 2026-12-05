@@ -149,16 +149,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/jcode-artifacts"
           # Avoid JCode's deferred persistent-goal tool, which prompts for approval in CI.
           export JCODE_TASK="${JCODE_TASK}
-
-Graphify code graph: ${GRAPHIFY_GRAPH_PATH}
-Use the prebuilt Graphify graph as the first navigation step for codebase questions. Use read-only commands such as:
-python -m graphify query question --graph $GRAPHIFY_GRAPH_PATH
-python -m graphify explain symbol --graph $GRAPHIFY_GRAPH_PATH
-python -m graphify path component-a component-b --graph $GRAPHIFY_GRAPH_PATH
-python -m graphify affected symbol-or-file --depth 2 --graph $GRAPHIFY_GRAPH_PATH
-Use only names found in the repository or graph. If Graphify returns no match or ambiguity, say so and fall back to source search. Verify important findings by reading exact source files and tests; the graph is navigation evidence, not proof of behavior. Do not modify or rebuild the graph during this pilot.
-
-Execution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings."
+          
+          Graphify code graph: ${GRAPHIFY_GRAPH_PATH}
+          Use the prebuilt Graphify graph as the first navigation step for codebase questions. Use read-only commands such as:
+          python -m graphify query question --graph $GRAPHIFY_GRAPH_PATH
+          python -m graphify explain symbol --graph $GRAPHIFY_GRAPH_PATH
+          python -m graphify path component-a component-b --graph $GRAPHIFY_GRAPH_PATH
+          python -m graphify affected symbol-or-file --depth 2 --graph $GRAPHIFY_GRAPH_PATH
+          Use only names found in the repository or graph. If Graphify returns no match or ambiguity, say so and fall back to source search. Verify important findings by reading exact source files and tests; the graph is navigation evidence, not proof of behavior. Do not modify or rebuild the graph during this pilot.
+          
+          Execution guard: do not call goal_set, goal_update, tool_search, MCP tools, or any non-read-only tool. Do not request approval. Complete this as a bounded one-shot read-only inspection and return the findings."
           {
             echo "JCode version:"
             jcode version
