@@ -15,6 +15,7 @@ export function evaluateB2ObjectLockPolicy(bucket, object, now = new Date()) {
   if (!object || object.objectLockMode !== "COMPLIANCE") failures.push("object_retention_not_compliance");
   if (!ISO_DATE(object?.retainUntil)) failures.push("object_retain_until_invalid");
   else if (Date.parse(object.retainUntil) <= now.getTime()) failures.push("object_retention_expired");
+  else if (Number.isInteger(retention?.days) && Date.parse(object.retainUntil) < now.getTime() + retention.days * 86400000) failures.push("object_retention_shorter_than_bucket_default");
   if (object?.retentionBypassUsed === true) failures.push("retention_bypass_detected");
   if (object?.contentSha256 && !SHA256.test(object.contentSha256)) failures.push("object_digest_invalid");
   return { valid: failures.length === 0, failures };
@@ -29,6 +30,7 @@ export async function verifySigstoreKeylessEvidence(evidence, expected, verifier
   if (!evidence || evidence.bundleVersion !== "0.1") return fail("bundle_version_unsupported");
   if (!expected || !/^https:\/\//.test(expected.issuer ?? "") ||
       typeof expected.identity !== "string" || !expected.identity ||
+      typeof expected.workflowRef !== "string" || !expected.workflowRef ||
       !SHA256.test(expected.artifactSha256 ?? "")) return fail("expected_identity_policy_invalid");
 
   const cert = evidence.certificate;
