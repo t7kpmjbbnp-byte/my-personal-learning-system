@@ -38,12 +38,18 @@ jobs:
         run: python -m unittest discover -s 05_OPEN_SOURCE_LAB/tests -p "test_build_operational_map.py"
 
       - name: Install pinned Graphify
-        run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
+        run: python -m pip install --disable-pip-version-check "graphifyy[mcp]==0.9.124"
 
       - name: Extract full repository code graph and export native HTML
         env:
           PYTHONUTF8: "1"
         run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
+
+      - name: Smoke-test Graphify MCP stdio and source retrieval
+        env:
+          PYTHONUTF8: "1"
+          GRAPHIFY_QUERY_LOG_DISABLE: "1"
+        run: python 05_OPEN_SOURCE_LAB/scripts/smoke_test_graphify_mcp.py --repo-root "$GITHUB_WORKSPACE" --graph-json "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json"
 
       - name: Upload native graph and evidence
         if: always()
