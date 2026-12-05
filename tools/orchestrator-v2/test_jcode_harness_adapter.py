@@ -23,6 +23,9 @@ class FakeJCodeV112:
         self.fail_before_await_once = False
         self.spawn_lock = threading.Lock()
         self.concurrent_find_barrier = None
+        self.await_lock = threading.Lock()
+        self.concurrent_await_find_barrier = None
+        self.spawn_failures_remaining = 0
 
     def hello(self):
         return {"api_version_major": 1, "api_version_minor": 12,
@@ -49,27 +52,34 @@ class FakeJCodeV112:
         return result
 
     def find_await(self, coordinator_session_id, idempotency_key):
-        return self.waits.get((coordinator_session_id,idempotency_key))
+        result = self.waits.get((coordinator_session_id,idempotency_key))
+        if self.concurrent_await_find_barrier is not None:
+            self.concurrent_await_find_barrier.wait(timeout=5)
+        return result
 
     def await_members(self, request):
         if self.fail_before_await_once:
             self.fail_before_await_once = False
             raise ConnectionError("simulated network failure before remote await registration")
-        self.await_calls += 1
         key = (request["coordinator_session_id"],request["idempotency_key"])
-        result = self.waits.get(key)
-        if result is None:
-            result = {"idempotency_key":request["idempotency_key"],
-                      "request_digest":request["request_digest"],
-                      "dependency_id":"dependency-" + str(self.await_calls),
-                      "completed":False,"timed_out":False}
-            self.waits[key] = result
+        with self.await_lock:
+            result = self.waits.get(key)
+            if result is None:
+                self.await_calls += 1
+                result = {"idempotency_key":request["idempotency_key"],
+                          "request_digest":request["request_digest"],
+                          "dependency_id":"dependency-" + str(self.await_calls),
+                          "completed":False,"timed_out":False}
+                self.waits[key] = result
         if self.crash_after_remote_await:
             self.crash_after_remote_await = False
             raise ConnectionError("simulated lost await response after remote registration")
         return result
 
     def spawn(self, request):
+        if self.spawn_failures_remaining > 0:
+            self.spawn_failures_remaining -= 1
+            raise ConnectionError("simulated transient network failure before remote spawn commit")
         if self.fail_before_spawn_once:
             self.fail_before_spawn_once = False
             raise ConnectionError("simulated network failure before remote spawn commit")
@@ -317,6 +327,38 @@ class AdapterContractTests(unittest.TestCase):
         self.adapter = JCodeHarnessAdapter(self.transport, self.outbox)
         result = self.adapter.await_members("coord-1", "await-durable-restart", request)
         self.assertEqual(result["dependency_id"], "dependency-1")
+        self.assertEqual(self.transport.await_calls, 1)
+
+    def test_spawn_survives_repeated_transient_network_failures(self):
+        self.transport.spawn_failures_remaining = 3
+        for _ in range(3):
+            with self.assertRaises(ConnectionError):
+                self.adapter.spawn("coord-1", "transient-key", self.request)
+            self.assertEqual(self.outbox.get("coord-1", "transient-key")["status"], "INTENT")
+        result = self.adapter.spawn("coord-1", "transient-key", self.request)
+        self.assertEqual(result["worker_session_id"], "jcode-session-1")
+        self.assertEqual(self.transport.spawn_calls, 1)
+
+    def test_two_adapters_concurrently_register_same_await(self):
+        second_outbox = SpawnOutbox(self.path)
+        second_adapter = JCodeHarnessAdapter(self.transport, second_outbox)
+        request = {"session_ids": ["worker-1"], "mode": "all", "timeout_secs": 30}
+        self.transport.concurrent_await_find_barrier = threading.Barrier(2)
+        results, errors = [], []
+        def run(adapter):
+            try:
+                results.append(adapter.await_members("coord-1", "await-concurrent", request))
+            except Exception as exc:
+                errors.append(exc)
+        threads = [threading.Thread(target=run, args=(adapter,)) for adapter in (self.adapter, second_adapter)]
+        for thread in threads: thread.start()
+        for thread in threads: thread.join(timeout=10)
+        self.transport.concurrent_await_find_barrier = None
+        second_outbox.close()
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["dependency_id"], results[1]["dependency_id"])
         self.assertEqual(self.transport.await_calls, 1)
 
 if __name__ == "__main__":
