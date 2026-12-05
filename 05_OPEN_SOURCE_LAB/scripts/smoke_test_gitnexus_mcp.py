@@ -49,9 +49,7 @@ async def exercise(root: Path) -> dict[str, str]:
                     "goal": "Find Worker API implementation, callers, and tests",
                     "limit": 5,
                     "max_symbols": 15,
-                    "response_sections": ["processes", "process_symbols", "definitions"],
                     "include_content": False,
-                    "chain_depth": 1,
                 },
             ))
             if not query.strip() or "sync-worker" not in query:
@@ -63,7 +61,6 @@ async def exercise(root: Path) -> dict[str, str]:
                     "name": "SyncWriteCoordinator",
                     "file_path": "sync-worker/src/index.js",
                     "include_content": True,
-                    "chain_depth": 1,
                 },
             ))
             if not context.strip() or "sync-worker/src/index.js" not in context:
