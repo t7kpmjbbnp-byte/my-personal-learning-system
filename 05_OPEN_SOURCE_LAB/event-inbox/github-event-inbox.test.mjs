@@ -80,3 +80,43 @@ test("rejects malformed or oversized bodies before parsing", () => {
 test("blocks malformed coordinator events", () => {
   assert.deepEqual(proposeNextStep(null), { state: "blocked", reason: "event_schema_invalid", actions: [] });
 });
+
+
+test("rejects invalid delivery identifiers before processing", () => {
+  assert.equal(ingestWorkflowRun(request({ deliveryId: "bad" })).reason, "invalid_delivery_id");
+});
+
+test("rejects unsupported event headers", () => {
+  assert.equal(ingestWorkflowRun(request({ eventName: "issues" })).reason, "event_not_allowlisted");
+});
+
+test("rejects missing or weak webhook secrets", () => {
+  assert.equal(ingestWorkflowRun(request({ secret: "short" })).reason, "secret_not_configured");
+});
+
+test("rejects incomplete workflow run identity and invalid commit SHA", () => {
+  const badId = { ...payload, workflow_run: { ...payload.workflow_run, id: 0 } };
+  const badSha = { ...payload, workflow_run: { ...payload.workflow_run, head_sha: "not-a-commit" } };
+  assert.equal(ingestWorkflowRun(request({ payload: badId })).reason, "run_identity_invalid");
+  assert.equal(ingestWorkflowRun(request({ payload: badSha })).reason, "commit_sha_invalid");
+});
+
+test("rejects a workflow run whose status or conclusion is invalid", () => {
+  const notCompleted = { ...payload, workflow_run: { ...payload.workflow_run, status: "in_progress" } };
+  const unknownConclusion = { ...payload, workflow_run: { ...payload.workflow_run, conclusion: "made_up" } };
+  assert.equal(ingestWorkflowRun(request({ payload: notCompleted })).reason, "workflow_run_invalid");
+  assert.equal(ingestWorkflowRun(request({ payload: unknownConclusion })).reason, "workflow_run_invalid");
+});
+
+test("accepts a valid retry attempt as a distinct semantic event", () => {
+  const retry = { ...payload, workflow_run: { ...payload.workflow_run, run_attempt: 2 } };
+  const result = ingestWorkflowRun(request({ payload: retry, seenRunKeys: new Set([`${repository}:123456:1`]) }));
+  assert.equal(result.status, "accepted");
+  assert.equal(result.event.runAttempt, 2);
+});
+
+test("does not trust arbitrary external run URLs", () => {
+  const externalUrl = { ...payload, workflow_run: { ...payload.workflow_run, html_url: "https://evil.example/steal" } };
+  const result = ingestWorkflowRun(request({ payload: externalUrl }));
+  assert.equal(result.event.runUrl, null);
+});
