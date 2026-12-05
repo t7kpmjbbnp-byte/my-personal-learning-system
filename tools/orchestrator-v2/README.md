@@ -106,3 +106,26 @@ The post-recovery assessment is recorded in
 NO-GO for a real Swarm adapter until the canonical upstream source/commit is
 reconciled and typed, version-negotiated Swarm operations are publicly available.
 The read-only Plan-mode pilot is not evidence of real Swarm integration.
+
+
+## JCode Harness adapter contract (fake transport only)
+
+- `jcode_harness_adapter.py` adds a local SQLite transactional outbox for
+  coordinator-scoped spawn intents, canonical request digests and exact
+  server-generated worker session IDs.
+- Every retry reconciles the stable idempotency key with the remote server
+  before attempting a spawn. The server must independently guarantee durable
+  idempotency; client-side lookup alone cannot prevent concurrent duplicate
+  dispatches.
+- If the remote spawn commits but the response is lost, the outbox remains
+  `INTENT`; after restart the adapter looks up the same key and records the
+  original session without issuing another spawn.
+- The adapter fails closed on Harness versions below 1.12, missing
+  `swarm_control_v1`, changed request payloads under a reused key, and
+  responses without an exact worker session ID.
+- `test_jcode_harness_adapter.py` uses an in-memory fake transport. These tests
+  validate the client/outbox contract only; they do not establish that the
+  proposed Harness API exists, connect to a JCode daemon, or prove upstream
+  server-side idempotency.
+- Await/list/stop/report and a real Unix/Windows daemon integration remain
+  blocked on implementing and validating the upstream Rust Harness v1.12 API.
