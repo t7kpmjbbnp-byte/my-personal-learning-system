@@ -106,17 +106,17 @@ def migrate_v1_database(source_path, target_path):
                     dst.db.execute("INSERT INTO task_attempts VALUES(?,?,?,?,?,?)",
                                    (legacy_attempt_id, task["task_id"], number, "LEGACY_UNVERIFIED",
                                     task["created_at"], task["updated_at"]))
+                # Preserve every original task field, including its pre-migration
+                # status. The live v2 state is deliberately downgraded, while this
+                # snapshot remains immutable historical data and is never trusted.
                 legacy_payload = {
-                    "result_json": task["result_json"],
-                    "evidence_json": task["evidence_json"],
+                    "original_row": {column: task[column] for column in expected_schema["tasks"]},
                     "legacy_attempt_count": legacy_attempt,
-                    "legacy_worker_id": task["worker_id"],
                     "trust_status": "LEGACY_UNVERIFIED"
                 }
-                if any(v is not None for v in legacy_payload.values()):
-                    dst.db.execute(
-                        "INSERT INTO legacy_records VALUES(?,?,?)",
-                        ("tasks", task["task_id"], canonical_json(legacy_payload)))
+                dst.db.execute(
+                    "INSERT INTO legacy_records VALUES(?,?,?)",
+                    ("tasks", task["task_id"], canonical_json(legacy_payload)))
 
             for worker in worker_rows:
                 attempt_id = "legacy-att_" + str(worker["task_id"])
@@ -125,6 +125,14 @@ def migrate_v1_database(source_path, target_path):
                     (worker["worker_id"], worker["project_id"], worker["task_id"], attempt_id,
                      worker["session_id"], "legacy-unbound", "STOPPED",
                      "legacy-unbound", worker["created_at"], worker["updated_at"]))
+                # Keep the original worker state/session binding for audit. The
+                # migrated STOPPED worker is a tombstone, not a live JCode session.
+                dst.db.execute(
+                    "INSERT INTO legacy_records VALUES(?,?,?)",
+                    ("workers", worker["worker_id"], canonical_json({
+                        "original_row": {column: worker[column] for column in expected_schema["workers"]},
+                        "trust_status": "LEGACY_UNVERIFIED"
+                    })))
 
             if "task_dependencies" in present:
                 for row in src.execute("SELECT * FROM task_dependencies"):
