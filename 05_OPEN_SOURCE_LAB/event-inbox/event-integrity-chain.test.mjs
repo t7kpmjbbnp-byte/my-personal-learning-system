@@ -69,5 +69,5 @@ test("fixed canonical record vector is stable", () => {
     occurredAt: "2026-12-05T09:00:00.000Z",
     payload: { a: 1, z: "ok" }
   });
-  assert.equal(record.recordHash, "VECTOR_TO_FILL");
+  assert.equal(record.recordHash, "9d8e0da4e91e8d88a93babab9fdee94ada621b83a5033ec666005116f4a7a5c9");
 });
