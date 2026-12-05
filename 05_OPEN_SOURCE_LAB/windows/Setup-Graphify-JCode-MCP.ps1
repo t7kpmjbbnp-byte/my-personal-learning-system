@@ -24,9 +24,9 @@ if ($DryRun) {
     Write-Host "Repository: $RepoRoot"
     Write-Host "State directory: $StateRoot"
     Write-Host "Python environment: $VenvPath"
-    Write-Host "Graph JSON: $GraphJson"
+    Write-Host "Graph JSON (ignored local output): $GraphJson"
     Write-Host "Graphify pin: graphifyy[mcp]==$GraphifyVersion"
-    Write-Host "Build: python -m graphify extract <repo> --code-only --force --out <state-dir>"
+    Write-Host "Build: python -m graphify extract <repo> --code-only --force --out <repo-root>"
     Write-Host "Cluster: python -m graphify cluster-only <state-dir> --no-label"
     if (-not $RefreshOnly) {
         Write-Host "Register: jcode mcp add graphify --type stdio --env GRAPHIFY_QUERY_LOG_DISABLE=1 -- <venv-python> -m graphify.serve <graph-json>"
@@ -79,10 +79,11 @@ if (-not $RefreshOnly) {
 }
 
 New-Item -ItemType Directory -Force -Path $StateRoot | Out-Null
-& $VenvPython -m graphify extract $RepoRoot --code-only --force --out $StateRoot --timing --exclude "03_KNOWLEDGE_GRAPH/vendor/**"
+New-Item -ItemType Directory -Force -Path (Join-Path $RepoRoot "graphify-out") | Out-Null
+& $VenvPython -m graphify extract $RepoRoot --code-only --force --out $RepoRoot --timing --exclude "03_KNOWLEDGE_GRAPH/vendor/**"
 if ($LASTEXITCODE -ne 0) { throw "Graphify extraction failed." }
 
-& $VenvPython -m graphify cluster-only $StateRoot --no-label
+& $VenvPython -m graphify cluster-only $RepoRoot --no-label
 if ($LASTEXITCODE -ne 0) { throw "Graphify clustering failed." }
 
 if (-not (Test-Path $GraphJson)) {
