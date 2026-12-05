@@ -47,7 +47,7 @@ The record hash is computed over every field except `recordHash` itself. The can
 
 A checkpoint should contain at least `checkpointVersion`, `sequence`, `recordHash`, `createdAt`, and `keyId`; sign its canonical bytes using a key held outside the database and outside the Worker code/repository. Publish the signed checkpoint to an independent trust domain with retention/immutability controls.
 
-A verifier must validate both the chain and the signature/anchor. A database administrator who can rewrite the local chain but cannot rewrite the external checkpoint must then be detected.
+A verifier must validate both the chain and the signature/anchor. `verifyChainAgainstCheckpoint()` verifies the local chain, the checkpoint signature under an explicitly trusted key ID, and the checkpointed sequence/head hash. A database administrator who can rewrite the local chain but cannot rewrite the external checkpoint is then detected. The caller must retrieve the checkpoint from the independent destination; this repository currently provides only the immutable-writer interface, not a hosted destination.
 
 Do not place a signing private key in SQLite, the same Durable Object storage, source control, or a public CI artifact. Do not create or configure secrets as part of this prototype without separate approval.
 
@@ -65,7 +65,7 @@ Do not place a signing private key in SQLite, the same Durable Object storage, s
 2. All adapters pass the same conformance suite.
 3. Mutating or deleting a row, changing payload fields, changing order, breaking a link, or changing a projection causes verification failure.
 4. Restart recovery preserves the chain head and verification result.
-5. A privileged writer can still rewrite an entire unanchored chain; documentation and tests must state this limitation.
+5. A privileged writer can still rewrite an entire unanchored chain; documentation and tests must state this limitation and demonstrate detection when compared with the prior signed checkpoint.
 6. No external signing key, live receiver, production Worker binding, production deployment, merge, or learner-data write is introduced by this work.
 
 **Current implementation status:** shared SHA-256/canonicalization, ledger persistence in SQLite and Durable Object adapters, atomic appends for event receipts and all task transitions, projection reconciliation, legacy-baseline fail-closed handling, and signed-checkpoint creation/verification contracts are implemented in the prototype. Tests use ephemeral Ed25519 keys and an in-memory immutable-writer stub. No real independent checkpoint service, production signing key, key-management system, external trust-root distribution, or production anchor has been configured. A privileged writer can rewrite the local ledger and recompute its hashes; only a previously trusted checkpoint stored outside that trust domain can detect this.
