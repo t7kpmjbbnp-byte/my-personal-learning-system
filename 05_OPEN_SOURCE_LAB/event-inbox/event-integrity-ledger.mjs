@@ -4,8 +4,13 @@ function rowSnapshot(row) {
   return Object.fromEntries(Object.keys(row).sort().map((key) => [key, row[key]]));
 }
 
-export function appendIntegrityLedger({ getHead, insert }, kind, occurredAt, table, row) {
-  const head = getHead();
+export function appendIntegrityLedger({ getRecords, insert }, kind, occurredAt, table, row) {
+  const priorRecords = getRecords();
+  const priorVerification = verifyChain(priorRecords);
+  if (!priorVerification.valid) {
+    throw new Error(`refusing ledger append because prior chain failed verification: ${priorVerification.reason}`);
+  }
+  const head = priorRecords.at(-1);
   const record = createChainRecord({
     sequence: head ? head.sequence + 1 : 1,
     kind,
