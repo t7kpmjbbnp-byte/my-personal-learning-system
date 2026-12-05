@@ -24,7 +24,12 @@ const event = {
   deliveryId: "52345678-1234-4234-8234-123456789abc",
   runKey: "t7kpmjbbnp-byte/my-personal-learning-system:987654:1",
   repository: "t7kpmjbbnp-byte/my-personal-learning-system",
+  workflowName: "Synthetic workflow",
+  runId: 987654,
+  runAttempt: 1,
+  conclusion: "success",
   headSha: "b".repeat(40),
+  runUrl: "https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/987654",
   outcome: "ci_success"
 };
 const digest = "c".repeat(64);
