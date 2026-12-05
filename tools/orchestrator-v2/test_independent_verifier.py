@@ -171,7 +171,7 @@ class IndependentVerifierContractTests(unittest.TestCase):
         self.policy["execution_policy"] = "QUORUM"
         self.policy["quorum_required"] = 2
         result = self.run_verify()
-        self.assertEqual(result["payload"]["decision"], "INCOMPLETE")
+        self.assertEqual(result["payload"]["decision"], "REJECTED")
 
     def test_evidence_from_unrequested_worker_is_rejected(self):
         self.evidence[0]["envelope"]["worker_id"] = "intruder"
