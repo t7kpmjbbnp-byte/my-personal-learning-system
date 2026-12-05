@@ -56,6 +56,7 @@ These repositories were not adequately considered in the earlier tool selection.
 | [Code System Graph](https://github.com/dertin/code-system-graph) | 1.2.1; Apache-2.0 | Cross-repository services, API, event, schema, package, and architecture-contract graph | Local MCP; Windows x64 binary available; source build requires Rust 1.96 | **Future candidate** if the system spans multiple repositories |
 | [Codebase Graph MCP](https://github.com/0xbyt4/codebase-graph-mcp) | 0.4.3; MIT | File dependency graph plus Git churn, co-change, and activity signals; 12 MCP tools reported | Local MCP; Node 20+; no paid API required | **Complementary candidate** for change-risk/history, not a replacement for symbol graph |
 | [OpenFlowKit](https://github.com/openflowkit/openflowkit) | 2.2.0; MIT | Architecture canvas, code-as-diagram, agent/MCP editing, diagram validation | Local-first; Node 22.22+; broad application dependency tree | **Do not add by default**; overlaps with the current map and adds a large UI/runtime surface |
+| [Codebase Graph MCP](https://github.com/0xbyt4/codebase-graph-mcp) | 0.4.3; MIT; Node 20+ | File dependency graph, recursive/multi-file impact, cycles, package map, Python class hierarchy, Git churn/co-change, interactive atlas and Python live pulse | Local MCP; only MCP SDK, JSON5 and Zod runtime deps; Git history requires full clone | **Candidate 4**; potentially valuable as a Git-history risk layer, not a symbol graph replacement |
 | [GitDiagram](https://github.com/ahmedkhaleel2004/gitdiagram) | MIT | Fast repository architecture diagrams and hosted MCP workflow | Hosted workflow is not the default for private/offline source; self-hosting requires additional infrastructure | **Not selected** for the local-first setup |
 
 ### Candidate-specific caveats
@@ -70,6 +71,7 @@ These repositories were not adequately considered in the earlier tool selection.
 - **Codebase Graph MCP:** potentially useful for Git churn and co-change risk that Graphify does not emphasize. Its file-level graph is not a substitute for symbol-level evidence.
 - **OpenFlowKit:** a capable product, but the current problem is not a lack of diagramming UI. Adopting it now would add another interface and a large dependency surface.
 - **GitDiagram:** useful reference for fast public-repository diagrams, but the hosted workflow is not selected for private/local source code.
+- **Codebase Graph MCP:** pinned to upstream commit `02a6f3c08b9bbe1135ef61c971dfade260576f44` (v0.4.3, MIT). Its distinctive value is Git-history `file_churn` / `co_change`, combined multi-file impact, and per-directory HTML atlas; these complement Graphify's visual code communities and repo-graph-mcp's symbol graph. It is a small, relatively new project (3 GitHub stars at inspection), so run upstream tests plus a same-repository smoke before considering adoption. Do not index its generated atlas or candidate checkout into the source graph.
 
 ## Recommended composition
 
