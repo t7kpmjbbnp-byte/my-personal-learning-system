@@ -18,6 +18,9 @@ export function appendIntegrityLedger({ getHead, insert }, kind, occurredAt, tab
 }
 
 export function verifyIntegrityLedger(snapshot) {
+  if (snapshot.integrityMeta?.baseline_state === "unanchored") {
+    return { valid: false, reason: "baseline_unanchored" };
+  }
   const records = (snapshot.integrityLedger || []).map((row) => ({
     sequence: row.sequence,
     kind: row.kind,
