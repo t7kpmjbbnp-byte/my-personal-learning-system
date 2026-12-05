@@ -29,6 +29,8 @@ class Transport(Protocol):
     def hello(self) -> dict[str, Any]: ...
     def find_spawn(self, coordinator_session_id: str, idempotency_key: str) -> dict[str, Any] | None: ...
     def spawn(self, request: dict[str, Any]) -> dict[str, Any]: ...
+    def find_await(self, coordinator_session_id: str, idempotency_key: str) -> dict[str, Any] | None: ...
+    def await_members(self, request: dict[str, Any]) -> dict[str, Any]: ...
 
 
 def canonical_json(value: Any) -> str:
@@ -46,6 +48,21 @@ class SpawnOutbox:
         self.db = sqlite3.connect(db_path, isolation_level=None, timeout=5)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA busy_timeout=5000")
+        self.db.execute("""
+            CREATE TABLE IF NOT EXISTS jcode_await_outbox (
+              coordinator_session_id TEXT NOT NULL,
+              idempotency_key TEXT NOT NULL,
+              request_digest TEXT NOT NULL,
+              request_json TEXT NOT NULL,
+              dependency_id TEXT,
+              status TEXT NOT NULL CHECK(status IN ('INTENT','REGISTERED')),
+              created_at REAL NOT NULL,
+              updated_at REAL NOT NULL,
+              PRIMARY KEY(coordinator_session_id, idempotency_key),
+              CHECK((status='INTENT' AND dependency_id IS NULL) OR
+                    (status='REGISTERED' AND dependency_id IS NOT NULL))
+            )
+        """)
         self.db.execute("""
             CREATE TABLE IF NOT EXISTS jcode_spawn_outbox (
               coordinator_session_id TEXT NOT NULL,
@@ -131,6 +148,66 @@ class SpawnOutbox:
             "SELECT * FROM jcode_spawn_outbox WHERE coordinator_session_id=? AND idempotency_key=?",
             (coordinator_session_id, idempotency_key)).fetchone()
 
+    def prepare_await(self, coordinator_session_id: str, idempotency_key: str,
+                      request: dict[str, Any]) -> sqlite3.Row:
+        request_digest = digest(request)
+        now = time.time()
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute(
+                "SELECT * FROM jcode_await_outbox WHERE coordinator_session_id=? AND idempotency_key=?",
+                (coordinator_session_id, idempotency_key)).fetchone()
+            if row:
+                if row["request_digest"] != request_digest:
+                    raise IdempotencyConflict("await key reused with changed request")
+            else:
+                self.db.execute("""
+                    INSERT INTO jcode_await_outbox
+                    (coordinator_session_id,idempotency_key,request_digest,request_json,
+                     status,created_at,updated_at)
+                    VALUES(?,?,?,?, 'INTENT',?,?)
+                """, (coordinator_session_id,idempotency_key,request_digest,
+                      canonical_json(request),now,now))
+            self.db.execute("COMMIT")
+        except Exception:
+            self.db.execute("ROLLBACK")
+            raise
+        return self.db.execute(
+            "SELECT * FROM jcode_await_outbox WHERE coordinator_session_id=? AND idempotency_key=?",
+            (coordinator_session_id,idempotency_key)).fetchone()
+
+    def record_await(self, coordinator_session_id: str, idempotency_key: str,
+                     request_digest: str, result: dict[str, Any]) -> sqlite3.Row:
+        dependency_id = result.get("dependency_id")
+        if not isinstance(dependency_id, str) or not dependency_id:
+            raise AdapterError("JCode await response missing typed dependency_id")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute(
+                "SELECT request_digest,dependency_id FROM jcode_await_outbox "
+                "WHERE coordinator_session_id=? AND idempotency_key=?",
+                (coordinator_session_id,idempotency_key)).fetchone()
+            if not row or row["request_digest"] != request_digest:
+                raise AdapterError("await outbox intent changed or missing")
+            if row["dependency_id"] and row["dependency_id"] != dependency_id:
+                raise AdapterError("server changed dependency ID for committed await key")
+            self.db.execute("""
+                UPDATE jcode_await_outbox SET dependency_id=?,status='REGISTERED',updated_at=?
+                WHERE coordinator_session_id=? AND idempotency_key=? AND request_digest=?
+            """, (dependency_id,time.time(),coordinator_session_id,idempotency_key,request_digest))
+            self.db.execute("COMMIT")
+        except Exception:
+            self.db.execute("ROLLBACK")
+            raise
+        return self.db.execute(
+            "SELECT * FROM jcode_await_outbox WHERE coordinator_session_id=? AND idempotency_key=?",
+            (coordinator_session_id,idempotency_key)).fetchone()
+
+    def get_await(self, coordinator_session_id: str, idempotency_key: str) -> sqlite3.Row | None:
+        return self.db.execute(
+            "SELECT * FROM jcode_await_outbox WHERE coordinator_session_id=? AND idempotency_key=?",
+            (coordinator_session_id,idempotency_key)).fetchone()
+
 
 class JCodeHarnessAdapter:
     REQUIRED_CAPABILITY = "swarm_control_v1"
@@ -143,6 +220,36 @@ class JCodeHarnessAdapter:
             raise UnsupportedCapability("Harness API v1.12 or newer is required")
         if self.REQUIRED_CAPABILITY not in hello.get("capabilities", []):
             raise UnsupportedCapability("server did not negotiate swarm_control_v1")
+
+    def await_members(self, coordinator_session_id: str, idempotency_key: str,
+                      request: dict[str, Any]) -> dict[str, Any]:
+        row = self.outbox.prepare_await(coordinator_session_id,idempotency_key,request)
+        if row["status"] == "REGISTERED":
+            return {"dependency_id": row["dependency_id"], "reused_existing": True}
+        existing = self.transport.find_await(coordinator_session_id,idempotency_key)
+        if existing is None:
+            wire_request = {
+                "coordinator_session_id": coordinator_session_id,
+                "idempotency_key": idempotency_key,
+                "request_digest": row["request_digest"],
+                **request,
+            }
+            existing = self.transport.await_members(wire_request)
+        if existing.get("idempotency_key") != idempotency_key:
+            raise AdapterError("JCode await idempotency key missing or mismatched")
+        if existing.get("request_digest") != row["request_digest"]:
+            raise AdapterError("JCode await request digest missing or mismatched")
+        dependency_id = existing.get("dependency_id")
+        if not isinstance(dependency_id,str) or not dependency_id:
+            raise AdapterError("JCode await response missing typed dependency_id")
+        if existing.get("completed") and existing.get("timed_out"):
+            raise AdapterError("await cannot be both completed and timed out")
+        saved = self.outbox.record_await(
+            coordinator_session_id,idempotency_key,row["request_digest"],existing)
+        return {"dependency_id": saved["dependency_id"],
+                "completed": bool(existing.get("completed",False)),
+                "timed_out": bool(existing.get("timed_out",False)),
+                "reused_existing": bool(existing.get("reused_existing",False))}
 
     def spawn(self, coordinator_session_id: str, idempotency_key: str,
               request: dict[str, Any]) -> dict[str, Any]:
