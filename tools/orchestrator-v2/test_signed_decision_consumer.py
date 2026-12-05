@@ -191,7 +191,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         result = self.consume()
         self.assertEqual(result["task_status"], "COMPLETED")
 
-    def test_two_process_connections_cannot_double_commit_same_decision(self):
+    def test_two_independent_connections_cannot_double_commit_same_decision(self):
         self.o.close()
         barrier = threading.Barrier(2)
         successes, failures = [], []
