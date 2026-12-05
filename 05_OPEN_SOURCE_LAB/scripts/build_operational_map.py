@@ -167,11 +167,20 @@ def build_operational_map(
     )
     (output_dir / "README.txt").write_text(
         "SÁCH TRỜI operational code map\n"
-        "1. Open command-center.html first.\n"
-        "2. Select a system component and expand Code intelligence.\n"
-        "3. Use graph.html for the full Graphify graph and community color controls.\n"
-        "4. Source links point to the exact commit used to build this graph.\n"
-        "5. Missing/unindexed files are unknown, not proof of no dependency.\n",
+        "\n"
+        "FAST PATH\n"
+        "1. Open command-center.html first; search for and select the system component you plan to change.\n"
+        "2. Expand Code intelligence to inspect indexed-file coverage, direct dependencies, direct dependents, symbol counts and unmapped files.\n"
+        "3. Open a source link to inspect the exact file and line at the commit recorded in graphify-meta.json.\n"
+        "4. Use graph.html when you need the full graph: search nodes, filter/reorder communities and change each community color.\n"
+        "\n"
+        "READ THE EVIDENCE CORRECTLY\n"
+        "- Direct dependency panels show direct graph edges; they are not a complete transitive impact analysis.\n"
+        "- INFERRED relations are hypotheses, not verified calls. Use source links and tests to confirm them.\n"
+        "- Missing or unindexed files are unknown, not proof of no dependency.\n"
+        "- Code-only mode excludes medical PDFs, images, learner progress and other non-code data.\n"
+        "- Graphify MCP was smoke-tested in CI; it is not yet registered as an active JCode tool.\n"
+        "- No LLM/API key or paid service is required to build this code-only map.\n",
         encoding="utf-8",
     )
     return output_html
