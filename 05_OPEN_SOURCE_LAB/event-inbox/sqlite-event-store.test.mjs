@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import { SqliteEventStore } from "./sqlite-event-store.mjs";
+import { createChainRecord } from "./event-integrity-chain.mjs";
 
 const event = {
   schemaVersion: 1,
@@ -238,5 +239,69 @@ test("security boundary: privileged database writer can bypass append-only trigg
   store.db.exec("DROP TRIGGER inbox_events_no_update");
   store.db.prepare("UPDATE inbox_events SET repository = ? WHERE delivery_id = ?")
     .run("attacker/rewritten", event.deliveryId);
+  assert.equal(store.snapshot().events[0].repository, "attacker/rewritten");
+});
+
+
+test("integrity verifier detects projection tampering and missing ledger entries", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+  assert.equal(store.verifyIntegrity().valid, true);
+
+  store.db.exec("DROP TRIGGER inbox_events_no_update");
+  store.db.prepare("UPDATE inbox_events SET repository = ? WHERE delivery_id = ?")
+    .run("attacker/modified", event.deliveryId);
+  assert.equal(store.verifyIntegrity().reason, "projection_mismatch");
+
+  store.db.exec("DROP TRIGGER event_integrity_ledger_no_delete");
+  store.db.exec("DELETE FROM event_integrity_ledger WHERE sequence = 1");
+  assert.equal(store.verifyIntegrity().valid, false);
+});
+
+test("integrity verifier detects reordered ledger sequence numbers", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+  store.db.exec("DROP TRIGGER event_integrity_ledger_no_update");
+  store.db.exec("UPDATE event_integrity_ledger SET sequence = sequence + 100");
+  assert.equal(store.verifyIntegrity().valid, false);
+});
+
+test("security boundary: privileged writer can rewrite an unanchored chain and recompute hashes", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+  const original = store.snapshot();
+  const originalHead = original.integrityLedger.at(-1).record_hash;
+
+  // Deliberate adversarial simulation: a privileged writer can drop triggers,
+  // rewrite a projection and recompute every local hash. Without an external
+  // signed checkpoint this internally consistent rewrite is not detectable.
+  store.db.exec("DROP TRIGGER inbox_events_no_update");
+  store.db.exec("DROP TRIGGER event_integrity_ledger_no_update");
+  store.db.prepare("UPDATE inbox_events SET repository = ? WHERE delivery_id = ?")
+    .run("attacker/rewritten", event.deliveryId);
+
+  const rows = store.db.prepare("SELECT * FROM event_integrity_ledger ORDER BY sequence").all();
+  let previousHash = "0".repeat(64);
+  for (const row of rows) {
+    const payload = JSON.parse(row.payload_json);
+    if (payload.table === "inbox_events") {
+      payload.row.repository = "attacker/rewritten";
+    }
+    const record = createChainRecord({
+      sequence: row.sequence, kind: row.kind, occurredAt: row.occurred_at,
+      payload, previousHash
+    });
+    store.db.prepare("UPDATE event_integrity_ledger SET payload_json = ?, previous_hash = ?, record_hash = ? WHERE sequence = ?")
+      .run(JSON.stringify(record.payload), record.previousHash, record.recordHash, record.sequence);
+    previousHash = record.recordHash;
+  }
+  assert.notEqual(previousHash, originalHead);
+  assert.equal(store.verifyIntegrity().valid, true);
   assert.equal(store.snapshot().events[0].repository, "attacker/rewritten");
 });
