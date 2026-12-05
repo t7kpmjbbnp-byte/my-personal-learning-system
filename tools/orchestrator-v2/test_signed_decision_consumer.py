@@ -14,9 +14,12 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         self.o.create_project("p1")
         self.criteria = [{"criterion_id": "c1", "description": "valid"}]
         self.o.create_task("p1", "t1", "signed decision test", self.criteria)
-        for wid, sid, key in [("w1", "s1", "k1"), ("w2", "s2", "k2")]:
+        pairs = [("w1", "s1", "k1"), ("w2", "s2", "k2")]
+        for wid, sid, key in pairs:
             self.o.spawn("p1", "t1", wid, sid, "coord", key, {"worker": wid})
+        for wid, sid, _key in pairs:
             self.o.start("p1", wid)
+        for wid, sid, _key in pairs:
             worker = self.o._worker("p1", wid)
             artifact = {"result": wid}
             envelope = {
@@ -83,7 +86,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
         attempt = self.o.db.execute("SELECT status FROM task_attempts WHERE attempt_id=?",
                                     (self.task["active_attempt_id"],)).fetchone()[0]
         self.assertEqual(attempt, "COMPLETED")
-        self.assertEqual(self.o.event_count("p1"), 7)
+        self.assertEqual(self.o.event_count("p1"), 8)
 
     def test_tampered_payload_or_signature_fails_closed(self):
         signed = copy.deepcopy(self.signed)
@@ -148,7 +151,7 @@ class SignedDecisionConsumerTests(unittest.TestCase):
             return valid
         with self.assertRaisesRegex(OrchestrationError, "snapshot changed"):
             self.consume(verifier=racing_verifier)
-        self.assertEqual(self.o.o if False else self.o.task("p1", "t1")["status"], "COLLECTING")
+        self.assertEqual(self.o.task("p1", "t1")["status"], "COLLECTING")
         self.assertEqual(self.o.db.execute("SELECT COUNT(*) FROM verification_runs").fetchone()[0], 0)
 
 
