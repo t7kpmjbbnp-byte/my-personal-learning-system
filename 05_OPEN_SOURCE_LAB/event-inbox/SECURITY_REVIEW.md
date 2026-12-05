@@ -50,17 +50,17 @@ This is acceptable only for the isolated local test harness. Loopback restrictio
 - Keep the store behind a private/internal boundary; if it must be callable across a network boundary, authenticate and authorize that boundary independently.
 - If storage is moved across a trust boundary, use a verifiable capability or authenticated internal protocol; a plain object plus digest is forgeable.
 
-### F-04 — Medium: SQLite append-only triggers are not tamper-evident storage (confirmed by executable negative test)
+### F-04 — Medium: local hash chain is not independently tamper-evident until checkpoint anchoring exists
 
 **Location:** schema initialization in `sqlite-event-store.mjs` and `durable-object-event-store.mjs`.
 
-The triggers block ordinary UPDATE/DELETE statements against event and transition rows. A new executable negative test deliberately drops `inbox_events_no_update`, rewrites the repository field, and confirms that the modified evidence is accepted by the current snapshot path. This demonstrates that the trigger is not a security boundary. A privileged actor or compromised code can also alter the schema, replace the database, or rewrite the file. The current event history is append-only by application convention, not cryptographically tamper-evident.
+The triggers block ordinary UPDATE/DELETE statements only. Both adapters now append a shared canonical SHA-256 hash chain in the same transaction as event receipts and immutable transition rows. `verifyIntegrity()` checks hash linkage and reconciles ledger payloads against those projections. Tests detect projection edits, ledger deletion, sequence reordering, and rollback. A separate negative test deliberately rewrites an event and recomputes every local hash; verification then succeeds, proving that a privileged writer can rewrite an unanchored chain. Legacy histories without a chain are marked `unanchored`, and new writes are blocked rather than silently treating them as verified.
 
-**Required before treating this as a security-grade Evidence Ledger:**
-- State the threat model and privileged-writer boundary explicitly.
-- Consider a hash-chained event sequence with canonical serialization and periodic signed checkpoints anchored outside the same database.
-- Add tamper/substitution tests that modify the database or remove triggers and then verify detection.
-- Do not describe trigger-protected SQLite rows as immutable against an administrator.
+**Current disposition and remaining requirements:**
+- The internally verifiable chain and projection reconciliation are implemented in the prototype, but are not a defense against complete privileged rewrites.
+- A signed checkpoint API is tested with ephemeral Ed25519 keys. Its external writer is only an injected interface and in-memory test stub, not a real independent trust domain.
+- Before security-grade use, deploy an independently administered immutable checkpoint destination, protect signing keys in a separate trust domain, distribute trusted public keys, and test restore/key rotation/retention. No such service or key is configured here.
+- Do not describe this prototype as tamper-proof or production security-grade.
 
 ### F-05 — Low/Medium: CI tool version is not reproducible
 
@@ -86,7 +86,7 @@ The major-version selector can download a different Wrangler release on later ru
 
 1. **F-01 resolved in local test harness:** the workflow now terminates a dedicated process group, verifies the old endpoint is unreachable, and the corrected local Workers runtime restart test passed on commit `dd83422`.
 2. Keep the live-receiver and authenticated-storage boundary as hard gates; F-03 is only partially mitigated in this isolated prototype.
-3. F-04 remains open. The privileged-writer bypass is now demonstrated by a passing negative security test; design and test a hash-chained evidence sequence plus externally anchored signed checkpoints before claiming tamper evidence.
+3. F-04 is partially mitigated: local hash chain, projection verification, negative tamper tests, and signed-checkpoint contract exist. It remains open until checkpoints are actually signed by a separately controlled key and anchored in an independent immutable trust domain.
 4. Pin the toolchain before depending on this CI job for security-sensitive evidence.
 
 **Final status: prototype review only; no production security approval, merge, namespace creation, or deployment is authorized by this report.**
