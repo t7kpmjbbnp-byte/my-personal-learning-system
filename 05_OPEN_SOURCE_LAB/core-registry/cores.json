@@ -43,7 +43,7 @@
     {
       "id": "gitnexus",
       "name": "GitNexus",
-      "version": "1.6.12",
+      "version": "1.6.12 stable (tested); 1.6.13-rc.256 (cross-platform retest pending)",
       "role": "specialist-code-graph-analysis",
       "status": "candidate-index-tested-search-degraded",
       "permissionProfile": "lab-read-report-only",
@@ -69,7 +69,10 @@
         "GitNexus 1.6.12 index-only build succeeded on Linux CI without injecting AGENTS.md/CLAUDE.md or enabling embeddings.",
         "MCP server starts and list_repos discovers the indexed SÁCH TRỜI repository.",
         "LadybugDB FTS extension download returned HTTP 404 for the v0.18.1 Linux extension; GitNexus reports full-text/BM25 search disabled. This is a material limitation for the primary query workflow.",
-        "An initial MCP smoke attempt exposed a mismatch between current main-branch source schema and the published 1.6.12 tool schema; the test was corrected to the published tool arguments. Symbol context and impact are being tested separately."
+        "An initial MCP smoke attempt exposed a mismatch between current main-branch source schema and the published 1.6.12 tool schema; the test was corrected to the published tool arguments. Symbol context and impact are being tested separately.",
+        "Stable 1.6.12 Linux MCP smoke test passed for list_repos, context, impact and detect_changes (run 47545716811). Query was explicitly marked degraded because the FTS extension could not be downloaded.",
+        "Context resolved SyncWriteCoordinator to sync-worker/src/index.js and returned source text. Impact returned 17 affected symbols, risk HIGH, and surfaced sync-worker/test/api.test.js plus sync-worker/test/question-bank-api.test.js.",
+        "Upstream GitNexus issue #4065 reproduces the same exact 1.6.12 FTS URL 404; the reporter said the latest RC worked. RC 1.6.13-rc.256 is now under CI retest."
       ],
       "integration": {
         "adapter": false,
@@ -82,7 +85,8 @@
         "Only permitted for non-commercial personal/educational use under the current PolyForm Noncommercial license.",
         "Do not integrate into commercial or redistributed SÁCH TRỜI deployments without a license review.",
         "Do not assume --index-only tests embeddings, AI wiki, editor integration or MCP server behavior.",
-        "Do not select as the default engine while clean installs have FTS/BM25 disabled; verify whether the extension 404 is transient/upstream before considering adoption."
+        "Do not select as the default engine while clean installs have FTS/BM25 disabled; verify whether the extension 404 is transient/upstream before considering adoption.",
+        "Stable 1.6.12 is not selected while BM25/FTS query is degraded on clean install. Evaluate RC 1.6.13-rc.256 only after Linux and Windows CI, and do not install editor hooks or generated skills automatically."
       ]
     },
     {
