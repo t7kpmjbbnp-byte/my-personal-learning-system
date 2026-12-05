@@ -47,9 +47,17 @@ test("DO adapter: storage transactions roll back all writes when a transition ap
   const store = new DurableObjectEventStore(storage, { tokenFactory: randomUUID });
   storage.sql.exec("CREATE TRIGGER fail_received BEFORE INSERT ON event_transitions BEGIN SELECT RAISE(ABORT, 'injected transition failure'); END");
   const event = {
-    schemaVersion: 1, deliveryId: "32345678-1234-4234-8234-123456789abc",
-    runKey: "owner/repo:987655:1", repository: "owner/repo",
-    headSha: "d".repeat(40), outcome: "ci_success"
+    schemaVersion: 1,
+    deliveryId: "32345678-1234-4234-8234-123456789abc",
+    runKey: "owner/repo:987655:1",
+    repository: "owner/repo",
+    workflowName: "Synthetic workflow",
+    runId: 987655,
+    runAttempt: 1,
+    conclusion: "success",
+    headSha: "d".repeat(40),
+    runUrl: "https://github.com/owner/repo/actions/runs/987655",
+    outcome: "ci_success"
   };
   assert.throws(() => store.acceptVerifiedEvent(event, "e".repeat(64)), /injected transition failure/);
   assert.equal(store.snapshot().events.length, 0);
@@ -62,9 +70,17 @@ test("DO adapter: evidence and transition rows reject mutation", (t) => {
   const storage = new SimulatedDurableObjectStorage(filename);
   const store = new DurableObjectEventStore(storage, { tokenFactory: randomUUID });
   const event = {
-    schemaVersion: 1, deliveryId: "42345678-1234-4234-8234-123456789abc",
-    runKey: "owner/repo:987656:1", repository: "owner/repo",
-    headSha: "e".repeat(40), outcome: "ci_success"
+    schemaVersion: 1,
+    deliveryId: "42345678-1234-4234-8234-123456789abc",
+    runKey: "owner/repo:987656:1",
+    repository: "owner/repo",
+    workflowName: "Synthetic workflow",
+    runId: 987656,
+    runAttempt: 1,
+    conclusion: "success",
+    headSha: "e".repeat(40),
+    runUrl: "https://github.com/owner/repo/actions/runs/987656",
+    outcome: "ci_success"
   };
   store.acceptVerifiedEvent(event, "f".repeat(64));
   assert.throws(() => storage.sql.exec("UPDATE inbox_events SET repository = 'tampered' WHERE delivery_id = ?", event.deliveryId), /append-only/);
