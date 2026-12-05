@@ -14,6 +14,7 @@ class OrchestratorV2Tests(unittest.TestCase):
         self.o.create_project("p2")
         self.criteria = [{"criterion_id": "c1", "description": "result is valid"}]
         self.o.create_task("p1", "t1", "Parallel task", self.criteria, max_attempts=2)
+        self.o.create_task("p1", "t2", "Dependent task", self.criteria)
         self.o.create_task("p2", "foreign", "Foreign task", self.criteria)
 
     def tearDown(self):
@@ -56,6 +57,21 @@ class OrchestratorV2Tests(unittest.TestCase):
     def verify(self):
         return self.o.verify_attempt("p1", "t1", lambda envelope: True,
                                      self.evaluator, "test-verifier")
+
+    def test_dependency_gates_dispatch_until_parent_verified(self):
+        self.o.add_dependency("p1", "t2", "t1")
+        with self.assertRaises(OrchestrationError):
+            self.spawn("w2", "s2", "k2", task="t2")
+        self.start_pair()
+        self.submit("w1", "s1", "ev1")
+        self.submit("w2", "s2", "ev2")
+        self.verify()
+        self.spawn("w3", "s3", "k3", task="t2")
+
+    def test_dependency_cycle_is_rejected(self):
+        self.o.add_dependency("p1", "t2", "t1")
+        with self.assertRaises(OrchestrationError):
+            self.o.add_dependency("p1", "t1", "t2")
 
     def test_two_workers_can_run_same_task(self):
         self.start_pair()
