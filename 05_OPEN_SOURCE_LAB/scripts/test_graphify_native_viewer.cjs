@@ -98,13 +98,13 @@ async function main() {
 
     await page.locator("#reset-community-colors").click();
     await page.waitForFunction(
-      ({ cid, id, color }) => {
+      ({ cid, id, nodeColor, pickerColor }) => {
         const legendRow = document.querySelector('.legend-item[data-community="' + cid + '"]');
         return legendRow
-          && legendRow.querySelector(".legend-color").value === color
-          && nodesDS.get(id)?.color?.background === color;
+          && legendRow.querySelector(".legend-color").value.toLowerCase() === pickerColor
+          && nodesDS.get(id)?.color?.background === nodeColor;
       },
-      { cid: communityId, id: nodeId, color: defaultColor }
+      { cid: communityId, id: nodeId, nodeColor: defaultColor, pickerColor: defaultColor.toLowerCase() }
     );
     assert.equal(
       await page.evaluate(key => localStorage.getItem(key), storageKey),
