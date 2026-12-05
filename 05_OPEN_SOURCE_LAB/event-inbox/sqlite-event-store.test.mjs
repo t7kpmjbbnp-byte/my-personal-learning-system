@@ -224,3 +224,19 @@ test("migrates an existing coordinator task table to add lease fencing tokens", 
   const columns = migrated.db.prepare("PRAGMA table_info(coordinator_tasks)").all();
   assert.ok(columns.some((column) => column.name === "lease_token"));
 });
+
+
+test("security boundary: privileged database writer can bypass append-only triggers", (t) => {
+  const filename = tempDb(t);
+  const store = new SqliteEventStore(filename);
+  t.after(() => store.close());
+  assert.equal(store.accept(event, rawBody).status, "accepted");
+
+  // This is an intentional negative security demonstration, not a desired
+  // application operation: a privileged writer can remove guards and rewrite
+  // evidence. The current schema has no independent cryptographic anchor.
+  store.db.exec("DROP TRIGGER inbox_events_no_update");
+  store.db.prepare("UPDATE inbox_events SET repository = ? WHERE delivery_id = ?")
+    .run("attacker/rewritten", event.deliveryId);
+  assert.equal(store.snapshot().events[0].repository, "attacker/rewritten");
+});
