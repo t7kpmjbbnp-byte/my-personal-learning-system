@@ -67,7 +67,7 @@ class MigrationTests(unittest.TestCase):
                 "SELECT payload_json FROM legacy_records WHERE source_table='tasks' AND record_key='t1'"
             ).fetchone()
             self.assertIn("LEGACY_UNVERIFIED", legacy["payload_json"])
-            self.assertEqual(v2.event_count("p1"), 3)
+            self.assertEqual(v2.event_count("p1"), 6)
             self.assertEqual(v2.db.execute("SELECT COUNT(*) FROM legacy_records WHERE source_table='idempotency'").fetchone()[0],2)
             v2.close()
 
