@@ -29,7 +29,7 @@ jobs:
           cache: pip
 
       - name: Install pinned Graphify
-        run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
+        run: python -m pip install --disable-pip-version-check graphifyy==0.9.126
 
       - name: Extract full repository code graph and export native HTML
         env:
@@ -49,5 +49,8 @@ jobs:
             ${{ runner.temp }}/sach-troi-graphify-full/build.log
             ${{ runner.temp }}/sach-troi-graphify-full/cluster.log
             ${{ runner.temp }}/sach-troi-graphify-full/export-html.log
+            ${{ runner.temp }}/sach-troi-graphify-full/operational-checks.json
+            ${{ runner.temp }}/sach-troi-graphify-full/operational-checks.log
+            05_OPEN_SOURCE_LAB/docs/GRAPHIFY_OPERATIONAL_WORKBENCH.md
           if-no-files-found: error
           retention-days: 14
