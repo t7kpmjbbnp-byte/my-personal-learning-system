@@ -1,0 +1,41 @@
+name: Ed25519 approval verifier
+
+on:
+  pull_request:
+    paths:
+      - "tools/orchestrator-v2/ed25519_approval_verifier.py"
+      - "tools/orchestrator-v2/test_ed25519_approval_verifier.py"
+      - "tools/orchestrator-v2/requirements-approval-verifier.txt"
+      - ".github/workflows/ed25519-approval-verifier.yml"
+  push:
+    branches:
+      - "feat/jcode-adapter-outbox-contract"
+    paths:
+      - "tools/orchestrator-v2/ed25519_approval_verifier.py"
+      - "tools/orchestrator-v2/test_ed25519_approval_verifier.py"
+      - "tools/orchestrator-v2/requirements-approval-verifier.txt"
+      - ".github/workflows/ed25519-approval-verifier.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ed25519-tests:
+    name: Ed25519 / ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install optional verifier dependency from binary wheel
+        working-directory: tools/orchestrator-v2
+        run: python -m pip install --only-binary=:all: -r requirements-approval-verifier.txt
+      - name: Run Ed25519 verifier tests
+        working-directory: tools/orchestrator-v2
+        run: python -m unittest -v test_ed25519_approval_verifier.py
