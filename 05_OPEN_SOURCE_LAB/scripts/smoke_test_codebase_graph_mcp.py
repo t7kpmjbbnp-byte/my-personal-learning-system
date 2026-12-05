@@ -77,6 +77,10 @@ async def exercise(server_dir: Path, repo_root: Path) -> dict[str, str]:
                 raise RuntimeError("impact_analysis did not surface Worker API tests")
             if "Files:" not in overview or "Dependencies:" not in overview:
                 raise RuntimeError("project_overview did not return project totals")
+            if ".candidate" in overview or "codebase-graph-mcp" in overview:
+                raise RuntimeError("candidate checkout contaminated the target repository graph")
+            if ".candidate" in cycles or "codebase-graph-mcp" in cycles:
+                raise RuntimeError("cycle report contains candidate fixture files, not target-repository cycles")
             if "sync-worker/src/index.js" not in multi:
                 raise RuntimeError("multi_file_impact did not identify changed source file")
 
@@ -124,6 +128,8 @@ def main() -> int:
         raise FileNotFoundError(server_dir / "build" / "index.js")
     if not (repo_root / ".git").exists():
         raise FileNotFoundError(repo_root / ".git")
+    if server_dir == repo_root or repo_root in server_dir.parents:
+        raise ValueError("Candidate checkout must stay outside the repository being indexed")
     results = asyncio.run(exercise(server_dir, repo_root))
     print("codebase-graph-mcp candidate smoke test: PASS")
     for key, value in results.items():
