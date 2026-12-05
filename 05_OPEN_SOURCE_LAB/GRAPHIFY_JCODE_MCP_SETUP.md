@@ -6,13 +6,26 @@
 
 Graphify 0.9.124 exposes a local MCP stdio server. JCode's pinned upstream supports local stdio MCP servers and reads `~/.jcode/mcp.json`.
 
-The Graphify MCP surface includes graph search/traversal, node lookup, direct neighbors, community lookup, graph statistics, highly connected nodes and shortest-path lookup. This gives JCode reusable structural context instead of repeatedly scanning the repository.
+The pinned Graphify MCP server exposes these task-oriented tools:
+
+- `query_graph`: retrieve a focused subgraph for a natural-language question.
+- `affected`: reverse-traverse callers/importers/referencing files to estimate what a change may affect.
+- `get_node`, `get_section`, `get_neighbors`: inspect a symbol, file section and its direct relations.
+- `get_community`, `god_nodes`, `graph_stats`: understand the relevant code cluster, highly connected abstractions and graph health.
+- `shortest_path`: trace a dependency path between two concepts.
+- `import_cycles`: detect circular import dependencies.
+- `list_prs`, `get_pr_impact`, `triage_prs`: compare open PRs with graph communities and estimate review/merge blast radius. These optional PR tools use the GitHub CLI (`gh`) and require it to be installed and authenticated; they are read-only and do not merge or modify PRs.
+
+This lets JCode answer impact and dependency questions before opening many files, rather than using the graph as a picture only.
 
 Typical tasks:
 - Find the code and tests connected to a named subsystem.
 - Trace a dependency path between two symbols.
 - Inspect the callers/callees and nearby files of a function.
 - Identify the community and other nodes connected to a selected symbol.
+- Ask which files and callers may be affected by a proposed change.
+- Check whether an open PR overlaps the same graph communities and estimate its blast radius.
+- Detect import cycles before adding another dependency.
 - Get graph statistics and top-connected nodes before deciding where to inspect.
 
 ## One-command Windows setup
