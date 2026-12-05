@@ -130,3 +130,8 @@ The read-only Plan-mode pilot is not evidence of real Swarm integration.
   server-side idempotency.
 - Await/list/stop/report and a real Unix/Windows daemon integration remain
   blocked on implementing and validating the upstream Rust Harness v1.12 API.
+
+- Add a separate durable await ledger: stable await key + canonical request
+  digest maps to the exact typed `dependency_id`. Restart recovery reconciles
+  the remote wait before creating another one; completion and timeout flags
+  cannot both be true. No dependency ID is parsed from summary prose.
