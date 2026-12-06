@@ -71,7 +71,7 @@ window.__graphifyStorage = graphifyStorage;
     await page.locator(".legend-color").first().waitFor();
 
     const picker = page.locator(".legend-color").first();
-    const row = page.locator(".legend-item").first;
+    const row = page.locator(".legend-item").first();
     const dot = row.locator(".legend-dot");
     const communityId = await row.getAttribute("data-community");
     const defaultColor = await picker.inputValue();
