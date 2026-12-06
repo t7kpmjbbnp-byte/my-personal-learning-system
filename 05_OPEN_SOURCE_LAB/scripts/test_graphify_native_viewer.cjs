@@ -68,9 +68,9 @@ window.__graphifyStorage = graphifyStorage;
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.setContent(html, { waitUntil: "domcontentloaded" });
-    await page.locator(".legend-color").first.waitFor();
+    await page.locator(".legend-color").first().waitFor();
 
-    const picker = page.locator(".legend-color").first;
+    const picker = page.locator(".legend-color").first();
     const row = page.locator(".legend-item").first;
     const dot = row.locator(".legend-dot");
     const communityId = await row.getAttribute("data-community");
