@@ -144,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json, os, re, subprocess, time
+          import json, os, queue, re, subprocess, threading, time
           from pathlib import Path
 
           root = Path(os.environ["GITHUB_WORKSPACE"])
@@ -214,8 +214,28 @@ jobs:
                           stdout=subprocess.PIPE, stderr=stderr_file,
                           bufsize=1,
                       )
+                      line_queue = queue.Queue()
+                      def pump_stdout():
+                          for item in proc.stdout:
+                              line_queue.put(item)
+                          line_queue.put(None)
+                      threading.Thread(target=pump_stdout, daemon=True).start()
+                      deadline = time.monotonic() + timeout
                       try:
-                          for line in proc.stdout:
+                          while True:
+                              remaining = deadline - time.monotonic()
+                              if remaining <= 0:
+                                  proc.kill()
+                                  proc.wait()
+                                  raise SystemExit(f"{stage}: JCode run timed out after {timeout}s")
+                              try:
+                                  line = line_queue.get(timeout=min(remaining, 1.0))
+                              except queue.Empty:
+                                  if proc.poll() is not None:
+                                      break
+                                  continue
+                              if line is None:
+                                  break
                               lines.append(line)
                               if stop_after_tool_done:
                                   try:
@@ -232,8 +252,9 @@ jobs:
                               proc.kill()
                               proc.wait()
                       except BaseException:
-                          proc.kill()
-                          proc.wait()
+                          if proc.poll() is None:
+                              proc.kill()
+                              proc.wait()
                           raise
               except subprocess.TimeoutExpired:
                   raise SystemExit(f"{stage}: JCode run timed out after {timeout}s")
