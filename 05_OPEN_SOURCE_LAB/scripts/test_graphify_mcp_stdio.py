@@ -42,14 +42,14 @@ async def main() -> int:
                 raise RuntimeError(f"Graphify MCP is missing expected tools: {missing}")
 
             stats = await session.call_tool("graph_stats", {})
-            if stats.isError:
+            if stats.is_error:
                 raise RuntimeError(f"graph_stats failed: {stats.content}")
 
             impact = await session.call_tool(
                 "affected",
                 {"target": "SyncWriteCoordinator", "depth": 1},
             )
-            if impact.isError:
+            if impact.is_error:
                 raise RuntimeError(f"affected(SyncWriteCoordinator) failed: {impact.content}")
             impact_text = "\n".join(
                 item.text for item in impact.content if getattr(item, "text", None)
