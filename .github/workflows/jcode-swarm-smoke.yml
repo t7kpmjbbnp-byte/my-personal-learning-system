@@ -198,24 +198,49 @@ jobs:
                   cmd += ["--resume", resume]
               cmd += ["--tools", tools, "run", "--ndjson", prompt]
               started = time.monotonic()
+              stderr_path = evidence_dir / f"{stage}.stderr.log"
+              # For setup stages, stop immediately after the first native tool
+              # returns. The pinned CLI/model can otherwise continue generating
+              # unsolicited swarm calls (status/summary/await) after spawn,
+              # wasting minutes and obscuring the one action under test.
+              # The tool_done event is emitted only after the real tool executes.
+              stop_after_tool_done = not wait_for_dependency
+              lines = []
+              stopped_after_tool_done = False
               try:
-                  result = subprocess.run(
-                      cmd, cwd=root, env=env, text=True,
-                      stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                      timeout=timeout, check=False,
-                  )
-              except subprocess.TimeoutExpired as exc:
-                  (evidence_dir / f"{stage}.stderr.log").write_text(
-                      str(exc.stderr or ""), encoding="utf-8"
-                  )
+                  with stderr_path.open("w", encoding="utf-8") as stderr_file:
+                      proc = subprocess.Popen(
+                          cmd, cwd=root, env=env, text=True,
+                          stdout=subprocess.PIPE, stderr=stderr_file,
+                          bufsize=1,
+                      )
+                      try:
+                          for line in proc.stdout:
+                              lines.append(line)
+                              if stop_after_tool_done:
+                                  try:
+                                      event = json.loads(line)
+                                  except json.JSONDecodeError:
+                                      event = {}
+                                  if event.get("type") == "tool_done":
+                                      stopped_after_tool_done = True
+                                      proc.terminate()
+                                      break
+                          try:
+                              proc.wait(timeout=8)
+                          except subprocess.TimeoutExpired:
+                              proc.kill()
+                              proc.wait()
+                      except BaseException:
+                          proc.kill()
+                          proc.wait()
+                          raise
+              except subprocess.TimeoutExpired:
                   raise SystemExit(f"{stage}: JCode run timed out after {timeout}s")
-              out = result.stdout or ""
+              out = "".join(lines)
               (evidence_dir / f"{stage}.ndjson").write_text(out, encoding="utf-8")
-              (evidence_dir / f"{stage}.stderr.log").write_text(
-                  result.stderr or "", encoding="utf-8"
-              )
-              if result.returncode:
-                  raise SystemExit(f"{stage}: JCode exited {result.returncode}; inspect {stage}.stderr.log")
+              if proc.returncode and not stopped_after_tool_done:
+                  raise SystemExit(f"{stage}: JCode exited {proc.returncode}; inspect {stage}.stderr.log")
               events = parse_events(out)
               calls = tool_calls(events)
               if not calls:
