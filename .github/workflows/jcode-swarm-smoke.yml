@@ -334,16 +334,30 @@ jobs:
           # Stage 4: attach the exact await dependency to both real worker todos.
           # Auto-poke is enabled only here: JCode's CLI must pause until the
           # dependency resolves, then resume the same coordinator session.
+          update_args = {
+              "update": [
+                  {
+                      "name": "worker-a",
+                      "waiting_on": {
+                          "ids": [dependency_id],
+                          "reason": "Waiting for both spawned workers to finish.",
+                      },
+                  },
+                  {
+                      "name": "worker-b",
+                      "waiting_on": {
+                          "ids": [dependency_id],
+                          "reason": "Waiting for both spawned workers to finish.",
+                      },
+                  },
+              ]
+          }
           update_prompt = (
-              "/no_think\nROOT: make exactly one todo tool call and no other tool. "
-              "Update the existing todos named 'worker-a' and 'worker-b'. Set "
-              "waiting_on on BOTH to this exact dependency ID: "
-              + dependency_id
-              + '. The exact waiting_on object is {"ids":['
-              + json.dumps(dependency_id)
-              + '],"reason":"Waiting for both spawned workers to finish."}. '
-              "Do not change status, rename tasks, or claim completion. Stop after "
-              "the update. The harness will make the second await_members call."
+              "/no_think\nROOT: call the native tool named todo exactly once, "
+              "with this exact JSON argument object: "
+              + json.dumps(update_args)
+              + ". Update only waiting_on on these two named todos. Do not change "
+              "status, rename tasks, or claim completion. Stop after the tool result."
           )
           # Keep auto-poke OFF until the dependency is attached to the todos.
           # Enabling it here deadlocks: CLI waits before the model can issue todo.update.
@@ -364,13 +378,13 @@ jobs:
               waiting = waiting_by_name.get(name, {})
               if waiting.get("ids") != [dependency_id]:
                   raise SystemExit(f"{name} did not receive the exact await dependency ID")
-          if not any(e.get("type") == "auto_poke_dependency_resolved" for e in updated["events"]):
-              raise SystemExit(
-                  "JCode did not pause and resume on the await dependency; "
-                  "auto_poke_dependency_resolved event is absent"
-              )
+          # Stage 4 intentionally disables auto-poke so the coordinator can
+          # attach the dependency before any automatic continuation. The actual
+          # CLI pause/resume cycle is exercised by Stage 5, with auto-poke enabled. 
 
-          # Stage 5: only after the CLI's wait/resume cycle, fetch both reports.
+          # Stage 5: resume the same coordinator with auto-poke enabled. The
+          # first await_members call returns promptly; the CLI then waits on the
+          # todo dependency and resumes when both workers reach terminal states.
           final_prompt = (
               "/no_think\nROOT: make exactly one swarm tool call with "
               "action='await_members', mode='all', session_ids="
@@ -385,6 +399,11 @@ jobs:
               resume=root_session, wait_for_dependency=True, timeout=1500,
           )
           final_call = exactly_one(final, "swarm", "await_members")
+          if not any(e.get("type") == "auto_poke_dependency_resolved" for e in final["events"]):
+              raise SystemExit(
+                  "JCode did not pause and resume on the await dependency; "
+                  "auto_poke_dependency_resolved event is absent from Stage 5"
+              )
           if set(final_call["args"].get("session_ids", [])) != {worker_a, worker_b}:
               raise SystemExit("Second await_members did not reuse both exact worker IDs")
           report_text = str(final_call["done"].get("output", ""))
