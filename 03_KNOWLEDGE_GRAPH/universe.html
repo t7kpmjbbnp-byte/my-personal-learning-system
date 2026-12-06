@@ -430,11 +430,14 @@ async function hydrateCloudTopic(topicId){
    const mergedLessons=remoteLessons.map(remoteLesson=>{
     const localLesson=localById.get(remoteLesson?.id);
     const rp=remoteLesson.progress||{},lp=localLesson?.progress||{};
-    const level=cloudIsAuthoritative?Math.max(0,Math.min(5,Number(rp.level)||0)):Math.max(Number(rp.level)||0,Number(lp.level)||0);
+    // An unacknowledged local assessment can lower progress as well as raise it.
+    const keepLocal=!cloudIsAuthoritative&&localLesson?.progress;
+    const selected=keepLocal?lp:rp;
+    const level=Math.max(0,Math.min(5,Number(selected.level)||0));
     const history=mergeHistory(rp.history,lp.history);
-    const progress=cloudIsAuthoritative
-     ?{...lp,...rp,level,completed:rp.completed===true,history}
-     :{...rp,...lp,level,completed:rp.completed===true||lp.completed===true,history};
+    const progress=keepLocal
+     ?{...rp,...lp,level,completed:lp.completed===true,history}
+     :{...lp,...rp,level,completed:rp.completed===true,history};
     return {...remoteLesson,...(localLesson||{}),progress};
    });
    const nextLessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
