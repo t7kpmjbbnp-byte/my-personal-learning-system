@@ -430,11 +430,14 @@ async function hydrateCloudTopic(topicId){
    const mergedLessons=remoteLessons.map(remoteLesson=>{
     const localLesson=localById.get(remoteLesson?.id);
     const rp=remoteLesson.progress||{},lp=localLesson?.progress||{};
-    const level=cloudIsAuthoritative?Math.max(0,Math.min(5,Number(rp.level)||0)):Math.max(Number(rp.level)||0,Number(lp.level)||0);
+    // An unacknowledged local assessment can lower progress as well as raise it.
+    const keepLocal=!cloudIsAuthoritative&&localLesson?.progress;
+    const selected=keepLocal?lp:rp;
+    const level=Math.max(0,Math.min(5,Number(selected.level)||0));
     const history=mergeHistory(rp.history,lp.history);
-    const progress=cloudIsAuthoritative
-     ?{...lp,...rp,level,completed:rp.completed===true,history}
-     :{...rp,...lp,level,completed:rp.completed===true||lp.completed===true,history};
+    const progress=keepLocal
+     ?{...rp,...lp,level,completed:lp.completed===true,history}
+     :{...lp,...rp,level,completed:rp.completed===true,history};
     return {...remoteLesson,...(localLesson||{}),progress};
    });
    const nextLessons=[...mergedLessons,...localLessons.filter(item=>!remoteIds.has(item?.id))];
@@ -548,7 +551,7 @@ async function syncTopicActivityEvents(topicId,record,meta){
 // Safely resume durable activity writes after the app is reopened or connectivity returns.
 // Only the exact persisted request is retried; no new Event ID or payload is generated here.
 let pendingActivityRetryPromise=null;
-async function retryPendingActivityQueue(trigger="startup"){
+async function retryPendingActivityQueue(trigger="startup",excludedTopics=new Set()){
  if(!syncAccessToken)return {attempted:0,sent:0,remaining:0,skipped:true};
  if(pendingActivityRetryPromise)return pendingActivityRetryPromise;
  pendingActivityRetryPromise=(async()=>{
@@ -556,6 +559,7 @@ async function retryPendingActivityQueue(trigger="startup"){
   const initialQueue=readSyncJson(ACTIVITY_QUEUE_KEY,{});
   const topicIds=Object.keys(initialQueue);
   const validIds=topicIds.filter(id=>{
+   if(excludedTopics.has(id))return false;
    const item=initialQueue[id];
    return item&&typeof item==="object"&&typeof item.eventId==="string"&&
     item.body&&item.body.eventId===item.eventId&&item.body.topicId===id;
@@ -586,26 +590,123 @@ async function retryPendingActivityQueue(trigger="startup"){
 }
 async function autoSyncSatelliteAssessment(id,record,previousRecord){
  if(!syncAccessToken){const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: sự kiện đã lưu trên thiết bị · đăng nhập và nhấn Đồng bộ tiến trình để lưu lên Notion.";return {synced:false,reason:"Chưa đăng nhập Cloud trên thiết bị này."};}
- const status=$("satellitePromptStatus");
+ const status=$("satellitePromptStatus"),cloudStatus=$("cloudSyncStatus");
  try{
-  const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
-  const data=await response.json().catch(()=>({}));
-  if(response.status===401)throw new Error("Phiên đăng nhập hết hạn; kết quả vẫn được lưu trên thiết bị.");
-  if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
-  const remote=data.state||null;
-  if(remote&&remote.payloadValid===false)throw new Error("Payload Notion không hợp lệ; đã dừng để bảo vệ dữ liệu.");
-  const remoteRecord=remote?.payload?.appRecord;
-  if(remote&&(!remoteRecord||stableJson(remoteRecord)!==stableJson(previousRecord)))throw new Error("Dữ liệu Cloud khác trạng thái ngay trước lần đánh giá này. Kết quả đã lưu cục bộ, nhưng chưa đẩy lên để tránh ghi đè dữ liệu thiết bị khác.");
-  const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
-  meta.revisions=meta.revisions||{};meta.revisions[id]=remote?.revision||0;writeSyncJson(SYNC_META_KEY,meta);
-  await syncTopicActivityEvents(id,record,meta);
-  if(status)status.textContent="Đã tự đồng bộ kết quả đánh giá lên Notion · Revision "+(meta.revisions[id]||0);
-  const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: vừa tự đồng bộ kết quả đánh giá · "+(allTopics().find(x=>x.id===id)?.name||id);
-  return {synced:true,revision:meta.revisions[id]||0};
+  pushAutomaticActivity(id,record,previousRecord);
+  const result=await drainAutomaticActivity(id);
+  if(!result.synced)throw new Error(result.reason);
+  if(status)status.textContent="Đã tự đồng bộ kết quả đánh giá lên Notion · Revision "+result.revision;
+  if(cloudStatus)cloudStatus.textContent="Cloud: vừa tự đồng bộ kết quả đánh giá · "+(allTopics().find(x=>x.id===id)?.name||id);
+  return result;
  }catch(error){
   if(status)status.textContent="Đã lưu kết quả trên thiết bị · chưa đồng bộ Cloud: "+String(error.message||error).slice(0,150);
-  const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: sự kiện vẫn được giữ trên thiết bị · chưa đồng bộ: "+String(error.message||error).slice(0,90);
+  if(cloudStatus)cloudStatus.textContent="Cloud: sự kiện vẫn được giữ trên thiết bị · chưa đồng bộ: "+String(error.message||error).slice(0,90);
   return {synced:false,reason:String(error.message||error)};
+ }
+}
+// Persist the preflight, not a speculative POST. The server revision is read again
+// immediately before the existing durable request path is allowed to write.
+const AUTO_ACTIVITY_KEY="sach_troi_auto_activity_v1";
+const automaticActivityInFlight=new Map();
+let manualActivitySyncRunning=false;
+function readAutomaticActivity(id){
+ const entries=readSyncJson(AUTO_ACTIVITY_KEY,{})[id];
+ return Array.isArray(entries)?entries:[];
+}
+function automaticActivitySnapshot(record){return stableJson(JSON.parse(JSON.stringify(record)));}
+function pushAutomaticActivity(id,record,previousRecord){
+ const before=automaticActivitySnapshot(previousRecord),after=automaticActivitySnapshot(record);
+ const oldIds=new Set((previousRecord?.events||[]).map(event=>event?.eventId));
+ const newIds=(record.events||[]).map(event=>event?.eventId).filter(eventId=>eventId&&!oldIds.has(eventId));
+ if(!newIds.length||before===after)throw new Error("Không tìm thấy sự kiện mới để tự đồng bộ.");
+ const all=readSyncJson(AUTO_ACTIVITY_KEY,{}),entries=readAutomaticActivity(id),tail=entries.at(-1);
+ if(tail?.after===after)return;
+ if(tail&&tail.after!==before)throw new Error("Có dữ liệu chờ khác với trạng thái hiện tại; dùng đối chiếu Cloud.");
+ // Keep every intermediate snapshot so a confirmed update can safely become
+ // the next update's baseline. If storage is full, bail before any request.
+ all[id]=[...entries,{before,after,eventIds:newIds}];
+ writeSyncJson(AUTO_ACTIVITY_KEY,all);
+}
+function clearAutomaticActivityHead(id,item){
+ const all=readSyncJson(AUTO_ACTIVITY_KEY,{}),entries=readAutomaticActivity(id);
+ if(stableJson(entries[0])!==stableJson(item))return false;
+ if(entries.length===1)delete all[id];else all[id]=entries.slice(1);
+ writeSyncJson(AUTO_ACTIVITY_KEY,all);
+ return true;
+}
+async function drainAutomaticActivity(id){
+ if(!syncAccessToken||manualActivitySyncRunning||pendingActivityRetryPromise)return {synced:false,reason:"Đồng bộ đang chờ phiên Cloud hoặc lượt đồng bộ hiện tại."};
+ if(automaticActivityInFlight.has(id))return automaticActivityInFlight.get(id);
+ const run=(async()=>{
+  await Promise.resolve(); // Publish the lock before looking at the queue.
+  let revision=0,sent=0;
+  while(true){
+   const entries=readAutomaticActivity(id),item=entries[0];
+   if(!item)return {synced:true,revision,sent};
+   if(!Array.isArray(item.eventIds)||!item.eventIds.length||typeof item.before!=="string"||typeof item.after!=="string"||
+      automaticActivitySnapshot(rec(id))!==entries.at(-1)?.after)
+    throw new Error("Dữ liệu cục bộ đã thay đổi; giữ nguyên hàng chờ để đối chiếu.");
+   const record=JSON.parse(item.after);
+   const response=await fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(response.status===401)throw new Error("Phiên đăng nhập hết hạn; kết quả vẫn lưu trên thiết bị.");
+   if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+   const remote=data.state||null,remoteRecord=remote?.payload?.appRecord;
+   if(remote&&(remote.payloadValid===false||!remoteRecord))throw new Error("Payload Cloud không hợp lệ.");
+   const currentEntries=readAutomaticActivity(id);
+   if(stableJson(currentEntries[0])!==stableJson(item)||automaticActivitySnapshot(rec(id))!==currentEntries.at(-1)?.after)
+    throw new Error("Dữ liệu cục bộ đổi trong lúc đối chiếu; chưa gửi lên Cloud.");
+   const pending=readSyncJson(ACTIVITY_QUEUE_KEY,{})[id];
+   const exactPending=pending?.body?.topicId===id&&pending.body.eventId===pending.eventId&&
+    record.events?.some(event=>event.eventId===pending.eventId)&&stableJson(pending.body.state?.payload?.appRecord)===item.after;
+   if(pending&&!exactPending)throw new Error("Có yêu cầu đồng bộ khác đang chờ; không tạo yêu cầu thay thế.");
+   const cloud=remote?stableJson(remoteRecord):null;
+   const meta=readSyncJson(SYNC_META_KEY,{version:1,revisions:{},lastSynced:{},initialized:false});
+   meta.revisions=meta.revisions||{};
+   if(!remote&&Number(meta.revisions[id])>0)throw new Error("Không tìm thấy bản Cloud trước đây; dừng để bảo vệ dữ liệu.");
+   if(cloud===item.after&&!exactPending){
+    // Lost acknowledgement or crash after a completed write: acknowledge only
+    // if the newly introduced events and their bodies already match the ledger.
+    const rows=await getCloudActivityEvents(id);
+    assertUniqueEventIds(rows,"Event Log trên Cloud",true);
+    const byId=new Map(rows.map(row=>[row.eventId,row]));
+    const allConfirmed=item.eventIds.every(eventId=>{
+     const row=byId.get(eventId),event=record.events?.find(e=>e.eventId===eventId);
+     return event&&row?.payloadValid!==false&&row?.payload?.appEvent&&stableJson(row.payload.appEvent)===stableJson(globalThis.SachTroiEventScope.normalizeEvent(event));
+    });
+    if(!allConfirmed)throw new Error("Cloud có trạng thái mới nhưng chưa xác nhận đủ sự kiện; dừng để đối chiếu.");
+    revision=remote.revision||0;
+   }else{
+    if(remote&&cloud!==item.before&&!(exactPending&&cloud===item.after))
+     throw new Error("Dữ liệu Cloud khác trạng thái trước lần học; chưa gửi để tránh ghi đè máy khác.");
+    meta.revisions[id]=remote?.revision||0;
+    writeSyncJson(SYNC_META_KEY,meta);
+    sent+=await syncTopicActivityEvents(id,record,meta);
+    revision=meta.revisions[id]||0;
+   }
+   if(!clearAutomaticActivityHead(id,item))throw new Error("Hàng chờ đã đổi; giữ dữ liệu để đối chiếu.");
+  }
+ })();
+ automaticActivityInFlight.set(id,run);
+ try{return await run;}finally{automaticActivityInFlight.delete(id);}
+}
+async function retryAllPendingActivity(trigger){
+ if(!syncAccessToken||manualActivitySyncRunning)return;
+ const ids=Object.keys(readSyncJson(AUTO_ACTIVITY_KEY,{}));
+ const results=[];
+ for(const id of ids){
+  if(!readAutomaticActivity(id).length)continue;
+  try{results.push(await drainAutomaticActivity(id));}
+  catch(error){results.push({synced:false,reason:String(error.message||error)});}
+ }
+ // The older queue owns exact bodies only when no preflight still owns the topic.
+ const excluded=new Set(Object.keys(readSyncJson(AUTO_ACTIVITY_KEY,{})));
+ await retryPendingActivityQueue(trigger,excluded);
+ if(results.length){
+  const status=$("cloudSyncStatus");
+  const blocked=results.find(x=>!x.synced);
+  if(status)status.textContent=blocked?"Cloud: dữ liệu vẫn lưu trên máy · chưa gửi: "+blocked.reason.slice(0,100)
+   :"Cloud: đã phục hồi "+results.reduce((n,x)=>n+(x.sent||0),0)+" sự kiện đang chờ";
  }
 }
 function topicDescriptor(id){
@@ -734,13 +835,15 @@ async function syncCloudProgress(){
  const button=$("cloudSyncRun"),status=$("cloudSyncStatus");
  if(!syncAccessToken){alert("Hãy đăng nhập Cloud trước.");return}
  if(button.disabled)return;
+ if(automaticActivityInFlight.size||pendingActivityRetryPromise){status.textContent="Cloud: đang gửi dữ liệu chờ · hãy đợi xong rồi đối chiếu.";return}
+ manualActivitySyncRunning=true;
  button.disabled=true;
  try{
   backupLocalStateForSync();
   downloadProgressBackup(true);
  }catch(error){
   status.textContent="Cloud: không tạo được bản sao lưu · "+String(error.message||error).slice(0,90);
-  button.disabled=false;
+  button.disabled=false;manualActivitySyncRunning=false;
   return;
  }
  status.textContent="Cloud: đã sao lưu cục bộ · đang đối chiếu dữ liệu…";
@@ -786,7 +889,7 @@ async function syncCloudProgress(){
   status.textContent="Cloud: hoàn tất · tải lên "+pushed+" · nhận về "+pulled+" · trùng "+same+" · xung đột "+conflicts.length+(conflictSummary?" · "+conflictSummary:"");
   if(conflicts.length)alert("Có "+conflicts.length+" chủ đề xung đột, chưa bị ghi đè:\n"+conflictSummary+"\nHãy sao lưu và xử lý từng chủ đề trước khi đồng bộ tiếp.");
  }catch(error){status.textContent="Cloud: đồng bộ chưa hoàn tất · "+String(error.message||error).slice(0,110)}
- finally{button.disabled=false}
+ finally{button.disabled=false;manualActivitySyncRunning=false}
 }
 
 let syncAccessToken=localStorage.getItem("sach_troi_session")||sessionStorage.getItem("sach_troi_session")||"";
@@ -855,7 +958,7 @@ async function checkCloudState(){
   }
   button.textContent="Đăng xuất Cloud";
   $("cloudSyncRun").disabled=false;
-  void retryPendingActivityQueue("login");
+  void retryAllPendingActivity("login");
  }catch(error){
   syncAccessToken="";
   localStorage.removeItem("sach_troi_session");
@@ -977,14 +1080,28 @@ function normalizeBackup(input){
 function topicId(g,gr,t){return g.id+"."+gr.id+"."+t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function rec(id){return state.topics[id]||{level:0,studied:false,forgets:0,history:[]}}
 function lessonCompletedForPriority(lesson){
- const p=lesson?.progress||{};
- if(p.completed===true)return true;
- // Backward compatibility for older assessments that stored evidence but did
- // not mark a lesson complete until level 5.
- return Number(p.level)>0&&Array.isArray(p.history)&&p.history.some(item=>
-  item&&typeof item==="object"&&String(item.evidence||"").trim().length>=30&&
-  Number.isInteger(Number(item.to))&&Number(item.to)===Number(p.level)
- );
+ const p=lesson?.progress||{},outcome=lastLessonAssessmentOutcome(p);
+ // Old backups used completed=true for partial or failed attempts. Interpret
+ // them without rewriting records, and recognise genuine legacy level 5.
+ return Number(p.level)===5&&(outcome===true||(outcome===null&&p.completed===true));
+}
+function lastLessonAssessmentOutcome(p){
+ if(typeof p.lastAssessmentPassed==="boolean")return p.lastAssessmentPassed;
+ const history=Array.isArray(p.history)?p.history:[];
+ for(let i=history.length-1;i>=0;i--){
+  const item=history[i];if(!item||typeof item!=="object")continue;
+  if(typeof item.assessmentPassed==="boolean")return item.assessmentPassed;
+  if(item.result==="review"||item.result==="not_passed")return false;
+  if(item.result==="passed"||item.result==="progress")return true;
+ }
+ return null;
+}
+function lessonProgressLabel(lesson){
+ const p=lesson?.progress||{},outcome=lastLessonAssessmentOutcome(p);
+ if(lessonCompletedForPriority(lesson))return "Tinh thông";
+ if(outcome===false)return "Chưa đạt · cần củng cố";
+ if(outcome===true||Number(p.level)>0)return "Đã học · còn củng cố";
+ return "Chưa đánh giá";
 }
 function prioritySatelliteIndex(id){
  const r=rec(id),lessons=Array.isArray(r.lessons)?r.lessons:[];
@@ -1435,14 +1552,15 @@ async function recordSatelliteAssessment(id,index,passed){
  if(entered.trim()===""){alert("Hãy nhập mức từ 0 đến 5; không để trống.");return;}
  const next=Number(entered);if(!Number.isInteger(next)||next<0||next>5){alert("Mức đánh giá phải là số nguyên từ 0 đến 5.");return;}
  if(!passed&&next>level){alert("Kết quả chưa đạt nên không thể tăng mức mastery. Hãy giữ nguyên hoặc giảm mức theo bằng chứng đánh giá.");return;}
- const entry={date:new Date().toISOString(),result:!passed?"review":next===5?"passed":next>level?"progress":"passed",assessmentPassed:!!passed,from:level,to:next,evidence,task,partial:next<5};
- lesson.progress={...p,level:next,completed:true,priority:false,evidence,lastAssessmentPassed:!!passed,lastAssessmentAt:entry.date,history:[...history,entry]};r.lessons[index]=lesson;
- appendTopicEvent(id,r,"satellite_assessment",Number(r.level)||0,{lessonId:lesson.id||null,lessonTitle:lesson.title||"",task,result:entry.result,evidence,lessonBeforeLevel:level,lessonAfterLevel:next,partial:next<5});
+ const completed=passed===true&&next===5;
+ const entry={date:new Date().toISOString(),result:!passed?"review":next===5?"passed":next>level?"progress":"passed",assessmentPassed:!!passed,from:level,to:next,evidence,task,partial:!completed};
+ lesson.progress={...p,level:next,completed,priority:!completed&&p.priority===true,evidence,lastAssessmentPassed:!!passed,lastAssessmentAt:entry.date,history:[...history,entry]};r.lessons[index]=lesson;
+ appendTopicEvent(id,r,"satellite_assessment",Number(r.level)||0,{lessonId:lesson.id||null,lessonTitle:lesson.title||"",task,result:entry.result,evidence,lessonBeforeLevel:level,lessonAfterLevel:next,partial:entry.partial});
  setRec(id,r);openSatellite(id,index);
  if($("satellitePromptStatus"))$("satellitePromptStatus").textContent=syncAccessToken?"Đã lưu trên thiết bị · đang tự đồng bộ kết quả lên Cloud…":"Đã lưu trên thiết bị · đăng nhập Cloud để tự đồng bộ kết quả lên Notion.";
  await autoSyncSatelliteAssessment(id,r,previousRecord);
 }
-function openSatellite(id,index){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;initPlanet3D(levelColor(Math.round(satelliteBrightness(r.lessons||[])/20)),r.lessons||[],index);const selectedOrbitIndex=index;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("selected",Number(x.dataset.lesson)===selectedOrbitIndex));$("planetName").textContent=lesson.title||("Bài học "+(index+1));$("planetMeta").textContent="Vệ tinh đang được khám phá · "+(allTopics().find(x=>x.id===id)?.name||"Hành tinh mẹ");const p=lesson.progress||{},level=Math.max(0,Math.min(5,Number(p.level)||0)),detail=$("satelliteDetail"),tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],history=Array.isArray(p.history)?p.history:[];detail.hidden=false;const taskNames=tasks.length?tasks.map(x=>typeof x==="string"?x:x.title||x.name||"Nhiệm vụ"):["Học kiến thức nền tảng","Tự giải thích cơ chế","Kiểm tra ghi nhớ","Vận dụng tình huống"];detail.innerHTML=`<button type="button" class="btn" id="satelliteBackToOrbit" style="width:100%;margin-bottom:8px">← Trở lại toàn bộ vệ tinh</button><button type="button" class="btn" id="satelliteSetPriority" style="width:100%;margin:0 0 10px;border-color:#f4c95d;color:#ffe18a">${p.priority?"★ Đang là nhiệm vụ tuyến chính":"☆ Đặt làm nhiệm vụ tuyến chính"}</button><h3>${escapeHTML(lesson.title||("Bài học "+(index+1)))}</h3><p>Vệ tinh bài học · Mức sáng ${level}/5 · ${p.completed?(level>=5?"Tinh thông":"Đã học · còn củng cố"):"Đang học"}</p><p>${escapeHTML(lesson.description||"Chưa có mô tả được trích xuất từ tài liệu nguồn.")}</p>${lesson.sourceRef?`<p><b>Nguồn:</b> ${escapeHTML(lesson.sourceRef)}</p>`:""}${coverageMarkup(id,index)}${sourceLinksMarkup(id,index)}<div class="progressbar"><i style="width:${level*20}%;background:${levelColor(level)}"></i></div><p><b>Chọn nhiệm vụ để bắt đầu học</b></p><div class="satellite-task-list">${taskNames.map((name,i)=>`<button type="button" class="btn satellite-task" data-task="${i}">${i+1}. ${escapeHTML(name)}</button>`).join("")}</div><p id="satelliteTaskTitle" class="muted">Chưa chọn nhiệm vụ</p><p id="satellitePromptStatus" class="muted">Chọn một nhiệm vụ, sau đó nhấn Bắt đầu học để mở ChatGPT với prompt đã điền sẵn.</p><button type="button" class="btn good" id="satelliteStartLearning" style="width:100%;margin:8px 0 12px" hidden>Bắt đầu học ↗</button><label for="satelliteEvidence"><b>Bằng chứng sau khi học và kiểm tra</b></label><textarea id="satelliteEvidence" rows="3" placeholder="Dán tóm tắt nhận xét/kết quả và câu trả lời thể hiện bạn đã hiểu..." style="width:100%;margin:6px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px">${escapeHTML(p.evidence||"")}</textarea><p class="muted">Ứng dụng không tự đọc được kết quả trong cuộc trò chuyện ChatGPT. Bạn ghi lại bằng chứng sau khi được kiểm tra; chỉ ghi nhận đúng với kết quả thực tế.</p><div class="satellite-assess"><button type="button" class="good" id="satellitePass">Ghi nhận mức sau đánh giá</button><button type="button" class="btn" id="satelliteFail">Ghi nhận mức sau ôn tập</button></div><p><b>Lịch sử đánh giá:</b> ${history.length?history.slice(-4).map(x=>escapeHTML(typeof x==="string"?x:(x.date||"")+" · "+(x.result||"") +" · "+(x.from??"")+"→"+(x.to??""))).join(" · "):"Chưa có lịch sử riêng."}</p>`;$("satelliteBackToOrbit").addEventListener("click",()=>{detail.hidden=true;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.remove("selected"));const topic=allTopics().find(x=>x.id===id),all=rec(id).lessons||[];initPlanet3D(levelColor(Math.round(satelliteBrightness(all)/20)),all,-1);$("planetName").textContent=topic?.name||"Hành tinh tri thức";$("planetMeta").textContent=(topic?.g?.name||"")+" · "+(topic?.gr?.name||"")+" · Toàn bộ vệ tinh";});$("satelliteSetPriority").addEventListener("click",()=>{if(setPrioritySatellite(id,index)){ $("satelliteSetPriority").textContent="★ Đang là nhiệm vụ tuyến chính"; $("satellitePromptStatus").textContent="Đã đặt bài này làm nhiệm vụ tuyến chính của tinh hệ. Khi hoàn thành, tuyến sẽ chuyển sang nhiệm vụ kế tiếp."; }});
+function openSatellite(id,index){const r=rec(id),lesson=(r.lessons||[])[index];if(!lesson)return;initPlanet3D(levelColor(Math.round(satelliteBrightness(r.lessons||[])/20)),r.lessons||[],index);const selectedOrbitIndex=index;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.toggle("selected",Number(x.dataset.lesson)===selectedOrbitIndex));$("planetName").textContent=lesson.title||("Bài học "+(index+1));$("planetMeta").textContent="Vệ tinh đang được khám phá · "+(allTopics().find(x=>x.id===id)?.name||"Hành tinh mẹ");const p=lesson.progress||{},level=Math.max(0,Math.min(5,Number(p.level)||0)),detail=$("satelliteDetail"),tasks=Array.isArray(lesson.tasks)?lesson.tasks:[],history=Array.isArray(p.history)?p.history:[];detail.hidden=false;const taskNames=tasks.length?tasks.map(x=>typeof x==="string"?x:x.title||x.name||"Nhiệm vụ"):["Học kiến thức nền tảng","Tự giải thích cơ chế","Kiểm tra ghi nhớ","Vận dụng tình huống"];detail.innerHTML=`<button type="button" class="btn" id="satelliteBackToOrbit" style="width:100%;margin-bottom:8px">← Trở lại toàn bộ vệ tinh</button><button type="button" class="btn" id="satelliteSetPriority" style="width:100%;margin:0 0 10px;border-color:#f4c95d;color:#ffe18a">${p.priority?"★ Đang là nhiệm vụ tuyến chính":"☆ Đặt làm nhiệm vụ tuyến chính"}</button><h3>${escapeHTML(lesson.title||("Bài học "+(index+1)))}</h3><p>Vệ tinh bài học · Mức sáng ${level}/5 · ${lessonProgressLabel(lesson)}</p><p>${escapeHTML(lesson.description||"Chưa có mô tả được trích xuất từ tài liệu nguồn.")}</p>${lesson.sourceRef?`<p><b>Nguồn:</b> ${escapeHTML(lesson.sourceRef)}</p>`:""}${coverageMarkup(id,index)}${sourceLinksMarkup(id,index)}<div class="progressbar"><i style="width:${level*20}%;background:${levelColor(level)}"></i></div><p><b>Chọn nhiệm vụ để bắt đầu học</b></p><div class="satellite-task-list">${taskNames.map((name,i)=>`<button type="button" class="btn satellite-task" data-task="${i}">${i+1}. ${escapeHTML(name)}</button>`).join("")}</div><p id="satelliteTaskTitle" class="muted">Chưa chọn nhiệm vụ</p><p id="satellitePromptStatus" class="muted">Chọn một nhiệm vụ, sau đó nhấn Bắt đầu học để mở ChatGPT với prompt đã điền sẵn.</p><button type="button" class="btn good" id="satelliteStartLearning" style="width:100%;margin:8px 0 12px" hidden>Bắt đầu học ↗</button><label for="satelliteEvidence"><b>Bằng chứng sau khi học và kiểm tra</b></label><textarea id="satelliteEvidence" rows="3" placeholder="Dán tóm tắt nhận xét/kết quả và câu trả lời thể hiện bạn đã hiểu..." style="width:100%;margin:6px 0;background:#07101f;color:#eaf4ff;border:1px solid #456487;border-radius:8px;padding:10px">${escapeHTML(p.evidence||"")}</textarea><p class="muted">Ứng dụng không tự đọc được kết quả trong cuộc trò chuyện ChatGPT. Bạn ghi lại bằng chứng sau khi được kiểm tra; chỉ ghi nhận đúng với kết quả thực tế.</p><div class="satellite-assess"><button type="button" class="good" id="satellitePass">Ghi nhận đánh giá đạt</button><button type="button" class="btn" id="satelliteFail">Ghi nhận chưa đạt · cần ôn</button></div><p><b>Lịch sử đánh giá:</b> ${history.length?history.slice(-4).map(x=>escapeHTML(typeof x==="string"?x:(x.date||"")+" · "+(x.result||"") +" · "+(x.from??"")+"→"+(x.to??""))).join(" · "):"Chưa có lịch sử riêng."}</p>`;$("satelliteBackToOrbit").addEventListener("click",()=>{detail.hidden=true;$("missionOrbits").querySelectorAll("[data-lesson]").forEach(x=>x.classList.remove("selected"));const topic=allTopics().find(x=>x.id===id),all=rec(id).lessons||[];initPlanet3D(levelColor(Math.round(satelliteBrightness(all)/20)),all,-1);$("planetName").textContent=topic?.name||"Hành tinh tri thức";$("planetMeta").textContent=(topic?.g?.name||"")+" · "+(topic?.gr?.name||"")+" · Toàn bộ vệ tinh";});$("satelliteSetPriority").addEventListener("click",()=>{if(setPrioritySatellite(id,index)){ $("satelliteSetPriority").textContent="★ Đang là nhiệm vụ tuyến chính"; $("satellitePromptStatus").textContent="Đã đặt bài này làm nhiệm vụ tuyến chính của tinh hệ. Khi hoàn thành, tuyến sẽ chuyển sang nhiệm vụ kế tiếp."; }});
  let selectedTaskIndex=null;detail.querySelectorAll("[data-task]").forEach(b=>b.addEventListener("click",()=>{selectedTaskIndex=Number(b.dataset.task);const name=taskNames[selectedTaskIndex];$("satelliteTaskTitle").textContent=name;$("satelliteStartLearning").hidden=false;$("satellitePromptStatus").textContent="Đã chọn nhiệm vụ. Nhấn Bắt đầu học để mở ChatGPT.";detail.querySelectorAll("[data-task]").forEach(x=>x.classList.toggle("active",x===b));}));$("satelliteStartLearning").addEventListener("click",()=>{if(selectedTaskIndex!==null)startSatelliteTask(id,index,selectedTaskIndex)});$("satellitePass").addEventListener("click",()=>recordSatelliteAssessment(id,index,true));$("satelliteFail").addEventListener("click",()=>recordSatelliteAssessment(id,index,false));}
 function zoomToPlanet(id){
  const pos=planetPosition(id);if(!pos){console.error("Không tìm thấy tọa độ hành tinh:",id);return}
@@ -1636,9 +1754,9 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden){pausePlane
 
 if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.removeItem("sach_troi_restore_fullscreen");sessionStorage.removeItem("sach_troi_launching");fullscreenScrollY=window.scrollY||window.pageYOffset||0;universeView.classList.add("pseudo-fullscreen");document.body.classList.add("fullscreen-open");document.documentElement.classList.add("fullscreen-open");updateFullscreenButton();scheduleUniverseResize();}
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();initUniverse3D();updateSceneNavigationControls();
-if(syncAccessToken)void retryPendingActivityQueue("app-startup");
-window.addEventListener("online",()=>{if(syncAccessToken)void retryPendingActivityQueue("network-online")});
-window.addEventListener("pageshow",()=>{if(syncAccessToken)void retryPendingActivityQueue("pageshow")});
+if(syncAccessToken)void retryAllPendingActivity("app-startup");
+window.addEventListener("online",()=>{if(syncAccessToken)void retryAllPendingActivity("network-online")});
+window.addEventListener("pageshow",()=>{if(syncAccessToken)void retryAllPendingActivity("pageshow")});
 
 /* Scene 3 navigation repair: relocate arrows into the panel, away from the planet and satellites. */
 (function stabilizeSceneThree(){
