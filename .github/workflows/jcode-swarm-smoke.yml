@@ -49,7 +49,9 @@ jobs:
           path: |
             ${{ runner.temp }}/jcode-bin
             ${{ runner.temp }}/ollama-models
-          key: ${{ runner.os }}-${{ runner.arch }}-jcode-1.4.0-qwen2.5-3b
+          key: ${{ runner.os }}-${{ runner.arch }}-jcode-1.4.0-qwen2.5-3b-qwen3-4b
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-jcode-1.4.0-qwen2.5-3b
 
       - name: Install Ollama and pull Qwen2.5 3B
         shell: bash
@@ -65,6 +67,7 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull qwen2.5:3b
+          ollama pull qwen3:4b
           ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
 
       - name: Install upstream JCode from pinned installer source
@@ -202,13 +205,15 @@ jobs:
                   })
               return calls
 
-          def invoke(stage, tools, prompt, resume=None, wait_for_dependency=False, timeout=180):
+          def invoke(stage, tools, prompt, resume=None, wait_for_dependency=False, timeout=180, model=None):
               env = os.environ.copy()
               env["JCODE_RUN_AUTO_POKE"] = "1" if wait_for_dependency else "0"
               if wait_for_dependency:
                   env["JCODE_RUN_AUTO_POKE_MAX_TURNS"] = "2"
               env["JCODE_RUN_MCP"] = "0"
               cmd = list(base)
+              if model:
+                  cmd[cmd.index('qwen2.5:3b')] = model
               if resume:
                   cmd += ["--resume", resume]
               cmd += ["--tools", tools, "run", "--ndjson", prompt]
@@ -425,6 +430,7 @@ jobs:
           updated = invoke(
               "04-set-todo-waiting-on", "todo", update_prompt,
               resume=root_session, wait_for_dependency=False, timeout=240,
+              model="qwen3:4b",
           )
           update_call = exactly_one(updated, "todo")
           update_args = update_call["args"]
@@ -458,6 +464,7 @@ jobs:
           final = invoke(
               "05-collect-worker-reports", "swarm", final_prompt,
               resume=root_session, wait_for_dependency=True, timeout=420,
+              model="qwen3:4b",
           )
           final_call = exactly_one(final, "swarm", "await_members")
           if not any(e.get("type") == "auto_poke_dependency_resolved" for e in final["events"]):
