@@ -105,7 +105,7 @@
         "macos": "Not tested in this project"
       },
       "evidence": [
-        "Latest full-repository build at commit 3d180661ebb763288cd6d3841571e3ddc7ad40ac: Graphify 0.9.124; 1,844 nodes, 3,486 edges, 91 communities, 154 represented source files; 5.55 s build.",
+        "Latest inspected full-repository build at commit 84bc862270bfe745b70d57f1131ce8f4eec71e71: Graphify 0.9.124; 1,844 nodes, 3,486 edges, 91 communities, 154 represented source files; 3.38 s build. Subsequent branch commits were documentation-only.",
         "Graphify detected 174 code files; 13 yielded no symbols; 6 were unclassified; 156 non-code documents were skipped in code-only mode; no paid API or LLM was used.",
         "Expanded Linux MCP stdio smoke passed for graph_stats, query_graph, affected, get_node, get_neighbors, get_community, god_nodes, import_cycles and shortest_path.",
         "Playwright native viewer regression passed: community list, recolor, localStorage persistence, reload restore, visibility toggle and reset.",
@@ -186,7 +186,7 @@
       },
       "platform": {
         "windows": "CI installation, indexing and MCP smoke test passed on SÁCH TRỜI (run 47545146258)",
-        "linux": "Pinned MCP runtime smoke passed on SÁCH TRỜI; Windows not yet tested",
+        "linux": "Pinned MCP runtime smoke passed on SÁCH TRỜI; Windows GitHub runner smoke also passed",
         "macos": "Python 3.11+ documented"
       },
       "evidence": [
