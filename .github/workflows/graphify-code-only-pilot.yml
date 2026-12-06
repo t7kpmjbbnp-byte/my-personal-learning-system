@@ -50,6 +50,24 @@ jobs:
           PYTHONUTF8: "1"
         run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
 
+      - name: Set up Node.js for native Graphify viewer test
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install isolated native viewer browser test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          npm install --prefix "${{ runner.temp }}/graphify-playwright" --no-save playwright
+          "${{ runner.temp }}/graphify-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Test native Graphify community color controls in Chromium
+        if: runner.os == 'Linux'
+        env:
+          NODE_PATH: ${{ runner.temp }}/graphify-playwright/node_modules
+        run: node 05_OPEN_SOURCE_LAB/scripts/test_graphify_native_viewer.cjs "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html"
+
       - name: Verify Graphify MCP and Windows JCode setup end-to-end
         if: runner.os == 'Windows'
         shell: pwsh
