@@ -222,10 +222,8 @@ test("cloud Event Log is hydrated into local history and satellite progress", ()
   assert.match(html, /Đánh giá .*score/);
   assert.match(html, /remoteLessons\.map/);
   assert.match(html, /localLessons\.filter\(item=>!remoteIds\.has/);
-  assert.match(html, /completed:rp\.completed===true\|\|lp\.completed===true/);
   assert.match(html, /cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot/);
   assert.match(html, /localEvents\.every\(event=>event\?\.eventId&&cloudEventIds\.has\(event\.eventId\)\)/);
-  assert.match(html, /cloudIsAuthoritative\?Math\.max\(0,Math\.min\(5,Number\(rp\.level\)\|\|0\)\)/);
   assert.match(html, /renderMap\(\);if\(typeof mapScene!==\"undefined\"&&mapScene===\"galaxy\"&&activeGalaxy===topicId\.split\(\"\.\"\)\[0\]\)/);
   assert.match(eventScopeSource, /eventId: source\.eventId \|\| appEvent\.eventId/);
 });
@@ -266,15 +264,15 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
   assert.ok(start >= 0 && end > start, "cloud hydration function exists");
   const source = html.slice(start, end) + "\nthis.runHydrate = hydrateCloudTopic;";
 
-  async function runCase({ localEventId, cloudEvents, pending }) {
+  async function runCase({ localEventId, cloudEvents, pending, localLevel = 5, localCompleted = true, remoteLevel = 3, remoteCompleted = false }) {
     const remoteRecord = {
       level: 0, studied: false, forgets: 0, history: ["remote correction"],
-      lessons: [{ id: "sat-1", progress: { level: 3, completed: false, history: [{ eventId: "remote-assessment", to: 3 }] } }]
+      lessons: [{ id: "sat-1", progress: { level: remoteLevel, completed: remoteCompleted, history: [{ eventId: "remote-assessment", to: remoteLevel }] } }, { id: "cloud-only", progress: { level: 1, completed: false } }]
     };
     const localRecord = {
       level: 1, studied: true, forgets: 0, history: ["local old history"],
       events: localEventId ? [{ eventId: localEventId }] : [],
-      lessons: [{ id: "sat-1", progress: { level: 5, completed: true, history: [{ eventId: "local-assessment", to: 5 }] } }]
+      lessons: [{ id: "sat-1", progress: { level: localLevel, completed: localCompleted, history: [{ eventId: "local-assessment", to: localLevel }] } }]
     };
     let saves = 0, mapRenders = 0, motherSystemRefreshes = 0;
     const sandbox = {
@@ -328,6 +326,20 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
   });
   assert.equal(protectedLocal.localRecord.level, 1, "unsynced local parent progress is not overwritten");
   assert.equal(protectedLocal.localRecord.lessons[0].progress.level, 5);
+
+  for (const pending of [false, true]) {
+    const downgraded = await runCase({
+      localEventId: pending ? "already-synced" : "local-downgrade",
+      cloudEvents: pending ? [{ eventId: "already-synced" }] : [],
+      pending, localLevel: 2, localCompleted: false, remoteLevel: 4, remoteCompleted: true
+    });
+    const progress = downgraded.localRecord.lessons[0].progress;
+    assert.equal(progress.level, 2, "old Cloud state must not undo a pending 4 → 2 downgrade");
+    assert.equal(progress.completed, false, "old completion must not be restored");
+    assert.deepEqual(Array.from(progress.history, item => [item.eventId, item.to]),
+      [["remote-assessment", 4], ["local-assessment", 2]]);
+    assert.equal(downgraded.localRecord.lessons[1].id, "cloud-only", "unseen remote lessons still load");
+  }
 
   const queuedLocal = await runCase({
     localEventId: "already-synced",
