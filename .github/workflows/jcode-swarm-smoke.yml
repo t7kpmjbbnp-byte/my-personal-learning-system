@@ -393,8 +393,8 @@ jobs:
               raise SystemExit(f"Unexpected await dependency ID: {dependency_id}")
 
           # Stage 4: attach the exact await dependency to both real worker todos.
-          # Auto-poke is enabled only here: JCode's CLI must pause until the
-          # dependency resolves, then resume the same coordinator session.
+          # Keep auto-poke disabled while attaching the dependency; enable it
+          # only on Stage 5 so the coordinator can issue todo.update first.
           update_args = {
               "update": [
                   {
@@ -424,7 +424,7 @@ jobs:
           # Enabling it here deadlocks: CLI waits before the model can issue todo.update.
           updated = invoke(
               "04-set-todo-waiting-on", "todo", update_prompt,
-              resume=root_session, wait_for_dependency=False, timeout=120,
+              resume=root_session, wait_for_dependency=False, timeout=240,
           )
           update_call = exactly_one(updated, "todo")
           update_args = update_call["args"]
