@@ -117,7 +117,7 @@ Four engines were tested against the same SÁCH TRỜI checkout and Worker symbo
 
 - Latest Graphify full-repository build and native browser regression: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47548515685 (commit 84bc8622). Expanded Graphify MCP query/impact smoke: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47545516804.
 - Graphify Windows runtime smoke, setup-script parse/dry-run, JS/Python unit tests, and desktop/mobile command-center Playwright tests: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47544506584 (commit 909d211f).
-- Latest Atlas, repo-graph-mcp, GitNexus and Codebase Graph MCP same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47548543763 (all candidate jobs passed, including GitNexus index/MCP smoke on Windows).
+- Latest Atlas, repo-graph-mcp, GitNexus and Codebase Graph MCP same-repository candidate benchmark: https://github.com/t7kpmjbbnp-byte/my-personal-learning-system/actions/runs/47548543763. GitNexus and repo-graph-mcp Linux/Windows MCP smoke tests passed; Codebase Graph MCP Windows MCP smoke passed, but its upstream unit suite remained 25/42 because of Windows path/newline/atlas-test failures.
 - repo-graph-mcp passed MCP smoke on Linux and Windows; Codebase Graph MCP passed MCP smoke on Linux and Windows but has upstream Windows test/path limitations; Atlas passed on Linux; GitNexus RC passed keyword-only MCP smoke on Linux and Windows.
 - Graphify Windows runtime validation used a GitHub-hosted Windows runner, not the user's personal laptop.
 
