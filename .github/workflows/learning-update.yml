@@ -1,13 +1,12 @@
 
 name: Learning Update
 
+# Paused: public GitHub Issues are not a learning-record intake channel.
 on:
-  issues:
-    types: [opened]
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
   group: learning-update-main
@@ -15,7 +14,7 @@ concurrency:
 
 jobs:
   update-learning-records:
-    if: startsWith(github.event.issue.title, '[LEARNING UPDATE]')
+    if: ${{ false }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
