@@ -9,7 +9,7 @@ permissions:
 jobs:
   catalog:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Install published CLI and search public catalog
         shell: bash
@@ -30,9 +30,9 @@ jobs:
           selected={}
           for q in ["lung","bronchus","alveolus","heart"]:
               lines=(out/f"search-{q}.txt").read_text().splitlines()
-              ids=[m.group(1) for line in lines if (m:=re.match(r"^\s*([A-Z]{2}[0-9]{6,})\s+",line))]
+              ids=[m.group(1) for line in lines if (m:=re.match(r"^\s*(?:│\s*)?([A-Z]{2}[0-9]{6,})\s+",line))]
               if not ids: continue
-              i=ids[0]
+              i=next((m.group(1) for line in lines if (m:=re.match(r"^\s*│\s*([A-Z]{2}[0-9]{6,})\s*│\s*"+re.escape(q)+r"s?\s*│",line,re.I))),ids[0])
               with (out/f"credit-{q}.txt").open("w") as f:
                   subprocess.run(["biocartoon","get",i],stdout=f,check=True)
               dest=out/q
@@ -43,6 +43,67 @@ jobs:
               selected[q]={"id":i,"files":files}
           (out/"receipt.json").write_text(json.dumps({"selected":selected,"scope":"catalog retrieval only; not compose_figure or medical validation"},indent=2))
           assert len(selected)>=3, selected
+          PY
+      - name: Try native local MCP renderer
+        if: always()
+        shell: bash
+        run: |
+          source "${RUNNER_TEMP}/biocartoon-venv/bin/activate"
+          timeout 120 python - <<'PY'
+          import subprocess, json, pathlib, base64, sys
+          out=pathlib.Path("out")
+          p=subprocess.Popen(["biocartoon","mcp"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+          counter=0
+          def send(obj):
+              p.stdin.write(json.dumps(obj,ensure_ascii=False)+"\n")
+              p.stdin.flush()
+          def rpc(method,params,label):
+              global counter
+              counter+=1
+              send({"jsonrpc":"2.0","id":counter,"method":method,"params":params})
+              while True:
+                  line=p.stdout.readline()
+                  if not line: raise RuntimeError("MCP EOF")
+                  obj=json.loads(line)
+                  if obj.get("id")==counter: break
+              (out/(label+".json")).write_text(json.dumps(obj,ensure_ascii=False,indent=2))
+              assert "error" not in obj,obj.get("error")
+              result=obj["result"]
+              assert not result.get("isError"),label
+              return result
+          try:
+              rpc("initialize",{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"sach-troi-local-pilot","version":"1"}},"local-init")
+              send({"jsonrpc":"2.0","method":"notifications/initialized"})
+              tools=rpc("tools/list",{},"local-tools")
+              names={t["name"] for t in tools["tools"]}
+              print("Native tools:",sorted(names),flush=True)
+              if "compose_figure" not in names:
+                  (out/"local-renderer-status.txt").write_text("UNSUPPORTED: installed native MCP has no compose_figure")
+                  sys.exit(2)
+              elements=[{"id":i,"query":q,"label":l} for i,q,l in [
+                  ("mucosa","bronchus","1. Viêm, loét niêm mạc"),
+                  ("vessel","blood vessel","2. Tổn thương thành mạch"),
+                  ("pressure","heart","3. Tăng áp lực tĩnh mạch phổi"),
+                  ("micro","alveolus","4. Tổn thương vi mạch"),
+                  ("lung","lung","Máu vào đường thở → ho ra máu")]]
+              result=rpc("tools/call",{"name":"compose_figure","arguments":{"title":"Ho ra máu — bốn nhóm cơ chế sinh bệnh","layout":"hub","open_link":False,"sources":["servier","bioart","bioicons"],"elements":elements,"connections":[{"from":e["id"],"to":"lung","kind":"arrow"} for e in elements[:-1]]}},"local-compose")
+              found=[]
+              def walk(x):
+                  if isinstance(x,dict):
+                      if x.get("type")=="image" and isinstance(x.get("data"),str):
+                          ext={"image/png":"png","image/svg+xml":"svg","image/jpeg":"jpg"}.get(x.get("mimeType"))
+                          if ext:
+                              f=out/("native-figure-"+str(len(found))+"."+ext);f.write_bytes(base64.b64decode(x["data"],validate=True));found.append(f.name)
+                      for v in x.values(): walk(v)
+                  elif isinstance(x,list):
+                      for v in x: walk(v)
+                  elif isinstance(x,str) and x.lstrip().startswith("<svg"):
+                      f=out/("native-figure-"+str(len(found))+".svg");f.write_text(x);found.append(f.name)
+              walk(result)
+              (out/"local-renderer-status.txt").write_text("Native output files: "+str(found)+"; visual and medical review pending")
+              assert found,"No inline image; examine local-compose.json for output references"
+          finally:
+              p.terminate()
           PY
       - name: Upload catalog evidence
         if: always()
