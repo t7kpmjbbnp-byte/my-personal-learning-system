@@ -195,3 +195,50 @@ test.describe("Scene 3 satellite pointer interactions", () => {
     await expect(page.locator("#satelliteDetail")).toBeHidden();
   });
 });
+
+test("mobile task selection reveals ChatGPT and offers a same-tab fallback", async ({ page }) => {
+  await page.route("https://chatgpt.com/**", route =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<title>Local chat stub</title>" }));
+  await openPlanetScene(page, 8);
+  await dispatchTap(page, await getFirstVisibleSatelliteTarget(page));
+  const detail = page.locator("#satelliteDetail");
+  await expect(detail).toBeVisible();
+  const start = detail.locator("#satelliteStartLearning");
+  await expect(start).toBeHidden();
+  await detail.locator("[data-task]").first().click();
+  await expect(start).toBeInViewport({ ratio: 0.95 });
+  expect(await start.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+  })).toBe(true);
+  const prompt = new URL(await start.getAttribute("href")).searchParams.get("q");
+  expect(prompt).toContain("BÀI HỌC:");
+  await expect(start).toHaveAttribute("target", "_blank");
+  await detail.locator("#satelliteLaunchActions summary").click();
+  await expect(detail.locator("#satellitePromptCopy")).toHaveValue(prompt);
+  const fallback = detail.locator("#satelliteOpenChatSameTab");
+  await expect(fallback).toHaveAttribute("target", "_self");
+  await fallback.click();
+  await expect(page).toHaveURL("https://chatgpt.com/");
+  await expect(page).toHaveTitle("Local chat stub");
+});
+
+test.describe("touch ChatGPT navigation", () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  test("the primary ChatGPT link keeps the prompt and navigates the current tab", async ({ page }) => {
+    await page.route("https://chatgpt.com/**", route =>
+      route.fulfill({ status: 200, contentType: "text/html", body: "<title>Local chat stub</title>" }));
+    await openPlanetScene(page, 8);
+    await dispatchTap(page, await getFirstVisibleSatelliteTarget(page));
+    const detail = page.locator("#satelliteDetail");
+    await detail.locator("[data-task]").first().tap();
+    const start = detail.locator("#satelliteStartLearning");
+    await expect(start).toHaveAttribute("target", "_self");
+    const expectedUrl = await start.getAttribute("href");
+    expect(new URL(expectedUrl).searchParams.get("q")).toContain("BÀI HỌC:");
+    await start.tap();
+    await expect(page).toHaveURL(expectedUrl);
+    await expect(page).toHaveTitle("Local chat stub");
+  });
+});
