@@ -1,27 +1,33 @@
-name: Graphify code-only pilot
+name: Graphify full-repository code intelligence
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: graphify-code-only-pilot-${{ github.ref }}
+  group: graphify-full-repository-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   graphify:
-    name: Graphify on ${{ matrix.os }}
+    name: Full repository graph on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,16 +38,71 @@ jobs:
       - name: Install pinned Graphify
         run: python -m pip install --disable-pip-version-check graphifyy==0.9.124
 
-      - name: Build and query allowlisted code graph
+      - name: Validate local JCode MCP setup script syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $source = Get-Content "05_OPEN_SOURCE_LAB/windows/Install-Graphify-JCode-Mcp.ps1" -Raw
+          [void][scriptblock]::Create($source)
+
+      - name: Extract full-repository code graph, cluster and query
         env:
           PYTHONUTF8: "1"
-        run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-pilot"
+        run: python 05_OPEN_SOURCE_LAB/scripts/run_graphify_code_only_pilot.py --output-dir "${{ runner.temp }}/sach-troi-graphify-full"
 
-      - name: Upload pilot report
+      - name: Set up Node.js for native Graphify viewer test
+        if: runner.os == 'Linux'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install isolated native viewer browser test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          npm install --prefix "${{ runner.temp }}/graphify-playwright" --no-save playwright
+          "${{ runner.temp }}/graphify-playwright/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Test native Graphify community color controls in Chromium
+        if: runner.os == 'Linux'
+        env:
+          NODE_PATH: ${{ runner.temp }}/graphify-playwright/node_modules
+        run: node 05_OPEN_SOURCE_LAB/scripts/test_graphify_native_viewer.cjs "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html"
+
+      - name: Verify Graphify MCP and Windows JCode setup end-to-end
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "graphifyy[mcp]==0.9.124"
+          if ($LASTEXITCODE -ne 0) { throw "Graphify MCP dependency installation failed." }
+          python 05_OPEN_SOURCE_LAB/scripts/test_graphify_mcp_stdio.py "${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json"
+          if ($LASTEXITCODE -ne 0) { throw "Graphify MCP stdio smoke test failed." }
+          $testHome = Join-Path $env:RUNNER_TEMP "graphify-jcode-home"
+          $testJcode = Join-Path $testHome ".jcode"
+          New-Item -ItemType Directory -Force -Path $testJcode | Out-Null
+          @{ mcpServers = @{ 'keep-existing' = @{ command = "keep-existing"; args = @() } } } | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $testJcode "mcp.json")
+          $env:USERPROFILE = $testHome
+          $setupRoot = Join-Path $env:RUNNER_TEMP "graphify-jcode-setup-smoke"
+          & pwsh -NoProfile -ExecutionPolicy Bypass -File "05_OPEN_SOURCE_LAB/windows/Install-Graphify-JCode-Mcp.ps1" -SkipInstall -GraphRoot $setupRoot
+          if ($LASTEXITCODE -ne 0) { throw "Windows Graphify/JCode setup smoke test failed." }
+          $config = Get-Content (Join-Path $testJcode "mcp.json") -Raw | ConvertFrom-Json
+          if ($null -eq $config.mcpServers.'keep-existing') { throw "Existing MCP server entry was not preserved." }
+          if ($null -eq $config.mcpServers.'sach-troi-graphify') { throw "Graphify MCP server entry was not written." }
+          Write-Host "Existing MCP config preserved and Graphify server entry merged successfully."
+
+      - name: Upload graph, native map and evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: graphify-pilot-${{ matrix.os }}
-          path: ${{ runner.temp }}/sach-troi-graphify-pilot/pilot-report.md
-          if-no-files-found: warn
-          retention-days: 7
+          name: sach-troi-graphify-full-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.html
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/graph.json
+            ${{ runner.temp }}/sach-troi-graphify-full/graphify-out/GRAPH_REPORT.md
+            ${{ runner.temp }}/sach-troi-graphify-full/full-repository-report.md
+            ${{ runner.temp }}/sach-troi-graphify-full/query.log
+            ${{ runner.temp }}/sach-troi-graphify-full/query-*.log
+            ${{ runner.temp }}/sach-troi-graphify-full/build.log
+            ${{ runner.temp }}/sach-troi-graphify-full/cluster.log
+            ${{ runner.temp }}/sach-troi-graphify-full/export-html.log
+          if-no-files-found: error
+          retention-days: 14

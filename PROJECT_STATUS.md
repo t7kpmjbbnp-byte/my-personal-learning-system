@@ -22,7 +22,7 @@ SRC-001 page-level source verification is now complete: all 35 pages of the orig
 | Knowledge Graph data | `03_KNOWLEDGE_GRAPH/nodes.json`, `relationships.json` | present | 10 nodes and 10 relationships |
 | Knowledge Graph viewer | `03_KNOWLEDGE_GRAPH/index.html` | present | Read-only HTML viewer |
 | Pages deployment workflow | `.github/workflows/knowledge-graph-pages.yml` | configured | Workflow deploys only `03_KNOWLEDGE_GRAPH/`; actual Pages deployment success was not checked in this audit |
-| Learning update workflow | `.github/workflows/learning-update.yml` | present | Triggered by newly opened issues with title prefix `[LEARNING UPDATE]`; requires metadata and four sections |
+| Legacy Learning Update | `.github/workflows/learning-update.yml` | paused | Public Issues are for technical triage only. Save progress in the learning app; do not post personal learning data, clinical cases, or backups in Issues. |
 | Source Archive | `04_SOURCE_BRIDGE/` | present | Register, templates, records folder, integrity tracking |
 | Recovery guide | `SYSTEM_RECOVERY.md` | present | Recovery and handover instructions |
 
