@@ -14,4 +14,10 @@ Verbatim pinned Markdown, Bases and JSON Canvas skills and references. MIT notic
 6. If authorized persistence is unavailable, say not saved and provide exact pending record. Preserve historical events.
 
 ## Setup and acceptance
-Copy templates into a PRIVATE Obsidian vault; enable built-in Bases and Canvas if desired. Review permitted Web Clipper captures manually. Official plugin: https://chatgpt.com/plugins/plugins_6aee4fde227881919d61b034b1c31096 (account availability not confirmed). Verify upstream files, MIT notice, PR diff; open a private vault, test one permitted question and check backlinks/Bases/Canvas on real devices. Verify canonical records untouched. Independent review before merge; no Worker deployment, secrets, live API or sync installation. This pilot is not production integration or device acceptance.
+In a PRIVATE Obsidian vault, create the root folders `Templates/` and `Questions/`:
+- Copy `templates/Question.md` and `templates/Concept.md` to `Templates/`. If you enable Obsidian's built-in Templates plugin, set its template folder to `Templates`. Keep blank templates out of `Questions/`.
+- Copy `templates/Questions.base` and `templates/Workflow.canvas` to the vault root. Enable built-in Bases and Canvas if desired.
+- Create question notes under `Questions/` (subfolders are fine). The Base requires both `record_type: question` and a location inside that folder. Notes in Templates or elsewhere stay out of the table, even when they have the same frontmatter. If you choose a different questions folder, update `file.inFolder("Questions")` in the Base.
+- In a private test vault, create one test question in `Questions/`, put a copy outside it, and open `Questions.base`. Expect only the in-folder note, not the outside copy or blank template. Check backlinks/Bases/Canvas on the real device before using it to study.
+
+Review permitted Web Clipper captures manually. Official plugin: https://chatgpt.com/plugins/plugins_6aee4fde227881919d61b034b1c31096 (account availability not confirmed). Verify upstream files, MIT notice and PR diff; verify canonical records untouched. Independent review before merge; no Worker deployment, secrets, live API or sync installation. This pilot is not production integration or device acceptance.
