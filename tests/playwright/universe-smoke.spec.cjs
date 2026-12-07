@@ -1,4 +1,5 @@
 const { test, expect } = require("@playwright/test");
+const vm = require("node:vm");
 
 async function openUniverse(page, viewport) {
   await page.setViewportSize(viewport);
@@ -199,9 +200,93 @@ test("planet scene has resize observers and WebGL context recovery hooks", async
   expect(source).toContain("function disposePlanet3D()");
   expect(source).toContain('disposePlanet3D();mapScene="galaxy"');
   expect(source).toContain('disposePlanet3D();$("planetVisual").style.removeProperty("visibility")');
-  expect(source).toContain('const animate=now=>{if(!motherSystem3D)return;motherSystem3D.raf=0;if(document.hidden||$("motherSystem3D").style.display==="none")return;motherSystem3D.raf=requestAnimationFrame(animate);');
 });
 
+
+test("Scene 1 and 2 keep normal animation but render on demand in reduced motion", async ({ request }) => {
+  const response = await request.get("/03_KNOWLEDGE_GRAPH/universe.html");
+  expect(response.ok()).toBeTruthy();
+  const lines = (await response.text()).split("\n");
+  const sourceLine = marker => {
+    const line = lines.find(value => value.includes(marker));
+    expect(line, marker).toBeTruthy();
+    return line;
+  };
+
+  for (const [scene, stateName, resume, frameMarker] of [
+    ["universe", "universe3DState", "resumeUniverse3D", "universe3DState.animate=()=>"],
+    ["galaxy", "motherSystem3D", "resumeMotherSystem3D", "const selectionArrowWorld="],
+  ]) {
+    const callbacks = new Map();
+    const host = { style: { display: "block" } };
+    const motion = { matches: false };
+    let nextId = 0;
+    let draws = 0;
+    let clock = 0;
+    const runFrame = () => {
+      expect(callbacks.size, scene).toBe(1);
+      const [[id, callback]] = callbacks;
+      callbacks.delete(id);
+      clock += 17;
+      callback(clock);
+    };
+    const state = { raf: 0 };
+    const ctx = {
+      [stateName]: state, mapScene: scene, document: { hidden: false },
+      window: { matchMedia: () => motion }, $: () => host,
+      performance: { now: () => clock }, lastFrame: -20,
+      THREE: { Vector3: class {} }, galaxies: [], planets: [], scene: {}, camera: {},
+      renderer: { render: () => { draws++; } },
+      requestAnimationFrame: callback => { callbacks.set(++nextId, callback); return nextId; },
+    };
+    vm.runInNewContext([
+      sourceLine("const mapMotionPreference="),
+      sourceLine("function reducedMapMotion()"),
+      sourceLine("function " + resume + "()"),
+      sourceLine(frameMarker),
+    ].join("\n"), ctx);
+
+    ctx[resume]();
+    runFrame();
+    expect(draws, scene).toBe(1);
+    expect(callbacks.size, scene).toBe(1);
+    motion.matches = true;
+    runFrame();
+    expect(draws, scene).toBe(2);
+    expect(callbacks.size, scene).toBe(0);
+    expect(state.raf, scene).toBe(0);
+
+    // Input requests redraw, but coalesces duplicate requests until the next frame.
+    ctx[resume]();
+    ctx[resume]();
+    runFrame();
+    expect(draws, scene).toBe(3);
+    expect(callbacks.size, scene).toBe(0);
+
+    ctx[resume]();
+    ctx.document.hidden = true;
+    runFrame();
+    ctx[resume]();
+    expect(draws, scene).toBe(3);
+    expect(callbacks.size, scene).toBe(0);
+    ctx.document.hidden = false;
+    ctx[resume]();
+    ctx.mapScene = "planet";
+    runFrame();
+    ctx[resume]();
+    expect(draws, scene).toBe(3);
+    expect(callbacks.size, scene).toBe(0);
+    if (scene === "galaxy") {
+      // CSS/display fallback can hide Scene 2 before the scene number changes.
+      ctx.mapScene = scene;
+      ctx[resume]();
+      host.style.display = "none";
+      runFrame();
+      expect(draws, scene).toBe(3);
+      expect(callbacks.size, scene).toBe(0);
+    }
+  }
+});
 
 test("mobile WebGL rendering budget keeps expensive filters and MSAA reduced", async ({ request }) => {
   const response = await request.get("/03_KNOWLEDGE_GRAPH/universe.html");
