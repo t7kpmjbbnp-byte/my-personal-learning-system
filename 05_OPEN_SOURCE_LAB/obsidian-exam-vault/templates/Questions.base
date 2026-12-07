@@ -1,0 +1,11 @@
+filters:
+  and:
+    - 'record_type == "question"'
+views:
+  - type: table
+    name: Questions
+    order:
+      - file.name
+      - canonical_topic_id
+      - source_kind
+      - verification
