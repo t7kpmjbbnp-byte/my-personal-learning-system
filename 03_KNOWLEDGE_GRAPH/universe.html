@@ -1092,11 +1092,13 @@ $("cloudSyncRun")?.addEventListener("click",syncCloudProgress);
 $("cloudConflictReview")?.addEventListener("click",renderCloudConflictReview);
 if(syncAccessToken){$("cloudSyncCheck").textContent="Đăng xuất Cloud";$("cloudSyncStatus").textContent="Cloud: có phiên đăng nhập trên thiết bị này";$("cloudSyncRun").disabled=false;}else{$("cloudSyncCheck").textContent="Đăng nhập Cloud";}
 function validState(v){return !!v&&typeof v==="object"&&v.version===1&&v.topics&&typeof v.topics==="object"&&!Array.isArray(v.topics)}
+function validTopicRecord(id,value){
+ return Boolean(id)&&!["__proto__","prototype","constructor"].includes(id)&&
+  Boolean(value)&&typeof value==="object"&&!Array.isArray(value)&&
+  (!Object.prototype.hasOwnProperty.call(value,"history")||Array.isArray(value.history));
+}
 function validTopicRecords(topics){
- return Object.entries(topics||{}).every(([id,value])=>
-  Boolean(id)&&!["__proto__","prototype","constructor"].includes(id)&&
-  Boolean(value)&&typeof value==="object"&&!Array.isArray(value)
- );
+ return Object.entries(topics||{}).every(([id,value])=>validTopicRecord(id,value));
 }
 function readLocalBackup(){for(let i=1;i<=3;i++){try{const raw=localStorage.getItem(BACKUP_PREFIX+i);if(!raw)continue;const v=JSON.parse(raw);if(validState(v)&&validTopicRecords(v.topics))return v}catch(e){}}return null}
 function load(){
@@ -1126,7 +1128,7 @@ function normalizeBackup(input){
  if(!validState(candidate))throw new Error("Tệp không đúng định dạng SÁCH TRỜI hoặc không có dữ liệu tiến trình.");
  const clean={version:1,topics:{}};
  for(const [id,value] of Object.entries(candidate.topics)){
-  if(!id||["__proto__","prototype","constructor"].includes(id)||!value||typeof value!=="object"||Array.isArray(value)){
+  if(!validTopicRecord(id,value)){
    throw new Error("Dữ liệu chủ đề không hợp lệ; đã hủy khôi phục để tránh mất một phần tiến trình.");
   }
   clean.topics[id]=value;
