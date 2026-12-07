@@ -157,3 +157,25 @@ test("local recovery returns null rather than loading partial or prototype-sensi
   );
   assert.equal(sandbox.__readLocalBackup(), null);
 });
+
+test("refuses a supplied non-array topic history before persisting an import", async () => {
+  const original = { version: 1, topics: { "valid.topic": { level: 4, history: ["preserve"] } } };
+  const malformed = { version: 1, topics: { "valid.topic": { level: 4, history: { invalid: true } } } };
+  const harness = loadRestoreHandler(original, true);
+  await harness.callback({target:{files:[{size:100,text:async () => JSON.stringify(malformed)}],value:"chosen.json"}});
+  assert.equal(harness.sandbox.state, original);
+  assert.deepEqual(harness.renders, []);
+  assert.match(harness.alerts[0], /Dữ liệu chủ đề không hợp lệ/);
+  assert.deepEqual(JSON.parse(JSON.stringify(loadNormalizer()({version:1,topics:{"legacy.topic":{level:2}}}))), {version:1,topics:{"legacy.topic":{level:2}}});
+});
+
+test("startup ignores malformed nested history in a rotated local backup", () => {
+  const start = app.indexOf("function validState(v)");
+  const end = app.indexOf("function topicId(", start);
+  const valid = {version:1,topics:{"valid.topic":{level:4,history:["preserve"]}}};
+  const invalid = {version:1,topics:{"valid.topic":{level:4,history:{invalid:true}}}};
+  const stored = new Map([["backup_1", JSON.stringify(invalid)],["backup_2", JSON.stringify(valid)]]);
+  const sandbox = {BACKUP_PREFIX:"backup_",localStorage:{getItem:key=>stored.get(key)??null}};
+  runInNewContext(app.slice(start,end)+"\nglobalThis.__readLocalBackup=readLocalBackup;",sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.__readLocalBackup())),valid);
+});
