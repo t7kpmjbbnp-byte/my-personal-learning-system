@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           source "${RUNNER_TEMP}/biocartoon-venv/bin/activate"
-          timeout 120 python - <<'PY'
+          timeout 240 python - <<'PY'
           import subprocess, json, pathlib, base64, sys
           out=pathlib.Path("out")
           p=subprocess.Popen(["biocartoon","mcp"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
@@ -102,6 +102,56 @@ jobs:
               walk(result)
               (out/"local-renderer-status.txt").write_text("Native output files: "+str(found)+"; visual and medical review pending")
               assert found,"No inline image; examine local-compose.json for output references"
+              checks={}
+              def probe(name,args,label=None):
+                  label=label or name
+                  try:
+                      value=rpc("tools/call",{"name":name,"arguments":args},"coverage-"+label)
+                      checks[label]={"status":"PASS","tool":name}
+                      return value
+                  except Exception as exc:
+                      checks[label]={"status":"FAIL","tool":name,"error":str(exc)}
+                      return {}
+              for source,query in [("servier","lung"),("bioart","alveolus"),("bioicons","cell")]:
+                  s=probe("search_assets",{"query":query,"sources":[source],"limit":4},"search-"+source)
+                  assets=s.get("structuredContent",{}).get("assets",[])
+                  if not assets:
+                      checks["search-"+source]={"status":"FAIL","error":"No structured asset candidates"}
+                      continue
+                  ids=[x["id"] for x in assets if x.get("id")]
+                  if not ids: continue
+                  i=ids[0]
+                  probe("get_asset",{"id":i},"metadata-"+source)
+                  probe("asset_image",{"id":i,"max_side":512},"image-"+source)
+                  probe("preview_assets",{"ids":ids[:2]},"preview-"+source)
+                  probe("render_assets",{"ids":ids[:2]},"gallery-"+source)
+                  probe("asset_variants",{"id":i},"variants-"+source)
+              s=probe("search_assets",{"query":"cell","sources":["bioicons"],"file_type":"svg","limit":3},"svg-search")
+              assets=s.get("structuredContent",{}).get("assets",[])
+              if assets: probe("asset_svg",{"id":assets[0]["id"],"max_kb":500})
+              else: checks["asset_svg"]={"status":"NOT_TESTED","reason":"no SVG candidate"}
+              probe("list_sources",{})
+              probe("list_categories",{"source":"bioart"})
+              probe("browse_assets",{"source":"servier","limit":2})
+              probe("db_schema",{})
+              probe("sql_query",{"sql":"SELECT count(*) AS count FROM assets"})
+              t=probe("list_templates",{})
+              templates=t.get("structuredContent",{}).get("templates",[])
+              if templates: probe("template_image",{"id":templates[0]["id"]})
+              else: checks["template_image"]={"status":"NOT_TESTED","reason":"no structured template candidate"}
+              spec={"elements":elements,"layout":"hub","title":"Ho ra máu — bốn nhóm cơ chế sinh bệnh","sources":["servier","bioart","bioicons"],"connections":[{"from":e["id"],"to":"lung","kind":"arrow"} for e in elements[:-1]]}
+              structured=result.get("structuredContent",{})
+              if isinstance(structured,dict) and isinstance(structured.get("figure"),dict):
+                  spec=structured["figure"].get("spec",spec)
+              exported=probe("export_figure",{"figure":spec})
+              walk(exported)
+              probe("open_in_biocartoon",{"figure":spec})
+              checks["submit_artwork"]={"status":"NOT_TESTED","reason":"public submission not authorized"}
+              checks["submission_status"]={"status":"NOT_TESTED","reason":"no user submission in scope"}
+              checks["compose_figure"]={"status":"PASS","output_files":found,"visual_review":"pending"}
+              (out/"feature-coverage.json").write_text(json.dumps(checks,ensure_ascii=False,indent=2))
+              print("FEATURE COVERAGE:",json.dumps(checks,ensure_ascii=False),flush=True)
+              assert all(v["status"]!="FAIL" for v in checks.values()),"One or more feature probes failed"
           finally:
               p.terminate()
           PY
