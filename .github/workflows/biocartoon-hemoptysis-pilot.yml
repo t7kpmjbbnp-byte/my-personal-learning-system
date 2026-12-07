@@ -1,0 +1,94 @@
+name: BioCartoon hemoptysis pilot
+on:
+  push:
+    branches: [pilot/biocartoon-hemoptysis]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Call upstream MCP renderer
+        shell: bash
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import json, urllib.request, base64, pathlib, time, re
+          out=pathlib.Path("out")
+          endpoint="https://mcp.biocartoon.com/mcp"
+          counter=0
+          receipts=[]
+          def rpc(method, params, name):
+              global counter
+              counter+=1
+              start=time.monotonic()
+              data=json.dumps(dict(jsonrpc="2.0",id=counter,method=method,params=params)).encode()
+              req=urllib.request.Request(endpoint,data=data,headers={"Content-Type":"application/json","Accept":"application/json, text/event-stream"})
+              with urllib.request.urlopen(req,timeout=60) as response:
+                  raw=response.read().decode()
+              if raw.lstrip().startswith("data:") or raw.lstrip().startswith("event:"):
+                  lines=[l[5:].strip() for l in raw.splitlines() if l.startswith("data:")]
+                  raw=lines[-1]
+              obj=json.loads(raw)
+              (out/(name+".json")).write_text(json.dumps(obj,ensure_ascii=False,indent=2))
+              assert "error" not in obj, obj.get("error")
+              result=obj["result"]
+              assert not result.get("isError"), name
+              receipts.append({"call":name,"ms":round((time.monotonic()-start)*1000)})
+              return result
+          def tool(name,args,filename):
+              return rpc("tools/call",{"name":name,"arguments":args},filename)
+          rpc("initialize",{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"sach-troi-pilot","version":"1"}},"initialize")
+          tools=rpc("tools/list",{},"tools")
+          names={t["name"] for t in tools["tools"]}
+          assert {"search_assets","get_asset","compose_figure"} <= names, names
+          for query in ["lung","bronchus","blood vessel","alveolus","heart"]:
+              result=tool("search_assets",{"query":query,"limit":6,"sources":["servier","bioart","bioicons"]},"search-"+query.replace(" ","-"))
+              assets=result.get("structuredContent",{}).get("assets",[])
+              if assets:
+                  tool("get_asset",{"id":assets[0]["id"]},"asset-"+query.replace(" ","-"))
+          result=tool("compose_figure",{
+              "title":"Ho ra máu — bốn nhóm cơ chế sinh bệnh",
+              "layout":"hub",
+              "open_link":False,
+              "sources":["servier","bioart","bioicons"],
+              "elements":[
+                  {"id":"mucosa","query":"bronchus","label":"1. Viêm, loét niêm mạc"},
+                  {"id":"vessel","query":"blood vessel","label":"2. Tổn thương thành mạch"},
+                  {"id":"pressure","query":"heart","label":"3. Tăng áp lực tĩnh mạch phổi"},
+                  {"id":"micro","query":"alveolus","label":"4. Tổn thương vi mạch"},
+                  {"id":"lung","query":"lung","label":"Máu vào đường thở → ho ra máu"}
+              ],
+              "connections":[{"from":i,"to":"lung","kind":"arrow"} for i in ["mucosa","vessel","pressure","micro"]]
+          },"compose")
+          found=[]
+          def walk(x):
+              if isinstance(x,dict):
+                  if x.get("type")=="image" and isinstance(x.get("data"),str):
+                      mime=x.get("mimeType","")
+                      ext={"image/png":"png","image/svg+xml":"svg","image/jpeg":"jpg"}.get(mime)
+                      if ext:
+                          path=out/("figure-"+str(len(found))+"."+ext)
+                          path.write_bytes(base64.b64decode(x["data"],validate=True))
+                          found.append(path.name)
+                  for v in x.values(): walk(v)
+              elif isinstance(x,list):
+                  for v in x: walk(v)
+              elif isinstance(x,str) and re.match(r"^\s*(?:<\?xml[^>]*>\s*)?<svg[\s>]",x):
+                  path=out/("figure-"+str(len(found))+".svg")
+                  path.write_text(x)
+                  found.append(path.name)
+          walk(result)
+          (out/"receipt.json").write_text(json.dumps({"endpoint":endpoint,"calls":receipts,"files":found,"renderer":"upstream compose_figure","visual_review":"pending","medical_review":"pending"},ensure_ascii=False,indent=2))
+          print("Extracted images:",found)
+          assert found, "MCP returned no inline image; inspect compose.json for returned figure references."
+          PY
+      - name: Upload pilot output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biocartoon-hemoptysis
+          path: out/
+          retention-days: 7
