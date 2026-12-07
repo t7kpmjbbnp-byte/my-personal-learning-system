@@ -1,0 +1,53 @@
+name: BioCartoon catalog CLI pilot
+on:
+  push:
+    branches: [pilot/biocartoon-hemoptysis]
+    paths: ['.github/workflows/biocartoon-catalog-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install published CLI and search public catalog
+        shell: bash
+        run: |
+          mkdir -p out
+          python3 -m venv "${RUNNER_TEMP}/biocartoon-venv"
+          source "${RUNNER_TEMP}/biocartoon-venv/bin/activate"
+          python -m pip install biocartoon==1.1.1 2>&1 | tee out/install.log
+          biocartoon --version | tee out/version.txt
+          for q in lung bronchus alveolus heart; do
+            biocartoon search "$q" --icons --source servier --limit 4 | tee "out/search-$q.txt"
+          done
+          biocartoon --sources | tee out/sources.txt
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, json
+          out=Path("out")
+          selected={}
+          for q in ["lung","bronchus","alveolus","heart"]:
+              lines=(out/f"search-{q}.txt").read_text().splitlines()
+              ids=[m.group(1) for line in lines if (m:=re.match(r"^\s*([A-Z]{2}[0-9]{6,})\s+",line))]
+              if not ids: continue
+              i=ids[0]
+              with (out/f"credit-{q}.txt").open("w") as f:
+                  subprocess.run(["biocartoon","get",i],stdout=f,check=True)
+              dest=out/q
+              dest.mkdir(exist_ok=True)
+              subprocess.run(["biocartoon","fetch",i,"--out",str(dest)+"/"],check=True)
+              files=[str(p) for p in dest.iterdir() if p.is_file() and p.stat().st_size>0]
+              assert files, q
+              selected[q]={"id":i,"files":files}
+          (out/"receipt.json").write_text(json.dumps({"selected":selected,"scope":"catalog retrieval only; not compose_figure or medical validation"},indent=2))
+          assert len(selected)>=3, selected
+          PY
+      - name: Upload catalog evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biocartoon-catalog
+          path: out/
+          retention-days: 7
