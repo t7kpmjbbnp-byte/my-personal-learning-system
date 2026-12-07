@@ -1,0 +1,117 @@
+name: Archify hemoptysis pilot
+on:
+  push:
+    branches: [pilot/archify-v335-audit]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Obtain pinned release
+        run: |
+          curl --fail --location --retry 2 https://github.com/tt-a1i/archify/releases/download/v3.3.5/archify.zip -o archify.zip
+          echo '9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277  archify.zip' | sha256sum -c -
+          unzip -q archify.zip -d engine
+      - name: Render native Archify diagram
+        run: |
+          mkdir -p out
+          cat > out/candidate.json <<'ARCHIFY_JSON'
+          {
+            "schema_version": 1,
+            "diagram_type": "architecture",
+            "meta": {
+              "title": "Bốn cơ chế sinh bệnh của ho ra máu",
+              "output": "out/hemoptysis.html",
+              "quality_profile": "showcase"
+            },
+            "layout": {
+              "mode": "auto"
+            },
+            "components": [
+              {
+                "id": "mucosa",
+                "type": "external",
+                "label": "Viêm / loét niêm mạc",
+                "sublabel": "Tổn thương mạch nhỏ"
+              },
+              {
+                "id": "vessel",
+                "type": "external",
+                "label": "Phá hủy thành mạch",
+                "sublabel": "Vỡ mạch phế quản hoặc phổi"
+              },
+              {
+                "id": "pressure",
+                "type": "external",
+                "label": "Tăng áp lực tĩnh mạch phổi",
+                "sublabel": "Thoát hồng cầu vào phế nang"
+              },
+              {
+                "id": "micro",
+                "type": "external",
+                "label": "Viêm vi mạch phổi",
+                "sublabel": "Tổn thương hàng rào phế nang"
+              },
+              {
+                "id": "blood",
+                "type": "backend",
+                "label": "Máu vào đường hô hấp dưới",
+                "sublabel": "Phế nang hoặc lòng phế quản"
+              },
+              {
+                "id": "cough",
+                "type": "backend",
+                "label": "Ho ra máu",
+                "sublabel": "Máu được tống ra khi ho"
+              }
+            ],
+            "connections": [
+              {
+                "from": "mucosa",
+                "to": "blood"
+              },
+              {
+                "from": "vessel",
+                "to": "blood"
+              },
+              {
+                "from": "pressure",
+                "to": "blood"
+              },
+              {
+                "from": "micro",
+                "to": "blood"
+              },
+              {
+                "from": "blood",
+                "to": "cough"
+              }
+            ],
+            "cards": [
+              {
+                "dot": "cyan",
+                "title": "Ví dụ lâm sàng",
+                "items": [
+                  "Viêm phế quản: tổn thương niêm mạc.",
+                  "Lao, giãn phế quản: tổn thương mạch.",
+                  "Hẹp van hai lá: tăng áp lực tĩnh mạch phổi.",
+                  "Viêm mạch ANCA: xuất huyết phế nang."
+                ]
+              }
+            ]
+          }
+          ARCHIFY_JSON
+          CLI=$(find engine -path '*/bin/archify.mjs' -print -quit)
+          test -n "$CLI"
+          node "$CLI" finalize architecture out/candidate.json out/hemoptysis.html --quality showcase --json | tee out/finalize.json
+          test -s out/hemoptysis.html
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archify-hemoptysis
+          path: out/
+          retention-days: 7
