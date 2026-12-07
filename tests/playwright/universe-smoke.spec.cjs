@@ -276,6 +276,15 @@ test("Scene 1 and 2 keep normal animation but render on demand in reduced motion
     ctx[resume]();
     expect(draws, scene).toBe(3);
     expect(callbacks.size, scene).toBe(0);
+    if (scene === "galaxy") {
+      // CSS/display fallback can hide Scene 2 before the scene number changes.
+      ctx.mapScene = scene;
+      ctx[resume]();
+      host.style.display = "none";
+      runFrame();
+      expect(draws, scene).toBe(3);
+      expect(callbacks.size, scene).toBe(0);
+    }
   }
 });
 
