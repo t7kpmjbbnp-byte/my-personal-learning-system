@@ -1576,10 +1576,13 @@ function prepareSatelliteTask(id,index,taskIndex){
  const prompt=satellitePrompt(id,index,task),status=$("satellitePromptStatus");
  const link=$("satelliteStartLearning");
  link.href="https://chatgpt.com/?q="+encodeURIComponent(prompt);
+ const sameTab=window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+ link.target=sameTab?"_self":"_blank";
+ link.textContent=sameTab?"Mở ChatGPT":"Mở ChatGPT ↗";
  $("satellitePromptCopy").value=prompt;
  const launch=$("satelliteLaunchActions");
  launch.hidden=false;
- status.textContent="Đề đã sẵn sàng. Bấm Mở ChatGPT để học.";
+ status.textContent=sameTab?"Bấm Mở ChatGPT để học. Dùng nút Quay lại để về SÁCH TRỜI.":"Đề đã sẵn sàng. Bấm Mở ChatGPT để học.";
 }
 async function recordSatelliteAssessment(id,index,passed){
  const r=rec(id),previousRecord=JSON.parse(JSON.stringify(r)),lesson=(r.lessons||[])[index];if(!lesson)return;
