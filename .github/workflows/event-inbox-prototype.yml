@@ -1,0 +1,136 @@
+name: GitHub Event Inbox Prototype
+
+on:
+  pull_request:
+    paths:
+      - "05_OPEN_SOURCE_LAB/event-inbox/**"
+      - ".github/workflows/event-inbox-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-contract-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run synthetic webhook contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/github-event-inbox.test.mjs
+      - name: Run shared synchronous integrity-chain primitive tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-chain.test.mjs
+      - name: Run signed checkpoint and external anchor contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-integrity-checkpoint.test.mjs
+      - name: Run synthetic B2 Object Lock and Sigstore keyless security contract tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/provider-security-contract.test.mjs
+      - name: Run normalized evidence and local-only boundary tests
+        run: node --test 05_OPEN_SOURCE_LAB/event-inbox/event-evidence-validation.test.mjs
+      - name: Run durable SQLite inbox and recovery tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/sqlite-event-store.test.mjs
+      - name: Run provider-neutral Event Store conformance tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/event-store.conformance.test.mjs
+      - name: Run simulated Durable Object adapter conformance tests
+        run: node --experimental-sqlite --test 05_OPEN_SOURCE_LAB/event-inbox/durable-object-event-store.conformance.test.mjs
+      - name: Run isolated local Workers runtime and restart-persistence test
+        timeout-minutes: 8
+        shell: bash
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          set -euo pipefail
+          persist_dir="${RUNNER_TEMP}/event-inbox-do-persist"
+          config="05_OPEN_SOURCE_LAB/event-inbox/cloudflare-runtime/wrangler.jsonc"
+          smoke="05_OPEN_SOURCE_LAB/event-inbox/cloudflare-runtime/smoke.mjs"
+          port=8791
+          worker_pid=""
+          log_file=""
+
+          start_worker() {
+            local instance="$1"
+            log_file="${RUNNER_TEMP}/event-inbox-wrangler-${instance}.log"
+            # setsid gives the Wrangler process a dedicated session/process group.
+            setsid npx --yes wrangler@4 dev --local --config "$config" \
+              --ip 127.0.0.1 --port "$port" --persist-to "$persist_dir" \
+              --show-interactive-dev-session=false >"$log_file" 2>&1 &
+            worker_pid=$!
+            echo "Started ${instance} Wrangler process group: ${worker_pid}"
+          }
+
+          wait_for_worker() {
+            for attempt in $(seq 1 90); do
+              if ! kill -0 "$worker_pid" 2>/dev/null; then
+                cat "$log_file"
+                echo "Wrangler process exited before becoming ready."
+                return 1
+              fi
+              if curl --silent --fail --connect-timeout 1 --max-time 2 "http://127.0.0.1:$port/health" >/dev/null; then
+                echo "Wrangler runtime became healthy on attempt ${attempt}."
+                return 0
+              fi
+              if (( attempt % 10 == 0 )); then
+                echo "Still waiting for Wrangler runtime (attempt ${attempt}/90); recent log output:"
+                tail -n 40 "$log_file" || true
+              fi
+              sleep 1
+            done
+            echo "Wrangler startup log:"
+            cat "$log_file"
+            echo "Local Wrangler runtime did not become ready in 90 seconds."
+            return 1
+          }
+
+          assert_port_stopped() {
+            for attempt in $(seq 1 20); do
+              if ! curl --silent --fail --max-time 1 "http://127.0.0.1:$port/health" >/dev/null; then
+                return 0
+              fi
+              sleep 1
+            done
+            echo "Health endpoint is still responding after process-group termination."
+            return 1
+          }
+
+          stop_worker() {
+            if [[ -n "$worker_pid" ]]; then
+              # Signal the entire dedicated process group, including child workerd.
+              kill -TERM -- "-$worker_pid" 2>/dev/null || true
+              for attempt in $(seq 1 10); do
+                if ! kill -0 -- "-$worker_pid" 2>/dev/null; then
+                  break
+                fi
+                sleep 1
+              done
+              kill -KILL -- "-$worker_pid" 2>/dev/null || true
+              wait "$worker_pid" 2>/dev/null || true
+              worker_pid=""
+              assert_port_stopped
+            fi
+          }
+
+          cleanup() {
+            stop_worker || true
+          }
+          trap cleanup EXIT
+
+          echo "Checking cached/downloadable Wrangler CLI before runtime startup."
+          npx --yes wrangler@4 --version
+          start_worker first
+          wait_for_worker
+          node "$smoke" seed
+          stop_worker
+
+          start_worker second
+          wait_for_worker
+          if grep -Eqi 'address already in use|EADDRINUSE' "$log_file"; then
+            cat "$log_file"
+            echo "Second Wrangler instance reported an address-in-use error."
+            exit 1
+          fi
+          node "$smoke" verify
+          stop_worker
