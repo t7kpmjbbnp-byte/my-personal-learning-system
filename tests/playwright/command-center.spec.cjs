@@ -168,3 +168,21 @@ test("Event Horizon theme, Eco and quick search work without changing learning d
   await expect(page.locator("#search")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Event Horizon launchpad exposes all 12 existing companion pages", async ({ page, request }) => {
+  await page.goto(url);
+  const links = page.locator("#launchpad a.launchitem");
+  await expect(links).toHaveCount(12);
+  const targets = await links.evaluateAll(nodes => nodes.map(a => a.href));
+  expect(new Set(targets).size).toBe(12);
+  for (const target of targets) {
+    expect(new URL(target).origin).toBe(new URL(page.url()).origin);
+    const response = await request.get(target);
+    expect(response.ok(), target).toBe(true);
+  }
+  await page.locator("#quicksearch").click();
+  await page.locator("#query").fill("OCR");
+  await page.locator("#results button").first().click();
+  await expect(page.locator("#palette")).not.toBeVisible();
+  await expect(page.locator("#launchpad")).toBeVisible();
+});
