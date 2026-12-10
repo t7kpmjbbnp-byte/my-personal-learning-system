@@ -29,11 +29,35 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .component b,.component small,.stage b,.stage small,.stat small{overflow-wrap:anywhere}
 @media(max-width:620px){.heroStats{grid-template-columns:repeat(2,minmax(0,1fr))}.links a{font-size:12px}.hero h1{font-size:clamp(28px,8vw,37px)}.filter{min-height:36px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* DOT 3.2: static cosmic bento surface, without new runtime dependencies. */
+.wrap{padding-top:18px;padding-bottom:42px}
+.hero{margin:18px 0;padding:clamp(16px,2.1vw,28px);grid-template-columns:minmax(0,1fr) minmax(240px,.64fr);gap:24px;border:1px solid #36516e;border-radius:20px;background:radial-gradient(ellipse at 0% 0%,#26577355,transparent 58%),linear-gradient(120deg,#11283b,#171b34);box-shadow:0 12px 32px #02071330}
+.hero h1{font-size:clamp(28px,3.3vw,44px);line-height:1.12;letter-spacing:-.035em;margin:8px 0 10px}
+.hero p{font-size:13px;color:#c4d4e5;max-width:720px}
+.heroStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{border-color:#39516a;border-radius:12px;padding:12px 14px;background:linear-gradient(155deg,#203950b0,#101c30d9);text-align:left;min-width:0}
+.stat b{font-size:clamp(23px,2.2vw,31px);line-height:1.2;font-variant-numeric:tabular-nums}
+.stat small{display:block;margin-top:4px;font-size:11px;color:#c2d1e3;letter-spacing:.015em}
+.stat:nth-child(2) b,.stat:nth-child(4) b{color:var(--cyan)}
+.stage{min-height:108px}
+.stage b{font-size:13px;margin:6px 0 4px}
+.stage small{font-size:11px}
+.stage.active,.component.active{box-shadow:inset 3px 0 var(--cyan);border-color:#77e3ed88}
+.stage.active .num{color:var(--cyan)}
+.panelHead h3{font-size:15px}
+.panelHead p{font-size:12px}
+.component b{font-size:13px}
+.component small{font-size:11px}
+.detailBox li,.procedure p{font-size:12px}
+.inspectorTop>div{min-width:0}
+.inspectorTop{flex-wrap:wrap}
+@media(min-width:1051px){.workspace{grid-template-columns:minmax(280px,.68fr) minmax(0,1.48fr)}}
+@media(max-width:620px){.hero{grid-template-columns:1fr;padding:16px;gap:16px;margin:12px 0 16px}.hero h1{font-size:clamp(26px,7.5vw,34px)}.stat{padding:10px 12px}.stat b{font-size:24px}.stage{min-height:104px}.brand>div:last-child{min-width:0}.brand strong{letter-spacing:.05em}.mark{flex-shrink:0}.eyebrow{letter-spacing:.12em}}
 </style>
 </head>
 <body><main class="wrap">
 <header><div class="brand"><div class="mark">✦</div><div><div class="eyebrow">Architecture intelligence · edition III</div><strong>SÁCH TRỜI / SYSTEM EXPLORER</strong></div></div><nav class="links" aria-label="Điều hướng SÁCH TRỜI"><a href="./index.html">Sảnh học tập</a><a href="./universe.html">Vũ trụ tri thức</a><a href="./gioi-thieu-sach-troi.html">Giới thiệu dự án</a><a href="./repository-registry.html">Kho công cụ & repo</a><a href="./tool-evaluation.html">Đánh giá công cụ</a><a href="https://github.com/t7kpmjbbnp-byte/my-personal-learning-system">Repository ↗</a></nav></header>
-<section class="hero"><div><div class="eyebrow">Toàn cảnh hệ thống · theo quy trình vận hành</div><h1>Hiểu toàn bộ.<br><span>Nhìn xuyên hệ thống.</span></h1><p>Đi từ quy trình tổng thể đến từng thành phần. Chọn một bước, xem các module tham gia; chọn một module, xem chức năng, dữ liệu đi vào, kết quả đi ra, các thành phần liên quan và tệp mã nguồn tương ứng. Không cần đọc sơ đồ rối hoặc biết code trước.</p></div><div class="heroStats"><div class="stat"><b id="countNodes">—</b><small>Thành phần</small></div><div class="stat"><b id="countEdges">—</b><small>Kết nối</small></div><div class="stat"><b id="countFiles">—</b><small>Tệp nguồn</small></div><div class="stat"><b>06</b><small>Chặng quy trình</small></div></div></section>
+<section class="hero"><div><div class="eyebrow">Toàn cảnh hệ thống · theo quy trình vận hành</div><h1>Trung tâm điều phối<br><span>SÁCH TRỜI.</span></h1><p>Khám phá quy trình, chức năng, dữ liệu vào/ra và bằng chứng mã nguồn. Chọn một chặng hoặc tìm thành phần để mở hồ sơ chi tiết.</p></div><div class="heroStats"><div class="stat"><b id="countNodes">—</b><small>Thành phần</small></div><div class="stat"><b id="countEdges">—</b><small>Kết nối</small></div><div class="stat"><b id="countFiles">—</b><small>Tệp nguồn</small></div><div class="stat"><b>06</b><small>Chặng quy trình</small></div></div></section>
 <div class="sectionTitle"><div><h2>Quy trình vận hành SÁCH TRỜI</h2><p>Chọn từng chặng để khám phá đúng nhóm chức năng.</p></div></div>
 <section class="process" id="process"></section>
 <div class="flowNote"><strong>Luồng học liệu → học tập → tiến trình:</strong> Nguồn gốc → tiếp nhận & kiểm tra → chuẩn hóa / lập bản đồ tri thức → trải nghiệm học → đánh giá → ghi nhận tiến trình → đồng bộ có chủ đích. Luồng phát triển phần mềm và triển khai được trình bày riêng; OCR đề thi và triển khai Worker vẫn có cổng kiểm duyệt/thao tác thủ công.</div>
