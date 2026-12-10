@@ -50,3 +50,93 @@ for (const width of [320, 390, 1366]) {
     await expect(page.locator('[data-stage="operations"]')).toHaveCSS("transition-duration", "0s");
   });
 }
+
+test("captures Command Center before/after browser evidence", async ({ browser, baseURL }, testInfo) => {
+  test.skip(!process.env.ST_WEB_BASE_SHA, "Run in the dedicated evidence step with the PR base SHA");
+  test.setTimeout(90000);
+  const fs = require("node:fs/promises");
+  const { execFileSync } = require("node:child_process");
+  const { gzipSync } = require("node:zlib");
+  const path = require("node:path");
+  const base = process.env.ST_WEB_BASE_SHA;
+  expect(base).toMatch(/^[0-9a-f]{40}$/);
+  const rel = "03_KNOWLEDGE_GRAPH/command-center.html";
+  const original = execFileSync("git", ["show", base + ":" + rel]);
+  const candidate = await fs.readFile(rel);
+  const temp = "03_KNOWLEDGE_GRAPH/.command-center-baseline-" + process.pid + ".html";
+  const samples = [];
+  const variants = [
+    { name: "base", route: "/" + temp, content: original },
+    { name: "candidate", route: url, content: candidate }
+  ];
+  const dims = [{ width: 1366, height: 768 }, { width: 390, height: 844 }];
+  await fs.writeFile(temp, original, { flag: "wx" });
+  try {
+    for (const viewport of dims) {
+      for (let repeat = 0; repeat < 3; repeat++) {
+        // Alternate order to reduce systematic warm-up bias.
+        for (const variant of repeat % 2 ? [...variants].reverse() : variants) {
+          const context = await browser.newContext({ viewport, reducedMotion: "reduce", baseURL });
+          try {
+            const page = await context.newPage();
+            const errors = [];
+            page.on("pageerror", e => errors.push(e.message));
+            await page.addInitScript(() => {
+              const m = window.__stLabMetrics = { lcp: null, cls: null, longTasks: null };
+              const supported = PerformanceObserver.supportedEntryTypes || [];
+              if (supported.includes("largest-contentful-paint")) {
+                new PerformanceObserver(list => { for (const e of list.getEntries()) m.lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+              }
+              if (supported.includes("layout-shift")) {
+                m.cls = 0;
+                new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) m.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+              }
+              if (supported.includes("longtask")) {
+                m.longTasks = 0;
+                new PerformanceObserver(list => { m.longTasks += list.getEntries().length; }).observe({ type: "longtask", buffered: true });
+              }
+            });
+            const response = await page.goto(variant.route, { waitUntil: "load" });
+            expect(response.ok()).toBe(true);
+            await expect(page.locator("#countNodes")).not.toHaveText("—");
+            await page.evaluate(() => document.fonts.ready);
+            // Fixed quiet observation window; these are lab observations, not field CWV.
+            await page.waitForTimeout(750);
+            const metrics = await page.evaluate(() => {
+              const n = performance.getEntriesByType("navigation")[0];
+              const resources = performance.getEntriesByType("resource");
+              return { ...window.__stLabMetrics, domContentLoadedMs: n.domContentLoadedEventEnd,
+                loadMs: n.loadEventEnd, documentTransferBytes: n.transferSize,
+                resourceTransferBytes: resources.reduce((total, r) => total + r.transferSize, 0),
+                resourceCount: resources.length, domNodes: document.querySelectorAll("*").length,
+                horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+                navigationVisible: getComputedStyle(document.querySelector(".links")).display !== "none" };
+            });
+            let jsHeapUsedBytes = null;
+            const cdp = await context.newCDPSession(page);
+            await cdp.send("Performance.enable");
+            const heap = await cdp.send("Performance.getMetrics");
+            jsHeapUsedBytes = heap.metrics.find(m => m.name === "JSHeapUsedSize")?.value ?? null;
+            await cdp.detach();
+            samples.push({ variant: variant.name, viewport, repeat: repeat + 1,
+              sourceBytes: variant.content.length, sourceGzipBytes: gzipSync(variant.content).length,
+              ...metrics, jsHeapUsedBytes, pageErrors: errors });
+            if (variant.name === "candidate") {
+              expect(errors).toEqual([]);
+              expect(metrics.horizontalOverflow).toBe(false);
+              expect(metrics.navigationVisible).toBe(true);
+            }
+            if (repeat === 2) await page.screenshot({ path: testInfo.outputPath(variant.name + "-" + viewport.width + ".png"), fullPage: true, animations: "disabled" });
+          } finally { await context.close(); }
+        }
+      }
+    }
+  } finally { await fs.unlink(temp); }
+  const evidence = { baseSha: base, candidateSha: process.env.ST_WEB_HEAD_SHA || null,
+    browser: browser.version(), node: process.version, platform: process.platform,
+    playwright: require("@playwright/test/package.json").version,
+    caveats: ["Local HTTP server on CI, fresh browser contexts, 750ms observation after load; no real device or network simulation", "LCP and CLS are initial lab observations, not field metrics; no INP claim", "JSHeapUsedSize is not browser RSS or GPU memory", "gzip is measured on the HTML source only; resource transfer is reported separately", "No timing pass/fail gate until a stable baseline exists"], samples };
+  const reportPath = testInfo.outputPath("command-center-evidence.json");
+  await fs.writeFile(reportPath, JSON.stringify(evidence, null, 2));
+  console.log("COMMAND_CENTER_EVIDENCE " + JSON.stringify(evidence));
+});
