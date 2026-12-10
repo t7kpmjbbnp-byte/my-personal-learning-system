@@ -7,6 +7,7 @@ test("search and category filters keep the stage, selection and inspector in syn
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(url);
   await expect(page.locator("#countNodes")).not.toHaveText("—");
+  await page.locator("#architecture summary").click();
   await expect(page.locator('[data-stage="governance"]')).toHaveAttribute("aria-pressed", "true");
 
   await page.locator('[data-filter="content"]').click();
@@ -39,7 +40,10 @@ for (const width of [320, 390, 1366]) {
     await page.setViewportSize({ width, height: 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url);
+    if (width <= 850) await page.locator("#menu").click();
     await expect(page.getByRole("navigation", { name: "Điều hướng SÁCH TRỜI" })).toBeVisible();
+    await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+    await expect(page.locator("#architecture")).toHaveAttribute("open", "");
     await expect(page.getByRole("link", { name: "Kho công cụ & repo" })).toBeVisible();
     await expect(page.locator("#search")).toBeVisible();
     await page.locator('[data-stage="operations"]').focus();
@@ -110,7 +114,8 @@ test("captures Command Center before/after browser evidence", async ({ browser, 
                 resourceTransferBytes: resources.reduce((total, r) => total + r.transferSize, 0),
                 resourceCount: resources.length, domNodes: document.querySelectorAll("*").length,
                 horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-                navigationVisible: getComputedStyle(document.querySelector(".links")).display !== "none" };
+                navigationVisible: !!document.querySelector(".links")?.getClientRects().length,
+                navigationAvailable: !!document.querySelector(".links")?.getClientRects().length || !!document.querySelector("#menu")?.getClientRects().length };
             });
             let jsHeapUsedBytes = null;
             const cdp = await context.newCDPSession(page);
@@ -124,7 +129,7 @@ test("captures Command Center before/after browser evidence", async ({ browser, 
             if (variant.name === "candidate") {
               expect(errors).toEqual([]);
               expect(metrics.horizontalOverflow).toBe(false);
-              expect(metrics.navigationVisible).toBe(true);
+              expect(metrics.navigationAvailable).toBe(true);
             }
             if (repeat === 2) await page.screenshot({ path: testInfo.outputPath(variant.name + "-" + viewport.width + ".png"), fullPage: true, animations: "disabled" });
           } finally { await context.close(); }
@@ -139,4 +144,27 @@ test("captures Command Center before/after browser evidence", async ({ browser, 
   const reportPath = testInfo.outputPath("command-center-evidence.json");
   await fs.writeFile(reportPath, JSON.stringify(evidence, null, 2));
   console.log("COMMAND_CENTER_EVIDENCE " + JSON.stringify(evidence));
+});
+
+test("Event Horizon theme, Eco and quick search work without changing learning data", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(url);
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "space");
+  await expect(page.locator(".orbitart svg")).toBeVisible();
+  for (const [name,theme] of [["Blue Singularity","blue"],["Violet Singularity","aurora"],["Event Horizon","space"]]) {
+    await page.getByRole("button",{name,exact:true}).click();
+    await expect(page.locator("body")).toHaveAttribute("data-theme",theme);
+  }
+  await page.locator("#eco").click();
+  await expect(page.locator("body")).toHaveClass(/\beco\b/);
+  await expect(page.locator("#eco")).toHaveAttribute("aria-pressed","true");
+  await page.locator("#quicksearch").click();
+  await expect(page.locator("#palette")).toBeVisible();
+  await page.locator("#query").fill("kien truc");
+  await page.locator("#results button").first().click();
+  await expect(page.locator("#palette")).not.toBeVisible();
+  await expect(page.locator("#architecture")).toHaveAttribute("open","");
+  await expect(page.locator("#search")).toBeVisible();
+  expect(errors).toEqual([]);
 });
