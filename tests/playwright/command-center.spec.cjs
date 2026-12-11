@@ -264,6 +264,14 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   const hero=await page.locator("#learning").boundingBox();
   const learning=await page.locator("#option-learning").boundingBox();
   expect(learning.x).toBeGreaterThan(hero.x+hero.width-1);
+  const learningButton=page.locator('.navlink[data-section="learning"]');
+  await learningButton.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('.navlink[data-section="universe"]')).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(learningButton).toBeFocused();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-controls","side");
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
   const button=page.locator('.navlink[data-section="agents"]');
   const lens=button.locator(".dock-lens");
   const before=await lens.boundingBox();
@@ -275,6 +283,7 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   const adjacentMag=await adjacent.evaluate(el=>Number(el.style.getPropertyValue("--mag")));
   expect(adjacentMag).toBeGreaterThan(0);
   expect(adjacentMag).toBeLessThan(1);
+  await expect.poll(async()=>Math.abs(parseFloat(await adjacent.evaluate(el=>el.style.getPropertyValue("--mag-shift"))))).toBeGreaterThan(0);
   const after=await button.boundingBox();
   expect(Math.abs(after.y-origin.y)).toBeLessThan(1);
   expect(Math.abs(after.height-origin.height)).toBeLessThan(1);
