@@ -496,3 +496,20 @@ test("V1.1 M3 semantic roles, touch targets and focus continuity", async ({ page
     expect(audit.targets.every(([w,h])=>w>=48&&h>=48), theme+" priority controls").toBeTruthy();
   }
 });
+
+
+test("Unified workspace contextual returns resolve to original panels", async ({ page }) => {
+  for (const [file, section] of [
+    ["repository-registry.html", "registry"],
+    ["architecture.html", "architecture"],
+    ["knowledge-map.html", "universe"]
+  ]) {
+    await page.goto("/03_KNOWLEDGE_GRAPH/" + file);
+    const back = page.locator('a[href="./command-center.html#' + section + '"]');
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(new RegExp("command-center\\.html#" + section + "$"));
+    await expect(page.locator("#overview")).toHaveAttribute("data-view", section);
+    await expect(page.locator("#" + section)).toBeVisible();
+  }
+});
