@@ -7,7 +7,8 @@ test("search and category filters keep the stage, selection and inspector in syn
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(url);
   await expect(page.locator("#countNodes")).not.toHaveText("—");
-  await page.locator("#architecture summary").click();
+  await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+  await expect(page.locator("#architecture")).toHaveAttribute("open", "");
   await expect(page.locator('[data-stage="governance"]')).toHaveAttribute("aria-pressed", "true");
 
   await page.locator('[data-filter="content"]').click();
@@ -35,9 +36,9 @@ test("search and category filters keep the stage, selection and inspector in syn
   expect(errors).toEqual([]);
 });
 
-for (const width of [320, 390, 1366]) {
+for (const width of [320, 390, 1366, 1920]) {
   test(`navigation remains usable without horizontal overflow at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 768 });
+    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 768 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(url);
     if (width <= 850) await page.locator("#menu").click();
@@ -131,7 +132,10 @@ test("captures Command Center before/after browser evidence", async ({ browser, 
               expect(metrics.horizontalOverflow).toBe(false);
               expect(metrics.navigationAvailable).toBe(true);
             }
-            if (repeat === 2) await page.screenshot({ path: testInfo.outputPath(variant.name + "-" + viewport.width + ".png"), fullPage: true, animations: "disabled" });
+            if (repeat === 2) {
+              await page.screenshot({ path: testInfo.outputPath(variant.name + "-" + viewport.width + ".png"), fullPage: true, animations: "disabled" });
+              await page.screenshot({ path: testInfo.outputPath(variant.name + "-viewport-" + viewport.width + ".png"), animations: "disabled" });
+            }
           } finally { await context.close(); }
         }
       }
@@ -192,4 +196,56 @@ test("Event Horizon launchpad exposes all 12 existing companion pages", async ({
   await expect(page.locator("#agents a.agent").filter({hasText:"Codex"})).toContainText("Chưa xác nhận");
   await expect(page.locator(".notice")).toContainText("không phải giám sát live");
   await expect(page.locator(".foot")).toContainText("60dc687");
+});
+
+test("Glass Dock switches actual workspace panels, history and settings without duplicate content", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width:1366, height:768 });
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
+  await expect(page.locator("#overview-shortcuts")).toBeVisible();
+  const buttons=page.locator(".navlink");
+  await expect(buttons).toHaveCount(11);
+  const views=[["learning","#learning-tools"],["universe","#universe"],["agents","#agents"],["registry","#registry"],["products","#products"],["launchpad","#launchpad"],["activity","#activity"],["performance","#performance"],["architecture","#architecture"],["settings","#settings"]];
+  const initialCount=await page.locator("main section, main details").count();
+  for(let round=0;round<2;round++){
+    for(const [view,selector] of views){
+      await page.locator('.navlink[data-section="'+view+'"]').click();
+      await expect(page.locator("#overview")).toHaveAttribute("data-view",view);
+      await expect(page.locator(selector)).toBeVisible();
+      await expect(page.locator('.navlink[aria-current="page"]')).toHaveCount(1);
+      await expect(page.locator('.navlink[data-section="'+view+'"]')).toHaveAttribute("aria-current","page");
+      await expect(page.locator("#overview-shortcuts")).toBeHidden();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+  }
+  expect(await page.locator("main section, main details").count()).toBe(initialCount);
+  await page.goBack();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","architecture");
+  await page.goForward();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","settings");
+  await page.locator("#docktoggle").click();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-expanded","true");
+  await expect(page.locator("body")).toHaveClass(/\bdock-expanded\b/);
+  await page.locator("#settings-dock").click();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-expanded","false");
+  await page.locator("#settings-eco").click();
+  await expect(page.locator("#eco")).toHaveAttribute("aria-pressed","true");
+  await page.locator('.navlink[data-section="overview"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#overview-shortcuts")).toBeVisible();
+  await expect(page.locator("#agents")).toBeHidden();
+  await expect(page.locator("#overview-shortcuts")).toHaveCSS("animation-name","none");
+  await page.locator("#eco").click();
+  await page.locator('.navlink[data-section="products"]').click();
+  await expect(page.locator("#products")).toBeVisible();
+  await expect(page.locator("#learning")).toBeHidden();
+  await expect(page.locator("#products")).toHaveCSS("animation-name","panel-in");
+  await page.screenshot({path:testInfo.outputPath("dock-products-1366.png"),animations:"disabled"});
+  await page.locator('.navlink[data-section="overview"]').click();
+  await page.screenshot({path:testInfo.outputPath("dock-overview-1366.png"),animations:"disabled"});
+  await page.setViewportSize({width:1920,height:1080});
+  await page.screenshot({path:testInfo.outputPath("dock-overview-1920.png"),animations:"disabled"});
+  expect(errors).toEqual([]);
 });
