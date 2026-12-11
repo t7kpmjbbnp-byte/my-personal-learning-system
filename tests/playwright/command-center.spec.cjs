@@ -384,3 +384,102 @@ test("Astryx foundation tokens preserve keyboard focus and dark themes without a
 });
 
 test("Mastery scale and real tutor handoff preserve source and do not claim saved progress",async({page})=>{await page.goto(url);await expect(page.locator(".level-scale span")).toHaveCount(6);await expect(page.locator(".level-scale span").last()).toHaveText("5");await page.locator('#option-tutor [data-jump="learning"]').click();await expect(page.locator("#tutor-composer")).toBeVisible();await expect(page.locator("#tutor-prepare")).toBeDisabled();await page.locator("#tutor-topic").fill("Ho ra máu");await expect(page.locator("#tutor-prepare")).toBeEnabled();await page.locator("#tutor-prepare").click();await expect(page.locator("#tutor-ready")).toBeVisible();const prompt=await page.locator("#tutor-prompt").inputValue();expect(prompt).toContain("Ho ra máu");expect(prompt).toContain("không tự tạo câu bù");expect(new URL(await page.locator("#tutor-open").getAttribute("href")).searchParams.get("q")).toBe(prompt);await expect(page.locator("#tutor-status")).toContainText("chưa gửi");await page.locator("#tutor-topic").fill("");await expect(page.locator("#tutor-ready")).toBeHidden();await expect(page.locator("#tutor-open")).not.toHaveAttribute("href",/.+/);await page.locator('.navlink[data-section="universe"]').click();await expect(page.locator('#universe a[href="./universe.html"]')).toBeVisible();});
+
+
+// Event Horizon V1.1: preserve V1 and test the approved separate workspace.
+const hybridUrl = "/03_KNOWLEDGE_GRAPH/event-horizon-v1-1.html";
+test("V1.1 groups resolve to existing workspace routes and V1 panels", async ({ page, request }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(hybridUrl);
+  const groups = ["overview", "learning", "universe", "library", "system"];
+  await expect(page.locator(".navlink")).toHaveCount(groups.length);
+  for (const group of groups) {
+    await page.locator('.navlink[href="#' + group + '"]').click();
+    await expect(page.locator("#" + group)).toBeVisible();
+    await expect(page.locator(".view:visible")).toHaveCount(1);
+    await expect(page.locator('.navlink[href="#' + group + '"]')).toHaveAttribute("aria-current", "page");
+  }
+  await page.goBack();
+  await expect(page.locator("#library")).toBeVisible();
+  const routes = await page.locator("a[href]").evaluateAll(links => [...new Set(links.map(a => a.href))]);
+  const prefix = "https://t7kpmjbbnp-byte.github.io/my-personal-learning-system/";
+  const local = routes.filter(href => href.startsWith(prefix));
+  expect(local.length).toBeGreaterThanOrEqual(12);
+  const pages = [...new Set(local.map(href => href.slice(prefix.length).split("#")[0]))];
+  for (const target of pages) {
+    const response = await request.get("/03_KNOWLEDGE_GRAPH/" + target);
+    expect(response.ok(), target).toBeTruthy();
+  }
+  for (const href of local.filter(href => href.includes("command-center.html#"))) {
+    const section = href.split("#")[1];
+    await page.goto("/03_KNOWLEDGE_GRAPH/command-center.html#" + section);
+    await expect(page.locator(".main")).toHaveAttribute("data-view", section);
+    await expect(page.locator("#" + section)).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+for (const width of [320, 390, 768, 1366]) {
+  test("V1.1 navigation and tutor remain usable at " + width + "px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.goto(hybridUrl);
+    for (const group of ["overview", "learning", "universe", "library", "system"]) {
+      await page.locator('.navlink[href="#' + group + '"]').click();
+      await expect(page.locator("#" + group)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    }
+    await page.locator("#theme").selectOption("blue");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "blue");
+    await page.locator("#eco").click();
+    await expect(page.locator("#eco")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#search").fill("kho cong cu");
+    await expect(page.locator("#search-results a[href$='repository-registry.html']")).toBeVisible();
+    await page.locator('.navlink[href="#learning"]').click();
+    await expect(page.locator("#prepare")).toBeDisabled();
+    await page.locator("#topic").fill("Ho ra máu");
+    await page.locator("#prepare").click();
+    await expect(page.locator("#ready")).toBeVisible();
+    const prompt = await page.locator("#prompt").inputValue();
+    expect(prompt).toContain("Ho ra máu");
+    expect(prompt).toContain("không tự tạo câu bù");
+    expect(new URL(await page.locator("#chatlink").getAttribute("href")).searchParams.get("q")).toBe(prompt);
+    await expect(page.locator("#tutor-status")).toContainText("chưa gửi");
+    await page.locator("#topic").fill("");
+    await expect(page.locator("#ready")).toBeHidden();
+    await expect(page.locator("#chatlink")).not.toHaveAttribute("href", /.+/);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("V1.1 M3 semantic roles, touch targets and focus continuity", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(hybridUrl);
+  await page.locator('#overview a.action[href="#learning"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#learning")).toBeVisible();
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(page).toHaveTitle(/Học tập/);
+  for (const theme of ["space", "blue", "aurora"]) {
+    await page.locator("#theme").selectOption(theme);
+    const audit = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      const lum = hex => {
+        const channels = hex.trim().slice(1).match(/../g).map(x => parseInt(x, 16) / 255);
+        return channels.map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+          .reduce((sum,c,i) => sum+c*[.2126,.7152,.0722][i],0);
+      };
+      const pairs = [["--text","--surface"],["--muted","--surface-2"],["--primary","--on-primary"],["--secondary","--surface-2"]];
+      const ratios = pairs.map(([a,b]) => {
+        const values = [lum(style.getPropertyValue(a)),lum(style.getPropertyValue(b))].sort((x,y)=>y-x);
+        return (values[0]+.05)/(values[1]+.05);
+      });
+      const targets = [...document.querySelectorAll(".navlink,.control,.action")].filter(e => e.getClientRects().length).map(e=>e.getBoundingClientRect());
+      return { ratios, targets: targets.map(r=>[r.width,r.height]) };
+    });
+    expect(audit.ratios.every(r=>r>=4.5), theme+" semantic text color pairs").toBeTruthy();
+    expect(audit.targets.every(([w,h])=>w>=48&&h>=48), theme+" priority controls").toBeTruthy();
+  }
+});
