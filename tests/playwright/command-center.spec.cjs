@@ -2,12 +2,24 @@ const { test, expect } = require("@playwright/test");
 
 const url = "/03_KNOWLEDGE_GRAPH/command-center.html";
 
+const workspaceGroup = view => ["launchpad","registry","products"].includes(view) ? "library" : ["agents","activity","performance","architecture","settings"].includes(view) ? "system" : view;
+async function openWorkspace(page, view) {
+  const group = workspaceGroup(view);
+  const primary = page.locator('.navlink[data-section="' + group + '"]');
+  if (!(await primary.isVisible())) await page.locator("#menu").click();
+  if (group === view) { await primary.click(); return; }
+  const secondary = page.locator('.subnavlink[data-section="' + view + '"]');
+  if (!(await secondary.isVisible())) await primary.click();
+  await secondary.click();
+}
+
+
 test("search and category filters keep the stage, selection and inspector in sync", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(url);
   await expect(page.locator("#countNodes")).not.toHaveText("—");
-  await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+  await openWorkspace(page,"architecture");
   await expect(page.locator("#architecture")).toHaveAttribute("open", "");
   await expect(page.locator('[data-stage="governance"]')).toHaveAttribute("aria-pressed", "true");
 
@@ -43,7 +55,7 @@ for (const width of [320, 390, 1366, 1920]) {
     await page.goto(url);
     if (width <= 850) await page.locator("#menu").click();
     await expect(page.getByRole("navigation", { name: "Điều hướng SÁCH TRỜI" })).toBeVisible();
-    await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+    await openWorkspace(page,"architecture");
     await expect(page.locator("#architecture")).toHaveAttribute("open", "");
     await expect(page.getByRole("link", { name: "Kho công cụ & repo" })).toBeVisible();
     await expect(page.locator("#search")).toBeVisible();
@@ -206,16 +218,17 @@ test("Glass Dock switches actual workspace panels, history and settings without 
   await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
   await expect(page.locator("#overview-shortcuts")).toBeVisible();
   const buttons=page.locator(".navlink");
-  await expect(buttons).toHaveCount(11);
+  await expect(buttons).toHaveCount(5);
   const views=[["learning","#learning-tools"],["universe","#universe"],["agents","#agents"],["registry","#registry"],["products","#products"],["launchpad","#launchpad"],["activity","#activity"],["performance","#performance"],["architecture","#architecture"],["settings","#settings"]];
   const initialCount=await page.locator("main section, main details").count();
   for(let round=0;round<2;round++){
     for(const [view,selector] of views){
-      await page.locator('.navlink[data-section="'+view+'"]').click();
+      await openWorkspace(page,view);
       await expect(page.locator("#overview")).toHaveAttribute("data-view",view);
       await expect(page.locator(selector)).toBeVisible();
-      await expect(page.locator('.navlink[aria-current="page"]')).toHaveCount(1);
-      await expect(page.locator('.navlink[data-section="'+view+'"]')).toHaveAttribute("aria-current","page");
+      await expect(page.locator('.navlink[aria-current]')).toHaveCount(1);
+      await expect(page.locator(`.navlink[data-section="${workspaceGroup(view)}"]`)).toHaveAttribute("aria-current",workspaceGroup(view)===view?"page":"location");
+      if(workspaceGroup(view)!==view)await expect(page.locator(`.subnavlink[data-section="${view}"]`)).toHaveAttribute("aria-current","page");
       await expect(page.locator("#overview-shortcuts")).toBeHidden();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }
@@ -240,7 +253,7 @@ test("Glass Dock switches actual workspace panels, history and settings without 
   await expect(page.locator("#option-learning")).toBeVisible();
   await expect(page.locator("#overview-shortcuts")).toHaveCSS("animation-name","none");
   await page.locator("#eco").click();
-  await page.locator('.navlink[data-section="products"]').click();
+  await openWorkspace(page,"products");
   await expect(page.locator("#products")).toBeVisible();
   await expect(page.locator("#learning")).toBeHidden();
   await expect(page.locator("#products")).toHaveCSS("animation-name","panel-in");
@@ -272,14 +285,14 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   await expect(learningButton).toBeFocused();
   await expect(page.locator("#docktoggle")).toHaveAttribute("aria-controls","side");
   await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
-  const button=page.locator('.navlink[data-section="agents"]');
+  const button=page.locator('.navlink[data-section="library"]');
   const lens=button.locator(".dock-lens");
   const before=await lens.boundingBox();
   const origin=await button.boundingBox();
   await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
   await expect(button).toHaveAttribute("data-magnified","true");
   await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeGreaterThan(1.6);
-  const adjacent=page.locator('.navlink[data-section="registry"]');
+  const adjacent=page.locator('.navlink[data-section="system"]');
   const adjacentMag=await adjacent.evaluate(el=>Number(el.style.getPropertyValue("--mag")));
   expect(adjacentMag).toBeGreaterThan(0);
   expect(adjacentMag).toBeLessThan(1);
@@ -303,10 +316,22 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   await page.setViewportSize({width:1920,height:1080});
   await page.screenshot({path:testInfo.outputPath("option3-overview-1920.png"),animations:"disabled"});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await button.hover();
+  await expect(button).toHaveAttribute("data-magnified","true");
+  await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeGreaterThan(1.6);
+  await page.screenshot({path:testInfo.outputPath("option3-magnified-1920.png"),animations:"disabled"});
+  await page.mouse.move(800,70);
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.locator("#menu").click();
   await button.click();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","launchpad");
+  await expect(page.locator("#launchpad")).toBeVisible();
+  await expect(page.locator('.navlink[data-section="library"]')).toHaveAttribute("aria-current","location");
+  await expect(page.locator('.subnavlink[data-section="launchpad"]')).toHaveAttribute("aria-current","page");
+  await page.locator("#menu").click();
+  await page.locator('.navlink[data-section="system"]').click();
   await expect(page.locator("#overview")).toHaveAttribute("data-view","agents");
   await expect(page.locator("#agents .agentlist")).toBeVisible();
   await expect(page.locator("#option-learning")).toBeHidden();
@@ -318,7 +343,7 @@ test("Real benchmark and registry charts support hover, pin and keyboard without
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.goto(url);
-  await page.locator('.navlink[data-section="performance"]').click();
+  await openWorkspace(page,"performance");
   const bars=page.locator(".perf-bar");
   await expect(bars).toHaveCount(4);
   await expect(page.locator("#perf-value")).toHaveText("132");
@@ -334,7 +359,7 @@ test("Real benchmark and registry charts support hover, pin and keyboard without
   await expect(page.locator("#perf-value")).toHaveText("92");
   await page.keyboard.press("Enter");
   await expect(bars.nth(3)).toHaveAttribute("aria-pressed","true");
-  await page.locator('.navlink[data-section="registry"]').click();
+  await openWorkspace(page,"registry");
   await expect(page.locator("#registry-donut")).toBeVisible();
   await expect(page.locator(".reg-arc")).toHaveCount(9);
   await expect(page.locator("#reg-value")).toHaveText("66");
@@ -375,7 +400,7 @@ test("Astryx foundation tokens preserve keyboard focus and dark themes without a
   await expect(page.locator('.navlink[data-section="universe"]')).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#universe")).toBeVisible();
-  await page.locator('.navlink[data-section="settings"]').click();
+  await openWorkspace(page,"settings");
   await expect(page.locator('#settings a[href*="meta/astryx/tree/"]')).toBeVisible();
   await expect(page.locator("#settings")).toHaveCSS("padding-top","16px");
   await page.setViewportSize({width:390,height:844});
@@ -481,5 +506,22 @@ test("V1.1 M3 semantic roles, touch targets and focus continuity", async ({ page
     });
     expect(audit.ratios.every(r=>r>=4.5), theme+" semantic text color pairs").toBeTruthy();
     expect(audit.targets.every(([w,h])=>w>=48&&h>=48), theme+" priority controls").toBeTruthy();
+  }
+});
+
+
+test("Unified workspace contextual returns resolve to original panels", async ({ page }) => {
+  for (const [file, section] of [
+    ["repository-registry.html", "registry"],
+    ["architecture.html", "architecture"],
+    ["knowledge-map.html", "universe"]
+  ]) {
+    await page.goto("/03_KNOWLEDGE_GRAPH/" + file);
+    const back = page.locator('a[href="./command-center.html#' + section + '"]');
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(new RegExp("command-center\\.html#" + section + "$"));
+    await expect(page.locator("#overview")).toHaveAttribute("data-view", section);
+    await expect(page.locator("#" + section)).toBeVisible();
   }
 });
