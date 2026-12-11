@@ -453,3 +453,33 @@ for (const width of [320, 390, 768, 1366]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("V1.1 M3 semantic roles, touch targets and focus continuity", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(hybridUrl);
+  await page.locator('#overview a.action[href="#learning"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#learning")).toBeVisible();
+  await expect(page.locator("#main")).toBeFocused();
+  await expect(page).toHaveTitle(/Học tập/);
+  for (const theme of ["space", "blue", "aurora"]) {
+    await page.locator("#theme").selectOption(theme);
+    const audit = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      const lum = hex => {
+        const channels = hex.trim().slice(1).match(/../g).map(x => parseInt(x, 16) / 255);
+        return channels.map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+          .reduce((sum,c,i) => sum+c*[.2126,.7152,.0722][i],0);
+      };
+      const pairs = [["--text","--surface"],["--muted","--surface-2"],["--primary","--on-primary"],["--secondary","--surface-2"]];
+      const ratios = pairs.map(([a,b]) => {
+        const values = [lum(style.getPropertyValue(a)),lum(style.getPropertyValue(b))].sort((x,y)=>y-x);
+        return (values[0]+.05)/(values[1]+.05);
+      });
+      const targets = [...document.querySelectorAll(".navlink,.control,.action")].filter(e => e.getClientRects().length).map(e=>e.getBoundingClientRect());
+      return { ratios, targets: targets.map(r=>[r.width,r.height]) };
+    });
+    expect(audit.ratios.every(r=>r>=4.5), theme+" semantic text color pairs").toBeTruthy();
+    expect(audit.targets.every(([w,h])=>w>=48&&h>=48), theme+" priority controls").toBeTruthy();
+  }
+});
