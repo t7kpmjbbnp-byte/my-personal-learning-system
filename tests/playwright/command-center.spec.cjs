@@ -189,13 +189,13 @@ test("Event Horizon launchpad exposes all 12 existing companion pages", async ({
   await page.locator("#results button").first().click();
   await expect(page.locator("#palette")).not.toBeVisible();
   await expect(page.locator("#launchpad")).toBeVisible();
-  await expect(page.locator('#launchpad a[href="./repository-registry.html"]')).toContainText("65 hồ sơ");
+  await expect(page.locator('#launchpad a[href="./repository-registry.html"]')).toContainText("66 hồ sơ");
   await expect(page.locator("#agents a.agent")).toHaveCount(6);
   await expect(page.locator("#agents a.agent").filter({hasText:"LangGraph"})).toHaveAttribute("href", /\/pull\/174$/);
   await expect(page.locator("#agents a.agent").filter({hasText:"REA Agents"})).toContainText("Đã đánh giá");
   await expect(page.locator("#agents a.agent").filter({hasText:"Codex"})).toContainText("Chưa xác nhận");
   await expect(page.locator(".notice")).toContainText("không phải giám sát live");
-  await expect(page.locator(".foot")).toContainText("60dc687");
+  await expect(page.locator(".foot")).toContainText("4fcbdb1");
 });
 
 test("Glass Dock switches actual workspace panels, history and settings without duplicate content", async ({ page }, testInfo) => {
@@ -310,5 +310,47 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   await expect(page.locator("#overview")).toHaveAttribute("data-view","agents");
   await expect(page.locator("#agents .agentlist")).toBeVisible();
   await expect(page.locator("#option-learning")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("Real benchmark and registry charts support hover, pin and keyboard without mutating totals", async ({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  await page.locator('.navlink[data-section="performance"]').click();
+  const bars=page.locator(".perf-bar");
+  await expect(bars).toHaveCount(4);
+  await expect(page.locator("#perf-value")).toHaveText("136");
+  await bars.nth(2).hover();
+  await expect(page.locator("#perf-value")).toHaveText("68");
+  await bars.nth(2).click();
+  await expect(bars.nth(2)).toHaveAttribute("aria-pressed","true");
+  await page.mouse.move(800,70);
+  await expect(page.locator("#perf-value")).toHaveText("68");
+  await bars.nth(2).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(bars.nth(3)).toBeFocused();
+  await expect(page.locator("#perf-value")).toHaveText("92");
+  await page.keyboard.press("Enter");
+  await expect(bars.nth(3)).toHaveAttribute("aria-pressed","true");
+  await page.locator('.navlink[data-section="registry"]').click();
+  await expect(page.locator("#registry-donut")).toBeVisible();
+  await expect(page.locator(".reg-arc")).toHaveCount(9);
+  await expect(page.locator("#reg-value")).toHaveText("66");
+  const choices=page.locator(".reg-choice");
+  const counts=await choices.evaluateAll(bs=>bs.map(b=>Number(b.dataset.count)));
+  expect(counts.reduce((a,b)=>a+b,0)).toBe(66);
+  const tested=choices.filter({hasText:"Đã kiểm thử"});
+  await tested.hover();
+  await expect(page.locator("#reg-value")).toHaveText("10");
+  await tested.click();
+  await expect(tested).toHaveAttribute("aria-pressed","true");
+  await page.mouse.move(800,70);
+  await expect(page.locator("#reg-value")).toHaveText("10");
+  await tested.click();
+  await expect(page.locator("#reg-value")).toHaveText("66");
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
