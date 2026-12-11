@@ -320,6 +320,12 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.locator("#menu").click();
   await button.click();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","launchpad");
+  await expect(page.locator("#launchpad")).toBeVisible();
+  await expect(page.locator('.navlink[data-section="library"]')).toHaveAttribute("aria-current","location");
+  await expect(page.locator('.subnavlink[data-section="launchpad"]')).toHaveAttribute("aria-current","page");
+  await page.locator("#menu").click();
+  await page.locator('.navlink[data-section="system"]').click();
   await expect(page.locator("#overview")).toHaveAttribute("data-view","agents");
   await expect(page.locator("#agents .agentlist")).toBeVisible();
   await expect(page.locator("#option-learning")).toBeHidden();
