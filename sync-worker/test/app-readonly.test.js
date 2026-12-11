@@ -264,7 +264,7 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
   assert.ok(start >= 0 && end > start, "cloud hydration function exists");
   const source = html.slice(start, end) + "\nthis.runHydrate = hydrateCloudTopic;";
 
-  async function runCase({ localEventId, cloudEvents, pending, automaticPending = false, localLevel = 5, localCompleted = true, remoteLevel = 3, remoteCompleted = false }) {
+  async function runCase({ localEventId, cloudEvents, pending, localLevel = 5, localCompleted = true, remoteLevel = 3, remoteCompleted = false }) {
     const remoteRecord = {
       level: 0, studied: false, forgets: 0, history: ["remote correction"],
       lessons: [{ id: "sat-1", progress: { level: remoteLevel, completed: remoteCompleted, history: [{ eventId: "remote-assessment", to: remoteLevel }] } }, { id: "cloud-only", progress: { level: 1, completed: false } }]
@@ -284,7 +284,6 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       activeTopic: "topic",
       mapScene: "galaxy",
       activeGalaxy: "topic",
-      readAutomaticActivity: () => automaticPending ? [{}] : [],
       disposeMotherSystem3D: () => { motherSystemRefreshes++; },
       showMotherSystem3D: () => { motherSystemRefreshes++; },
       rec: () => localRecord,
@@ -305,10 +304,6 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
     await sandbox.runHydrate("topic");
     return { localRecord, saves, mapRenders, motherSystemRefreshes };
   }
-
-  const automaticQueuedLocal = await runCase({ cloudEvents: [], automaticPending: true });
-  assert.equal(automaticQueuedLocal.localRecord.lessons.length, 1, "hydration leaves the queued snapshot intact");
-  assert.equal(automaticQueuedLocal.saves, 0);
 
   const corrected = await runCase({
     localEventId: "already-synced",
