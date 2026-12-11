@@ -539,12 +539,29 @@ test("Lobby and Universe return to contextual workspace without nesting pages", 
   await expect(page.locator("#learning")).toBeVisible();
   await openWorkspace(page, "universe");
   await page.locator('#universe a[href="./universe.html"]').click();
+  await expect(page).toHaveURL(/index\.html\?login=required$/);
+  // Isolated browser fixture only; all external requests are blocked above.
+  await page.evaluate(() => localStorage.setItem("sach_troi_session", "fixture-navigation-only"));
+  await page.goto("/03_KNOWLEDGE_GRAPH/universe.html");
   await expect(page).toHaveURL(/universe\.html$/);
   const back = page.locator('.toolbar a[href="./command-center.html#universe"]');
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("target", "_top");
   await expect(page.locator('.toolbar a[href="./index.html"]')).toHaveAttribute("target", "_top");
   await back.click();
+  await expect(page).toHaveURL(/command-center\.html#universe$/);
+  await expect(page.locator("#universe")).toBeVisible();
+  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
+  // Exercise the actual embedded document, without calling authentication APIs.
+  await page.evaluate(() => {
+    const frame = document.getElementById("cosmicMapFrame");
+    frame.hidden = false;
+    frame.src = "./universe.html?fromLobby=1";
+  });
+  const embedded = page.frameLocator("#cosmicMapFrame").locator('.toolbar a[href="./command-center.html#universe"]');
+  await expect(embedded).toBeVisible();
+  await embedded.focus();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/command-center\.html#universe$/);
   await expect(page.locator("#universe")).toBeVisible();
 });
