@@ -1,0 +1,386 @@
+const { test, expect } = require("@playwright/test");
+
+const url = "/03_KNOWLEDGE_GRAPH/command-center.html";
+
+test("search and category filters keep the stage, selection and inspector in sync", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto(url);
+  await expect(page.locator("#countNodes")).not.toHaveText("—");
+  await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+  await expect(page.locator("#architecture")).toHaveAttribute("open", "");
+  await expect(page.locator('[data-stage="governance"]')).toHaveAttribute("aria-pressed", "true");
+
+  await page.locator('[data-filter="content"]').click();
+  await expect(page.locator('[data-stage="intake"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".component.active")).toHaveCount(1);
+  const selected = await page.locator(".component.active b").innerText();
+  await expect(page.locator("#inspector h2")).toHaveText(selected);
+
+  await page.locator('[data-filter="all"]').click();
+  await page.locator("#search").fill("Socratic Tutor");
+  await expect(page.locator('[data-stage="governance"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-node="socratic"]')).toBeVisible();
+  await page.locator('[data-node="socratic"]').click();
+  await expect(page.locator("#inspector h2")).toHaveText("Socratic Tutor");
+  await expect(page.locator('[data-node="socratic"]')).toBeFocused();
+
+  await page.locator("#search").fill("zz-no-matching-component-zz");
+  await expect(page.locator(".component")).toHaveCount(0);
+  await expect(page.locator("#inspector h2")).toHaveCount(0);
+
+  await page.locator('[data-allnode="universe"]').click();
+  await expect(page.locator("#search")).toHaveValue("");
+  await expect(page.locator('[data-stage="experience"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-node="universe"]')).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
+
+for (const width of [320, 390, 1366, 1920]) {
+  test(`navigation remains usable without horizontal overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 1920 ? 1080 : 768 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url);
+    if (width <= 850) await page.locator("#menu").click();
+    await expect(page.getByRole("navigation", { name: "Điều hướng SÁCH TRỜI" })).toBeVisible();
+    await page.getByRole("button", { name: "Kiến trúc", exact: true }).click();
+    await expect(page.locator("#architecture")).toHaveAttribute("open", "");
+    await expect(page.getByRole("link", { name: "Kho công cụ & repo" })).toBeVisible();
+    await expect(page.locator("#search")).toBeVisible();
+    await page.locator('[data-stage="operations"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-stage="operations"]')).toBeFocused();
+    await expect(page.locator('[data-stage="operations"]')).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('[data-stage="operations"]')).toHaveCSS("transition-duration", "0s");
+  });
+}
+
+test("captures Command Center before/after browser evidence", async ({ browser, baseURL }, testInfo) => {
+  test.skip(!process.env.ST_WEB_BASE_SHA, "Run in the dedicated evidence step with the PR base SHA");
+  test.setTimeout(90000);
+  const fs = require("node:fs/promises");
+  const { execFileSync } = require("node:child_process");
+  const { gzipSync } = require("node:zlib");
+  const path = require("node:path");
+  const base = process.env.ST_WEB_BASE_SHA;
+  expect(base).toMatch(/^[0-9a-f]{40}$/);
+  const rel = "03_KNOWLEDGE_GRAPH/command-center.html";
+  const original = execFileSync("git", ["show", base + ":" + rel]);
+  const candidate = await fs.readFile(rel);
+  const temp = "03_KNOWLEDGE_GRAPH/.command-center-baseline-" + process.pid + ".html";
+  const samples = [];
+  const variants = [
+    { name: "base", route: "/" + temp, content: original },
+    { name: "candidate", route: url, content: candidate }
+  ];
+  const dims = [{ width: 1366, height: 768 }, { width: 390, height: 844 }];
+  await fs.writeFile(temp, original, { flag: "wx" });
+  try {
+    for (const viewport of dims) {
+      for (let repeat = 0; repeat < 3; repeat++) {
+        // Alternate order to reduce systematic warm-up bias.
+        for (const variant of repeat % 2 ? [...variants].reverse() : variants) {
+          const context = await browser.newContext({ viewport, reducedMotion: "reduce", baseURL });
+          try {
+            const page = await context.newPage();
+            const errors = [];
+            page.on("pageerror", e => errors.push(e.message));
+            await page.addInitScript(() => {
+              const m = window.__stLabMetrics = { lcp: null, cls: null, longTasks: null };
+              const supported = PerformanceObserver.supportedEntryTypes || [];
+              if (supported.includes("largest-contentful-paint")) {
+                new PerformanceObserver(list => { for (const e of list.getEntries()) m.lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+              }
+              if (supported.includes("layout-shift")) {
+                m.cls = 0;
+                new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) m.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+              }
+              if (supported.includes("longtask")) {
+                m.longTasks = 0;
+                new PerformanceObserver(list => { m.longTasks += list.getEntries().length; }).observe({ type: "longtask", buffered: true });
+              }
+            });
+            const response = await page.goto(variant.route, { waitUntil: "load" });
+            expect(response.ok()).toBe(true);
+            await expect(page.locator("#countNodes")).not.toHaveText("—");
+            await page.evaluate(() => document.fonts.ready);
+            // Fixed quiet observation window; these are lab observations, not field CWV.
+            await page.waitForTimeout(750);
+            const metrics = await page.evaluate(() => {
+              const n = performance.getEntriesByType("navigation")[0];
+              const resources = performance.getEntriesByType("resource");
+              return { ...window.__stLabMetrics, domContentLoadedMs: n.domContentLoadedEventEnd,
+                loadMs: n.loadEventEnd, documentTransferBytes: n.transferSize,
+                resourceTransferBytes: resources.reduce((total, r) => total + r.transferSize, 0),
+                resourceCount: resources.length, domNodes: document.querySelectorAll("*").length,
+                horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+                navigationVisible: !!document.querySelector(".links")?.getClientRects().length,
+                navigationAvailable: !!document.querySelector(".links")?.getClientRects().length || !!document.querySelector("#menu")?.getClientRects().length };
+            });
+            let jsHeapUsedBytes = null;
+            const cdp = await context.newCDPSession(page);
+            await cdp.send("Performance.enable");
+            const heap = await cdp.send("Performance.getMetrics");
+            jsHeapUsedBytes = heap.metrics.find(m => m.name === "JSHeapUsedSize")?.value ?? null;
+            await cdp.detach();
+            samples.push({ variant: variant.name, viewport, repeat: repeat + 1,
+              sourceBytes: variant.content.length, sourceGzipBytes: gzipSync(variant.content).length,
+              ...metrics, jsHeapUsedBytes, pageErrors: errors });
+            if (variant.name === "candidate") {
+              expect(errors).toEqual([]);
+              expect(metrics.horizontalOverflow).toBe(false);
+              expect(metrics.navigationAvailable).toBe(true);
+            }
+            if (repeat === 2) {
+              await page.screenshot({ path: testInfo.outputPath(variant.name + "-" + viewport.width + ".png"), fullPage: true, animations: "disabled" });
+              await page.screenshot({ path: testInfo.outputPath(variant.name + "-viewport-" + viewport.width + ".png"), animations: "disabled" });
+            }
+          } finally { await context.close(); }
+        }
+      }
+    }
+  } finally { await fs.unlink(temp); }
+  const evidence = { baseSha: base, candidateSha: process.env.ST_WEB_HEAD_SHA || null,
+    browser: browser.version(), node: process.version, platform: process.platform,
+    playwright: require("@playwright/test/package.json").version,
+    caveats: ["Local HTTP server on CI, fresh browser contexts, 750ms observation after load; no real device or network simulation", "LCP and CLS are initial lab observations, not field metrics; no INP claim", "JSHeapUsedSize is not browser RSS or GPU memory", "gzip is measured on the HTML source only; resource transfer is reported separately", "No timing pass/fail gate until a stable baseline exists"], samples };
+  const reportPath = testInfo.outputPath("command-center-evidence.json");
+  await fs.writeFile(reportPath, JSON.stringify(evidence, null, 2));
+  console.log("COMMAND_CENTER_EVIDENCE " + JSON.stringify(evidence));
+});
+
+test("Event Horizon theme, Eco and quick search work without changing learning data", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto(url);
+  await expect(page.locator("body")).toHaveAttribute("data-theme", "space");
+  await expect(page.locator(".orbitart svg")).toBeVisible();
+  for (const [name,theme] of [["Blue Singularity","blue"],["Violet Singularity","aurora"],["Event Horizon","space"]]) {
+    await page.getByRole("button",{name,exact:true}).click();
+    await expect(page.locator("body")).toHaveAttribute("data-theme",theme);
+  }
+  await page.locator("#eco").click();
+  await expect(page.locator("body")).toHaveClass(/\beco\b/);
+  await expect(page.locator("#eco")).toHaveAttribute("aria-pressed","true");
+  await page.locator("#quicksearch").click();
+  await expect(page.locator("#palette")).toBeVisible();
+  await page.locator("#query").fill("kien truc");
+  await page.locator("#results button").first().click();
+  await expect(page.locator("#palette")).not.toBeVisible();
+  await expect(page.locator("#architecture")).toHaveAttribute("open","");
+  await expect(page.locator("#search")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("Event Horizon launchpad exposes all 12 existing companion pages", async ({ page, request }) => {
+  await page.goto(url);
+  const links = page.locator("#launchpad a.launchitem");
+  await expect(links).toHaveCount(12);
+  const targets = await links.evaluateAll(nodes => nodes.map(a => a.href));
+  expect(new Set(targets).size).toBe(12);
+  for (const target of targets) {
+    expect(new URL(target).origin).toBe(new URL(page.url()).origin);
+    const response = await request.get(target);
+    expect(response.ok(), target).toBe(true);
+  }
+  await page.locator("#quicksearch").click();
+  await page.locator("#query").fill("OCR");
+  await page.locator("#results button").first().click();
+  await expect(page.locator("#palette")).not.toBeVisible();
+  await expect(page.locator("#launchpad")).toBeVisible();
+  await expect(page.locator('#launchpad a[href="./repository-registry.html"]')).toContainText("66 hồ sơ");
+  await expect(page.locator("#agents a.agent")).toHaveCount(6);
+  await expect(page.locator("#agents a.agent").filter({hasText:"LangGraph"})).toHaveAttribute("href", /\/pull\/174$/);
+  await expect(page.locator("#agents a.agent").filter({hasText:"REA Agents"})).toContainText("Đã đánh giá");
+  await expect(page.locator("#agents a.agent").filter({hasText:"Codex"})).toContainText("Chưa xác nhận");
+  await expect(page.locator(".notice")).toContainText("không phải giám sát live");
+  await expect(page.locator(".foot")).toContainText("4dfc1e8");
+});
+
+test("Glass Dock switches actual workspace panels, history and settings without duplicate content", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width:1366, height:768 });
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
+  await expect(page.locator("#overview-shortcuts")).toBeVisible();
+  const buttons=page.locator(".navlink");
+  await expect(buttons).toHaveCount(11);
+  const views=[["learning","#learning-tools"],["universe","#universe"],["agents","#agents"],["registry","#registry"],["products","#products"],["launchpad","#launchpad"],["activity","#activity"],["performance","#performance"],["architecture","#architecture"],["settings","#settings"]];
+  const initialCount=await page.locator("main section, main details").count();
+  for(let round=0;round<2;round++){
+    for(const [view,selector] of views){
+      await page.locator('.navlink[data-section="'+view+'"]').click();
+      await expect(page.locator("#overview")).toHaveAttribute("data-view",view);
+      await expect(page.locator(selector)).toBeVisible();
+      await expect(page.locator('.navlink[aria-current="page"]')).toHaveCount(1);
+      await expect(page.locator('.navlink[data-section="'+view+'"]')).toHaveAttribute("aria-current","page");
+      await expect(page.locator("#overview-shortcuts")).toBeHidden();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+  }
+  expect(await page.locator("main section, main details").count()).toBe(initialCount);
+  await page.goBack();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","architecture");
+  await page.goForward();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","settings");
+  await page.locator("#docktoggle").click();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-expanded","true");
+  await expect(page.locator("body")).toHaveClass(/\bdock-expanded\b/);
+  await page.locator("#settings-dock").click();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-expanded","false");
+  await page.locator("#settings-eco").click();
+  await expect(page.locator("#eco")).toHaveAttribute("aria-pressed","true");
+  await page.locator('.navlink[data-section="overview"]').focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#overview-shortcuts")).toBeVisible();
+  await expect(page.locator("#agents")).toBeVisible();
+  await expect(page.locator("#agents .ai-overview")).toBeVisible();
+  await expect(page.locator("#option-learning")).toBeVisible();
+  await expect(page.locator("#overview-shortcuts")).toHaveCSS("animation-name","none");
+  await page.locator("#eco").click();
+  await page.locator('.navlink[data-section="products"]').click();
+  await expect(page.locator("#products")).toBeVisible();
+  await expect(page.locator("#learning")).toBeHidden();
+  await expect(page.locator("#products")).toHaveCSS("animation-name","panel-in");
+  await page.screenshot({path:testInfo.outputPath("dock-products-1366.png"),animations:"disabled"});
+  await page.locator('.navlink[data-section="overview"]').click();
+  await page.screenshot({path:testInfo.outputPath("dock-overview-1366.png"),animations:"disabled"});
+  await page.setViewportSize({width:1920,height:1080});
+  await page.screenshot({path:testInfo.outputPath("dock-overview-1920.png"),animations:"disabled"});
+  expect(errors).toEqual([]);
+});
+
+test("Option 3 split overview and Liquid Glass magnification are functional and reversible", async ({ page }, testInfo) => {
+  await page.setViewportSize({width:1366,height:768});
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const errors=[];
+  page.on("pageerror", e=>errors.push(e.message));
+  await page.goto(url);
+  await expect(page.locator("#option-learning")).toBeVisible();
+  await expect(page.locator("#option-universe")).toBeVisible();
+  await expect(page.locator("#option-tutor")).toBeVisible();
+  const hero=await page.locator("#learning").boundingBox();
+  const learning=await page.locator("#option-learning").boundingBox();
+  expect(learning.x).toBeGreaterThan(hero.x+hero.width-1);
+  const learningButton=page.locator('.navlink[data-section="learning"]');
+  await learningButton.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('.navlink[data-section="universe"]')).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(learningButton).toBeFocused();
+  await expect(page.locator("#docktoggle")).toHaveAttribute("aria-controls","side");
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","overview");
+  const button=page.locator('.navlink[data-section="agents"]');
+  const lens=button.locator(".dock-lens");
+  const before=await lens.boundingBox();
+  const origin=await button.boundingBox();
+  await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
+  await expect(button).toHaveAttribute("data-magnified","true");
+  await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeGreaterThan(1.6);
+  const adjacent=page.locator('.navlink[data-section="registry"]');
+  const adjacentMag=await adjacent.evaluate(el=>Number(el.style.getPropertyValue("--mag")));
+  expect(adjacentMag).toBeGreaterThan(0);
+  expect(adjacentMag).toBeLessThan(1);
+  await expect.poll(async()=>Math.abs(parseFloat(await adjacent.evaluate(el=>el.style.getPropertyValue("--mag-shift"))))).toBeGreaterThan(0);
+  const after=await button.boundingBox();
+  expect(Math.abs(after.y-origin.y)).toBeLessThan(1);
+  expect(Math.abs(after.height-origin.height)).toBeLessThan(1);
+  await page.screenshot({path:testInfo.outputPath("option3-magnified-1366.png"),animations:"disabled"});
+  await page.mouse.move(800,70);
+  await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeLessThan(1.02);
+  await page.screenshot({path:testInfo.outputPath("option3-overview-1366.png"),animations:"disabled"});
+  await page.locator("#eco").click();
+  await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
+  await expect(button).not.toHaveAttribute("data-magnified","true");
+  await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeLessThan(1.02);
+  await page.locator("#eco").click();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.mouse.move(origin.x+origin.width/2,origin.y+origin.height/2);
+  await expect(button).not.toHaveAttribute("data-magnified","true");
+  await expect(lens).toHaveCSS("transform","none");
+  await page.setViewportSize({width:1920,height:1080});
+  await page.screenshot({path:testInfo.outputPath("option3-overview-1920.png"),animations:"disabled"});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator("#menu").click();
+  await button.click();
+  await expect(page.locator("#overview")).toHaveAttribute("data-view","agents");
+  await expect(page.locator("#agents .agentlist")).toBeVisible();
+  await expect(page.locator("#option-learning")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("Real benchmark and registry charts support hover, pin and keyboard without mutating totals", async ({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  await page.locator('.navlink[data-section="performance"]').click();
+  const bars=page.locator(".perf-bar");
+  await expect(bars).toHaveCount(4);
+  await expect(page.locator("#perf-value")).toHaveText("132");
+  await bars.nth(2).hover();
+  await expect(page.locator("#perf-value")).toHaveText("64");
+  await bars.nth(2).click();
+  await expect(bars.nth(2)).toHaveAttribute("aria-pressed","true");
+  await page.mouse.move(800,70);
+  await expect(page.locator("#perf-value")).toHaveText("64");
+  await bars.nth(2).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(bars.nth(3)).toBeFocused();
+  await expect(page.locator("#perf-value")).toHaveText("92");
+  await page.keyboard.press("Enter");
+  await expect(bars.nth(3)).toHaveAttribute("aria-pressed","true");
+  await page.locator('.navlink[data-section="registry"]').click();
+  await expect(page.locator("#registry-donut")).toBeVisible();
+  await expect(page.locator(".reg-arc")).toHaveCount(9);
+  await expect(page.locator("#reg-value")).toHaveText("66");
+  const choices=page.locator(".reg-choice");
+  const counts=await choices.evaluateAll(bs=>bs.map(b=>Number(b.dataset.count)));
+  expect(counts.reduce((a,b)=>a+b,0)).toBe(66);
+  const tested=choices.filter({hasText:"Đã kiểm thử"});
+  await tested.hover();
+  await expect(page.locator("#reg-value")).toHaveText("10");
+  await tested.click();
+  await expect(tested).toHaveAttribute("aria-pressed","true");
+  await page.mouse.move(800,70);
+  await expect(page.locator("#reg-value")).toHaveText("10");
+  await tested.click();
+  await expect(page.locator("#reg-value")).toHaveText("66");
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("Astryx foundation tokens preserve keyboard focus and dark themes without a framework", async ({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto(url);
+  const nav=page.locator('.navlink[data-section="learning"]');
+  for(const theme of ["space","blue","aurora"]){
+    await page.locator('.themebtn[data-theme="'+theme+'"]').click();
+    await page.keyboard.press("Tab");
+    await nav.focus();
+    await expect(nav).toBeFocused();
+    await expect(nav).toHaveCSS("outline-width","2px");
+    await expect(nav).toHaveCSS("outline-style","solid");
+    await expect(nav).toHaveCSS("outline-offset","-4px");
+    const actual=await nav.evaluate(el=>getComputedStyle(el).outlineColor);
+    const expected=await nav.evaluate(el=>{const t=document.createElement("span");t.style.color="var(--accent)";el.append(t);const v=getComputedStyle(t).color;t.remove();return v});
+    expect(actual).toBe(expected);
+  }
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('.navlink[data-section="universe"]')).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#universe")).toBeVisible();
+  await page.locator('.navlink[data-section="settings"]').click();
+  await expect(page.locator('#settings a[href*="meta/astryx/tree/"]')).toBeVisible();
+  await expect(page.locator("#settings")).toHaveCSS("padding-top","16px");
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator("#settings")).toHaveCSS("padding-top","12px");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test("Mastery scale and real tutor handoff preserve source and do not claim saved progress",async({page})=>{await page.goto(url);await expect(page.locator(".level-scale span")).toHaveCount(6);await expect(page.locator(".level-scale span").last()).toHaveText("5");await page.locator('#option-tutor [data-jump="learning"]').click();await expect(page.locator("#tutor-composer")).toBeVisible();await expect(page.locator("#tutor-prepare")).toBeDisabled();await page.locator("#tutor-topic").fill("Ho ra máu");await expect(page.locator("#tutor-prepare")).toBeEnabled();await page.locator("#tutor-prepare").click();await expect(page.locator("#tutor-ready")).toBeVisible();const prompt=await page.locator("#tutor-prompt").inputValue();expect(prompt).toContain("Ho ra máu");expect(prompt).toContain("không tự tạo câu bù");expect(new URL(await page.locator("#tutor-open").getAttribute("href")).searchParams.get("q")).toBe(prompt);await expect(page.locator("#tutor-status")).toContainText("chưa gửi");await page.locator("#tutor-topic").fill("");await expect(page.locator("#tutor-ready")).toBeHidden();await expect(page.locator("#tutor-open")).not.toHaveAttribute("href",/.+/);await page.locator('.navlink[data-section="universe"]').click();await expect(page.locator('#universe a[href="./universe.html"]')).toBeVisible();});
