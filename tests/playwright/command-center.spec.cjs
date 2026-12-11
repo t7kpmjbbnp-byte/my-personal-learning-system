@@ -185,4 +185,11 @@ test("Event Horizon launchpad exposes all 12 existing companion pages", async ({
   await page.locator("#results button").first().click();
   await expect(page.locator("#palette")).not.toBeVisible();
   await expect(page.locator("#launchpad")).toBeVisible();
+  await expect(page.locator('#launchpad a[href="./repository-registry.html"]')).toContainText("65 hồ sơ");
+  await expect(page.locator("#agents a.agent")).toHaveCount(6);
+  await expect(page.locator("#agents a.agent").filter({hasText:"LangGraph"})).toHaveAttribute("href", /\/pull\/174$/);
+  await expect(page.locator("#agents a.agent").filter({hasText:"REA Agents"})).toContainText("Đã đánh giá");
+  await expect(page.locator("#agents a.agent").filter({hasText:"Codex"})).toContainText("Chưa xác nhận");
+  await expect(page.locator(".notice")).toContainText("không phải giám sát live");
+  await expect(page.locator(".foot")).toContainText("60dc687");
 });
