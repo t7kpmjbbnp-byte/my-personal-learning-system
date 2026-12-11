@@ -29,6 +29,7 @@ body.cosmic-login-open{overflow:hidden;background:#050b16;color:#eaf4ff;font:15p
 #cosmicDevicesPanel{width:min(92vw,520px);max-height:45vh;overflow:auto;padding:14px;border:1px solid #34516c;border-radius:12px;background:#06111d;color:#e8f4ff;text-align:left}
 [hidden]{display:none!important}
 @media(max-width:640px){.cosmic-login-content{padding:18px}.cosmic-login-logout{right:12px;top:calc(env(safe-area-inset-top) + 10px)}}
+.workspace-return{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #8bdcff77;border-radius:12px;background:#071827dd;color:#eaf4ff;text-decoration:none;font:700 13px system-ui,sans-serif}.workspace-return:focus-visible{outline:2px solid #e7fbff;outline-offset:3px}
 </style>
 <style id="cosmic-fullscreen-control">
 .cosmic-fullscreen-toggle{position:fixed!important;right:max(22px,env(safe-area-inset-right) + 14px)!important;top:max(20px,env(safe-area-inset-top) + 12px)!important;z-index:99999!important;display:inline-flex!important;align-items:center;justify-content:center;min-height:46px;padding:0 18px!important;border:1px solid #c5f1ff!important;border-radius:14px!important;background:linear-gradient(135deg,#153b60f2,#07182df5)!important;color:#f2fcff!important;font:800 12px/1 system-ui,sans-serif!important;letter-spacing:.09em!important;text-shadow:0 1px 8px #000!important;box-shadow:0 0 0 3px #70d7ff22,0 8px 30px #0009,0 0 28px #45c7ff77!important;backdrop-filter:blur(14px);cursor:pointer;pointer-events:auto!important;visibility:visible!important;opacity:1!important}
@@ -51,6 +52,7 @@ body.cosmic-login-open{overflow:hidden;background:#050b16;color:#eaf4ff;font:15p
     <span>MỞ SÁCH TRỜI</span>
    </button>
   </div>
+  <a class="workspace-return" href="./command-center.html#learning">Trung tâm điều hành ↗</a>
   <div class="cosmic-login-status" id="cosmicLoginStatus" role="status" aria-live="polite"></div>
   <button class="cosmic-login-logout" id="cosmicLogoutButton" type="button">Đăng xuất khỏi thiết bị này</button>
   <button id="cosmicDevicesButton" type="button" hidden style="margin:10px auto 0;border:1px solid #547b9e;border-radius:10px;padding:8px 12px;background:#071827;color:#dcefff;cursor:pointer">Quản lý thiết bị đăng nhập</button>
