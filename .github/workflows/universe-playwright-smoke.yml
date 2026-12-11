@@ -35,9 +35,9 @@ jobs:
           npm install --no-save @playwright/test
           npx playwright install --with-deps chromium webkit
       - name: Run desktop and mobile universe smoke tests
-        run: npx playwright test --config=playwright.config.cjs
+        run: npx playwright test --config=playwright.config.cjs --output=test-results/chromium-smoke
       - name: Run OCR tests in iPhone-sized WebKit emulation
-        run: npx playwright test --config=playwright.iphone-webkit.config.cjs
+        run: npx playwright test --config=playwright.iphone-webkit.config.cjs --output=test-results/webkit-smoke
       - name: Capture Command Center comparative browser evidence
         env:
           ST_WEB_BASE_SHA: ${{ github.event.pull_request.base.sha }}

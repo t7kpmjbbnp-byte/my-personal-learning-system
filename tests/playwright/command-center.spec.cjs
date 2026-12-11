@@ -316,6 +316,12 @@ test("Option 3 split overview and Liquid Glass magnification are functional and 
   await page.setViewportSize({width:1920,height:1080});
   await page.screenshot({path:testInfo.outputPath("option3-overview-1920.png"),animations:"disabled"});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await button.hover();
+  await expect(button).toHaveAttribute("data-magnified","true");
+  await expect.poll(async()=> (await lens.boundingBox()).width/before.width).toBeGreaterThan(1.6);
+  await page.screenshot({path:testInfo.outputPath("option3-magnified-1920.png"),animations:"disabled"});
+  await page.mouse.move(800,70);
   await page.setViewportSize({width:390,height:844});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.locator("#menu").click();
