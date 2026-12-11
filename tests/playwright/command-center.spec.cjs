@@ -354,3 +354,31 @@ test("Real benchmark and registry charts support hover, pin and keyboard without
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("Astryx foundation tokens preserve keyboard focus and dark themes without a framework", async ({page})=>{
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto(url);
+  const nav=page.locator('.navlink[data-section="learning"]');
+  for(const theme of ["space","blue","aurora"]){
+    await page.locator('.themebtn[data-theme="'+theme+'"]').click();
+    await page.keyboard.press("Tab");
+    await nav.focus();
+    await expect(nav).toBeFocused();
+    await expect(nav).toHaveCSS("outline-width","2px");
+    await expect(nav).toHaveCSS("outline-style","solid");
+    await expect(nav).toHaveCSS("outline-offset","-4px");
+    const actual=await nav.evaluate(el=>getComputedStyle(el).outlineColor);
+    const expected=await nav.evaluate(el=>{const t=document.createElement("span");t.style.color="var(--accent)";el.append(t);const v=getComputedStyle(t).color;t.remove();return v});
+    expect(actual).toBe(expected);
+  }
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('.navlink[data-section="universe"]')).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#universe")).toBeVisible();
+  await page.locator('.navlink[data-section="settings"]').click();
+  await expect(page.locator('#settings a[href*="meta/astryx/tree/"]')).toBeVisible();
+  await expect(page.locator("#settings")).toHaveCSS("padding-top","16px");
+  await page.setViewportSize({width:390,height:844});
+  await expect(page.locator("#settings")).toHaveCSS("padding-top","12px");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
