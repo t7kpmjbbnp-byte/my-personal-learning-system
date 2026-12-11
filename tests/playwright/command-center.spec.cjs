@@ -526,12 +526,37 @@ test("Unified workspace contextual returns resolve to original panels", async ({
   }
 });
 
-test("Lobby and Universe return to contextual workspace without nesting pages", async ({ page, baseURL }) => {
+const lobbyUrl = "/03_KNOWLEDGE_GRAPH/index.html";
+const universeUrl = "/03_KNOWLEDGE_GRAPH/universe.html";
+const fixtureToken = "fixture-navigation-only";
+const workerOrigin = "https://sach-troi-sync.h4grph4ms2.workers.dev";
+
+async function stubWorkspaceRequests(page, baseURL, { eventsStatus = 200 } = {}) {
   const origin = new URL(baseURL).origin;
-  await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const requestUrl = new URL(request.url());
+    if (requestUrl.origin === origin) return route.continue();
+    if (requestUrl.origin !== workerOrigin || request.method() !== "GET" ||
+        request.headers().authorization !== "Bearer " + fixtureToken) {
+      return route.abort();
+    }
+    if (requestUrl.href === workerOrigin + "/v1/states") {
+      return route.fulfill({ json: { states: [] } });
+    }
+    if (requestUrl.href === workerOrigin + "/v1/events?topicId=__SACH_TROI_AUTH_CHECK__") {
+      return route.fulfill({
+        status: eventsStatus,
+        json: eventsStatus === 401 ? { error: "unauthorized" } : { events: [] }
+      });
+    }
+    return route.abort();
+  });
+}
+
+test("Lobby returns to learning and Universe redirects without a session", async ({ page, baseURL }) => {
+  await stubWorkspaceRequests(page, baseURL);
+  await page.goto(lobbyUrl);
   await expect(page.locator("#cosmicLoginButton")).toBeVisible();
   await expect(page.locator("#ownerLoginDialog")).toBeHidden();
   await page.locator('.workspace-return[href="./command-center.html#learning"]').click();
@@ -540,28 +565,57 @@ test("Lobby and Universe return to contextual workspace without nesting pages", 
   await openWorkspace(page, "universe");
   await page.locator('#universe a[href="./universe.html"]').click();
   await expect(page).toHaveURL(/index\.html\?login=required$/);
-  // Isolated browser fixture only; all external requests are blocked above.
-  await page.evaluate(() => localStorage.setItem("sach_troi_session", "fixture-navigation-only"));
-  await page.goto("/03_KNOWLEDGE_GRAPH/universe.html");
+});
+
+test("Authenticated Universe returns from the page and the Lobby iframe", async ({ page, baseURL }) => {
+  await stubWorkspaceRequests(page, baseURL);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(lobbyUrl);
+  await page.evaluate(token => localStorage.setItem("sach_troi_session", token), fixtureToken);
+  await page.goto(universeUrl);
   await expect(page).toHaveURL(/universe\.html$/);
-  const back = page.locator('.toolbar a[href="./command-center.html#universe"]');
+  const returnLink = '.toolbar a[href="./command-center.html#universe"]';
+  const back = page.locator(returnLink);
   await expect(back).toBeVisible();
   await expect(back).toHaveAttribute("target", "_top");
   await expect(page.locator('.toolbar a[href="./index.html"]')).toHaveAttribute("target", "_top");
   await back.click();
   await expect(page).toHaveURL(/command-center\.html#universe$/);
   await expect(page.locator("#universe")).toBeVisible();
-  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
-  // Exercise the actual embedded document, without calling authentication APIs.
-  await page.evaluate(() => {
-    const frame = document.getElementById("cosmicMapFrame");
-    frame.hidden = false;
-    frame.src = "./universe.html?fromLobby=1";
-  });
-  const embedded = page.frameLocator("#cosmicMapFrame").locator('.toolbar a[href="./command-center.html#universe"]');
+
+  await page.goto(lobbyUrl);
+  const openMap = page.getByRole("button", { name: "Mở bản đồ SÁCH TRỜI", exact: true });
+  await expect(openMap).toBeEnabled();
+  await openMap.click();
+  await expect(page.locator(".cosmic-login-content")).toHaveClass(/\bmap-ready\b/);
+  const frame = page.frameLocator("#cosmicMapFrame");
+  const view = frame.locator("#universeView");
+  await expect(view).toBeVisible();
+  expect(await view.evaluate(element => element.ownerDocument.URL)).toBe(
+    new URL(universeUrl + "?fromLobby=1", baseURL).href
+  );
+  const embedded = frame.locator(returnLink);
   await expect(embedded).toBeVisible();
   await embedded.focus();
+  await expect(embedded).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/command-center\.html#universe$/);
   await expect(page.locator("#universe")).toBeVisible();
+});
+
+test("Lobby clears a session rejected with 401 and opens login on click", async ({ page, baseURL }) => {
+  await stubWorkspaceRequests(page, baseURL, { eventsStatus: 401 });
+  await page.goto(lobbyUrl);
+  await page.evaluate(token => localStorage.setItem("sach_troi_session", token), fixtureToken);
+  const rejectedSession = page.waitForResponse(workerOrigin + "/v1/events?topicId=__SACH_TROI_AUTH_CHECK__");
+  await page.reload();
+  expect((await rejectedSession).status()).toBe(401);
+  await expect(page.locator("#cosmicLoginStatus")).toContainText("PHIÊN ĐĂNG NHẬP HẾT HẠN");
+  expect(await page.evaluate(() => localStorage.getItem("sach_troi_session"))).toBeNull();
+  await page.getByRole("button", { name: "Mở SÁCH TRỜI", exact: true }).click();
+  await expect(page.locator("#ownerLoginDialog")).toBeVisible();
+  const iframe = page.locator("#cosmicMapFrame");
+  await expect(iframe).toBeHidden();
+  await expect(iframe).not.toHaveAttribute("src");
 });
