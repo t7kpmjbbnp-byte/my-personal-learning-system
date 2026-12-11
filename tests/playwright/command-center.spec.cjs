@@ -525,3 +525,26 @@ test("Unified workspace contextual returns resolve to original panels", async ({
     await expect(page.locator("#" + section)).toBeVisible();
   }
 });
+
+test("Lobby and Universe return to contextual workspace without nesting pages", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/03_KNOWLEDGE_GRAPH/index.html");
+  await expect(page.locator("#cosmicLoginButton")).toBeVisible();
+  await expect(page.locator("#ownerLoginDialog")).toBeHidden();
+  await page.locator('.workspace-return[href="./command-center.html#learning"]').click();
+  await expect(page).toHaveURL(/command-center\.html#learning$/);
+  await expect(page.locator("#learning")).toBeVisible();
+  await openWorkspace(page, "universe");
+  await page.locator('#universe a[href="./universe.html"]').click();
+  await expect(page).toHaveURL(/universe\.html$/);
+  const back = page.locator('.toolbar a[href="./command-center.html#universe"]');
+  await expect(back).toBeVisible();
+  await expect(back).toHaveAttribute("target", "_top");
+  await expect(page.locator('.toolbar a[href="./index.html"]')).toHaveAttribute("target", "_top");
+  await back.click();
+  await expect(page).toHaveURL(/command-center\.html#universe$/);
+  await expect(page.locator("#universe")).toBeVisible();
+});
