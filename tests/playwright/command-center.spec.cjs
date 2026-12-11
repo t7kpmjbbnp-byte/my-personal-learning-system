@@ -195,7 +195,7 @@ test("Event Horizon launchpad exposes all 12 existing companion pages", async ({
   await expect(page.locator("#agents a.agent").filter({hasText:"REA Agents"})).toContainText("Đã đánh giá");
   await expect(page.locator("#agents a.agent").filter({hasText:"Codex"})).toContainText("Chưa xác nhận");
   await expect(page.locator(".notice")).toContainText("không phải giám sát live");
-  await expect(page.locator(".foot")).toContainText("4fcbdb1");
+  await expect(page.locator(".foot")).toContainText("4dfc1e8");
 });
 
 test("Glass Dock switches actual workspace panels, history and settings without duplicate content", async ({ page }, testInfo) => {
@@ -321,13 +321,13 @@ test("Real benchmark and registry charts support hover, pin and keyboard without
   await page.locator('.navlink[data-section="performance"]').click();
   const bars=page.locator(".perf-bar");
   await expect(bars).toHaveCount(4);
-  await expect(page.locator("#perf-value")).toHaveText("136");
+  await expect(page.locator("#perf-value")).toHaveText("132");
   await bars.nth(2).hover();
-  await expect(page.locator("#perf-value")).toHaveText("68");
+  await expect(page.locator("#perf-value")).toHaveText("64");
   await bars.nth(2).click();
   await expect(bars.nth(2)).toHaveAttribute("aria-pressed","true");
   await page.mouse.move(800,70);
-  await expect(page.locator("#perf-value")).toHaveText("68");
+  await expect(page.locator("#perf-value")).toHaveText("64");
   await bars.nth(2).focus();
   await page.keyboard.press("ArrowRight");
   await expect(bars.nth(3)).toBeFocused();
@@ -382,3 +382,5 @@ test("Astryx foundation tokens preserve keyboard focus and dark themes without a
   await expect(page.locator("#settings")).toHaveCSS("padding-top","12px");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test("Mastery scale and real tutor handoff preserve source and do not claim saved progress",async({page})=>{await page.goto(url);await expect(page.locator(".level-scale span")).toHaveCount(6);await expect(page.locator(".level-scale span").last()).toHaveText("5");await page.locator('#option-tutor [data-jump="learning"]').click();await expect(page.locator("#tutor-composer")).toBeVisible();await expect(page.locator("#tutor-prepare")).toBeDisabled();await page.locator("#tutor-topic").fill("Ho ra máu");await expect(page.locator("#tutor-prepare")).toBeEnabled();await page.locator("#tutor-prepare").click();await expect(page.locator("#tutor-ready")).toBeVisible();const prompt=await page.locator("#tutor-prompt").inputValue();expect(prompt).toContain("Ho ra máu");expect(prompt).toContain("không tự tạo câu bù");expect(new URL(await page.locator("#tutor-open").getAttribute("href")).searchParams.get("q")).toBe(prompt);await expect(page.locator("#tutor-status")).toContainText("chưa gửi");await page.locator("#tutor-topic").fill("");await expect(page.locator("#tutor-ready")).toBeHidden();await expect(page.locator("#tutor-open")).not.toHaveAttribute("href",/.+/);await page.locator('.navlink[data-section="universe"]').click();await expect(page.locator('#universe a[href="./universe.html"]')).toBeVisible();});
