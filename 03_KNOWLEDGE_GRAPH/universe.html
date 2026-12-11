@@ -412,6 +412,8 @@ async function getCloudStates(){
 }
 async function hydrateCloudTopic(topicId){
  if(!syncAccessToken)return {loaded:0};
+ // Keep the local snapshot stable while automatic sync owns this topic.
+ if(readAutomaticActivity(topicId).length)return {loaded:0};
  const [stateResponse,cloudEvents]=await Promise.all([
   fetch(SYNC_API+"/v1/state?topicId="+encodeURIComponent(topicId),{headers:{Authorization:"Bearer "+syncAccessToken},cache:"no-store"}),
   getCloudActivityEvents(topicId)
@@ -420,6 +422,7 @@ async function hydrateCloudTopic(topicId){
  if(stateResponse.status===401)throw new Error("Phiên đăng nhập hết hạn");
  if(!stateResponse.ok)throw new Error(stateData.error||("HTTP "+stateResponse.status));
  if(stateData.state?.payloadValid===false)throw new Error("Payload Topic State không hợp lệ; đã dừng nạp lịch sử.");
+ if(readAutomaticActivity(topicId).length)return {loaded:0};
  const remoteRecord=stateData.state?.payload?.appRecord;
  const previousRecord=state.topics[topicId]===undefined?undefined:JSON.parse(JSON.stringify(state.topics[topicId]));
  const current=rec(topicId);
@@ -627,10 +630,13 @@ async function retryPendingActivityQueue(trigger="startup",excludedTopics=new Se
  return pendingActivityRetryPromise;
 }
 async function autoSyncSatelliteAssessment(id,record,previousRecord,summary="kết quả đánh giá"){
- if(!syncAccessToken){const cloudStatus=$("cloudSyncStatus");if(cloudStatus)cloudStatus.textContent="Cloud: sự kiện đã lưu trên thiết bị · đăng nhập và nhấn Đồng bộ tiến trình để lưu lên Notion.";return {synced:false,reason:"Chưa đăng nhập Cloud trên thiết bị này."};}
  const status=$("satellitePromptStatus"),cloudStatus=$("cloudSyncStatus");
  try{
   pushAutomaticActivity(id,record,previousRecord);
+  if(!syncAccessToken){
+   if(cloudStatus)cloudStatus.textContent="Cloud: sự kiện đang chờ tự đồng bộ sau khi đăng nhập.";
+   return {synced:false,reason:"Chưa đăng nhập Cloud trên thiết bị này."};
+  }
   const result=await drainAutomaticActivity(id);
   if(!result.synced)throw new Error(result.reason);
   if(status)status.textContent="Đã tự đồng bộ "+summary+" lên Notion · Revision "+result.revision;
