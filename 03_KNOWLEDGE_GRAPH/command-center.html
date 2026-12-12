@@ -253,7 +253,18 @@ subButtons.forEach(b=>b.onclick=()=>jump(b.dataset.section));navButtons.forEach(
     field.scrollIntoView({block:'center',behavior:document.body.classList.contains('eco')||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
 });
-window.addEventListener('pageswap',e=>{if(document.body.classList.contains('eco'))e.viewTransition?.skipTransition()});
+window.addEventListener('pageswap', event => {
+  const transition = event.viewTransition;
+  if (!transition) return;
+  const destination = event.activation?.entry?.url;
+  const connected = ['index.html', 'universe.html', 'command-center.html', './']
+    .some(path => destination && new URL(path, location.href).pathname === new URL(destination).pathname);
+  if (!connected || document.body.classList.contains('eco')) {
+    // Skipping rejects ready by design. Keep unexpected failures observable.
+    transition.ready.catch(error => { if (error.name !== 'AbortError') throw error; });
+    transition.skipTransition();
+  }
+});
 window.addEventListener('popstate',()=>jump(location.hash.slice(1),false));window.addEventListener('hashchange',()=>jump(location.hash.slice(1),false));window.addEventListener('resize',updateIndicator);jump(location.hash.slice(1),false);
 
 const dockNav=$('.side .nav'),motionQuery=matchMedia('(prefers-reduced-motion: reduce)'),mouseQuery=matchMedia('(hover:hover) and (pointer:fine)');let magFrame=0,magY=0,magCenters=[],magTop=0;
