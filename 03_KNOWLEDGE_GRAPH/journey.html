@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC3.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -153,6 +153,33 @@ function createSky(canvas,T){
  const V=T.Vector3, hole=new V(), planet=new V(9,1,.4), moon=new V(12.55,1.35,1.1);
  const sky=window.SachTroiCosmicBackdrop?.create(world,T);
  if(sky){sky.group.position.set(3,0,-11);sky.group.scale.setScalar(1.6)}
+ // Bake distant dust once, then let camera parallax move the veil.
+ const veil=new T.Mesh(new T.PlaneGeometry(124,76),new T.MeshBasicMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0}));
+ veil.position.set(4,0,-32);world.add(veil);
+ function bake(){
+  if(!renderer.setRenderTarget)return;
+  const rt=new T.WebGLRenderTarget(1024,640,{depthBuffer:false});
+  const mat=new T.ShaderMaterial({vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:`varying vec2 v;
+   float h(vec2 a){vec3 q=fract(a.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+   float n(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);
+    return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+   float clouds(vec2 a){float f=0.,w=.53;for(int i=0;i<6;i++){f+=w*n(a);a=mat2(1.67,1.25,-1.25,1.67)*a+3.2;w*=.5;}return f;}
+   void main(){
+    vec2 a=(v-.5)*vec2(9.,5.6);
+    float warp=clouds(a*1.6);
+    float y=a.y-.32*a.x+.64*(warp-.55)+.16*sin(3.*a.x);
+    float gas=clouds(vec2(a.x,y*3.)*3.+warp);
+    float silk=exp(-12.*abs(y+.35*(gas-.52)));
+    vec3 blue=vec3(.115,.19,.31)*exp(-2.6*abs(y-.19))*gas;
+    vec3 pearl=vec3(.45,.28,.16)*silk*gas*gas;
+    gl_FragColor=vec4((blue+pearl)*(1.-smoothstep(.34,.5,max(abs(v.x-.5),abs(v.y-.5)))),1.);
+   }`});
+  const sheet=new T.Mesh(new T.PlaneGeometry(2,2),mat);sheet.frustumCulled=false;
+  renderer.setRenderTarget(rt);renderer.render(sheet,new T.Camera());renderer.setRenderTarget(null);
+  veil.material.map=rt.texture;veil.material.needsUpdate=true;sheet.geometry.dispose();mat.dispose()
+ }
+ bake();
  const globe=new T.SphereGeometry(1,64,40);
  function ball(pos,r,mat){
   const obj=new T.Mesh(globe,mat);obj.position.copy(pos);obj.scale.setScalar(r);world.add(obj);return obj
@@ -239,9 +266,15 @@ function createSky(canvas,T){
     vec3 sea=mix(vec3(.025,.18,.29),vec3(.19,.67,.72),smoothstep(.36,.6,a));
     sea=mix(sea,vec3(.93,.94,.83),smoothstep(.54,.73,a));
     float sunlit=clamp(dot(nn,normalize(vec3(-.78,.54,.51))),0.,1.);
-    float edge=pow(1.-max(0.,nn.z),3.);
+    float edge=pow(1.-clamp(nn.z,0.,1.),3.);
+    float eddy=noise(p*15.+a*2.);
+    float filament=sin(112.*p.y+12.*a+5.*eddy+2.*sin(p.x*12.));
+    float cloud=smoothstep(.48,.81,eddy*.62+a*.38+.09*filament);
+    float dawn=pow(max(0.,1.-sunlit),5.)*sunlit;
     vec3 rock=mix(sea,sand,warm);
     vec3 rgb=mix(rock,accent*(.24+.9*a+.09*w),.55)*(.09+.99*sunlit)+edge*accent*(.24+sunlit);
+    rgb=mix(rgb,vec3(1.,.875,.71)*(.18+.82*sunlit),cloud*.55);
+    rgb+=vec3(1.,.68,.39)*(dawn*.65+edge*(.12+.46*sunlit));
     gl_FragColor=vec4(rgb,1.);
    }`});
   return ball(pos,r,mat)
@@ -292,8 +325,8 @@ function createSky(canvas,T){
   const ty=w<=760?h*.235:h*.46;
   const bend=w<=760?0:(tx-x)*.55;
   threadPath.setAttribute('d','M'+x+' '+y+' C'+(x+bend)+' '+y+' '+(tx-bend)+' '+ty+' '+tx+' '+ty);
-  const t=showBeam?1-flight:flight;
-  threadPath.style.opacity=String(showBeam?t:1);
+  const t=showBeam?1-flight:state.phase>=5?1:T.MathUtils.smoothstep(state.phase,4,5);
+  threadPath.style.opacity=String(showBeam?t:T.MathUtils.smoothstep(state.phase,4,4.55));
   const mix=t*t*(3-2*t);
   threadPoint.setAttribute('cx',x+(tx-x)*mix+3*bend*t*(1-t)*(1-2*t));
   threadPoint.setAttribute('cy',y+(ty-y)*mix);
@@ -315,7 +348,7 @@ function createSky(canvas,T){
   const scale=[1,1,1.16,1,1,1,1,1,1][step];
   return {center:center.clone(),d:d*innerHeight/span*scale/v.zoom,
    yaw:v.yaw+([0,.045,-.11,-.12,0][step]||0),pitch:v.pitch+(step===1?.025:step===3?.16:0),
-   x:narrow?.5:reading?.132:step<2?.666:.732,y:narrow?(reading?.16:.276):.475,phase:step};
+   x:narrow?.5:reading?.132:step<2?.666:.732,y:narrow?(reading?.16:.276):.475,phase:Math.min(5,step),anchor:moons(),tint:bodies[ci].material.uniforms.accent.value.clone()};
  }
  function draw(){
   if(lost||!state)return;
@@ -328,24 +361,34 @@ function createSky(canvas,T){
   disk.quaternion.copy(camera.quaternion);disk.rotateZ(.016);
   disk.visible=phase<3.5;disk.material.uniforms.clock.value=nowTime;
   disk.material.uniforms.quality.value=quality==='eco'?0:1;
-  const active=bodies[ci],anchor=moons();
-  const tint=active.material.uniforms.accent.value;
+  const active=bodies[ci],anchor=state.anchor;
+  const tint=state.tint;
   sat.material.uniforms.accent.value.copy(tint);
   for(const mesh of [ice,rim])mesh.material.uniforms.tint.value.copy(tint);
-  sat.position.copy(anchor);ice.position.copy(anchor);rim.position.copy(active.position);
-  orbitBand.forEach(o=>o.position.copy(active.position));
-  bodies.forEach((o,i)=>{o.visible=i===ci||phase>1.45&&phase<2.86});
+  sat.position.copy(anchor);ice.position.copy(anchor);rim.position.copy(anchor).sub(new V(3.55,.35,.7));
+  orbitBand.forEach(o=>o.position.copy(rim.position));
+
   const reveal=T.MathUtils.smoothstep(phase,1,1.88);
-  dustStars.material.opacity=.09+.91*reveal;
-  for(const [mat,initial] of hazeLayers)mat.opacity=initial*(.12+.88*reveal);
-  if(phase<1.42)bodies.forEach(o=>o.visible=false);
+  const read=T.MathUtils.smoothstep(phase,4,5);
+  veil.material.opacity=(.1+.9*reveal)*(1.-.62*read);
+  dustStars.material.opacity=(.09+.84*reveal)*(1.-.48*read);
+  for(const [mat,initial] of hazeLayers)mat.opacity=initial*(.09+.5*reveal)*(1.-.55*read);
+  const emerge=T.MathUtils.smoothstep(phase,1.42,1.96);
+  const gathering=1-T.MathUtils.smoothstep(phase,2.02,2.86);
+  bodies.forEach((o,i)=>{
+   const size=emerge*(i===ci?1:gathering);
+   o.visible=size>.001;o.scale.setScalar(1.52*size)
+  });
+  wideOrbit.material.opacity=.27*emerge*gathering;
+  for(const o of orbitBand){o.userData.alpha??=o.material.opacity;o.material.opacity=o.userData.alpha*emerge*(1-.8*read)}
+  rim.scale.setScalar(emerge);ice.scale.setScalar(emerge);sat.scale.setScalar(.63*emerge);
   wideOrbit.visible=phase>1.42;
   for(const obj of [...orbitBand,sat,rim,ice])obj.visible=phase>1.42;
-  const chosen=pins[topic];
+  const chosen=pins[topic],pinScale=T.MathUtils.smoothstep(phase,3.55,4);
   pins.forEach((p,i)=>{p.visible=phase>3.55&&i<topics.length;
   const a=i*2*Math.PI/topics.length;
-  p.position.copy(anchor).add(new V(.45*Math.cos(a),.45*Math.sin(a),.46));p.material.color.setHex(i===topic?0xffb05c:0xa6e7ff);p.scale.setScalar(i===topic?.043:.022)});
-  focusRing.visible=phase>3.55;focusRing.position.copy(chosen.position);focusRing.scale.setScalar(1+brightness*1.9);
+  p.position.copy(anchor).add(new V(.45*Math.cos(a),.45*Math.sin(a),.46));p.material.color.setHex(i===topic?0xffb05c:0xa6e7ff);p.scale.setScalar(pinScale*(i===topic?.043:.022))});
+  focusRing.visible=phase>3.55;focusRing.position.copy(chosen.position);focusRing.scale.setScalar(pinScale*(1+brightness*1.9));
   for(const o of [halo,rim,ice,focusRing,spark])o.quaternion.copy(camera.quaternion);
   beam.visible=spark.visible=showBeam;
   if(showBeam){
@@ -377,15 +420,15 @@ function createSky(canvas,T){
  function fly(immediate=false,returning=false){
   cancelAnimationFrame(ambient);
   stop();const start=performance.now(),end=target(),origin=state||end;
-  const duration=immediate||eco||document.hidden?0:returning?850:Math.abs(origin.phase-step)>1?940:step>=5?480:760;
+  const duration=immediate||eco||document.hidden?0:returning?850:origin.phase>=5&&step>=5&&origin.anchor.equals(end.anchor)?0:Math.abs(origin.phase-end.phase)>1?940:step>=5?480:760;
   dest=end;marker.hidden=true;
   function tick(now){
    const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
    const u=t*t*t*(10+t*(-15+6*t));
-   state={center:origin.center.clone().lerp(end.center,u)};
+   state={center:origin.center.clone().lerp(end.center,u),anchor:origin.anchor.clone().lerp(end.anchor,u),tint:origin.tint.clone().lerp(end.tint,u)};
    for(const key of ['yaw','pitch','x','y','phase'])state[key]=origin[key]+(end[key]-origin[key])*u;
    state.d=Math.exp(Math.log(origin.d)*(1-u)+Math.log(end.d)*u);
-   if(Math.min(origin.phase,end.phase)<5&&Math.abs(origin.phase-end.phase)>=1)state.d*=1+.14*Math.sin(Math.PI*u);
+   if(Math.min(origin.phase,end.phase)<4&&Math.abs(origin.phase-end.phase)>=1)state.d*=1+.10*Math.sin(Math.PI*u);
    flight=u;showBeam=returning&&t<1;brightness=showBeam?1-u:0;
    if(t===1){dest=null;raf=0}
    draw();if(t<1)raf=requestAnimationFrame(tick);else if(step<2&&!eco)ambient=requestAnimationFrame(drift)
@@ -408,7 +451,7 @@ function createSky(canvas,T){
   const drag=move?.drag;move=null;if(drag||dest||step>4)return;
   pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
   ray.setFromCamera(pointer,camera);
-  const hits=ray.intersectObjects(step===4?[...pins,sat]:step===2?bodies:[[voidCore,voidCore,mother,sat][step]],false);
+  const hits=ray.intersectObjects(step===4?[...pins.slice(0,topics.length),sat]:step===2?bodies:[[voidCore,voidCore,bodies[ci],sat][step]],false);
   if(!hits.length)return;
   if(step===2){choose(hits[0].object.userData.course);go(3);return}
   const id=hits[0].object.userData.topic;
@@ -419,7 +462,7 @@ function createSky(canvas,T){
  $('#home').onclick=()=>{Object.assign(views[step],{yaw:0,pitch:0,zoom:1});fly()};
  marker.onclick=()=>{if(step<5)go(step+1)};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;stop();fallback(true)});
- canvas.addEventListener('webglcontextrestored',()=>{lost=false;fallback(false);resize()});
+ canvas.addEventListener('webglcontextrestored',()=>{lost=false;bake();fallback(false);resize()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resize()});
  return {resize,fly,get lost(){return lost},get moving(){return !!dest},camera,world,views,renderer}
 }
