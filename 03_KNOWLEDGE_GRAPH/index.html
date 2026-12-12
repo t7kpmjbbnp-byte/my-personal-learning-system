@@ -39,6 +39,19 @@ body.cosmic-login-open{overflow:hidden;background:#050b16;color:#eaf4ff;font:15p
 #ownerLoginDialog[hidden]{display:none!important}#ownerLoginDialog{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:22px;background:#010713d9;backdrop-filter:blur(16px);pointer-events:auto}#ownerLoginDialog .owner-login-panel{width:min(92vw,420px);padding:26px;border:1px solid #83d8ff66;border-radius:20px;background:linear-gradient(145deg,#102b49f5,#050e1cf7);box-shadow:0 18px 70px #000b,0 0 38px #42bfff33;color:#effaff}#ownerLoginDialog h2{margin:0 0 8px;font:800 20px system-ui;letter-spacing:.04em}#ownerLoginDialog p{margin:0 0 18px;color:#b8d5e9;font:13px/1.5 system-ui}#ownerLoginDialog input{box-sizing:border-box;width:100%;min-height:48px;padding:0 14px;border:1px solid #83c9ed66;border-radius:11px;background:#020a16;color:#fff;font:16px system-ui}#ownerLoginDialog .owner-login-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}#ownerLoginDialog button{min-height:42px;padding:0 16px;border:1px solid #8bdcff88;border-radius:10px;background:#123b5c;color:#f3fbff;font:700 12px system-ui;cursor:pointer}#ownerLoginDialog button[type=button]{background:#101b2b;border-color:#7893aa55}#ownerLoginDialog button:disabled{opacity:.55;cursor:wait}
 </style>
 <style id="cosmic-map-frame-styles">.cosmic-map-frame{position:absolute;inset:0;z-index:80;width:100%;height:100%;border:0;background:#020611;display:block}.cosmic-map-frame[hidden]{display:none!important}</style>
+<style>
+/* Event Horizon V2: native same-origin navigation, no loader or click delay. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 220ms;
+    animation-timing-function: cubic-bezier(.2,.75,.25,1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+</style>
 </head>
 <body class="cosmic-login-open">
 
