@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC5</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC5.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -50,14 +50,74 @@ section.wide h1{line-height:1.16;letter-spacing:-.025em}
 .clusters{display:flex;gap:8px;align-items:center;margin-top:10px}.clusters select{flex:1;min-width:0;background:#101724;color:#ffcf98;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit}.clusters button{min-width:44px}
 .route{color:var(--gold);font-size:13px;margin:8px 0}.clusters select{font-size:14px}.courses{margin:6px 0}.courses button{padding:6px 12px}body[data-map=yes] .actions{margin-top:10px}.levels{display:flex;gap:5px;margin:10px 0}.levels button{flex:1;min-height:40px;font-size:14px;padding:6px}.levels [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}body[data-map=yes] h1{margin:8px 0;font-size:clamp(28px,3.5vw,48px)}
 .light{margin:14px 0;padding:12px 15px;border:1px solid #efc58a45;border-radius:16px;background:#0b1222ee;overflow-wrap:anywhere;font-size:14px}.light summary{padding:7px 0}.light input:not([type=checkbox]){display:block;width:100%;font:inherit;background:#080e1b;border:1px solid #ffffff42;padding:10px;border-radius:10px;margin:5px 0 10px}.light li{padding:6px 0}.meter{display:flex;gap:5px}.meter i{height:7px;width:22px;border-radius:6px;background:#3c495c}.meter .lit{background:#ffd49c;box-shadow:0 0 8px #ffc57c77}.topics button{flex-wrap:wrap}#status{overflow-wrap:anywhere}#queue .courses{max-height:260px;overflow:auto}
+/* Lucian UX/UI Prompt · src/tokens.css · Seokwoooo · MIT */
+:root{--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1)}
+.itemQ{scroll-margin-top:138px;padding:24px 0;min-width:0}
+.itemQ h3{font:600 clamp(17px,1.45vw,20px)/1.55 system-ui;margin:10px 0 18px;overflow-wrap:anywhere}
+.itemQ .qcode{display:flex;align-items:center;gap:12px;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.qcode span{font-size:12px;color:#b8c6dd}
+.itemQ .answer{isolation:isolate;position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) 22px;align-items:center;gap:14px;min-height:60px;margin:9px 0;padding:12px 16px;background:#101a2a;border:1px solid #364358;border-radius:16px;overflow:hidden;transition:background-color 200ms var(--ux-ease),border-color 200ms var(--ux-ease),box-shadow 200ms var(--ux-ease),transform 140ms var(--ux-ease)}
+.answer input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+.answer .letter{display:grid;place-items:center;width:34px;height:34px;font-size:15px;font-weight:650;border-radius:11px;background:#202f46;color:#d1dcec;transition:transform 240ms var(--ux-spring),background 180ms,color 180ms}
+.answer .copy{overflow-wrap:anywhere;line-height:1.55}
+.answer .tick{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid #657693;transition:background 180ms,border-color 180ms}
+.tick svg{width:16px;height:16px;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset 220ms var(--ux-ease)}
+@media(hover:hover){.itemQ .answer:has(input:enabled:not(:checked)):hover{background:#1b293e;border-color:#92a4c2}}
+.itemQ .answer:has(input:checked){background:#2c2523;border-color:#ffc98d;box-shadow:inset 3px 0 #ffca8d,0 3px 16px #050a142e}
+.answer input:checked~.letter,.answer input:checked~.tick{background:var(--gold);border-color:var(--gold);color:#221811}
+.answer input:checked~.tick svg{stroke-dashoffset:0}
+.answer input:checked~.letter{transform:scale(1.05)}
+.itemQ .answer:has(input:focus-visible),.itemQ .flag:has(input:focus-visible){outline:2px solid #a4deff;outline-offset:3px}
+.answer:has(input:enabled):active{transform:scale(.993)}
+.answer:has(input:disabled),.answer input:disabled{cursor:default}
+.answer.missing{opacity:.67;border-style:dashed}
+.itemQ .flag{width:fit-content;min-height:44px;padding:6px 12px;align-items:center;font-size:14px;color:#c2ccdf;border-radius:99px;background:transparent;transition:color 180ms,background 180ms}
+.itemQ .flag:has(:checked){color:#ffdaa6;background:#302721;border-color:#cc975d}
+.flag input{height:17px;width:17px;margin:0}
+.quiz .quizbar{display:grid;gap:8px;z-index:6;padding:12px 0 9px;background:#0e1727;box-shadow:0 8px 16px #060d1845}
+.quizbar .bar{flex-wrap:nowrap;font-size:14px}
+.quizbar b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quizbar small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.quizbar button{padding:4px 12px;font-size:13px;min-height:38px;border-radius:12px}
+.rail{height:5px;background:#28364a;overflow:hidden;border-radius:6px}
+.rail i{display:block;height:100%;transform-origin:left;background:linear-gradient(90deg,#c48f61,#ffddad);transition:transform 340ms var(--ux-ease)}
+body[data-still=yes] :is(.answer,.answer *,.flag,.rail i){transition:none!important;transform-origin:left}
+body[data-still=yes] .answer:active{transform:none}
+@media(max-width:600px){.itemQ .answer{grid-template-columns:29px minmax(0,1fr) 18px;gap:9px;padding:11px 10px;min-height:56px;font-size:15px}.answer .letter{width:29px;height:29px}.answer .tick{width:18px;height:18px}.quizbar button{min-height:44px;font-size:12px;padding:4px 9px}.quizbar .bar{gap:6px}.itemQ{padding:18px 0}}
+@media(prefers-reduced-motion:reduce){.itemQ *,.rail i{transition:none!important}.answer:active{transform:none!important}}
+@media(forced-colors:active){.itemQ .answer:has(input:checked){outline:3px solid Highlight}.answer input{opacity:1;inset:auto 12px auto auto;width:18px;height:18px}.tick{visibility:hidden}}
+.sheetZoom{display:block;width:100%;padding:0;background:none;border:none;cursor:zoom-in}.sheetZoom img{height:auto}#viewer{width:min(96vw,1400px);max-width:96vw;padding:8px;border:1px solid var(--line);border-radius:16px;background:#090f1d;color:white}#viewer::backdrop{background:#030714ed}#viewer .scroll{overflow:auto;max-height:76svh}#viewer img{width:100%;height:auto;margin:0}#viewer.zoomed img{width:180%;min-width:1050px}#viewer .bar{margin-bottom:8px}
 </style>
+<!-- MIT License
+
+Copyright (c) 2026 Seokwoooo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ -->
 <canvas id="flat" aria-hidden="true"></canvas><canvas id="sky" aria-hidden="true"></canvas>
 <svg id="thread" aria-hidden="true" width="100%" height="100%" hidden><path fill="none" stroke="#ffca84" stroke-opacity=".65" stroke-width="1.4"/><circle r="4" fill="#ffedcf"/></svg>
 <div id="orbit-zone" aria-hidden="true"></div>
 <button id="marker" hidden></button>
 <div id="map-controls" role="group" aria-label="Điều khiển bản đồ">
 <button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><button id="to-map" hidden>Vũ trụ</button><div id="track" aria-hidden="true"></div><select id="quality" aria-label="Chất lượng đồ họa"><option value="eco">Eco</option><option value="balanced" selected>Cân bằng</option><option value="cinema">Điện ảnh</option></select><button id="eco" aria-pressed="false">Giảm chuyển động</button></header>
-<main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
+<dialog id="viewer" aria-label="Xem học liệu"><div class="bar"><button id="magnify">Phóng to</button><button id="closeView" autofocus>Đóng ×</button></div><div class="scroll" tabindex="0"><img alt=""></div></dialog><main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
 <script src="./vendor/three-r149.min.js"></script><script src="./universe-cosmic-backdrop.js"></script><script>
 'use strict';
 const pack=/*PRIVATE*/null;
@@ -775,17 +835,41 @@ function go(n,back=false){
  if(n===8&&step===7&&!back)practice();
  const old=step;step=n;render();paint(false,old===8&&n===4);
  const el=$('section');
- if(!eco&&el.animate){
+ if((step===6||step===7)&&!back)enterQuiz(el);
+ else if(!eco&&!media.matches&&el.animate){
   const unfold=old===4&&step===5;
   el.animate([{opacity:.2,transform:unfold?'scale(.96) translateX(-2%)':'translateY('+(back?-12:12)+'px)'},{opacity:1,transform:'none'}],{duration:unfold?480:300,easing:'cubic-bezier(.2,.75,.25,1)'});
  }
  $('h1').focus({preventScroll:true});scrollTo(0,back?positions.get(step+':'+key())||0:0)
 }
-function question(q,d,editable){
- return '<article id="'+q.id+'"><small>'+q.id+'</small><h3>'+esc(q.stem)+'</h3>'+['A','B','C','D'].map(l=>{
+function question(q,d,editable,num){
+ const id=esc(q.id);
+ return '<article class="itemQ" id="'+id+'" tabindex="-1" aria-labelledby="stem-'+id+'"><div class="qcode"><small>'+id+'</small>'+(editable?'<span>Câu '+(num+1)+'</span>':'')+'</div><h3 id="stem-'+id+'">'+esc(q.stem)+'</h3><div role="radiogroup" aria-labelledby="stem-'+id+'">'+['A','B','C','D'].map(l=>{
  const val=q.options[l],missing=!val||/^\[OCR không đọc được/i.test(val);
- return '<label><input type="radio" name="'+q.id+'" value="'+l+'" '+(d.answers[q.id]===l?'checked ':'')+(!editable||missing?'disabled':'')+'>'+l+'. '+esc(val)+'</label>'}).join('')+
- (editable?'<label><input type="checkbox" data-flag="'+q.id+'" '+(d.flags[q.id]?'checked':'')+'>Phân vân · ôn lại</label>':'')+'</article>'
+ return '<label class="answer'+(missing?' missing':'')+'"><input type="radio" name="'+id+'" value="'+l+'" '+(d.answers[q.id]===l?'checked ':'')+(!editable||missing?'disabled':'')+'><span class="letter">'+l+'</span><span class="copy">'+esc(val||'OCR không đọc được')+'</span><span class="tick" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M4 10l4 4 8-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span></label>'}).join('')+'</div>'+
+ (editable?'<label class="flag"><input type="checkbox" data-flag="'+id+'" '+(d.flags[q.id]?'checked':'')+'>Phân vân · ôn lại</label>':'')+'</article>'
+}
+function quizBar(qs,d){
+ const n=qs.filter(q=>d.answers[q.id]).length,f=qs.filter(q=>d.flags[q.id]).length;
+ return '<div class="sticky quizbar"><div class="bar"><b>'+esc(topics[topic])+'</b><small id="count" role="status">'+n+' / '+qs.length+' đã chọn</small></div><div class="rail" aria-hidden="true"><i style="transform:scaleX('+n/qs.length+')"></i></div><div class="bar"><button data-do="blank">Còn trống · '+(qs.length-n)+'</button><button data-do="flagged">Phân vân · '+f+'</button><button data-do="endQuiz">Cuối bài ↓</button></div></div>'
+}
+function updateQuiz(d){
+ const qs=rows(),n=qs.filter(q=>d.answers[q.id]).length,f=qs.filter(q=>d.flags[q.id]).length;
+ $('#count').textContent=n+' / '+qs.length+' đã chọn';
+ $('.rail i').style.transform='scaleX('+n/qs.length+')';
+ $('[data-do=blank]').textContent='Còn trống · '+(qs.length-n);
+ $('[data-do=flagged]').textContent='Phân vân · '+f;
+ $('#status').textContent=''
+}
+function jumpQuiz(cmd,qs,d){
+ const targets=cmd==='endQuiz'?[$('[data-do=review]')]:qs.filter(q=>cmd==='blank'?!d.answers[q.id]:d.flags[q.id]).map(q=>document.getElementById(q.id));
+ if(!targets.length){$('#count').textContent=cmd==='blank'?'Đã chọn hết':'Chưa có câu phân vân';setTimeout(()=>{if(step===6&&d===data()&&$('#count'))updateQuiz(d)},1500);return}
+ const hit=targets.find(el=>el.getBoundingClientRect().top>155)||targets[0];
+ hit.focus({preventScroll:true});hit.scrollIntoView({behavior:eco||media.matches?'instant':'smooth',block:cmd==='endQuiz'?'center':'start'})
+}
+function enterQuiz(el,reverse=false){
+ if(eco||media.matches||!el?.animate)return;
+ el.animate([{opacity:.45,transform:'translateX('+(reverse?-10:10)+'px)'},{opacity:1,transform:'none'}],{duration:245,easing:'cubic-bezier(.2,.8,.2,1)'})
 }
 function render(){
  document.body.style.setProperty('--accent',step<3?'var(--gold)':course().color);
@@ -797,14 +881,14 @@ function render(){
  if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về đúng bài vừa ôn.</p>':'<p>Chọn chuyên đề hoặc chạm vào điểm sáng trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+progress(ci,gi,i).level+'/4 · '+(course().id==='noi'&&group().id==='hh'&&bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
  if(step===5){
  const imgs=course().id==='noi'&&group().id==='hh'?pack?.images?.[topic]||[]:[];
- html=((course().id!=='noi'||group().id!=='hh')?readSlides():imgs.length?imgs.map((src,i)=>'<img loading="lazy" src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'">').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
+ html=((course().id!=='noi'||group().id!=='hh')?readSlides():imgs.length?imgs.map((src,i)=>'<button class="sheetZoom" data-sheet="'+i+'" aria-label="Xem lớn trang '+(i+1)+'"><img decoding="async" loading="'+(i?'lazy':'eager')+'" '+(pack?.dimensions?.[topic]?.[i]||'')+' src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'"></button>').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
  '<label>Điều cần kiểm tra lại<textarea id="memo" rows="3" maxlength="2000">'+esc(d.memo)+'</textarea></label>'+
  (course().id==='noi'&&group().id==='hh'&&!qs.length?'<p>Chọn tệp ho-hap-de.json của Hub V7 để dùng đề gốc trong phiên này. Dữ liệu chỉ được đọc tại máy.</p><input type="file" id="load" accept=".json">':'')+
  controls(qs.length?button((course().id==='noi'&&group().id==='hh'?'Làm ':'Ôn cả môn · ')+qs.length+' câu →','next',true):button('Tự kiểm tra →','next',true),button('Về vệ tinh','sat'));
  }
  if(step===5)html+=bridges();
  if(step===6&&!qs.length)html='<p>Chưa có bộ trắc nghiệm cho bài này. Hãy ghi lại những ý chính theo trí nhớ, rồi so với bài gốc.</p><textarea id="recall" rows="7" aria-label="Tự kiểm tra" maxlength="4000">'+esc(d.recall)+'</textarea>'+controls(button('Ôn với Tutor','recall',true));
- if(step===6&&qs.length)html='<div class="sticky bar"><b>'+esc(topics[topic])+'</b><small id="count">'+count+' / '+qs.length+' đã chọn</small></div><p>'+(course().id==='noi'&&group().id==='hh'?'Đề OCR cần đối chiếu.':course().id==='cls'?'Bốn câu ôn chung từ slide 15.':'Bộ câu hỏi của môn.')+' Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. '+(grade(qs,d)?'Chấm theo slide 15 tại Tổng kết.':'Chưa có đáp án xác minh.')+'</p>'+qs.map(q=>question(q,d,true)).join('')+controls(button('Chuyển sang Tutor →','review',true));
+ if(step===6&&qs.length)html=quizBar(qs,d)+'<p>'+(course().id==='noi'&&group().id==='hh'?'Đề OCR cần đối chiếu.':course().id==='cls'?'Bốn câu ôn chung từ slide 15.':'Bộ câu hỏi của môn.')+' Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. '+(grade(qs,d)?'Chấm theo slide 15 tại Tổng kết.':'Chưa có đáp án xác minh.')+'</p>'+qs.map((q,i)=>question(q,d,true,i)).join('')+controls(button('Chuyển sang Tutor →','review',true));
  if(step===7&&!qs.length)html='<h2>Ý nào trong phần bạn vừa nhớ cần đối chiếu nhất?</h2><p>'+esc(d.recall)+'</p><details><summary>Xem lại bài</summary>'+readSlides()+'</details><textarea id="reason" rows="5" aria-label="Điểm cần sửa">'+esc(d.notes.recall)+'</textarea>'+controls(button('Tổng kết','summary',true));
  if(step===7&&qs.length){
  const q=qs.find(q=>q.id===d.review[d.index]);const note=d.notes[q.id]||'';
@@ -838,7 +922,15 @@ main.oninput=e=>{
  if(t.id==='memo')d.memo=t.value;
  if(t.id==='reason')d.notes[d.review[d.index]||'recall']=t.value;
  if(t.dataset.flag)d.flags[t.dataset.flag]=t.checked;
- if(t.type==='radio'){d.answers[t.name]=t.value;$('#count').textContent=Object.keys(d.answers).length+' / '+rows().length+' đã chọn'}
+ if(t.type==='radio'){
+  d.answers[t.name]=t.value;
+  const card=t.closest('.answer');
+  if(!eco&&!media.matches&&card?.animate){
+   card.getAnimations().filter(a=>a.id==='choice').forEach(a=>a.cancel());
+   card.animate([{boxShadow:'inset 3px 0 #ffca8d,0 0 0 0 #ffca8d70'},{boxShadow:'inset 3px 0 #ffca8d,0 0 0 6px #ffca8d00'}],{id:'choice',duration:310,easing:'cubic-bezier(.2,.8,.2,1)'})
+  }
+ }
+ if(t.type==='radio'||t.dataset.flag)updateQuiz(d)
 };
 main.onchange=async e=>{
  if(e.target.id==='restore'){
@@ -869,6 +961,13 @@ main.onchange=async e=>{
 };
 main.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.sheet!==undefined){
+  const viewer=$('#viewer'),img=$('#viewer img'),source=b.querySelector('img'),scroll=$('#viewer .scroll');
+  img.src=source.src;img.alt=source.alt;viewer.classList.remove('zoomed');$('#magnify').textContent='Phóng to';
+  $('#magnify').onclick=()=>{$('#magnify').textContent=viewer.classList.toggle('zoomed')?'Vừa khung':'Phóng to'};
+  $('#closeView').onclick=()=>viewer.close();viewer.onclose=()=>img.removeAttribute('src');
+  viewer.showModal();scroll.scrollTo(0,0);return
+ }
  if(b.dataset.depth!==undefined){if(depth===+b.dataset.depth)return;stashAtlas();changeDepth(+b.dataset.depth);return}
  if(b.dataset.branch!==undefined){enterBranch(+b.dataset.branch);return}
  if(b.dataset.atlas!==undefined){stashAtlas();changeDepth(depth,+b.dataset.atlas);return}
@@ -879,6 +978,7 @@ main.onclick=e=>{
  if(b.dataset.find){jumps.length=0;choose(...b.dataset.find.split(',').map(Number));trail=[0,1,2,3,4];go(5,true);return}
  if(b.dataset.topic!==undefined){switchTopic(Number(b.dataset.topic));render();paint();$('[data-topic="'+topic+'"]').focus({preventScroll:true});return}
  const d=data(),qs=rows(),cmd=b.dataset.do;
+ if(['blank','flagged','endQuiz'].includes(cmd)){jumpQuiz(cmd,qs,d);return}
  if(learningAction(cmd))return;
  if(cmd==='fresh'){
   if(!confirm('Bắt đầu lượt mới và bỏ câu trả lời nháp của bài này? Nhật ký đã lưu vẫn được giữ.'))return;
@@ -902,7 +1002,7 @@ main.onclick=e=>{
   const wrong=grade(qs,d)?.wrong||[];let review=qs.filter(q=>wrong.includes(q.id)||d.flags[q.id]||!d.answers[q.id]);
   d.review=(review.length?review:qs).map(q=>q.id);d.index=0;go(7);
  }
- if(cmd==='advance'){if(d.index+1<d.review.length){d.index++;render();scrollTo(0,0);$('h1').focus({preventScroll:true})}else go(8)}
+ if(cmd==='advance'){if(d.index+1<d.review.length){d.index++;render();enterQuiz($(".itemQ"));scrollTo(0,0);$('h1').focus({preventScroll:true})}else go(8)}
  if(cmd==='summary')go(8);
  if(cmd==='finish'){jumps.length=0;completed.add(key());signal=topic+1;trail=[0,1,2,3];go(4,true)}
  if(cmd==='save'){
@@ -912,7 +1012,7 @@ main.onclick=e=>{
 };
 $('#to-map').onclick=()=>{jumps.length=0;trail=[0,1];go(2,true)};
 $('#back').onclick=()=>{if(step===2&&atlasTrail.length){backAtlas();return}if(step===5&&jumps.length){$('[data-do=undoJump]').click();return}if(trail.length)go(trail.pop(),true)};
-function motion(v){eco=v;$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations().forEach(a=>a.cancel());paint(true)}
+function motion(v){eco=v;document.body.dataset.still=v?'yes':'no';$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations({subtree:true}).forEach(a=>a.cancel());paint(true)}
 $('#eco').onclick=()=>motion(!eco);media.addEventListener('change',e=>motion(e.matches));
 $('#quality').onchange=e=>{quality=e.target.value;size()};window.onresize=size;render();fallback(!sky);size();motion(eco);
 </script></html>
