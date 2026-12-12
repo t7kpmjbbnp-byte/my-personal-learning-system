@@ -1,0 +1,135 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Hành trình Hô hấp</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
+@media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
+</style>
+<canvas aria-hidden="true"></canvas><header><strong>SÁCH TRỜI</strong><div id="track" aria-hidden="true"></div><button id="eco" aria-pressed="false">Giảm chuyển động</button></header>
+<main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
+<script>
+'use strict';
+const pack=/*PRIVATE*/null;
+const $=q=>document.querySelector(q),main=$('main'),cv=$('canvas'),ctx=cv.getContext('2d');
+const names=['Sảnh','Event Horizon','Vũ trụ tri thức','Nội cơ sở','Hệ hô hấp','Bài học','Trắc nghiệm','Socratic Tutor','Tổng kết'];
+const topics=['Ho và khạc đàm','Ho ra máu','Khó thở và kiểu thở','Đau ngực và tím','Khám thực thể','Màng phổi và đông đặc','Đỉnh phổi và trung thất','Kiến thức bổ trợ'];
+const media=matchMedia('(prefers-reduced-motion: reduce)');
+let eco=media.matches,step=0,topic=1,bank=pack?.rows||[],signal=0,trail=[],pose,frame,turn=0;
+const drafts=new Map(),positions=new Map();
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const data=()=>{if(!drafts.has(topic))drafts.set(topic,{answers:{},flags:{},notes:{},review:[],index:0});return drafts.get(topic)};
+const rows=()=>bank.filter(q=>q.topic===topics[topic]);
+const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
+function size(){const d=Math.min(devicePixelRatio,1.5);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);paint(true)}
+function scene(){
+ const mobile=innerWidth<=760,w=innerWidth,h=innerHeight;
+ return [w*(mobile?.5:step<5?.735:.135),h*(mobile?step<5?.265:.15:.49),Math.min(w,h)*(mobile?.19:step<5?.248:.112)*[.82,1.26,.59,1,.83,.71,.52,.56,.66][step],step,topic];
+}
+function paint(instant=false){
+ cancelAnimationFrame(frame);const from=pose||scene(),to=scene(),start=performance.now();
+ function draw(now){
+  const t=instant||eco?1:Math.min(1,(now-start)/680),u=t*t*(3-2*t);
+  pose=to.map((n,i)=>from[i]+(n-from[i])*u);
+  const [x,y,r,k,j]=pose,w=innerWidth,h=innerHeight,c=ctx;
+  c.fillStyle='#050711';c.fillRect(0,0,w,h);
+  function glow(x,y,r,col){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+  glow(x,y,r*3.4,'#23355f');for(const [a,b,z] of stars){const scale=1+.09*k*z;c.fillStyle='rgba(206,224,255,'+(.2+.6*z)+')';c.fillRect(w*(.5+a*scale),h*(.5+b*scale),1.7*z+.3,1.7*z+.3)}
+  c.save();c.translate(x,y);c.rotate(-.24+.035*k);
+  function ring(rx,ry,color,line=1){c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=line;c.stroke()}
+  const sun=Math.max(0,Math.min(1,2-k));
+  glow(0,0,r*1.85,'#ea85477a');
+  for(let i=0;i<48;i++)ring(r*(1.02+i*.026),r*(.19+i*.006),'rgba(255,'+(215-i*2)+',110,'+(.018+sun*.31*(1-i/48))+')',1.2);
+  const g=c.createRadialGradient(-r*.42,-r*.48,0,0,0,r);
+  g.addColorStop(0,'#ffdfae');g.addColorStop(.5,k<3.5?'#ca714f':'#387794');g.addColorStop(.94,'#08142d');g.addColorStop(1,'#86deff');
+  c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();
+  c.globalAlpha=sun;c.fillStyle='#020207';c.fill();ring(r,r,'#ffdfaa',3);c.globalAlpha=1;
+  for(let i=0;i<9;i++){c.beginPath();c.ellipse(0,0,r*(1.14+i*.09),r*(.2+i*.012),0,0,Math.PI);c.strokeStyle='rgba(255,195,130,'+(.09+sun*.35)+')';c.lineWidth=1.8;c.stroke()}
+  if(k>1){c.globalAlpha=Math.min(1,k-1);ring(r*1.65,r*1.32,'#bbdaff60');
+   for(let i=0;i<8;i++){const a=(i-j)*Math.PI/4+k*.19,dx=Math.cos(a)*r*1.65,dy=Math.sin(a)*r*1.32,chosen=i===topic;
+    const pulse=chosen&&signal===topic+1&&step===4;
+    glow(dx,dy,r*(pulse?.62:chosen?.32:.12),chosen?'#ffa653':'#91cfff');c.fillStyle=chosen?'#ffcf94':'#b2dafa';c.beginPath();c.arc(dx,dy,r*(chosen?.069:.025),0,7);c.fill();
+    if(pulse&&t<1){glow(dx*u,dy*u,r*.24,'#ffefd6')}
+   }c.globalAlpha=1}
+  c.restore();if(t<1)frame=requestAnimationFrame(draw)
+ }draw(start)
+}
+function button(label,cmd,primary=false){return '<button data-do="'+cmd+'" class="'+(primary?'go':'')+'">'+esc(label)+'</button>'}
+function controls(...items){return '<div class="actions">'+items.join('')+'</div>'}
+function go(n,back=false){
+ positions.set(step+':'+topic,scrollY);if(!back)trail.push(step);
+ const old=step;step=n;render();paint();
+ const el=$('section');if(!eco&&el.animate)el.animate([{opacity:.25,transform:'translateY('+(back?-12:12)+'px)'},{opacity:1,transform:'none'}],{duration:265,easing:'ease-out'});
+ $('h1').focus({preventScroll:true});scrollTo(0,back?positions.get(step+':'+topic)||0:0)
+}
+function question(q,d,editable){
+ return '<article id="'+q.id+'"><small>'+q.id+'</small><h3>'+esc(q.stem)+'</h3>'+['A','B','C','D'].map(l=>{
+ const val=q.options[l],missing=!val||/^\[OCR không đọc được/i.test(val);
+ return '<label><input type="radio" name="'+q.id+'" value="'+l+'" '+(d.answers[q.id]===l?'checked ':'')+(!editable||missing?'disabled':'')+'>'+l+'. '+esc(val)+'</label>'}).join('')+
+ (editable?'<label><input type="checkbox" data-flag="'+q.id+'" '+(d.flags[q.id]?'checked':'')+'>Phân vân · ôn lại</label>':'')+'</article>'
+}
+function render(){
+ const title=step===5?topics[topic]:names[step],d=data(),qs=rows(),count=Object.keys(d.answers).length;
+ let html='',intro=['Từ hố đen đến bài học đầu tiên.','Vượt qua chân trời sự kiện.','Chọn hành tinh để bắt đầu.','Một hành tinh, tám chuyên đề Hô hấp.'];
+ if(step<4)html='<p class="hero">'+intro[step]+'</p>'+controls(button(['Tiến vào chân trời sự kiện','Mở rộng không gian','Đến Nội cơ sở','Tiếp cận Hệ hô hấp'][step]+' →','next',true));
+ if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về từ lượt ôn · Cấp sáng chưa thay đổi.</p>':'<p>Chọn chuyên đề trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+(bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
+ if(step===5){
+ const imgs=pack?.images?.[topic]||[];
+ html='<p>Nội cơ sở / Hệ hô hấp</p>'+(imgs.length?imgs.map((src,i)=>'<img loading="lazy" src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'">').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
+ '<label>Điều cần kiểm tra lại<textarea id="memo" rows="3" maxlength="2000">'+esc(d.memo)+'</textarea></label>'+
+ (!qs.length?'<p>Chọn tệp ho-hap-de.json của Hub V7 để dùng đề gốc trong phiên này. Dữ liệu chỉ được đọc tại máy.</p><input type="file" id="load" accept=".json">':'')+
+ controls(qs.length?button('Làm '+qs.length+' câu →','next',true):'',button('Về vệ tinh','sat'));
+ }
+ if(step===6)html='<div class="sticky bar"><b>'+esc(topics[topic])+'</b><small id="count">'+count+' / '+qs.length+' đã chọn</small></div><p>Đề OCR cần đối chiếu. Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. Không chấm tự động.</p>'+qs.map(q=>question(q,d,true)).join('')+controls(button('Chuyển sang Tutor →','review',true));
+ if(step===7){
+ const q=qs.find(q=>q.id===d.review[d.index]);const note=d.notes[q.id]||'';
+ html='<p>'+esc(topics[topic])+' · '+(d.index+1)+' / '+d.review.length+' câu ôn</p>'+question(q,d,false)+'<p>Bạn chọn '+(d.answers[q.id]||'chưa trả lời')+'.</p><h2>'+(d.answers[q.id]?'Chi tiết nào trong đề khiến bạn chọn '+d.answers[q.id]+'?':'Từ khóa nào giúp bạn thu hẹp các lựa chọn?')+'</h2><details><summary>Gợi ý</summary>Đọc lại yêu cầu, đánh dấu từ phủ định và thử loại một phương án bằng dữ kiện trong câu.</details><label>Lập luận của bạn<textarea id="reason" rows="4" maxlength="3000">'+esc(note)+'</textarea></label><p class="hint">Tutor hướng dẫn tự giải thích theo mẫu. Chưa có đáp án chuẩn để kết luận đúng sai.</p>'+controls(button(d.index+1<d.review.length?'Câu tiếp theo':'Tổng kết','advance',true),button('Xem tổng kết','summary'));
+ }
+ if(step===8){
+ const flags=qs.filter(q=>d.flags[q.id]||!d.answers[q.id]).map(q=>q.id);
+ html='<h2>'+esc(topics[topic])+'</h2><p>Đã chọn '+count+'/'+qs.length+' câu · '+Object.values(d.notes).filter(v=>v.trim()).length+' lập luận</p><p>Cần ôn thêm · '+(flags.join(', ')||'Không có câu đánh dấu')+'</p><p>'+esc(d.memo)+'</p><details><summary>Phiếu trả lời và ghi chú</summary>'+qs.map(q=>'<p>'+q.id+' · '+(d.answers[q.id]||'—')+' '+esc(d.notes[q.id])+'</p>').join('')+'</details><p class="hint">Ánh sáng chỉ báo lượt ôn trong phiên. Chưa xác minh kết quả, không ghi cấp sáng.</p>'+controls(button('Trở về vệ tinh','finish',true),button('Xem lại bài làm','quiz'),button('Tải phiếu ôn','save'));
+ }
+ main.innerHTML='<section class="'+(step>=5?'wide ':'')+(step===6?'quiz':'')+'"><div class="tag">'+(step<4?'Event Horizon · RC2':'Nội cơ sở · Hô hấp')+'</div><h1 tabindex="-1">'+esc(title)+'</h1>'+html+'<div id="status" role="status"></div></section>';
+ $('#track').innerHTML=names.map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('');
+ $('#path').textContent=step>=5?topics[topic]+' · Chỉ lưu trong phiên':names[step];$('#num').textContent='0'+(step+1)+' / 09';$('#back').disabled=!trail.length;
+}
+main.oninput=e=>{
+ const t=e.target,d=data();
+ if(t.id==='memo')d.memo=t.value;
+ if(t.id==='reason')d.notes[d.review[d.index]]=t.value;
+ if(t.dataset.flag)d.flags[t.dataset.flag]=t.checked;
+ if(t.type==='radio'){d.answers[t.name]=t.value;$('#count').textContent=Object.keys(d.answers).length+' / '+rows().length+' đã chọn'}
+};
+main.onchange=async e=>{
+ if(e.target.id!=='load')return;
+ const f=e.target.files[0];if(!f)return;
+ try{
+ if(f.size>3000000)throw Error();
+ const a=JSON.parse(await f.text());
+ if(!Array.isArray(a)||a.length!==144||new Set(a.map(q=>q.id)).size!==144||!a.every(q=>/^HH-\d{3}$/.test(q.id)&&topics.includes(q.topic)&&typeof q.stem==='string'&&['A','B','C','D'].every(k=>typeof q.options[k]==='string'))||!topics.every(t=>a.some(q=>q.topic===t)))throw Error();
+ bank=a;render()
+ }catch{$('#status').textContent='Tệp chưa đúng bộ HH-144. Hãy chọn lại tệp đề của Hub V7.'}
+};
+main.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.topic!==undefined){topic=Number(b.dataset.topic);render();paint();$('[data-topic="'+topic+'"]').focus({preventScroll:true});return}
+ const d=data(),qs=rows(),cmd=b.dataset.do;
+ if(cmd==='next')go(step+1);
+ if(cmd==='sat')go(4);
+ if(cmd==='universe'){trail=[0,1];go(2,true)}
+ if(cmd==='quiz')go(6);
+ if(cmd==='review'){
+  if(!Object.keys(d.answers).length){$('#status').textContent='Hãy chọn ít nhất một đáp án trước khi ôn.';return}
+  let review=qs.filter(q=>d.flags[q.id]||!d.answers[q.id]);
+  d.review=(review.length?review:qs).map(q=>q.id);d.index=0;go(7);
+ }
+ if(cmd==='advance'){if(d.index+1<d.review.length){d.index++;render();scrollTo(0,0);$('h1').focus({preventScroll:true})}else go(8)}
+ if(cmd==='summary')go(8);
+ if(cmd==='finish'){signal=topic+1;trail=[0,1,2,3];go(4,true)}
+ if(cmd==='save'){
+ const file=new Blob([topics[topic]+'\n'+(d.memo||'')+'\n'+qs.map(q=>q.id+' · '+(d.answers[q.id]||'—')+(d.flags[q.id]?' · phân vân':'')+' '+(d.notes[q.id]||'')).join('\n')],{type:'text/plain;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Sach-Troi-HH-'+(topic+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+ }
+};
+$('#back').onclick=()=>{if(trail.length)go(trail.pop(),true)};
+function motion(v){eco=v;$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations().forEach(a=>a.cancel());paint(true)}
+$('#eco').onclick=()=>motion(!eco);media.addEventListener('change',e=>motion(e.matches));
+window.onresize=size;render();size();motion(eco);
+</script></html>

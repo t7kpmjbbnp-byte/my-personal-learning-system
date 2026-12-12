@@ -1,0 +1,27 @@
+const {test,expect}=require('@playwright/test');
+for(const width of [390,1366]) test('RC2 nine scenes, source import and return '+width,async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width,height:800});
+ await page.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=cmd=>page.locator('[data-do="'+cmd+'"]').click();
+ for(let i=0;i<5;i++)await click('next');
+ const names=await page.evaluate(()=>topics.slice());
+ const bank=Array.from({length:144},(_,i)=>({id:'HH-'+String(i+1).padStart(3,'0'),topic:names[i%8],stem:'Fixture '+i,options:{A:'a',B:'b',C:'c',D:'d'}}));
+ await page.locator('#load').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bank))});
+ await click('next');
+ await page.locator('input[type=radio]').first().check();
+ await page.locator('input[type=checkbox]').first().check();
+ await click('review');
+ await page.locator('#reason').fill('Lập luận thử');
+ await click('summary');
+ await expect(page.locator('#num')).toHaveText('09 / 09');
+ await click('finish');
+ await expect(page.locator('[data-topic="1"]')).toHaveAttribute('aria-pressed','true');
+ await click('next');await click('next');
+ await expect(page.locator('input[type=radio]').first()).toBeChecked();
+ await page.locator('#back').click();await click('sat');await click('universe');
+ await expect(page.locator('#num')).toHaveText('03 / 09');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(errors).toEqual([]);
+});
