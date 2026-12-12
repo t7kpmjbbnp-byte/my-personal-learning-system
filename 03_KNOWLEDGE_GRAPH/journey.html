@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC4</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC4.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -48,7 +48,7 @@ button:not(.go):enabled:hover,a:hover,label:has(:checked){border-color:var(--gol
 section.wide h1{line-height:1.16;letter-spacing:-.025em}
 @media(max-width:760px){section{background:#090f1deb}section.wide{padding:16px}.tag{font-size:11px}}
 .clusters{display:flex;gap:8px;align-items:center;margin-top:10px}.clusters select{flex:1;min-width:0;background:#101724;color:#ffcf98;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit}.clusters button{min-width:44px}
-</style>
+.route{color:var(--gold);font-size:13px;margin:8px 0}.clusters select{font-size:14px}.courses{margin:6px 0}.courses button{padding:6px 12px}body[data-map=yes] .actions{margin-top:10px}</style>
 <canvas id="flat" aria-hidden="true"></canvas><canvas id="sky" aria-hidden="true"></canvas>
 <svg id="thread" aria-hidden="true" width="100%" height="100%" hidden><path fill="none" stroke="#ffca84" stroke-opacity=".65" stroke-width="1.4"/><circle r="4" fill="#ffedcf"/></svg>
 <div id="orbit-zone" aria-hidden="true"></div>
@@ -76,15 +76,21 @@ const catalog=[
 ];
 let ci=0,gi=0,topics=respiratory;
 const systems=[...new Set(catalog.map(c=>c.system))];
-let cluster=-1;
-const members=()=>catalog.map((_,i)=>i).filter(i=>cluster<0||catalog[i].system===systems[cluster]);
+const fields=[...new Set(catalog.map(c=>c.field))];
+let field=-1,cluster=-1;
+const inField=c=>field<0||c.field===fields[field];
+const members=()=>catalog.map((_,i)=>i).filter(i=>inField(catalog[i])&&(cluster<0||catalog[i].system===systems[cluster]));
 function sector(){
  const ids=members(),page=Math.floor(ids.indexOf(ci)/3);
  return ids.slice(page*3,page*3+3)
 }
 function navigatorHTML(){
  const ids=members(),page=Math.floor(ids.indexOf(ci)/3),pages=Math.ceil(ids.length/3);
- return '<div class="clusters"><select id="cluster" aria-label="Nhóm môn học"><option value="-1">Tất cả · '+catalog.length+' môn</option>'+systems.map((name,i)=>'<option value="'+i+'" '+(cluster===i?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select>'+(pages>1?'<button data-page="'+((page+pages-1)%pages)+'" aria-label="Cụm trước">‹</button><small>'+(page+1)+' / '+pages+'</small><button data-page="'+((page+1)%pages)+'" aria-label="Cụm sau">›</button>':'')+'</div>'
+ const allowed=new Set(catalog.filter(inField).map(c=>c.system));
+ const options=(list,val)=>list.map((name,i)=>list===systems&&!allowed.has(name)?'':'<option value="'+i+'" '+(val===i?'selected':'')+'>'+esc(name)+'</option>').join('');
+ return '<div class="clusters"><select id="field" aria-label="Lĩnh vực"><option value="-1">Mọi lĩnh vực</option>'+options(fields,field)+'</select><select id="cluster" aria-label="Nhóm môn học"><option value="-1">Tất cả · '+catalog.filter(inField).length+' môn</option>'+options(systems,cluster)+'</select></div>'+
+ (pages>1?'<div class="clusters"><button data-page="'+((page+pages-1)%pages)+'" aria-label="Cụm trước">‹</button><select id="sector" aria-label="Chọn cụm môn">'+Array.from({length:pages},(_,i)=>'<option value="'+i+'" '+(i===page?'selected':'')+'>Cụm '+(i+1)+' · '+esc(catalog[ids[3*i]].name)+'</option>').join('')+'</select><button data-page="'+((page+1)%pages)+'" aria-label="Cụm sau">›</button></div>':'')+
+ '<p class="route">'+esc([course().field,course().system,course().name].join(' › '))+'</p>' 
 }
 const jumps=[];
 const related=[['noi/hh/2','tls/care/0'],['noi/hh/3','tls/care/1'],['cls/cause/1','cls/cause/2']];
@@ -92,6 +98,7 @@ function bridges(){const pair=related.find(p=>p.includes(key()));const other=pai
 const course=()=>catalog[ci],group=()=>course().groups[gi],key=()=>[course().id,group().id,topic].join('/');
 const savedSelections=new Map(),completed=new Set(),viewCache=new Map();
 function choose(c,g,t){
+ if(!inField(catalog[c]))field=cluster=-1;
  if(cluster>=0&&catalog[c].system!==systems[cluster])cluster=-1;
  savedSelections.set(ci,[gi,topic]);
  const saved=savedSelections.get(c);
@@ -102,10 +109,10 @@ function choose(c,g,t){
 function switchTopic(i){topic=i;signal=completed.has(key())?topic+1:0}
 function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 const index=catalog.flatMap((c,i)=>c.groups.flatMap((g,j)=>g.lessons.map((t,k)=>({i,j,k,t,label:c.name+' / '+g.name,terms:normalize([c.name,c.system,c.field,g.name,t].join(' '))}))));
-function findLessons(value){
+function findLessons(value,limit=18){
  const words=normalize(value.trim()).split(/\s+/);
  const matches=index.filter(x=>words.every(w=>x.terms.includes(w)));
- $('#matches').innerHTML=value.trim()?(matches.length?matches.map(x=>'<button data-find="'+[x.i,x.j,x.k].join(',')+'"><b>'+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join(''):'<p>Chưa có bài khớp từ khóa.</p>'):'';
+ $('#matches').innerHTML=value.trim()?(matches.length?matches.slice(0,limit).map(x=>'<button data-find="'+[x.i,x.j,x.k].join(',')+'"><b>'+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join('')+(matches.length>limit?'<button data-more="'+(limit+18)+'">Xem thêm · '+(matches.length-limit)+' bài</button>':''):'<p>Chưa có bài khớp từ khóa.</p>'):'';
 }
 function courseCards(){
  return '<label class="search">Tìm toàn vũ trụ<input id="lookup" type="search" placeholder="Ho ra máu, SAAG, thính lực…" autocomplete="off"></label><div id="matches"></div>'+navigatorHTML()+'<div class="courses">'+sector().map(i=>[catalog[i],i]).map(([c,i])=>'<button data-course="'+i+'" aria-pressed="'+(i===ci)+'" style="--tint:'+c.color+'"><i></i><span>'+esc(c.name)+'<small>'+esc(c.field+' · '+c.system)+'</small></span><b>'+c.groups.reduce((n,g)=>n+g.lessons.length,0)+'</b></button>').join('')+'</div>'
@@ -115,7 +122,7 @@ let quality="balanced",eco=media.matches,step=0,topic=1,bank=pack?.rows||[],sign
 const drafts=new Map(),positions=new Map();
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const data=()=>{if(!drafts.has(key()))drafts.set(key(),{answers:{},flags:{},notes:{},review:[],index:0});return drafts.get(key())};
-const rows=()=>ci===0?bank.filter(q=>q.topic===topics[topic]):(pack?.tests?.[course().id]||[]);
+const rows=()=>course().id==='noi'&&group().id==='hh'?bank.filter(q=>q.topic===topics[topic]):(pack?.tests?.[course().id]||[]);
 function readSlides(){
  const deck=pack?.slides?.[course().id];
  if(!deck)return '<p>Học liệu riêng có trong bản HTML ngoại tuyến. Bạn có thể dùng ghi chú của mình để tự ôn.</p>';
@@ -149,6 +156,12 @@ function flatPaint(instant=false){
   c.fillStyle=g;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();
   c.globalAlpha=sun;c.fillStyle='#020207';c.fill();ring(r,r,'#ffdfaa',3);c.globalAlpha=1;
   for(let i=0;i<9;i++){c.beginPath();c.ellipse(0,0,r*(1.14+i*.09),r*(.2+i*.012),0,0,Math.PI);c.strokeStyle='rgba(255,195,130,'+(.09+sun*.35)+')';c.lineWidth=1.8;c.stroke()}
+  if(step===2){
+   c.fillStyle='#020307';c.beginPath();c.arc(0,0,r,0,7);c.fill();
+   ring(r*1.95,r*1.12,'#e6c28a',1.3);
+   sector().forEach((id,i)=>{const a=i*Math.PI*2/3,px=r*1.95*Math.cos(a),py=r*1.12*Math.sin(a);
+    glow(px,py,r*.55,catalog[id].color);c.fillStyle=catalog[id].color;c.beginPath();c.arc(px,py,r*.23,0,7);c.fill()})
+  }
   if(k>3){c.globalAlpha=Math.min(1,k-3);ring(r*1.65,r*1.32,'#bbdaff60');
    for(let i=0;i<topics.length;i++){const a=(i-j)*Math.PI*2/topics.length+k*.19,dx=Math.cos(a)*r*1.65,dy=Math.sin(a)*r*1.32,chosen=i===topic;
     const pulse=chosen&&signal===topic+1&&step===4;
@@ -158,7 +171,7 @@ function flatPaint(instant=false){
   c.restore();if(t<1)frame=requestAnimationFrame(draw)
  }draw(start)
 }
-/* RC4 • One world, one camera. Coordinates survive navigation; no learning writes. */
+/* RC4.1 • One world, one camera. Coordinates survive navigation; no learning writes. */
 function createSky(canvas,T){
  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'low-power'});
  renderer.setClearColor(0x040610);
@@ -211,7 +224,7 @@ function createSky(canvas,T){
   float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+1.),f.x),f.y);}
   float filaments(float radius,float angle){
-   vec2 st=vec2(radius*24.,angle*2.4+6./(.3+radius)-clock*.58);
+   vec2 st=vec2(radius*24.,angle*2.4+6./(.3+radius)-clock*1.12);
    float a=n2(st)*.58+n2(st*vec2(2.7,1.5))*.26;
    if(quality>.5)a+=n2(st*vec2(6.2,2.7))*.16;
    float thread=.5+.5*sin(radius*88.+a*5.+sin(angle*3.-clock)*.5);
@@ -244,6 +257,8 @@ function createSky(canvas,T){
    float focus=exp(-length((p-vec2(-1.28,.18))*vec2(2.2,3.8)));
    float echo=exp(-abs(r-1.094)*49.)*.36*(1.-above)*smoothstep(.2,.95,-y);
    float hot=echo+ring*(.32+.66*above)+strip*1.1+disk*(.68+.68*side)+corona*(.32+.48*side)+mist*(.27+side)+focus*1.2*edge;
+   hot*=1.+.32*sin(3.*a-2.7*clock+radial*3.)+.12*sin(7.*a+clock*1.5);
+   hot+=.44*exp(-abs(y+.01)*33.)*exp(-pow(abs(x-2.1*sin(clock*1.4)),2.)*3.)*edge;
    float haze=(exp(-abs(r-1.35)*3.2)*.19+exp(-abs(y)*5.)*.11)*edge;
    vec3 pearl=vec3(1.,.75,.55),blue=vec3(.31,.55,.79);
    vec3 tint=mix(pearl,blue,clamp(.15+smoothstep(1.4,3.7,r)*.85+above*smoothstep(.6,1.8,y)*.6-.29*side,0.,1.));
@@ -300,13 +315,21 @@ function createSky(canvas,T){
    }`});
   return ball(pos,r,mat)
  }
- const slots=[planet,new V(3.5,4.7,-1.2),new V(4.1,-4.15,-1.2)];
- const centers=catalog.map((c,i)=>slots[i%3].clone());
- let shown=[];
- function arrange(){shown=sector();shown.forEach((id,i)=>{centers[id].copy(slots[i]);bodies[id].position.copy(slots[i])})}
- const bodies=centers.map((center,i)=>terrain(center,1.52,i===0));
- bodies.forEach((o,i)=>{o.userData.course=i;const u=o.material.uniforms;u.accent.value.set(catalog[i].color).convertLinearToSRGB();u.warm.value=u.accent.value.r>u.accent.value.b?1:0});
- const mother=bodies[0],sat=terrain(moon,.63,false);
+ // A shared inclined equator. Three reusable meshes irrespective of catalog size.
+ function equator(a){return new V(7.7*Math.cos(a),.72*Math.cos(a)+4.45*Math.sin(a),3.2*Math.sin(a))}
+ const slots=[0,1,2].map(i=>equator(i*Math.PI*2/3));
+ const pool=slots.map(p=>terrain(p,1.52,false));
+ let shown=[],bodies=[],centers=[];
+ function arrange(){
+  shown=sector();bodies=[];centers=[];
+  pool.forEach((o,i)=>{
+   const id=shown[i];o.visible=id!==undefined;if(!o.visible)return;
+   centers[id]=slots[i];bodies[id]=o;o.userData.course=id;
+   const u=o.material.uniforms;u.accent.value.set(catalog[id].color).convertLinearToSRGB();u.warm.value=u.accent.value.r>u.accent.value.b?1:0
+  })
+ }
+ arrange();
+ const mother=pool[0],sat=terrain(moon,.63,false);
  const moons=()=>centers[ci].clone().add(new V(3.55,.35,.7));
  const orbitBand=[];
  const rim=glow(mother,1.52,0xf79a57),ice=glow(sat,.63,0x71dafa);
@@ -315,7 +338,14 @@ function createSky(canvas,T){
   const curve=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xe4c49b,transparent:true,opacity:alpha}));
   curve.position.copy(center);world.add(curve);return curve
  }
- const wideOrbit=orbit(hole,9.01,8.9,1,.27);orbitBand.push(orbit(planet,3.62,3.59,.35,.42));
+ const wideOrbit=orbit(hole,7.7,3.2,.72,.7);
+ wideOrbit.geometry.setFromPoints(Array.from({length:192},(_,i)=>equator(i*Math.PI/96)));
+ const runners=slots.map(()=>ball(hole,.066,new T.MeshBasicMaterial({color:0xffdfac})));
+ function spin(){
+  disk.material.uniforms.clock.value=nowTime;
+  runners.forEach((o,i)=>{o.visible=wideOrbit.material.opacity>.05;o.position.copy(equator(nowTime*.35+i*Math.PI*2/3+.38));o.scale.setScalar(.09*wideOrbit.material.opacity)})
+ }
+ orbitBand.push(orbit(planet,3.62,3.59,.35,.42));
  for(let i=0;i<5;i++)orbitBand.push(orbit(planet,1.91+i*.065,1.91+i*.065,.27,.08+(i%4)*.036));
  const points=[],colors=[];
  let seed=923;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -365,12 +395,12 @@ function createSky(canvas,T){
    previousCourse=ci;
   }
   const narrow=innerWidth<=760,reading=step>=5;
-  const center=[hole,hole,new V(4.6,.3,0),centers[ci],moons()][step]||moons();
+  const center=[hole,hole,hole,centers[ci],moons()][step]||moons();
   const d=[16.4,10.6,21,9.9,3.72,3.5,3.5,3.5,3.5][step];
   const slot=reading?4:step;
   const v=views[slot];
   const span=narrow?Math.min(innerWidth,innerHeight*.55):Math.min(innerWidth*(reading?.28:.53),innerHeight*.9);
-  const scale=[1,1,1.16,1,1,1,1,1,1][step];
+  const scale=[1,1,1.25,1,1,1,1,1,1][step];
   return {center:center.clone(),d:d*innerHeight/span*scale/v.zoom,
    yaw:v.yaw+([0,.045,-.11,-.12,0][step]||0),pitch:v.pitch+(step===1?.025:step===3?.16:0),
    x:narrow?.5:reading?.132:step<2?.666:.732,y:narrow?(reading?.16:.276):.475,phase:Math.min(5,step),anchor:moons(),tint:bodies[ci].material.uniforms.accent.value.clone()};
@@ -400,15 +430,15 @@ function createSky(canvas,T){
   for(const [mat,initial] of hazeLayers)mat.opacity=initial*(.09+.5*reveal)*(1.-.55*read);
   const emerge=T.MathUtils.smoothstep(phase,1.42,1.96);
   const gathering=1-T.MathUtils.smoothstep(phase,2.02,2.86);
-  bodies.forEach((o,i)=>{
-   const size=shown.includes(i)?emerge*(i===ci?1:gathering):0;
+  shown.forEach(i=>{const o=bodies[i];
+   const size=emerge*(i===ci?1:gathering);
    o.visible=size>.001;o.scale.setScalar(1.52*size)
   });
-  wideOrbit.material.opacity=.27*emerge*gathering;
-  for(const o of orbitBand){o.userData.alpha??=o.material.opacity;o.material.opacity=o.userData.alpha*emerge*(1-.8*read)}
-  rim.scale.setScalar(emerge);ice.scale.setScalar(emerge);sat.scale.setScalar(.63*emerge);
+  wideOrbit.material.opacity=.8*emerge*gathering;spin();
+  for(const o of orbitBand){o.userData.alpha??=o.material.opacity;o.material.opacity=o.userData.alpha*(1-gathering)*(1-.8*read)}
+  rim.scale.setScalar(emerge);const approach=T.MathUtils.smoothstep(phase,2.05,2.8);ice.scale.setScalar(approach);sat.scale.setScalar(.63*approach);
   wideOrbit.visible=phase>1.42;
-  for(const obj of [...orbitBand,sat,rim,ice])obj.visible=phase>1.42;
+  rim.visible=phase>1.42;for(const obj of [...orbitBand,sat,ice])obj.visible=approach>.001;
   const chosen=pins[topic],pinScale=T.MathUtils.smoothstep(phase,3.55,4);
   pins.forEach((p,i)=>{p.visible=phase>3.55&&i<topics.length;
   const a=i*2*Math.PI/topics.length;
@@ -434,11 +464,15 @@ function createSky(canvas,T){
  }
  function stop(){cancelAnimationFrame(raf);raf=0;dest=null;showBeam=false;brightness=0}
  let nowTime=0,ambient=0,lastTime=0;
+ function advanceClock(now){
+  if(!eco&&quality!=='eco')nowTime+=Math.min(85,Math.max(0,now-lastTime))*.00087;
+  lastTime=now
+ }
  function drift(now){
   ambient=0;
-  if(eco||quality==='eco'||step>1||lost||document.hidden||dest)return;
+  if(eco||quality==='eco'||step>2||lost||document.hidden||dest)return;
   if(now-lastTime>(quality==='cinema'?32:55)){
-   lastTime=now;nowTime=now*.00022;disk.material.uniforms.clock.value=nowTime;renderer.render(world,camera)
+   advanceClock(now);spin();renderer.render(world,camera)
   }
   ambient=requestAnimationFrame(drift)
  }
@@ -456,7 +490,7 @@ function createSky(canvas,T){
    if(Math.min(origin.phase,end.phase)<4&&Math.abs(origin.phase-end.phase)>=1)state.d*=1+.10*Math.sin(Math.PI*u);
    flight=u;showBeam=returning&&t<1;brightness=showBeam?1-u:0;
    if(t===1){dest=null;raf=0}
-   draw();if(t<1)raf=requestAnimationFrame(tick);else if(step<2&&!eco)ambient=requestAnimationFrame(drift)
+   advanceClock(now);draw();if(t<1)raf=requestAnimationFrame(tick);else if(step<=2&&!eco)ambient=requestAnimationFrame(drift)
   }
   tick(start)
  }
@@ -528,19 +562,19 @@ function render(){
  document.body.style.setProperty('--accent',step<3?'var(--gold)':course().color);
  updateControls();
  const qs=rows(),title=step===5?topics[topic]:step===6&&!qs.length?'Tự kiểm tra':names[step],d=data(),count=Object.keys(d.answers).length;
- let html='',intro=['Từ hố đen đến bài học đầu tiên.','Vượt qua chân trời sự kiện.','Chọn hành tinh để bắt đầu.','Chọn vệ tinh để xem các bài học.'];
+ let html='',intro=['Từ hố đen đến bài học đầu tiên.','Vượt qua chân trời sự kiện.','Chọn lĩnh vực, nhóm môn hoặc một hành tinh.','Chọn vệ tinh để xem các bài học.'];
  if(step<4)html='<p class="hero">'+intro[step]+'</p>'+(step===2?courseCards():step===3?'<div class="topics">'+course().groups.map((g,i)=>'<button data-group="'+i+'" aria-pressed="'+(gi===i)+'">'+esc(g.name)+'</button>').join('')+'</div>':'')+controls(button(['Tiến vào chân trời sự kiện','Mở rộng không gian','' + 'Đến '+course().name,'Tiếp cận '+group().name][step]+' →','next',true));
- if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về từ lượt ôn · Cấp sáng chưa thay đổi.</p>':'<p>Chọn chuyên đề hoặc chạm vào điểm sáng trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+(ci===0&&bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
+ if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về từ lượt ôn · Cấp sáng chưa thay đổi.</p>':'<p>Chọn chuyên đề hoặc chạm vào điểm sáng trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+(course().id==='noi'&&group().id==='hh'&&bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
  if(step===5){
- const imgs=ci===0?pack?.images?.[topic]||[]:[];
- html=(ci!==0?readSlides():imgs.length?imgs.map((src,i)=>'<img loading="lazy" src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'">').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
+ const imgs=course().id==='noi'&&group().id==='hh'?pack?.images?.[topic]||[]:[];
+ html=((course().id!=='noi'||group().id!=='hh')?readSlides():imgs.length?imgs.map((src,i)=>'<img loading="lazy" src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'">').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
  '<label>Điều cần kiểm tra lại<textarea id="memo" rows="3" maxlength="2000">'+esc(d.memo)+'</textarea></label>'+
- (ci===0&&!qs.length?'<p>Chọn tệp ho-hap-de.json của Hub V7 để dùng đề gốc trong phiên này. Dữ liệu chỉ được đọc tại máy.</p><input type="file" id="load" accept=".json">':'')+
- controls(qs.length?button((ci===0?'Làm ':'Ôn cả môn · ')+qs.length+' câu →','next',true):button('Tự kiểm tra →','next',true),button('Về vệ tinh','sat'));
+ (course().id==='noi'&&group().id==='hh'&&!qs.length?'<p>Chọn tệp ho-hap-de.json của Hub V7 để dùng đề gốc trong phiên này. Dữ liệu chỉ được đọc tại máy.</p><input type="file" id="load" accept=".json">':'')+
+ controls(qs.length?button((course().id==='noi'&&group().id==='hh'?'Làm ':'Ôn cả môn · ')+qs.length+' câu →','next',true):button('Tự kiểm tra →','next',true),button('Về vệ tinh','sat'));
  }
  if(step===5)html+=bridges();
  if(step===6&&!qs.length)html='<p>Chưa có bộ trắc nghiệm cho bài này. Hãy ghi lại những ý chính theo trí nhớ, rồi so với bài gốc.</p><textarea id="recall" rows="7" aria-label="Tự kiểm tra" maxlength="4000">'+esc(d.recall)+'</textarea>'+controls(button('Ôn với Tutor','recall',true));
- if(step===6&&qs.length)html='<div class="sticky bar"><b>'+esc(topics[topic])+'</b><small id="count">'+count+' / '+qs.length+' đã chọn</small></div><p>'+(ci===0?'Đề OCR cần đối chiếu.':'Bốn câu ôn chung từ slide 15.')+' Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. Không chấm tự động.</p>'+qs.map(q=>question(q,d,true)).join('')+controls(button('Chuyển sang Tutor →','review',true));
+ if(step===6&&qs.length)html='<div class="sticky bar"><b>'+esc(topics[topic])+'</b><small id="count">'+count+' / '+qs.length+' đã chọn</small></div><p>'+(course().id==='noi'&&group().id==='hh'?'Đề OCR cần đối chiếu.':course().id==='cls'?'Bốn câu ôn chung từ slide 15.':'Bộ câu hỏi của môn.')+' Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. Không chấm tự động.</p>'+qs.map(q=>question(q,d,true)).join('')+controls(button('Chuyển sang Tutor →','review',true));
  if(step===7&&!qs.length)html='<h2>Ý nào trong phần bạn vừa nhớ cần đối chiếu nhất?</h2><p>'+esc(d.recall)+'</p><details><summary>Xem lại bài</summary>'+readSlides()+'</details><textarea id="reason" rows="5" aria-label="Điểm cần sửa">'+esc(d.notes.recall)+'</textarea>'+controls(button('Tổng kết','summary',true));
  if(step===7&&qs.length){
  const q=qs.find(q=>q.id===d.review[d.index]);const note=d.notes[q.id]||'';
@@ -552,7 +586,7 @@ function render(){
  html='<h2>'+esc(topics[topic])+'</h2><p>Đã chọn '+count+'/'+qs.length+' câu · '+Object.values(d.notes).filter(v=>v.trim()).length+' lập luận</p><p>Cần ôn thêm · '+(flags.join(', ')||'Không có câu đánh dấu')+'</p><p>'+esc(d.memo)+'</p><details><summary>Phiếu trả lời và ghi chú</summary>'+qs.map(q=>'<p>'+q.id+' · '+(d.answers[q.id]||'—')+' '+esc(d.notes[q.id])+'</p>').join('')+'</details><p class="hint">Ánh sáng chỉ báo lượt ôn trong phiên. Chưa xác minh kết quả, không ghi cấp sáng.</p>'+controls(button('Trở về vệ tinh','finish',true),button('Xem lại bài làm','quiz'),button('Tải phiếu ôn','save'));
  }
  if(step===8&&qs.length&&pack?.keys?.[course().id])html+='<details><summary>Đối chiếu đáp án theo slide 15</summary>'+qs.map(q=>'<p>'+q.id+' · Đã chọn '+(d.answers[q.id]||'—')+' · Nguồn '+esc(pack.keys[course().id][q.id])+'</p>').join('')+'</details>';
- main.innerHTML='<section class="'+(step>=5?'wide ':'')+(step===6?'quiz':'')+'"><div class="tag">'+(step<3?'Tịch Hải · '+['Khởi hành','Chuyển tiếp','Bản đồ'][step]:esc([course().name,step>=5?group().name:''].filter(Boolean).join(' · ')))+'</div><h1 tabindex="-1">'+esc(title)+'</h1>'+html+'<div id="status" role="status"></div></section>';
+ main.innerHTML='<section class="'+(step>=5?'wide ':'')+(step===6?'quiz':'')+'"><div class="tag">'+(step<3?'Tịch Hải · '+['Khởi hành','Chuyển tiếp','Bản đồ'][step]:esc([course().field,course().system,course().name,step>=5?group().name:''].filter(Boolean).join(' · ')))+'</div><h1 tabindex="-1">'+esc(title)+'</h1>'+html+'<div id="status" role="status"></div></section>';
  $('#track').innerHTML=names.map((_,i)=>'<i class="'+(i<=step?'on':'')+'"></i>').join('');
  $('#path').textContent=step>=5?topics[topic]+' · Chỉ lưu trong phiên':names[step];$('#num').textContent='0'+(step+1)+' / 09';$('#back').disabled=!trail.length;
  $('#to-map').hidden=step<3;
@@ -568,6 +602,10 @@ main.oninput=e=>{
  if(t.type==='radio'){d.answers[t.name]=t.value;$('#count').textContent=Object.keys(d.answers).length+' / '+rows().length+' đã chọn'}
 };
 main.onchange=async e=>{
+ if(e.target.id==='field'){
+  field=Number(e.target.value);cluster=-1;choose(inField(course())?ci:members()[0]);render();paint();$('#field').focus({preventScroll:true});return
+ }
+ if(e.target.id==='sector'){choose(members()[3*Number(e.target.value)]);render();paint();$('#sector').focus({preventScroll:true});return}
  if(e.target.id==='cluster'){
   cluster=Number(e.target.value);const ids=members();choose(ids.includes(ci)?ci:ids[0]);render();paint();$('#cluster').focus({preventScroll:true});return
  }
@@ -582,6 +620,7 @@ main.onchange=async e=>{
 };
 main.onclick=e=>{
  const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.more){findLessons($('#lookup').value,+b.dataset.more);return}
  if(b.dataset.page!==undefined){choose(members()[3*Number(b.dataset.page)]);render();paint();return}
  if(b.dataset.course!==undefined){choose(+b.dataset.course);render();paint();return}
  if(b.dataset.group!==undefined){choose(ci,+b.dataset.group);render();paint();return}
