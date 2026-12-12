@@ -10,6 +10,10 @@ for(const width of [390,1366]) test('RC2 nine scenes, source import and return '
  const bank=Array.from({length:144},(_,i)=>({id:'HH-'+String(i+1).padStart(3,'0'),topic:names[i%8],stem:'Fixture '+i,options:{A:'a',B:'b',C:'c',D:'d'}}));
  await page.locator('#load').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bank))});
  await click('next');
+ if(await page.locator('body').getAttribute('data-mode')==='3d'){
+  await expect(page.locator('#thread')).toBeVisible();
+  await expect(page.locator('#thread path')).toHaveAttribute('d',/^M/);
+ }
  await page.locator('input[type=radio]').first().check();
  await page.locator('input[type=checkbox]').first().check();
  await click('review');
@@ -17,6 +21,8 @@ for(const width of [390,1366]) test('RC2 nine scenes, source import and return '
  await click('summary');
  await expect(page.locator('#num')).toHaveText('09 / 09');
  await click('finish');
+ await page.waitForFunction(()=>!sky||!sky.moving);
+ await expect(page.locator('#thread')).toBeHidden();
  await expect(page.locator('[data-topic="1"]')).toHaveAttribute('aria-pressed','true');
  await click('next');await click('next');
  await expect(page.locator('input[type=radio]').first()).toBeChecked();
@@ -42,6 +48,13 @@ for (const width of [390,1366]) test('RC2 live Three.js camera, same world, redu
  await page.locator('#near').click();
  const zoom=await page.evaluate(()=>sky.views[2].zoom);
  expect(zoom).toBeGreaterThan(1);
+ const zone=page.locator('#orbit-zone'),rect=await zone.boundingBox();
+ await page.mouse.move(rect.x+30,rect.y+30);
+ await page.mouse.down();
+ await page.mouse.move(rect.x+55,rect.y+40,{steps:3});
+ await page.mouse.up();
+ const yaw=await page.evaluate(()=>sky.views[2].yaw);
+ expect(yaw).not.toBe(0);
  await page.locator('#marker').click();
  await page.locator('#eco').click();
  expect(await page.evaluate(()=>sky.moving)).toBe(false);
@@ -52,6 +65,7 @@ for (const width of [390,1366]) test('RC2 live Three.js camera, same world, redu
  await page.locator('#back').click();
  await expect(page.locator('[data-topic="2"]')).toHaveAttribute('aria-pressed','true');
  await page.locator('[data-do=universe]').click();
+ expect(await page.evaluate(()=>sky.views[2].yaw)).toBe(yaw);
  expect(await page.evaluate(()=>[sky.world.uuid,sky.camera.uuid,sky.views[2].zoom])).toEqual([id[0],id[1],zoom]);
  expect(errors).toEqual([]);
 });
