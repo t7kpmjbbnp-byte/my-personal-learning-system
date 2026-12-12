@@ -56,3 +56,27 @@ for (const width of [390,1366]) test('RC4.2 galaxy, system, planet and return '+
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
 });
+
+test('RC5 isolated evidence, reload, review and legacy preservation',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=selector=>page.locator(selector).click();
+ const act=cmd=>click('[data-do="'+cmd+'"]');
+ const lesson=async()=>{await act('next');await act('next');await click('[data-course="2"]');await act('next');await act('next');await act('next')};
+ await page.evaluate(()=>localStorage.setItem('sach_troi_universe_v1','fixture'));
+ await lesson();await act('study');await act('next');
+ await page.locator('#recall').fill('isolated fixture response');await act('recall');await act('summary');
+ await expect(page.locator('.meter .lit')).toHaveCount(0);
+ await click('summary:has-text("Ghi kết quả đánh giá")');
+ await page.locator('#method').fill('oral');await page.locator('#judge').fill('test fixture today');
+ await page.locator('#proof').fill('independent evidence for fixture');
+ await act('pass');await expect(page.locator('.meter .lit')).toHaveCount(0);
+ await page.locator('#verify').check();await act('pass');
+ await expect(page.locator('.meter .lit')).toHaveCount(1);
+ await act('finish');await expect(page.locator('.meter .lit')).toHaveCount(1);
+ await page.reload();await lesson();await expect(page.locator('.meter .lit')).toHaveCount(1);
+ page.on('dialog',dialog=>dialog.accept());
+ for(let i=0;i<4;i++){await click('summary:has-text("Ôn nhớ và điều chỉnh lịch")');await act('forget')}
+ await expect(page.locator('aside.light')).toContainText('Cần học lại');
+ expect(await page.evaluate(()=>localStorage.getItem('sach_troi_universe_v1'))).toBe('fixture');
+});
