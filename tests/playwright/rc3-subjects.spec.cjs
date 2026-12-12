@@ -80,3 +80,31 @@ test('RC5 isolated evidence, reload, review and legacy preservation',async({page
  await expect(page.locator('aside.light')).toContainText('Cần học lại');
  expect(await page.evaluate(()=>localStorage.getItem('sach_troi_universe_v1'))).toBe('fixture');
 });
+
+for(const width of [390,1366])test('RC5.1 quiz feedback, keyboard and jump '+width,async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setViewportSize({width,height:800});
+ await page.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
+ const fixture={tests:{cls:Array.from({length:6},(_,i)=>({id:'Q'+i,stem:'Câu kiểm thử '+i,options:{A:'A1',B:'B2',C:'C3',D:'D4'}}))}};
+ await page.route('**/journey.html',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('/*PRIVATE*/null',JSON.stringify(fixture))});
+ });
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const act=cmd=>page.locator('[data-do="'+cmd+'"]').click();
+ await act('next');await act('next');await page.locator('[data-course="1"]').click();
+ await act('next');await act('next');await act('next');await act('next');
+ const a=page.locator('#Q0 input[value="A"]'),b=page.locator('#Q0 input[value="B"]');
+ await a.check();await expect(a).toBeChecked();await a.press('ArrowDown');await expect(b).toBeChecked();
+ await expect(page.locator('#count')).toHaveText('1 / 6 đã chọn');
+ await expect(page.locator('#Q0 input[type=radio]:checked')).toHaveCount(1);
+ await page.locator('#Q0 input[type=checkbox]').check();await expect(page.locator('[data-do=flagged]')).toContainText('1');
+ await act('blank');await expect(page.locator('#Q1')).toBeFocused();
+ await act('flagged');await expect(page.locator('#Q0')).toBeFocused();
+ if(width===390)expect(await page.locator('.answer').first().evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await act('review');await expect(page.locator('h1')).toHaveText('Socratic Tutor');
+ await expect(page.locator('input[value="B"]')).toBeChecked();
+ await page.locator('#back').click();await expect(b).toBeChecked();
+ expect(errors).toEqual([]);
+});
