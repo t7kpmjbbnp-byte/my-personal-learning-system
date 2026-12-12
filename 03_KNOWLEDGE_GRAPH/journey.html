@@ -2,10 +2,36 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
+
+[hidden]{display:none!important}
+#orbit-zone{position:fixed;inset:12% 0 15% 50%;touch-action:none;cursor:grab;z-index:2}
+#orbit-zone:active{cursor:grabbing}
+#marker,#map-controls{position:fixed;z-index:3}
+#marker{transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;color:#ffe3bf;border-color:#ffc58c80;background:#091123cf}
+#map-controls{bottom:13%;left:73.2%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
+#map-controls button{font-size:13px;min-width:44px}
+#map-controls button:not(#home){font-size:20px;padding:0}
+body[data-mode="2d"] :is(#orbit-zone,#marker,#map-controls){display:none}
+body[data-mode="2d"] #path:after{content:" · Bản đồ 2D dự phòng"}
+header,footer{z-index:4}
+body[data-reading=yes] section{transform-origin:left center}
+body[data-reading=yes] main{padding-bottom:50px}
+@media(max-width:760px){
+ #orbit-zone{inset:70px 0 auto;height:31svh}
+ #map-controls{top:39svh;bottom:auto;left:50%}
+ #marker{margin-top:0!important;font-size:12px;padding:6px 10px}
+ body[data-reading=no] section{margin-top:calc(40svh - 24px)}
+ body[data-reading=no] :is(#orbit-zone,#marker,#map-controls){position:absolute}
+ body[data-reading=yes] section{transform-origin:center top}
+}
 </style>
-<canvas aria-hidden="true"></canvas><header><strong>SÁCH TRỜI</strong><div id="track" aria-hidden="true"></div><button id="eco" aria-pressed="false">Giảm chuyển động</button></header>
+<canvas id="flat" aria-hidden="true"></canvas><canvas id="sky" aria-hidden="true"></canvas>
+<div id="orbit-zone" aria-hidden="true"></div>
+<button id="marker" hidden></button>
+<div id="map-controls" role="group" aria-label="Điều khiển bản đồ">
+<button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><div id="track" aria-hidden="true"></div><button id="eco" aria-pressed="false">Giảm chuyển động</button></header>
 <main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
-<script>
+<script src="./vendor/three-r149.min.js"></script><script src="./universe-cosmic-backdrop.js"></script><script>
 'use strict';
 const pack=/*PRIVATE*/null;
 const $=q=>document.querySelector(q),main=$('main'),cv=$('canvas'),ctx=cv.getContext('2d');
@@ -18,12 +44,12 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const data=()=>{if(!drafts.has(topic))drafts.set(topic,{answers:{},flags:{},notes:{},review:[],index:0});return drafts.get(topic)};
 const rows=()=>bank.filter(q=>q.topic===topics[topic]);
 const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
-function size(){const d=Math.min(devicePixelRatio,1.5);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);paint(true)}
+function flatSize(){const d=Math.min(devicePixelRatio,1.5);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);flatPaint(true)}
 function scene(){
  const mobile=innerWidth<=760,w=innerWidth,h=innerHeight;
  return [w*(mobile?.5:step<5?.735:.135),h*(mobile?step<5?.265:.15:.49),Math.min(w,h)*(mobile?.19:step<5?.248:.112)*[.82,1.26,.59,1,.83,.71,.52,.56,.66][step],step,topic];
 }
-function paint(instant=false){
+function flatPaint(instant=false){
  cancelAnimationFrame(frame);const from=pose||scene(),to=scene(),start=performance.now();
  function draw(now){
   const t=instant||eco?1:Math.min(1,(now-start)/680),u=t*t*(3-2*t);
@@ -51,12 +77,204 @@ function paint(instant=false){
   c.restore();if(t<1)frame=requestAnimationFrame(draw)
  }draw(start)
 }
+/* RC2 • One world, one camera. Coordinates survive navigation; no learning writes. */
+function createSky(canvas,T){
+ const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'low-power'});
+ renderer.setClearColor(0x040610);
+ const world=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.025,170);
+ const V=T.Vector3, hole=new V(), planet=new V(9,1,.4), moon=new V(12.55,1.35,1.1);
+ const sky=window.SachTroiCosmicBackdrop?.create(world,T);
+ if(sky){sky.group.position.set(3,0,-11);sky.group.scale.setScalar(1.6)}
+ const globe=new T.SphereGeometry(1,64,40);
+ function ball(pos,r,mat){
+  const obj=new T.Mesh(globe,mat);obj.position.copy(pos);obj.scale.setScalar(r);world.add(obj);return obj
+ }
+ const voidCore=ball(hole,1.85,new T.MeshBasicMaterial({color:0x010104}));
+ function shader(fragment,uniforms={}){
+  return new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:fragment});
+ }
+ const disk=new T.Mesh(new T.PlaneGeometry(11,11),shader(`
+ varying vec2 v;
+ void main(){
+  vec2 p=v*2.-1.;float r=length(p);float a=atan(p.y,p.x);
+  float fade=smoothstep(.335,.385,r)*(1.-smoothstep(.48,1.,r));
+  float wave=.65+.18*sin(183.*r+3.*a+sin(61.*r+5.*a))+.13*sin(410.*r-7.*a)+.04*sin(709.*r);
+  vec3 color=mix(vec3(1.,.24,.04),vec3(1.,.93,.71),exp(-9.*abs(r-.38)));
+  gl_FragColor=vec4(color*wave*(1.4-.63*p.x),fade);
+ }`));
+ disk.rotation.order='ZXY';disk.rotation.set(1.31,0,.24);world.add(disk);
+ function glow(obj,r,color,halo=false){
+  const mat=shader(`varying vec2 v;uniform vec3 tint;void main(){
+   float r=length(v-.5)*4.;float d=max(0.,r-1.);
+   float a=(.93*exp(-80.*d)+.44*exp(-8.*d)+.13*exp(-3.*d))*smoothstep(.991,1.,r)*(1.-smoothstep(1.75,2.,r));
+   gl_FragColor=vec4(tint,a);
+  }`,{tint:{value:new T.Color(color)}});
+  const mesh=new T.Mesh(new T.PlaneGeometry(4*r,4*r),mat);mesh.position.copy(obj.position);world.add(mesh);return mesh
+ }
+ const halo=glow(voidCore,1.854,0xffac62);
+ const sun=new T.DirectionalLight(0xffecd0,1.2);sun.position.set(-4,3,3);world.add(sun,new T.AmbientLight(0x859dd8,.34));
+ function terrain(pos,r,warm){
+  const mat=new T.ShaderMaterial({uniforms:{warm:{value:warm?1:0}},
+   vertexShader:`varying vec3 p;varying vec3 n;void main(){p=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 p;varying vec3 n;uniform float warm;
+   float hash(vec3 a){a=fract(a*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+   float noise(vec3 p0){vec3 i=floor(p0),f=fract(p0);f=f*f*(3.-2.*f);
+    vec2 o=vec2(0.,1.);
+    return mix(mix(mix(hash(i),hash(i+o.yxx),f.x),mix(hash(i+o.xyx),hash(i+o.yyx),f.x),f.y),
+    mix(mix(hash(i+o.xxy),hash(i+o.yxy),f.x),mix(hash(i+o.xyy),hash(i+o.yyy),f.x),f.y),f.z);}
+   void main(){
+    vec3 nn=normalize(n);float a=noise(p*4.)*.55+noise(p*11.)*.25+noise(p*25.)*.13+noise(p*76.)*.07;
+    float w=sin(p.y*36.+a*10.+noise(p*7.)*2.);
+    vec3 sand=mix(vec3(.46,.16,.09),vec3(1.,.83,.61),a*.9+.16*w+.05*sin(p.y*168.+a*9.));
+    vec3 sea=mix(vec3(.025,.18,.29),vec3(.19,.67,.72),smoothstep(.36,.6,a));
+    sea=mix(sea,vec3(.93,.94,.83),smoothstep(.54,.73,a));
+    float sunlit=clamp(dot(nn,normalize(vec3(-.78,.54,.51))),0.,1.);
+    float edge=pow(1.-max(0.,nn.z),3.);
+    vec3 rgb=mix(sea,sand,warm)*(.09+.99*sunlit)+edge*mix(vec3(.2,.74,1.),vec3(1.,.61,.28),warm)*(.24+sunlit);
+    gl_FragColor=vec4(rgb,1.);
+   }`});
+  return ball(pos,r,mat)
+ }
+ const mother=terrain(planet,1.52,true),sat=terrain(moon,.63,false);
+ const rim=glow(mother,1.52,0xf79a57),ice=glow(sat,.63,0x71dafa);
+ function orbit(center,rx,rz,tilt,alpha){
+  const pts=[];for(let i=0;i<192;i++){const a=i*Math.PI/96;pts.push(new V(rx*Math.cos(a),tilt*Math.cos(a)+rz*.28*Math.sin(a),rz*Math.sin(a)))}
+  const curve=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xc9dfff,transparent:true,opacity:alpha}));
+  curve.position.copy(center);world.add(curve);return curve
+ }
+ orbit(hole,9.01,8.9,1,.27);orbit(planet,3.62,3.59,.35,.42);
+ for(let i=0;i<16;i++)orbit(planet,1.91+i*.032,1.91+i*.032,.27,.08+(i%4)*.036);
+ const points=[],colors=[];
+ let seed=923;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(let i=0;i<3400;i++){
+  points.push(80*rand()-36,50*rand()-25,-4-rand()*48);
+  let l=.28+.72*rand();colors.push(l*.88,l*.91,l)
+ }
+ const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(points,3));dust.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ world.add(new T.Points(dust,new T.PointsMaterial({size:1.35,sizeAttenuation:false,vertexColors:true})));
+ const pins=topics.map((name,i)=>{
+  const a=i*Math.PI/4;
+  const pos=moon.clone().add(new V(.45*Math.cos(a),.45*Math.sin(a),.46));
+  const obj=ball(pos,.025,new T.MeshBasicMaterial({color:0xceeaff}));obj.userData.topic=i;return obj
+ });
+ const beam=ball(moon,.042,new T.MeshBasicMaterial({color:0xffdc96})),spark=glow(beam,.045,0xffbf6b);
+ const focusRing=new T.Mesh(new T.RingGeometry(.073,.082,40),new T.MeshBasicMaterial({color:0xffcc80,side:T.DoubleSide}));world.add(focusRing);
+ const marker=$('#marker'),ray=new T.Raycaster(),pointer=new T.Vector2();
+ let state=null,raf=0,move=null,lost=false,brightness=0,dest,showBeam=false;
+ const views=names.map(()=>({yaw:0,pitch:0,zoom:1}));
+ function target(){
+  const narrow=innerWidth<=760,reading=step>=5;
+  const center=[hole,hole,new V(5.2,.6,0),planet,moon][step]||moon;
+  const d=[12,6.65,24,9.9,3.72,3.5,4.1,3.7,3.4][step];
+  const v=views[reading?4:step];
+  const span=narrow?Math.min(innerWidth,innerHeight*.55):Math.min(innerWidth*(reading?.28:.53),innerHeight*.9);
+  const scale=[1,1,1.16,1,1,.98,1,1,1][step];
+  return {center:center.clone(),d:d*innerHeight/span*scale/v.zoom,
+   yaw:v.yaw+([0,.045,-.11,-.12,0][step]||0),pitch:v.pitch+(step===1?.025:step===3?.16:0),
+   x:narrow?.5:reading?.132:.732,y:narrow?(reading?.16:.276):.475,phase:step};
+ }
+ function draw(){
+  if(lost||!state)return;
+  const {center,d,yaw,pitch,x,y,phase}=state;
+  camera.position.setFromSphericalCoords(d,Math.PI/2-pitch,yaw).add(center);
+  camera.lookAt(center);
+  const w=innerWidth,h=innerHeight;
+  camera.setViewOffset(w,h,(.5-x)*w,(.5-y)*h,w,h);
+  camera.updateMatrixWorld();
+  const chosen=pins[topic];
+  pins.forEach((p,i)=>{p.visible=phase>3.55;p.material.color.setHex(i===topic?0xffb05c:0xa6e7ff);p.scale.setScalar(i===topic?.043:.022)});
+  focusRing.visible=phase>3.55;focusRing.position.copy(chosen.position);focusRing.scale.setScalar(1+brightness*1.9);
+  for(const o of [halo,rim,ice,focusRing,spark])o.quaternion.copy(camera.quaternion);
+  beam.visible=spark.visible=showBeam;
+  if(showBeam){
+   const pos=chosen.position.clone().project(camera);
+   pos.x+=(.78-pos.x)*brightness;pos.y+=(.38-pos.y)*brightness;
+   beam.position.copy(pos.unproject(camera));spark.position.copy(beam.position)
+  }
+  renderer.render(world,camera);
+  const obj=[voidCore,voidCore,mother,sat,sat][step];
+  marker.hidden=!obj||!!dest;
+  if(obj&&!dest){
+   const p=obj.position.clone().project(camera);
+   marker.style.left=(p.x+1)*w/2+'px';marker.style.top=(1-p.y)*h/2+'px';
+   marker.textContent=['Event Horizon','Mở vũ trụ','Nội cơ sở','Hệ hô hấp',topics[topic]][step]+' →';
+   const offset=obj===sat&&step===4?.22:step===3?.05:step<2?.16:.07;
+   marker.style.marginTop=Math.min(h*offset,Math.max(0,h*.75-(1-p.y)*h/2))+'px';
+  }
+ }
+ function stop(){cancelAnimationFrame(raf);raf=0;dest=null;showBeam=false;brightness=0}
+ function fly(immediate=false,returning=false){
+  stop();const start=performance.now(),end=target(),origin=state||end;
+  const duration=immediate||eco||document.hidden?0:returning?850:Math.abs(origin.phase-step)>1?940:step>=5?480:760;
+  dest=end;marker.hidden=true;
+  function tick(now){
+   const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
+   const u=t*t*t*(10+t*(-15+6*t));
+   state={center:origin.center.clone().lerp(end.center,u)};
+   for(const key of ['yaw','pitch','x','y','phase'])state[key]=origin[key]+(end[key]-origin[key])*u;
+   state.d=Math.exp(Math.log(origin.d)*(1-u)+Math.log(end.d)*u);
+   if(Math.abs(origin.phase-end.phase)>=1)state.d*=1+.14*Math.sin(Math.PI*u);
+   showBeam=returning&&t<1;brightness=showBeam?1-u:0;
+   if(t===1){dest=null;raf=0}
+   draw();if(t<1)raf=requestAnimationFrame(tick)
+  }
+  tick(start)
+ }
+ function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight);fly(true)}
+ function adjust(amount){if(step>4)return;const v=views[step];v.zoom=Math.max(.78,Math.min(1.32,v.zoom*amount));fly(true)}
+ const zone=$('#orbit-zone');
+ zone.onpointerdown=e=>{if(step>4)return;zone.setPointerCapture(e.pointerId);move={x:e.clientX,y:e.clientY,id:e.pointerId,drag:false}};
+ zone.onpointermove=e=>{
+  if(!move||move.id!==e.pointerId||step>4)return;
+  const dx=e.clientX-move.x,dy=e.clientY-move.y;
+  if(!move.drag&&Math.hypot(dx,dy)<4)return;
+  move.drag=true;move.x=e.clientX;move.y=e.clientY;
+  const v=views[step];v.yaw=T.MathUtils.clamp(v.yaw-dx*.004,-.32,.32);v.pitch=T.MathUtils.clamp(v.pitch+dy*.004,-.23,.23);fly(true)
+ };
+ zone.onpointercancel=()=>move=null;
+ zone.onpointerup=e=>{
+  const drag=move?.drag;move=null;if(drag||dest||step>4)return;
+  pointer.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);
+  ray.setFromCamera(pointer,camera);
+  const hits=ray.intersectObjects(step===4?[...pins,sat]:[[voidCore,voidCore,mother,sat][step]],false);
+  if(!hits.length)return;
+  const id=hits[0].object.userData.topic;
+  if(id!==undefined){topic=id;render();fly(true)}else go(step+1)
+ };
+ zone.addEventListener('wheel',e=>{if(!e.ctrlKey&&step<=4){e.preventDefault();adjust(e.deltaY>0?.94:1.06)}},{passive:false});
+ $('#near').onclick=()=>adjust(1.12);$('#far').onclick=()=>adjust(1/1.12);
+ $('#home').onclick=()=>{Object.assign(views[step],{yaw:0,pitch:0,zoom:1});fly()};
+ marker.onclick=()=>{if(step<5)go(step+1)};
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;stop();fallback(true)});
+ canvas.addEventListener('webglcontextrestored',()=>{lost=false;fallback(false);resize()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resize()});
+ return {resize,fly,get lost(){return lost},get moving(){return !!dest},camera,world,views,renderer}
+}
+function fallback(on){
+ document.body.dataset.mode=on?'2d':'3d';
+ $('#sky').hidden=on;cv.hidden=!on;$('#marker').hidden=true;
+ if(on)flatSize()
+}
+let sky=null;
+try{if(window.THREE)sky=createSky($('#sky'),THREE)}catch(error){console.warn('WebGL unavailable',error)}
+function size(){if(sky&&!sky.lost)sky.resize();else flatSize()}
+function paint(instant=false,returning=false){if(sky&&!sky.lost)sky.fly(instant,returning);else flatPaint(instant)}
+function updateControls(){
+ document.body.dataset.reading=step>=5?'yes':'no';
+ $('#map-controls').hidden=step>=5;$('#orbit-zone').hidden=step>=5;
+}
+
 function button(label,cmd,primary=false){return '<button data-do="'+cmd+'" class="'+(primary?'go':'')+'">'+esc(label)+'</button>'}
 function controls(...items){return '<div class="actions">'+items.join('')+'</div>'}
 function go(n,back=false){
  positions.set(step+':'+topic,scrollY);if(!back)trail.push(step);
- const old=step;step=n;render();paint();
- const el=$('section');if(!eco&&el.animate)el.animate([{opacity:.25,transform:'translateY('+(back?-12:12)+'px)'},{opacity:1,transform:'none'}],{duration:265,easing:'ease-out'});
+ const old=step;step=n;render();paint(false,old===8&&n===4);
+ const el=$('section');
+ if(!eco&&el.animate){
+  const unfold=old===4&&step===5;
+  el.animate([{opacity:.2,transform:unfold?'scale(.78) translateX(-4%)':'translateY('+(back?-12:12)+'px)'},{opacity:1,transform:'none'}],{duration:unfold?620:330,easing:'cubic-bezier(.2,.75,.25,1)'});
+ }
  $('h1').focus({preventScroll:true});scrollTo(0,back?positions.get(step+':'+topic)||0:0)
 }
 function question(q,d,editable){
@@ -66,10 +284,11 @@ function question(q,d,editable){
  (editable?'<label><input type="checkbox" data-flag="'+q.id+'" '+(d.flags[q.id]?'checked':'')+'>Phân vân · ôn lại</label>':'')+'</article>'
 }
 function render(){
+ updateControls();
  const title=step===5?topics[topic]:names[step],d=data(),qs=rows(),count=Object.keys(d.answers).length;
  let html='',intro=['Từ hố đen đến bài học đầu tiên.','Vượt qua chân trời sự kiện.','Chọn hành tinh để bắt đầu.','Một hành tinh, tám chuyên đề Hô hấp.'];
  if(step<4)html='<p class="hero">'+intro[step]+'</p>'+controls(button(['Tiến vào chân trời sự kiện','Mở rộng không gian','Đến Nội cơ sở','Tiếp cận Hệ hô hấp'][step]+' →','next',true));
- if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về từ lượt ôn · Cấp sáng chưa thay đổi.</p>':'<p>Chọn chuyên đề trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+(bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
+ if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về từ lượt ôn · Cấp sáng chưa thay đổi.</p>':'<p>Chọn chuyên đề hoặc chạm vào điểm sáng trên vệ tinh.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+(bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
  if(step===5){
  const imgs=pack?.images?.[topic]||[];
  html='<p>Nội cơ sở / Hệ hô hấp</p>'+(imgs.length?imgs.map((src,i)=>'<img loading="lazy" src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'">').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
@@ -131,5 +350,5 @@ main.onclick=e=>{
 $('#back').onclick=()=>{if(trail.length)go(trail.pop(),true)};
 function motion(v){eco=v;$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations().forEach(a=>a.cancel());paint(true)}
 $('#eco').onclick=()=>motion(!eco);media.addEventListener('change',e=>motion(e.matches));
-window.onresize=size;render();size();motion(eco);
+window.onresize=size;render();fallback(!sky);size();motion(eco);
 </script></html>
