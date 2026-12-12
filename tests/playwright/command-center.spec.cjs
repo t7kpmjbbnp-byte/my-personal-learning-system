@@ -619,3 +619,33 @@ test("Lobby clears a session rejected with 401 and opens login on click", async 
   await expect(iframe).toBeHidden();
   await expect(iframe).not.toHaveAttribute("src");
 });
+
+test("V2 journey from Lobby to study, Tutor, 3D and back", async ({page,baseURL})=>{
+  await stubWorkspaceRequests(page,baseURL);
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto(lobbyUrl);
+  await page.evaluate(token=>localStorage.setItem("sach_troi_session",token),fixtureToken);
+  await page.locator(".workspace-return").click();
+  const topic=page.locator("#study-browser details").filter({hasText:"Ho ra máu"});
+  await topic.locator("summary").click();
+  await expect(topic.locator(".study-files a")).toHaveCount(3);
+  await topic.getByText("Ôn với Tutor").click();
+  await expect(page.locator("#tutor-topic")).toHaveValue("Ho ra máu");
+  await page.locator("#tutor-prepare").click();
+  await expect(page.locator("#tutor-prompt")).toHaveValue(/Ho ra máu/);
+  await page.locator("#learning a[href='./universe.html']").click();
+  const view=page.locator("#universeView");
+  await expect(view).toHaveClass(/universe-3d-ready/,{timeout:10000});
+  await page.locator("#galaxies [data-galaxy]").first().evaluate(el=>el.dispatchEvent(new MouseEvent("click",{bubbles:true})));
+  await expect(view).toHaveClass(/mother-3d-ready/);
+  await page.locator("#motherSystemExplore").click();
+  await expect(view).toHaveClass(/scene3-active/);
+  await page.locator("#planetBack").click();
+  await expect(view).toHaveClass(/mother-3d-ready/);
+  await page.locator("#galaxyBack").click();
+  await expect(view).toHaveClass(/universe-3d-ready/);
+  await page.locator('.toolbar a[href="./command-center.html#universe"]').click();
+  await expect(page).toHaveURL(/command-center\.html#universe$/);
+  await openWorkspace(page,"learning");
+  await expect(page.locator("#study-browser output")).toHaveText("8 chuyên đề · 144 câu");
+});

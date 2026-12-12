@@ -1,0 +1,33 @@
+const {test,expect}=require('@playwright/test');
+test('V7 search opens the correct atlas and retains the Tutor draft',async({page,context})=>{
+ const origin='https://sach-troi-medical-learning-hub.thoughtfulkrill64.chatgpt.site';
+ await context.route(origin+'/**',route=>route.fulfill({contentType:'text/html',body:'<main>Hub test</main>'}));
+ await page.goto('/03_KNOWLEDGE_GRAPH/command-center.html#learning');
+ await page.locator('#tutor-topic').fill('Bản nháp');
+ await page.locator('#quicksearch').click();
+ await page.locator('#query').fill('ho ra mau');
+ await expect(page.locator('#results .result')).toHaveCount(4);
+ await expect(page.locator('#results .result').first()).toContainText('Atlas HD');
+ const opened=context.waitForEvent('page');
+ await page.locator('#query').press('Enter');
+ const hub=await opened;
+ await expect(hub).toHaveURL(origin+'/#hoc-lieu-ho-ra-mau-atlas');
+ expect(await hub.evaluate(()=>window.opener===null)).toBe(true);
+ await hub.close();
+ await expect(page.locator('#tutor-topic')).toHaveValue('Bản nháp');
+ await expect(page.locator('#quicksearch')).toBeFocused();
+});
+test('V7 mobile topic selector lists 8 groups with 144 questions',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/03_KNOWLEDGE_GRAPH/command-center.html#learning');
+ await page.locator('#find-respiratory').click();
+ const groups=page.locator('#results .result').filter({hasText:'chọn trong Hub'});
+ await expect(groups).toHaveCount(8);
+ expect((await groups.allTextContents()).reduce((n,s)=>n+Number(s.match(/(\d+) câu/)[1]),0)).toBe(144);
+ await page.locator('#query').fill('kho tho');
+ await expect(groups).toHaveCount(1);
+ await expect(groups).toContainText('30 câu');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#find-respiratory')).toBeFocused();
+});
