@@ -356,6 +356,19 @@ body:has(#universeView.scene3-active){
  #universeView:fullscreen .map-guide,#universeView.pseudo-fullscreen .map-guide{top:calc(max(12px,env(safe-area-inset-top)) + 48px);left:max(12px,env(safe-area-inset-left));width:min(230px,calc(100% - max(12px,env(safe-area-inset-left)) - max(12px,env(safe-area-inset-right)) - 50px))}
 }
 </style>
+<style>
+/* Event Horizon V2: native same-origin navigation, no loader or click delay. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: 220ms;
+    animation-timing-function: cubic-bezier(.2,.75,.25,1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+</style>
 </head><body>
 <header><div class="eyebrow">SÁCH TRỜI · Knowledge universe</div><h1>VŨ TRỤ TRI THỨC</h1><p>Mỗi tinh hệ được vẽ theo lượng nội dung: càng nhiều chủ đề và bài học thì hệ càng lớn. Ánh sáng chỉ tăng khi bạn học và vượt qua kiểm tra.</p></header>
 <main class="wrap">
