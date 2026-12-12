@@ -81,7 +81,7 @@ test('RC5 isolated evidence, reload, review and legacy preservation',async({page
  expect(await page.evaluate(()=>localStorage.getItem('sach_troi_universe_v1'))).toBe('fixture');
 });
 
-for(const width of [390,1366])test('RC5.1 quiz feedback, keyboard and jump '+width,async({page})=>{
+for(const width of [390,1366])test('RC5.2 quiz resume and feedback, keyboard and jump '+width,async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width,height:800});
  await page.emulateMedia({reducedMotion:width===390?'reduce':'no-preference'});
@@ -103,7 +103,19 @@ for(const width of [390,1366])test('RC5.1 quiz feedback, keyboard and jump '+wid
  await act('flagged');await expect(page.locator('#Q0')).toBeFocused();
  if(width===390)expect(await page.locator('.answer').first().evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await act('grid');await page.locator('[data-mode-q="flag"]').click();
+ await expect(page.locator('#tiles button')).toHaveCount(1);
+ await page.locator('[data-mode-q="all"]').click();await page.locator('#findQ').fill('kiem thu 4');
+ await expect(page.locator('#tiles button')).toHaveCount(1);
+ await page.locator('#findQ').press('Enter');await expect(page.locator('#Q4')).toBeFocused();
+ await page.reload();await page.locator('[id=resume] summary').click();await page.locator('[data-resume]').click();
+ await expect(b).toBeChecked();await expect(page.locator('#Q0 input[type=checkbox]')).toBeChecked();
+ await expect(page.locator('#Q4')).toBeFocused();
  await act('review');await expect(page.locator('h1')).toHaveText('Socratic Tutor');
+ await page.locator('#reason').fill('Tutor draft');await page.reload();
+ await page.locator('#resume summary').click();await page.locator('[data-resume]').click();
+ await expect(page.locator('#reason')).toHaveValue('Tutor draft');
+ expect(await page.evaluate(()=>localStorage.getItem('sach_troi_rc5_events_v1'))).toBeNull();
  await expect(page.locator('input[value="B"]')).toBeChecked();
  await page.locator('#back').click();await expect(b).toBeChecked();
  expect(errors).toEqual([]);
