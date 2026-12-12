@@ -410,6 +410,7 @@ async function getCloudStates(){
  }while(cursor);
  return all;
 }
+const hydratedTopicRevisions=new Map();
 async function hydrateCloudTopic(topicId){
  if(!syncAccessToken)return {loaded:0};
  // Keep the local snapshot stable while automatic sync owns this topic.
@@ -431,10 +432,20 @@ async function hydrateCloudTopic(topicId){
  const cloudEventIds=new Set(cloudEvents.map(event=>event?.eventId).filter(Boolean));
  const pendingActivity=readSyncJson(ACTIVITY_QUEUE_KEY,{})[topicId];
  const pendingSnapshot=readSyncJson(SYNC_QUEUE_KEY,{})[topicId];
- // Cloud may correct a level downward (for example after a verified scope correction).
- // Adopt its progress only when every local event is already present in Cloud and no
- // write is waiting in either durable queue; otherwise preserve the unsynced local work.
- const cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot&&localEvents.every(event=>event?.eventId&&cloudEventIds.has(event.eventId));
+ const revision=stateData.state?.revision||0;
+ const acknowledgedRevision=Number(readSyncJson(SYNC_META_KEY,{}).revisions?.[topicId])||0;
+ let minimumRevision=Math.max(acknowledgedRevision,hydratedTopicRevisions.get(topicId)||0);
+ // State and Event Log are independent reads. The Worker appends an event before
+ // saving its snapshot at baseRevision + 1, so event presence alone is insufficient.
+ for(const event of cloudEvents){
+  const baseRevision=event?.payload?.baseRevision;
+  if(event?.payloadValid!==false&&Number.isSafeInteger(baseRevision)&&baseRevision>=0){
+   minimumRevision=Math.max(minimumRevision,baseRevision+1);
+  }
+ }
+ // Once the snapshot covers known writes, allow both increases and legitimate decreases.
+ const cloudIsAuthoritative=!pendingActivity&&!pendingSnapshot&&revision>=minimumRevision&&
+  localEvents.every(event=>event?.eventId&&cloudEventIds.has(event.eventId));
  const mergeHistory=(remoteItems,localItems)=>{
   const merged=[...(Array.isArray(remoteItems)?remoteItems:[])],seen=new Set(merged.map(item=>item?.eventId||stableJson(item)));
   for(const item of Array.isArray(localItems)?localItems:[]){
@@ -486,7 +497,8 @@ async function hydrateCloudTopic(topicId){
  }
  current.events=[...byId.values()].sort((a,b)=>Date.parse(a.occurredAt||0)-Date.parse(b.occurredAt||0));
  if(changed){state.topics[topicId]=current;if(save()===false){if(previousRecord===undefined)delete state.topics[topicId];else state.topics[topicId]=previousRecord;throw new Error("Chưa lưu được tiến trình từ Cloud trên tab này");}renderMap();if(typeof mapScene!=="undefined"&&mapScene==="galaxy"&&activeGalaxy===topicId.split(".")[0]){disposeMotherSystem3D();showMotherSystem3D(activeGalaxy)}if(activeTopic===topicId){renderPlanetPanel(topicId);renderDetail();if($("universeView").classList.contains("zoomed"))initPlanet3D(levelColor(Math.round(satelliteBrightness(current.lessons||[])/20)),current.lessons||[])}}
- return {loaded:cloudEvents.length,revision:stateData.state?.revision||0};
+ if(cloudIsAuthoritative&&remoteRecord&&typeof remoteRecord==="object")hydratedTopicRevisions.set(topicId,revision);
+ return {loaded:cloudEvents.length,revision};
 }
 async function getCloudActivityEvents(topicId){
  const all=[];let cursor=null,pageCount=0;const seenCursors=new Set();
