@@ -28,6 +28,8 @@ body[data-reading=yes] main{padding-bottom:50px}
 h1{overflow-wrap:anywhere}.courses,#matches{display:grid;gap:7px;margin:12px 0}.courses button,#matches button{gap:12px;text-align:left;justify-content:flex-start}.courses small,#matches small{display:block;font-size:12px;color:#b8c4dd}.courses i{width:23px;height:23px;border-radius:50%;background:radial-gradient(circle at 30% 20%,white,var(--tint) 33%,#101628 80%);box-shadow:0 0 18px color-mix(in srgb,var(--tint) 45%,transparent)}.courses b{margin-left:auto;color:var(--tint);font-size:19px}.courses button[aria-pressed=true]{border-color:var(--tint);background:#162037}.search{font-size:13px;color:#bdcbe1}.search input{display:block;width:100%;background:#080d19bb;border:1px solid #7082a5;border-radius:14px;padding:14px;font-size:16px;color:white;margin-top:6px}#matches{max-height:190px;overflow:auto}#matches button{flex-wrap:wrap}#matches:empty{display:none}.wide article p{white-space:pre-line;overflow-wrap:anywhere}.wide article p+p{margin-top:4px}#to-map{font-size:13px}body[data-map=yes] h1{font-size:clamp(28px,4.3vw,55px)}body[data-map=yes] .hero{margin:6px 0}body[data-map=yes] main{padding-block:12px}
 @media(max-width:760px){#track{display:none}header{gap:4px}#to-map,#eco{padding:6px 9px;font-size:12px}header strong{letter-spacing:.07em}}
 #quality{background:#101724;color:#e9e6df;border:1px solid #ffffff36;padding:8px;border-radius:12px;min-height:42px}header{gap:5px}@media(max-width:760px){#quality{font-size:12px;width:82px}header strong{font-size:10px}#eco{font-size:11px;padding:5px}header{min-height:66px}}
+body[data-entry=yes] h1{font-size:clamp(38px,5.8vw,80px)}
+@media(max-width:760px){body[data-entry=yes] #marker{top:35svh!important;min-height:34px;padding:3px 10px;font-size:11px}body[data-entry=yes] #map-controls{top:41svh}}
 </style>
 <canvas id="flat" aria-hidden="true"></canvas><canvas id="sky" aria-hidden="true"></canvas>
 <svg id="thread" aria-hidden="true" width="100%" height="100%" hidden><path fill="none" stroke="#ffca84" stroke-opacity=".65" stroke-width="1.4"/><circle r="4" fill="#ffedcf"/></svg>
@@ -145,35 +147,51 @@ function createSky(canvas,T){
  }
  // Analytic, stylized lensing. The shader is attached to the black hole, not the viewport.
  voidCore.material.colorWrite=false;voidCore.material.depthWrite=false;
- const disk=new T.Mesh(new T.PlaneGeometry(15,15),new T.ShaderMaterial({
+ const disk=new T.Mesh(new T.PlaneGeometry(17.76,17.76),new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{clock:{value:0},quality:{value:1}},
   vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 v;uniform float clock;uniform float quality;
   float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+1.),f.x),f.y);}
-  float plasma(float r,float a){
-   vec2 p=vec2(r*19.,a*2.7-clock*1.4+12./(r+.2));
-   float f=n2(p)*.53+n2(p*2.1)*.27;
-   if(quality>.5)f+=n2(p*5.7)*.15+n2(p*13.)*.05;
-   return .36+f*.8+.19*sin(125.*r+5.*f+sin(a*4.-clock))+.08*sin(360.*r+7.*f);}
+  float filaments(float radius,float angle){
+   vec2 st=vec2(radius*24.,angle*2.4+6./(.3+radius)-clock*.58);
+   float a=n2(st)*.58+n2(st*vec2(2.7,1.5))*.26;
+   if(quality>.5)a+=n2(st*vec2(6.2,2.7))*.16;
+   float thread=.5+.5*sin(radius*192.+a*8.+sin(angle*3.-clock)*.5);
+   return .13+a*a*1.62+pow(thread,5.)*.48;
+  }
   void main(){
-   vec2 p=(v-.5)*8.1;float r=length(p);if(r>4.)discard;
-   float x=p.x,y=p.y;float a=atan(y,x);
-   float outer=1.-smoothstep(2.4,4.,r);
-   float arc=r-1.12-.115*sin(a);
-   float ring=exp(-abs(r-1.)*125.)+.37*exp(-abs(r-1.)*26.);
-   float lensed=exp(-abs(arc)*9.)*(.62+.51*sin(a))*plasma(r,a);
-   float bend=.025/(.65+x*x);
-   float disc=length(vec2(x,(y+bend)*8.2));
-   float edge=smoothstep(.88,1.16,disc);
-   float gas=edge*exp(-.73*max(0.,disc-1.1))*plasma(disc,atan(y*5.,x));
-   gas*=mix(1.,smoothstep(.98,1.04,r),smoothstep(-.17,.08,y));
-   float beam=1.25-.52*clamp(x,-1.,1.);
-   float halo=exp(-abs(r-1.)*2.9)*.38+exp(-abs(y+bend)*6.)*.07;
-   float hot=beam*(1.55*gas+1.18*lensed)+1.3*ring;
-   vec3 radiance=vec3(1.,.27,.055)*halo+hot*vec3(1.,.47,.15)+pow(max(hot,0.),2.)*vec3(.28,.37,.46);
-   vec3 rgb=1.-exp(-radiance*1.21);
-   float alpha=max(1.-smoothstep(1.,1.13,r),min(1.,(hot+halo)*2.8))*outer;
+   vec2 p=(v-.5)*9.6;
+   float x=p.x,y=p.y,r=length(p),xx=abs(x);
+   if(r>4.75)discard;
+   float a=atan(y,x),fade=1.-smoothstep(2.7,4.73,r);
+   float side=1.-smoothstep(-1.65,1.4,x);
+   float above=smoothstep(-.18,.13,y);
+   float edge=smoothstep(.994,1.006,r);
+   float wav=.018*(n2(vec2(3.*x-clock*.25,4.*y))-.5);
+   float radial=length(vec2(x,y*1.025));
+   float warp=radial+.12*smoothstep(.65,1.4,xx)*above-mix(1.1,1.34,above)+wav;
+   float band=exp(-abs(warp)*10.)*.65+exp(-abs(warp)*3.8)*.34;
+   float strands=filaments(radial+wav+.12*smoothstep(.65,1.4,xx)*above,a);
+   float corona=band*strands*edge*mix(.095,.88,above);
+   float lift=1.31*exp(-.27*x*x-.29*x*x*x*x);
+   float distanceToArc=(y-lift+wav)/(.07+lift*.17+.05*xx);
+   float wing=exp(-abs(distanceToArc)*1.55)*smoothstep(.48,1.12,xx)*edge;
+   float mist=wing*filaments(1.3+distanceToArc*.11,x)*.75;
+   float projected=length(vec2(x,(y+.012)*6.2));
+   float disk=filaments(projected,atan((y+.012)*6.2,x))*smoothstep(.99,1.19,projected);
+   disk*=exp(-1.35*max(0.,projected-1.2))*(1.-smoothstep(.03,.34,y));
+   disk*=mix(1.,edge,smoothstep(-.255,-.19,y));
+   float strip=exp(-abs(y+.205-.012*x*x)*85.)*(1.-smoothstep(.8,1.65,xx));
+   float ring=exp(-abs(r-1.)*170.)*.9+exp(-abs(r-1.)*31.)*.13;
+   float focus=exp(-length((p-vec2(-1.28,.18))*vec2(2.2,3.8)));
+   float echo=exp(-abs(r-1.094)*49.)*.36*(1.-above)*smoothstep(.2,.95,-y);
+   float hot=echo+ring*(.32+.66*above)+strip*1.1+disk*(.68+.68*side)+corona*(.32+.48*side)+mist*(.27+side)+focus*1.2*edge;
+   float haze=(exp(-abs(r-1.35)*3.2)*.19+exp(-abs(y)*5.)*.11)*edge;
+   vec3 pearl=vec3(1.,.75,.55),blue=vec3(.31,.55,.79);
+   vec3 tint=mix(pearl,blue,clamp(.15+smoothstep(1.4,3.7,r)*.85+above*smoothstep(.6,1.8,y)*.6-.29*side,0.,1.));
+   vec3 rgb=vec3(.003,.007,.012)+1.-exp(-((hot+.045)*hot*1.05+hot*.62)*tint-haze*blue);
+   float alpha=max(1.-smoothstep(1.05,1.38,r),min(1.,(hot+haze)*3.3))*fade;
    gl_FragColor=vec4(rgb,alpha);
   }`
  }));
@@ -222,7 +240,7 @@ function createSky(canvas,T){
   const curve=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xc9dfff,transparent:true,opacity:alpha}));
   curve.position.copy(center);world.add(curve);return curve
  }
- orbit(hole,9.01,8.9,1,.27);orbitBand.push(orbit(planet,3.62,3.59,.35,.42));
+ const wideOrbit=orbit(hole,9.01,8.9,1,.27);orbitBand.push(orbit(planet,3.62,3.59,.35,.42));
  for(let i=0;i<16;i++)orbitBand.push(orbit(planet,1.91+i*.032,1.91+i*.032,.27,.08+(i%4)*.036));
  const points=[],colors=[];
  let seed=923;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -231,7 +249,10 @@ function createSky(canvas,T){
   let l=.28+.72*rand();colors.push(l*.88,l*.91,l)
  }
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(points,3));dust.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- world.add(new T.Points(dust,new T.PointsMaterial({size:1.35,sizeAttenuation:false,vertexColors:true})));
+ const dustStars=new T.Points(dust,new T.PointsMaterial({size:1.35,sizeAttenuation:false,vertexColors:true,transparent:true,depthWrite:false}));
+ world.add(dustStars);
+ const hazeLayers=[];
+ sky?.group.traverse(o=>{if(o.material)hazeLayers.push([o.material,o.material.opacity])});
  const pins=Array.from({length:Math.max(...catalog.flatMap(c=>c.groups.map(g=>g.lessons.length)))},(_,i)=>{
   const a=i*Math.PI/4;
   const pos=moon.clone().add(new V(.45*Math.cos(a),.45*Math.sin(a),.46));
@@ -269,14 +290,14 @@ function createSky(canvas,T){
   }
   const narrow=innerWidth<=760,reading=step>=5;
   const center=[hole,hole,new V(4.6,.3,0),centers[ci],moons()][step]||moons();
-  const d=[12,8.15,21,9.9,3.72,3.5,4.1,3.7,3.4][step];
+  const d=[16.4,10.6,21,9.9,3.72,3.5,4.1,3.7,3.4][step];
   const slot=reading?4:step;
   const v=views[slot];
   const span=narrow?Math.min(innerWidth,innerHeight*.55):Math.min(innerWidth*(reading?.28:.53),innerHeight*.9);
   const scale=[1,1,1.16,1,1,.98,1,1,1][step];
   return {center:center.clone(),d:d*innerHeight/span*scale/v.zoom,
    yaw:v.yaw+([0,.045,-.11,-.12,0][step]||0),pitch:v.pitch+(step===1?.025:step===3?.16:0),
-   x:narrow?.5:reading?.132:.732,y:narrow?(reading?.16:.276):.475,phase:step};
+   x:narrow?.5:reading?.132:step<2?.666:.732,y:narrow?(reading?.16:.276):.475,phase:step};
  }
  function draw(){
   if(lost||!state)return;
@@ -286,13 +307,19 @@ function createSky(canvas,T){
   const w=innerWidth,h=innerHeight;
   camera.setViewOffset(w,h,(.5-x)*w,(.5-y)*h,w,h);
   camera.updateMatrixWorld();
-  disk.quaternion.copy(camera.quaternion);disk.rotateZ(.195);
+  disk.quaternion.copy(camera.quaternion);disk.rotateZ(.016);
   disk.visible=phase<3.5;disk.material.uniforms.clock.value=nowTime;
   disk.material.uniforms.quality.value=quality==='eco'?0:1;
   const active=bodies[ci],anchor=moons();
   sat.position.copy(anchor);ice.position.copy(anchor);rim.position.copy(active.position);
   orbitBand.forEach(o=>o.position.copy(active.position));
   bodies.forEach((o,i)=>{o.visible=i===ci||phase>1.45&&phase<2.86});
+  const reveal=T.MathUtils.smoothstep(phase,1,1.88);
+  dustStars.material.opacity=.09+.91*reveal;
+  for(const [mat,initial] of hazeLayers)mat.opacity=initial*(.12+.88*reveal);
+  if(phase<1.42)bodies.forEach(o=>o.visible=false);
+  wideOrbit.visible=phase>1.42;
+  for(const obj of [...orbitBand,sat,rim,ice])obj.visible=phase>1.42;
   const chosen=pins[topic];
   pins.forEach((p,i)=>{p.visible=phase>3.55&&i<topics.length;
   const a=i*2*Math.PI/topics.length;
@@ -312,7 +339,7 @@ function createSky(canvas,T){
    const p=obj.position.clone().project(camera);
    marker.style.left=(p.x+1)*w/2+'px';marker.style.top=(1-p.y)*h/2+'px';
    marker.textContent=['Event Horizon','Mở vũ trụ',course().name,group().name,topics[topic]][step]+' →';
-   const offset=obj===sat&&step===4?.22:step===3?.05:step<2?.16:.07;
+   const offset=obj===sat&&step===4?.22:step===3?.05:step<2?(step===0?.195:.255):.07;
    marker.style.marginTop=Math.min(h*offset,Math.max(0,h*.75-(1-p.y)*h/2))+'px';
   }
  }
@@ -322,7 +349,7 @@ function createSky(canvas,T){
   ambient=0;
   if(eco||quality==='eco'||step>1||lost||document.hidden||dest)return;
   if(now-lastTime>(quality==='cinema'?32:55)){
-   lastTime=now;nowTime=now*.0003;renderer.render(world,camera);disk.material.uniforms.clock.value=nowTime
+   lastTime=now;nowTime=now*.00022;disk.material.uniforms.clock.value=nowTime;renderer.render(world,camera)
   }
   ambient=requestAnimationFrame(drift)
  }
@@ -385,7 +412,7 @@ try{if(window.THREE)sky=createSky($('#sky'),THREE)}catch(error){console.warn('We
 function size(){if(sky&&!sky.lost)sky.resize();else flatSize()}
 function paint(instant=false,returning=false){if(sky&&!sky.lost)sky.fly(instant,returning);else flatPaint(instant)}
 function updateControls(){
- document.body.dataset.map=step===2?"yes":"no";
+ document.body.dataset.entry=step<2?"yes":"no";document.body.dataset.map=step===2?"yes":"no";
  document.body.dataset.reading=step>=5?'yes':'no';
  $('#map-controls').hidden=step>=5;$('#orbit-zone').hidden=step>=5;
 }
