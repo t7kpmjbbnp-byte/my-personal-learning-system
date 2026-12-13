@@ -148,3 +148,30 @@ for(const width of [390,1366])test('RC5.3 review week and filtered question retu
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_rc5_events_v1')).length)).toBe(2);
  expect(errors).toEqual([]);
 });
+
+test('RC5.4 two independent attempts, source gating, keywords, cinema and music',async({page})=>{
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));
+ page.on('console',msg=>{if(/Shader Error|VALIDATE_STATUS|shader is not compiled/i.test(msg.text()))errors.push(msg.text())});
+ await page.setViewportSize({width:1366,height:768});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const fixture={tests:{cls:[{id:'Q1',stem:'Fixture',options:{A:'one',B:'two',C:'three',D:'four'}}]},keys:{cls:{Q1:'B'}}};
+ await page.route('**/journey.html',async route=>{
+  const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('/*PRIVATE*/null',JSON.stringify(fixture))});
+ });
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=s=>page.locator(s).click(),act=cmd=>click('[data-do="'+cmd+'"]');
+ await page.selectOption('#quality','cinema');await expect(page.locator('#status')).toContainText('Điện ảnh');
+ await click('#sound');await expect(page.locator('#soundToggle')).toHaveText('Phát');
+ await click('#soundToggle');await expect(page.locator('#soundToggle')).toHaveText('Dừng');
+ await click('#soundToggle');await click('#musicClose');
+ await act('next');await act('next');await click('[data-course="1"]');await act('next');await act('next');await act('next');await act('next');
+ await page.locator('#Q1 input[value="A"]').check();await act('review');
+ await page.selectOption('#cause','1');await page.fill('#keyword','TEST-TAG');
+ await page.fill('#reason','first idea');await act('probe');
+ await expect(page.locator('.coach')).not.toContainText('Đáp án nguồn');
+ await page.fill('#reason','first idea');await act('probe');await expect(page.locator('#tip')).toContainText('mới');
+ await page.fill('#reason','second idea');await act('probe');await expect(page.locator('.coach')).toContainText('Đáp án nguồn · B');
+ await act('summary');await expect(page.locator('main')).toContainText('TEST-TAG');await expect(page.locator('main')).toContainText('Đọc sai yêu cầu');
+ await act('finish');await act('next');await expect(page.locator('main')).toContainText('Từ khóa và lỗi lần trước');
+ expect(errors).toEqual([]);
+});
