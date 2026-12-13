@@ -288,8 +288,41 @@ test('RC6.2 rendered flight timing',async({page},info)=>{
   console.log('RC61-FRAME',JSON.stringify(await page.evaluate(()=>metrics[0])));
   await page.locator('#perf summary').click();
   const download=page.waitForEvent('download');await page.locator('[data-do="exportMetrics"]').click();
-  expect((await download).suggestedFilename()).toBe('RC62-frames.json');
+  expect((await download).suggestedFilename()).toBe('RC7-frames.json');
   if(q==='balanced')await page.reload()
  }
+ expect(errors).toEqual([]);
+});
+
+test('RC7 inventory, OCR source flags, direct question and invalid restore',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const rows=[1,2].map(n=>({id:'HH-00'+n,topic:'Topic',stem:'Fixture '+n,source_status:n===1?'review_required':'ocr_normalized',options:{A:'a',B:'b',C:'c',D:n===1?'[OCR không đọc được]':'d'}}));
+ let h=2166136261;for(const c of JSON.stringify(rows.map(q=>[q.id,q.stem,q.options])))h=Math.imul(h^c.charCodeAt(0),16777619);
+ const data={rows},revision=require('node:crypto').createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,16);
+ const catalog=[{id:'noi',revision,color:'#ffbf88',name:'Fixture',field:'Example',system:'Example',groups:[{id:'hh',name:'Group',lessons:['Topic'],pages:[]}],quizIndex:[[{ids:rows.map(q=>q.id),hash:String(h>>>0),scored:false}]]}];
+ await page.addInitScript(c=>window.ST_CATALOG=c,catalog);
+ let mismatch=true;
+ await page.route('**/courses/noi/content.js',route=>route.fulfill({contentType:'application/javascript',body:'document.currentScript.bundle='+JSON.stringify({schema:1,id:'noi',revision,data:mismatch?{...data,bad:true}:data})}));
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=s=>page.locator(s).click();
+ await click('[data-do="next"]');await click('[data-do="next"]');
+ await click('#libPanel > summary');await click('#scanAll');
+ await expect(page.locator('.libProgress')).toContainText('1 lỗi gói');mismatch=false;
+ await click('#scanAll');await expect(page.locator('.libProgress')).toContainText('0 lỗi gói');
+ await expect(page.locator('#libRows')).toContainText('1 câu cần đối chiếu');
+ await click('#libPanel > summary');await click('#queue > summary');
+ const file=events=>({name:'RC.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'ST_RC5_1',events}))});
+ const e={id:JSON.stringify(['noi','hh','Topic']),at:Date.now()-1000,kind:'practice',note:'Fixture',by:'',method:''};
+ await page.locator('#restore').setInputFiles(file([{...e,tutor:{items:[null],tags:[]}}]));
+ await expect(page.locator('#status')).toContainText('Chưa khôi phục');
+ expect(await page.evaluate(()=>localStorage.getItem('sach_troi_rc5_events_v1'))).toBeNull();
+ await page.locator('#restore').setInputFiles(file([e]));await click('[data-do="restoreNow"]');
+ await page.fill('#lookup','HH1');await page.locator('#lookup').press('Enter');
+ await expect(page.locator('#HH-001')).toBeFocused();
+ await expect(page.locator('#HH-001 input[value="D"]')).toBeDisabled();
+ await expect(page.locator('.sourceWarning')).toHaveCount(1);
+ await click('[data-do="grid"]');await click('[data-mode-q="source"]');
+ await expect(page.locator('#tiles button')).toHaveCount(1);
  expect(errors).toEqual([]);
 });
