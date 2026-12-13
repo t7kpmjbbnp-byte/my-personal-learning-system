@@ -175,3 +175,38 @@ test('RC5.4 two independent attempts, source gating, keywords, cinema and music'
  await act('finish');await act('next');await expect(page.locator('main')).toContainText('Từ khóa và lỗi lần trước');
  expect(errors).toEqual([]);
 });
+
+test('RC6 delayed course bundles, capped cache and read-only Universe bridge',async({page})=>{
+ const loads=[],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const state={version:1,topics:{'cls.function.dau-an-u':{level:4,studied:true},other:{level:3}}};
+ await page.addInitScript(s=>{
+  localStorage.setItem('sach_troi_universe_v1',JSON.stringify(s));
+  window.ST_CATALOG=['noi','cls','tls'].map((id,i)=>({id,name:'Course '+id,revision:'1',field:'Y khoa',system:'System '+i,color:'#ffbf88',groups:[{id:'fixture',name:'Test group',lessons:[i===1?'Dấu ấn u':'Lesson '+id],pages:[[]]}]}));
+ },state);
+ await page.route('**/courses/*/content.js',async route=>{
+  const id=route.request().url().split('/').at(-2);loads.push(id);
+  const bundle={id,revision:'1',schema:1,data:{lessons:{fixture:['Content '+id]}}};
+  await route.fulfill({contentType:'application/javascript',body:'document.currentScript.bundle='+JSON.stringify(bundle)});
+ });
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=s=>page.locator(s).click(),act=c=>click('[data-do="'+c+'"]');
+ await act('next');await act('next');expect(loads).toEqual([]);
+ await click('#universePanel > summary');
+ await expect(page.locator('#universePanel')).toContainText('1 / 2');
+ await click('#universePanel [data-find]');
+ await expect(page.locator('#uLesson')).toContainText('4/5');
+ await expect(page.locator('main')).toContainText('Content cls');
+ await click('#to-map');
+ await click('#universePanel > summary');
+ await page.locator('#universeFile').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'SACH_TROI_BACKUP',backupVersion:2,data:{version:1,topics:{'cls.function.dau-an-u':{level:2}}}}))});
+ await expect(page.locator('#universePanel')).toContainText('2/5');
+ for(const i of [0,2,1]){
+  await click('[data-course="'+i+'"]');await act('next');await act('next');await act('next');
+  await expect(page.locator('main')).toContainText('Content '+['noi','cls','tls'][i]);await click('#to-map')
+ }
+ expect(loads).toEqual(['cls','noi','tls','cls']);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')))).toEqual(state);
+ expect(errors).toEqual([]);
+});
