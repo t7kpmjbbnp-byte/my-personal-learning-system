@@ -518,9 +518,9 @@ function sheetView(sheet){
  if(!sheet||!Array.isArray(sheet.tags)||!Array.isArray(sheet.items))return '';
  const counts=new Map();
  for(const r of sheet.items)if(r&&reasons[r.cause])counts.set(r.cause,(counts.get(r.cause)||0)+1);
- return '<aside class="light"><b>Từ khóa · '+esc(topics[topic])+'</b><p class="hint">Trích từ tiêu đề, đề và học liệu. Không phải đáp án.</p><div class="chips">'+sheet.tags.filter(Boolean).map(t=>'<span>'+esc(t.tag)+'<small>'+esc(t.ref)+'</small></span>').join('')+'</div><h3>Tự phân loại</h3>'+
+ return '<div class="light tutorDigest"><b>Từ khóa · '+esc(topics[topic])+'</b><p class="hint">Trích từ tiêu đề, đề và học liệu. Không phải đáp án.</p><div class="chips">'+sheet.tags.filter(Boolean).map(t=>'<span>'+esc(t.tag)+'<small>'+esc(t.ref)+'</small></span>').join('')+'</div><h3>Tự phân loại</h3>'+
  ([...counts].map(([i,n])=>esc(reasons[i])+' × '+n).join(' · ')||'Chưa phân loại câu nào.')+
- sheet.items.filter(Boolean).map(r=>'<p><b>'+esc(r.id)+'</b> · '+esc(reasons[r.cause]||reasons[0])+'<br>'+esc(r.keyword||guides[r.cause]||'')+'</p>').join('')+'</aside>'
+ sheet.items.filter(Boolean).map(r=>'<p><b>'+esc(r.id)+'</b> · '+esc(reasons[r.cause]||reasons[0])+'<br>'+esc(r.keyword||guides[r.cause]||'')+'</p>').join('')+'</div>'
 }
 function sheetText(d){
  const s=tutorSheet(d);return ['TỪ KHÓA',...s.tags.map(t=>t.tag+' · '+t.ref),'TỰ PHÂN LOẠI',...s.items.map(r=>r.id+' · '+reasons[r.cause]+' · '+r.keyword+'\n'+d.coach[r.id].tries.join('\n'))].join('\n')
