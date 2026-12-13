@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC5.3</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC5.4</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -102,6 +102,14 @@ body[data-still=yes] .answer:active{transform:none}
 @media(max-width:460px){.quizbar .bar:first-child b{display:none}.quizbar .bar button{padding-inline:6px}.quizbar .bar{flex-wrap:wrap}}
 @media(prefers-reduced-motion:no-preference){body[data-still=no] #grid[open]{animation:riseQ .2s var(--ux-ease)}@keyframes riseQ{from{opacity:.4;transform:translateY(8px)}}}
 #queue .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}#queue .week button{min-width:0;display:grid;gap:4px;justify-items:center;padding:9px 0;font-size:11px}#queue .week b{color:var(--gold);font-size:17px}#queue .filters{display:flex;flex-wrap:wrap;gap:6px}#queue .filters button{font-size:13px;padding:6px 10px}#queue button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#30271f}#queue .courses button{justify-content:space-between}#queue .courses b{color:var(--gold);font-size:15px;white-space:nowrap}#errorsPanel{border-top:1px solid var(--line);padding-top:16px}#queue .courses span{overflow-wrap:anywhere;min-width:0}
+
+.coach,#music{background:linear-gradient(135deg,#172036,#090f1d);border:1px solid #ffcf9845;border-radius:20px;padding:clamp(14px,2vw,24px);color:#f6f1e8}
+.coach label,#music label{display:block;margin:14px 0}
+.coach input,.coach select,#music input{width:100%;background:#0a1120;border:1px solid #56617a;border-radius:12px;color:inherit;font:inherit;padding:10px;margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}.chips span{border:1px solid #41506a;padding:8px 11px;border-radius:12px;background:#162238;overflow-wrap:anywhere}.chips small{display:block;font-size:11px}
+#music{width:min(420px,94vw);overflow-wrap:anywhere}#music::backdrop{background:#020611dc}
+#sound{font-size:18px;min-width:36px;padding:4px 7px;color:var(--gold)}
+@media(max-width:480px){header{gap:3px}#sound{min-width:30px;font-size:14px}#quality{width:70px}}
 </style>
 <!-- MIT License
 
@@ -131,7 +139,7 @@ SOFTWARE.
 <div id="orbit-zone" aria-hidden="true"></div>
 <button id="marker" hidden></button>
 <div id="map-controls" role="group" aria-label="Điều khiển bản đồ">
-<button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><button id="to-map" hidden>Vũ trụ</button><div id="track" aria-hidden="true"></div><select id="quality" aria-label="Chất lượng đồ họa"><option value="eco">Eco</option><option value="balanced" selected>Cân bằng</option><option value="cinema">Điện ảnh</option></select><button id="eco" aria-pressed="false">Giảm chuyển động</button></header>
+<button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><button id="to-map" hidden>Vũ trụ</button><div id="track" aria-hidden="true"></div><select id="quality" aria-label="Chất lượng đồ họa"><option value="eco">Eco</option><option value="balanced" selected>Cân bằng</option><option value="cinema">Điện ảnh</option></select><button id="eco" aria-pressed="false">Giảm chuyển động</button><button id="sound" aria-label="Nhạc nền">♫</button></header><dialog id="music" aria-label="Nhạc nền"><div class="bar"><b>Nhạc nền</b><button id="musicClose">Đóng ×</button></div><p id="songName">Bach · BWV 846</p><button id="soundToggle" class="go">Phát</button><label>Âm lượng<input id="vol" type="range" min="0" max="100" value="18"></label><button id="bach">Chọn bản Bach</button><p class="hint">Prelude cung Đô trưởng, 4 ô nhịp đầu lặp lại. Bản diễn tấu tổng hợp theo Bach-Gesellschaft, tập 14, 1866.</p><label>Hoặc chọn tệp nhạc bạn có quyền phát trên máy<input type="file" id="localSong" accept="audio/*"></label><audio loop id="userSound"></audio></dialog>
 <dialog id="viewer" aria-label="Xem học liệu"><div class="bar"><button id="magnify">Phóng to</button><button id="closeView" autofocus>Đóng ×</button></div><div class="scroll" tabindex="0"><img alt=""></div></dialog><dialog id="grid" aria-label="Bản đồ câu hỏi"><div class="bar"><strong>Bản đồ câu hỏi</strong><small id="gridCount" role="status"></small><button id="quitGrid">Đóng ×</button></div><input id="findQ" type="search" aria-label="Tìm câu" placeholder="Số câu, mã câu hoặc từ khóa" autofocus><nav aria-label="Lọc câu hỏi"><button data-mode-q="all">Tất cả</button><button data-mode-q="blank">Bỏ trống</button><button data-mode-q="flag">Phân vân</button><button data-mode-q="done">Đã chọn</button></nav><div id="tiles"></div></dialog><main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
 <script src="./vendor/three-r149.min.js"></script><script src="./universe-cosmic-backdrop.js"></script><script>
 'use strict';
@@ -156,7 +164,15 @@ const systems=[...new Set(catalog.map(c=>c.system))];
 const fields=[...new Set(catalog.map(c=>c.field))];
 let field=-1,cluster=-1;
 const inField=c=>field<0||c.field===fields[field];
-const members=()=>catalog.map((_,i)=>i).filter(i=>inField(catalog[i])&&(cluster<0||catalog[i].system===systems[cluster]));
+// One index per field / system pair. Switching clusters never rebuilds the catalog.
+const directory=new Map();
+const routeID=(f,g)=>JSON.stringify([f,g]);
+catalog.forEach((c,i)=>{
+ for(const f of [null,c.field])for(const g of [null,c.system]){
+  const id=routeID(f,g);if(!directory.has(id))directory.set(id,[]);directory.get(id).push(i)
+ }
+});
+const members=()=>directory.get(routeID(fields[field]??null,systems[cluster]??null))||[];
 function sector(){
  const ids=members(),page=Math.floor(ids.indexOf(ci)/3);
  return ids.slice(page*3,page*3+3)
@@ -258,6 +274,7 @@ const storageKey='sach_troi_rc5_events_v1',days=[1,3,7,14,30],levels=['Chưa sá
 const namesByType={study:'Đã học',practice:'Luyện tập',pass:'Kiểm tra đạt',fail:'Chưa đạt',forget:'Quên',recall:'Nhớ tốt'};
 const lessonID=(i=ci,j=gi,k=topic)=>JSON.stringify([catalog[i].id,catalog[i].groups[j].id,catalog[i].groups[j].lessons[k]]);
 const lookupID=new Map(index.map(x=>[lessonID(x.i,x.j,x.k),x]));
+if(lookupID.size!==index.length||new Set(catalog.map(c=>c.id)).size!==catalog.length||catalog.some(c=>new Set(c.groups.map(g=>g.id)).size!==c.groups.length))throw Error('Trùng mã trong danh mục học liệu');
 let raw=null,ledger=[],records=new Map(),lock='',flash='',pending=null;
 const empty=()=>({level:0,studied:false,forgot:0,stage:0,due:0,history:[],tested:false});
 const progress=(i=ci,j=gi,k=topic)=>records.get(lessonID(i,j,k))||empty();
@@ -306,7 +323,7 @@ function persist(events){
  localStorage.setItem(storageKey,next);raw=next;records=map;ledger=events
 }
 function logEvent(kind,note='',by='',method='',quiz=null){
- const e={id:lessonID(),kind,at:Date.now(),note,by,method};if(quiz)e.quiz=quiz;
+ const e={id:lessonID(),kind,at:Date.now(),note,by,method};if(quiz)e.quiz=quiz;if(kind==='practice')e.tutor=tutorSheet(data());
  persist([...ledger,e]);return progress()
 }
 function average(i,j){
@@ -405,6 +422,110 @@ function openReview(b){
   requestAnimationFrame(()=>{if(step!==6)return;const el=document.getElementById(q);if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'start',behavior:'instant'})}})
  }else go(5,true)
 }
+// Rules and source lookups are separate from the renderer. No generated clinical keys.
+const reasons=['Chưa phân loại','Đọc sai yêu cầu','Thiếu kiến thức','Nhầm khái niệm','Sai lập luận','Quên trình tự','Đề hoặc OCR cần kiểm tra','Đã hiểu'];
+const guides=[
+ 'Đối chiếu từng dữ kiện với điều đề hỏi.',
+ 'Viết lại yêu cầu, giữ nguyên từ phủ định và các điều kiện giới hạn.',
+ 'Tìm lại định nghĩa trong bài, sau đó đóng tài liệu và diễn đạt lại.',
+ 'Đặt hai khái niệm cạnh nhau và chỉ ra một dấu hiệu phân biệt.',
+ 'Tách dữ kiện quan sát được khỏi điều bạn suy ra.',
+ 'Nhắc lại các bước theo thứ tự và đánh dấu bước bị bỏ sót.',
+ 'So từng chữ với bản gốc. Tạm hoãn kết luận nếu thiếu dữ liệu.',
+ 'Thử giải thích lại mà không nhìn lựa chọn.'
+];
+function lessonSources(){
+ const deck=pack?.slides?.[course().id];
+ return (group().pages?.[topic]||[]).filter(n=>deck?.[n]).map(n=>({n,lines:deck[n]}))
+}
+function tagsFor(d){
+ const sources=lessonSources(),qs=rows(),tags=new Map();
+ function add(text,ref){
+  const tag=text.trim().replace(/^\d+\s*[·.]\s*/,'').replace(/[:.,;?!]+$/,'').trim();
+  if(tag.length<2||tag.length>65||tags.has(normalize(tag)))return;
+  tags.set(normalize(tag),{tag,ref})
+ }
+ add(topics[topic],'Tên bài');
+ for(const {n,lines} of sources){
+  for(const text of lines.slice(1)){
+   if(typeof text!=='string'||/CHECKLIST|NGUỒN|Nguồn nền|KIỂM SOÁT CHẤT LƯỢNG|MỐC –|^Tăng:|Mốc ghi|được tài liệu liệt kê/.test(text)||text.length>52||/PILOT|OSCE|SÁCH TRỜI|^TRẠM|Mục tiêu|^\d+$/.test(text))continue;
+   if(text.startsWith('•')&&!text.includes(':'))continue;
+   add(text.replace(/^•\s*/,'').split(':')[0],'Trang '+n);
+   if(tags.size>=7)break
+  }
+  if(tags.size>=7)break
+ }
+ const cues=pack?.terms?.[course().id]?.[group().id]?.[topic]||[];
+ for(const cue of cues){
+  const refs=qs.filter(q=>normalize(q.stem).includes(normalize(cue))).map(q=>q.id);
+  if(refs.length)add(cue,refs.slice(0,3).join(', '))
+ }
+ if(!sources.length&&!cues.length){
+  const terms=new Map();
+  for(const q of qs){
+   const tokens=q.stem.toLowerCase().match(/[\p{L}\d-]+/gu)||[];
+   for(let i=0;i<tokens.length;i++)for(const n of [2,3]){
+    const a=tokens.slice(i,i+n);if(a.length!==n||a.some(w=>/^(câu|đúng|sai|nào|là|về|trong|có|nhất|người|bệnh|của|gồm|những|sau|chọn|khi|được|ngoại|trừ|đây|các|trên|không|thì|và|ở|một|cho|với|như|này|thường|dưới|lúc|phát|biểu|theo|điều|thấy|trường|hợp|gặp|đến|ra-)$/.test(w)))continue;
+    const term=a.join(' ');if(!terms.has(term))terms.set(term,new Set());terms.get(term).add(q.id)
+   }
+  }
+  for(const [t,ids] of [...terms].sort((a,b)=>b[1].size-a[1].size||b[0].length-a[0].length)){
+   if(ids.size<2||[...tags.values()].some(x=>normalize(x.tag).includes(normalize(t))))continue;
+   add(t,[...ids].slice(0,2).join(', '));if(tags.size>=6)break
+  }
+ }
+ return [...tags.values()]
+}
+function coachRecord(d,id){
+ d.coach??={};return d.coach[id]??={cause:0,tries:[],keyword:''}
+}
+function coachPanel(q,d){
+ const id=q?.id||'recall',r=coachRecord(d,id),stage=r.tries.length,answer=d.answers[id];
+ const negative=q?.stem.match(/ngoại trừ|không đúng|chọn câu sai|không phải|ít phù hợp|chưa đúng/iu)?.[0];
+ const key=q&&pack?.keys?.[course().id]?.[id];
+ const valid=key&&['A','B','C','D'].includes(key);
+ const ask=stage===0?(q?(answer?'Dữ kiện nào khiến bạn chọn '+answer+'?':'Bạn cần tìm thông tin gì để loại được một lựa chọn?'):'Phần nào trong lời tự nhớ của bạn cần đối chiếu nhất?'):
+ stage===1?(q?'Chi tiết nào giúp bạn loại phương án dễ nhầm nhất?':'Nếu bỏ qua bước vừa nêu, bạn sẽ thiếu thông tin gì?'):'Bạn sẽ ghi nhớ điểm phân biệt nào cho lần sau?';
+ let help=stage===0?(negative?'Đánh dấu cụm “'+esc(negative)+'” trước khi đọc đáp án.':q?'Gạch dưới điều kiện quyết định trong đề.':'Đối chiếu mục tiêu và trình tự của trạm.'):guides[r.cause];
+ let source='';
+ if(stage===2){
+  if(valid)source='<b>Đáp án nguồn · '+key+'</b><p>'+esc(q.options[key])+'</p><p>'+(answer===key?'Lựa chọn khớp đáp án.':answer?'Bạn chọn '+answer+' · '+esc(q.options[answer]):'Bạn chưa chọn đáp án.')+' · Slide 15</p>';
+  else source='<p>'+(q?'Chưa có đáp án xác minh. Hãy đối chiếu '+esc(id)+' với bản gốc.':'Đối chiếu với bài gốc và ghi lại phần còn thiếu.')+'</p>';
+  const page=q&&pack?.sourcePages?.[course().id]?.[id];
+  const lines=pack?.slides?.[course().id]?.[page];
+  if(valid&&lines)source+='<details open><summary>Giải thích từ tài liệu · Trang '+page+'</summary>'+lines.slice(1).filter(v=>!v.includes('PILOT')).map(v=>'<p>'+esc(v)+'</p>').join('')+'</details>';
+  const slides=lessonSources();
+  if(slides.length)source+='<details><summary>Xem lại nguồn của chuyên đề</summary>'+readSlides()+'</details>';
+  if(!slides.length&&course().id==='noi'&&pack?.images?.[topic]?.length)source+='<button data-do="sourcePage">Xem ảnh bài học</button>'
+ }
+ return '<div class="coach"><div class="bar"><small>Gợi mở · '+(stage+1)+'/3</small><small>'+(d.flags[id]?'Đã đánh dấu phân vân':'Tự đối chiếu')+'</small></div>'+
+ (r.tries.length?'<details><summary>Lập luận trước · '+stage+'</summary>'+r.tries.map((v,i)=>'<p>'+(i+1)+'. '+esc(v)+'</p>').join('')+'</details>':'')+
+ source+'<h2>'+ask+'</h2><details><summary>Gợi ý</summary>'+help+'</details>'+
+ '<label>Lập luận của bạn<textarea id="reason" rows="3" maxlength="3000">'+esc(d.notes[id]||'')+'</textarea></label>'+
+ '<label>Điểm cần sửa · tự phân loại<select id="cause">'+reasons.map((name,i)=>'<option value="'+i+'" '+(i===r.cause?'selected':'')+'>'+name+'</option>').join('')+'</select></label>'+
+ '<p class="hint" id="tip">'+guides[r.cause]+'</p><label>Từ khóa của bạn<input id="keyword" maxlength="120" value="'+esc(r.keyword)+'" placeholder="Ghi một ý cần nhớ"></label>'+
+ (stage<2?controls(button(stage?'Đối chiếu sau lượt 2':'Gửi lập luận · Gợi ý tiếp','probe',true)):'')+
+ '<p class="hint">Tutor ngoại tuyến dùng câu hỏi theo mẫu. Bạn tự phân loại nguyên nhân. Chỉ đáp án có nguồn được chấm.</p></div>'
+}
+function tutorSheet(d){
+ const ids=rows().length?d.review:['recall'];
+ return {tags:tagsFor(d),items:ids.flatMap(id=>{
+  const r=d.coach?.[id];if(!r||(!r.cause&&!r.keyword.trim()&&!r.tries.length&&!d.notes[id]))return [];
+  return [{id,cause:r.cause,keyword:r.keyword.trim(),turns:r.tries.length}]
+ })}
+}
+function sheetView(sheet){
+ if(!sheet||!Array.isArray(sheet.tags)||!Array.isArray(sheet.items))return '';
+ const counts=new Map();
+ for(const r of sheet.items)if(r&&reasons[r.cause])counts.set(r.cause,(counts.get(r.cause)||0)+1);
+ return '<aside class="light"><b>Từ khóa · '+esc(topics[topic])+'</b><p class="hint">Trích từ tiêu đề, đề và học liệu. Không phải đáp án.</p><div class="chips">'+sheet.tags.filter(Boolean).map(t=>'<span>'+esc(t.tag)+'<small>'+esc(t.ref)+'</small></span>').join('')+'</div><h3>Tự phân loại</h3>'+
+ ([...counts].map(([i,n])=>esc(reasons[i])+' × '+n).join(' · ')||'Chưa phân loại câu nào.')+
+ sheet.items.filter(Boolean).map(r=>'<p><b>'+esc(r.id)+'</b> · '+esc(reasons[r.cause]||reasons[0])+'<br>'+esc(r.keyword||guides[r.cause]||'')+'</p>').join('')+'</aside>'
+}
+function sheetText(d){
+ const s=tutorSheet(d);return ['TỪ KHÓA',...s.tags.map(t=>t.tag+' · '+t.ref),'TỰ PHÂN LOẠI',...s.items.map(r=>r.id+' · '+reasons[r.cause]+' · '+r.keyword+'\n'+d.coach[r.id].tries.join('\n'))].join('\n')
+}
+
 function practice(){
  const d=data(),qs=rows(),score=grade(qs,d);
  if(d.recorded)return;
@@ -464,6 +585,7 @@ function flatPaint(instant=false){
   c.save();c.translate(x,y);c.rotate(-.24+.035*k);
   function ring(rx,ry,color,line=1){c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.strokeStyle=color;c.lineWidth=line;c.stroke()}
   const sun=Math.max(0,Math.min(1,2-k));
+  if(quality==='cinema'){glow(-r,.05*r,2.1*r,'#ffb27288');ring(1.06*r,1.06*r,'#ffcf9888',2)}
   glow(0,0,r*1.85,'#ea85477a');
   for(let i=0;i<48;i++)ring(r*(1.02+i*.026),r*(.19+i*.006),'rgba(255,'+(215-i*2)+',110,'+(.018+sun*.31*(1-i/48))+')',1.2);
   const g=c.createRadialGradient(-r*.42,-r*.48,0,0,0,r);
@@ -579,6 +701,17 @@ function createSky(canvas,T){
    vec3 pearl=vec3(1.,.75,.55),blue=vec3(.31,.55,.79);
    vec3 tint=mix(pearl,blue,clamp(.15+smoothstep(1.4,3.7,r)*.85+above*smoothstep(.6,1.8,y)*.6-.29*side,0.,1.));
    vec3 rgb=vec3(.003,.007,.012)+1.-exp(-((hot+.045)*hot*1.05+hot*.62)*tint-haze*blue);
+   if(quality>1.5){
+    float arc=length(vec2(x,(y-.025)*1.015));
+    float light=exp(-abs(arc-1.016)*95.)+.34*exp(-abs(arc-1.072)*68.);
+    float wisps=n2(vec2(radial*76.,a*4.-clock*.36));
+    float plume=exp(-abs(warp)*4.3)*(.35+.65*wisps)*(.11+.89*above);
+    float flare=exp(-abs(y+.016)*14.-.43*xx)*(.74+.26*sin(x*3.-clock));
+    vec3 amber=vec3(1.,.65,.33);
+    vec3 bloom=amber*(.35*light+.56*plume+.42*flare+.24*focus)+blue*.17*exp(-abs(r-1.7)*1.8)*above;
+    rgb=1.-(1.-rgb)*exp(-bloom*edge);
+    haze+=edge*(.23*plume+.14*flare+.065*above);
+   }
    float alpha=max(1.-smoothstep(1.05,1.38,r),min(1.,(hot+haze)*3.3))*fade;
    gl_FragColor=vec4(mix(vec3(.002,.003,.009),rgb,smoothstep(.93,.995,r)),alpha);
   }`
@@ -775,12 +908,12 @@ function createSky(canvas,T){
   const w=innerWidth,h=innerHeight;
   camera.setViewOffset(w,h,(.5-x)*w,(.5-y)*h,w,h);
   camera.updateMatrixWorld();
-  disk.quaternion.copy(camera.quaternion);disk.rotateZ(.016);
+  disk.quaternion.copy(camera.quaternion);disk.rotateZ(quality==="cinema"?-.072:.016);
   updateAtlas(state.lod);
   const far=T.MathUtils.smoothstep(state.lod,1,2);
-  disk.scale.setScalar(1-far*.995);
+  disk.scale.setScalar((1-far*.995)*(quality==="cinema"?1.105:1));
   disk.visible=phase<3.5&&far<.999;disk.material.uniforms.clock.value=nowTime;
-  disk.material.uniforms.quality.value=quality==='eco'?0:1;
+  disk.material.uniforms.quality.value=quality==='eco'?0:quality==='cinema'?2:1;
   const active=bodies[ci],anchor=state.anchor;
   const tint=state.tint;
   sat.material.uniforms.mastery.value=average(ci,gi)/4;
@@ -791,7 +924,7 @@ function createSky(canvas,T){
 
   const reveal=T.MathUtils.smoothstep(phase,1,1.88);
   const read=T.MathUtils.smoothstep(phase,4,5);
-  veil.material.opacity=(.1+.9*reveal)*(1.-.62*read);
+  veil.material.opacity=(quality==="cinema"?.42+.8*reveal:.1+.9*reveal)*(1.-.62*read);
   dustStars.visible=phase>1.6;dustStars.material.opacity=.65*T.MathUtils.smoothstep(phase,1.6,2)*(1.-.48*read);
   for(const [mat,initial] of hazeLayers)mat.opacity=initial*(.09+.5*reveal)*(1.-.55*read);
   const emerge=T.MathUtils.smoothstep(phase,1.42,1.96);
@@ -979,6 +1112,13 @@ function readDraft(){
  if(typeof src.notes?.recall==='string')d.notes.recall=src.notes.recall;
  if(Array.isArray(src.review))d.review=src.review.filter(id=>ids.has(id));
  if(Number.isInteger(src.index)&&src.index>=0&&src.index<d.review.length)d.index=src.index;
+ for(const id of [...ids,'recall']){
+  const r=src.coach?.[id];if(!r)continue;
+  const saved=coachRecord(d,id);
+  if(Number.isInteger(r.cause)&&reasons[r.cause])saved.cause=r.cause;
+  if(typeof r.keyword==='string')saved.keyword=r.keyword.slice(0,120);
+  if(Array.isArray(r.tries))saved.tries=r.tries.filter(v=>typeof v==='string').slice(0,2)
+ }
  d.recorded=src.recorded===true;d.touched=true;return d
 }
 function resumePanel(){
@@ -1073,10 +1213,9 @@ function render(){
  if(step===5)html+=bridges();
  if(step===6&&!qs.length)html='<p>Chưa có bộ trắc nghiệm cho bài này. Hãy ghi lại những ý chính theo trí nhớ, rồi so với bài gốc.</p><textarea id="recall" rows="7" aria-label="Tự kiểm tra" maxlength="4000">'+esc(d.recall)+'</textarea>'+controls(button('Ôn với Tutor','recall',true));
  if(step===6&&qs.length)html=quizBar(qs,d)+'<p>'+(course().id==='noi'&&group().id==='hh'?'Đề OCR cần đối chiếu.':course().id==='cls'?'Bốn câu ôn chung từ slide 15.':'Bộ câu hỏi của môn.')+' Câu chưa chọn và câu phân vân sẽ được ưu tiên ôn. '+(grade(qs,d)?'Chấm theo slide 15 tại Tổng kết.':'Chưa có đáp án xác minh.')+'</p>'+qs.map((q,i)=>question(q,d,true,i)).join('')+controls(button('Chuyển sang Tutor →','review',true));
- if(step===7&&!qs.length)html='<h2>Ý nào trong phần bạn vừa nhớ cần đối chiếu nhất?</h2><p>'+esc(d.recall)+'</p><details><summary>Xem lại bài</summary>'+readSlides()+'</details><textarea id="reason" rows="5" aria-label="Điểm cần sửa">'+esc(d.notes.recall)+'</textarea>'+controls(button('Tổng kết','summary',true));
- if(step===7&&qs.length){
- const q=qs.find(q=>q.id===d.review[d.index]);const note=d.notes[q.id]||'';
- html='<p>'+esc(topics[topic])+' · '+(d.index+1)+' / '+d.review.length+' câu ôn</p>'+question(q,d,false)+'<p>Bạn chọn '+(d.answers[q.id]||'chưa trả lời')+'.</p><h2>'+(d.answers[q.id]?'Chi tiết nào trong đề khiến bạn chọn '+d.answers[q.id]+'?':'Từ khóa nào giúp bạn thu hẹp các lựa chọn?')+'</h2><details><summary>Gợi ý</summary>Đọc lại yêu cầu, đánh dấu từ phủ định và thử loại một phương án bằng dữ kiện trong câu.</details><label>Lập luận của bạn<textarea id="reason" rows="4" maxlength="3000">'+esc(note)+'</textarea></label><p class="hint">Tutor hướng dẫn tự giải thích theo mẫu. Đối chiếu với tài liệu nguồn sau khi hoàn thành.</p>'+controls(button(d.index+1<d.review.length?'Câu tiếp theo':'Tổng kết','advance',true),button('Xem tổng kết','summary'));
+ if(step===7){
+  const q=qs.find(q=>q.id===d.review[d.index]);
+  html=(q?'<p>'+esc(topics[topic])+' · '+(d.index+1)+' / '+d.review.length+' câu ôn</p>'+question(q,d,false)+'<p>Bạn chọn '+(d.answers[q.id]||'chưa trả lời')+'</p>':'<p>'+esc(d.recall)+'</p>')+coachPanel(q,d)+controls(q&&d.index?button('Câu trước','previous'):'',q?button(d.index+1<d.review.length?'Câu tiếp theo':'Tổng kết','advance'):'',button(q?'Xem tổng kết':'Tổng kết','summary'))
  }
  if(step===8&&!qs.length)html='<h2>'+esc(topics[topic])+'</h2><small>Tự nhớ</small><p>'+esc(d.recall)+'</p><small>Điểm cần sửa</small><p>'+esc(d.notes.recall||'Chưa ghi')+'</p><p>Tự ôn không tự tăng cấp sáng.</p>'+controls(button('Trở về vệ tinh','finish',true),button('Thử lại','retry'),button('Tải phiếu ôn','save'));
  if(step===8&&qs.length){
@@ -1084,6 +1223,11 @@ function render(){
  html='<h2>'+esc(topics[topic])+'</h2><p>Đã chọn '+count+'/'+qs.length+' câu · '+Object.values(d.notes).filter(v=>v.trim()).length+' lập luận</p><p>Cần ôn thêm · '+(flags.join(', ')||'Không có câu đánh dấu')+'</p><p>'+esc(d.memo)+'</p><details><summary>Phiếu trả lời và ghi chú</summary>'+qs.map(q=>'<p>'+q.id+' · '+(d.answers[q.id]||'—')+' '+esc(d.notes[q.id])+'</p>').join('')+'</details><p class="hint">Luyện tập không tự tăng cấp. Cần bằng chứng đánh giá độc lập.</p>'+controls(button('Trở về vệ tinh','finish',true),button('Xem lại bài làm','quiz'),button('Tải phiếu ôn','save'));
  }
  if(step===8&&qs.length&&pack?.keys?.[course().id])html+='<details><summary>Đối chiếu đáp án theo slide 15</summary>'+qs.map(q=>'<p>'+q.id+' · Đã chọn '+(d.answers[q.id]||'—')+' · Nguồn '+esc(pack.keys[course().id][q.id])+'</p>').join('')+'</details>';
+ if(step===8){
+  const summary=tutorSheet(d),done=summary.items.filter(x=>x.cause>0).length;
+  html=sheetView(summary)+'<p class="hint">Đã tự phân loại '+done+' / '+(d.review.length||1)+' mục trong lượt ôn.</p>'+html
+ }
+ if(step===5){const previous=progress().history.filter(e=>e.tutor).at(-1);if(previous)html='<details><summary>Từ khóa và lỗi lần trước</summary>'+sheetView(previous.tutor)+'</details>'+html}
  if(step===0)html+=resumePanel();
  if(step===2&&!depth)html+=resumePanel()+dashboard();
  if(step===4||step===8)html+=lightPanel();if(step===5)html=lightPanel()+html;
@@ -1101,6 +1245,11 @@ function render(){
 }
 main.oninput=e=>{
  const t=e.target,d=data();
+ if(t.id==='cause'||t.id==='keyword'){
+  const r=coachRecord(d,d.review[d.index]||'recall');
+  if(t.id==='cause'){r.cause=Number(t.value);$('#tip').textContent=guides[r.cause]}else r.keyword=t.value;
+  d.touched=true;checkpoint();return
+ }
  if(t.id==='lookup'){findLessons(t.value);return}
  if(t.id==='recall'||t.type==='radio'||t.dataset.flag)d.recorded=false;
  if(t.id==='recall')d.recall=t.value;
@@ -1108,6 +1257,7 @@ main.oninput=e=>{
  if(t.id==='reason')d.notes[d.review[d.index]||'recall']=t.value;
  if(t.dataset.flag)d.flags[t.dataset.flag]=t.checked;
  if(t.type==='radio'){
+  
   d.answers[t.name]=t.value;
   const card=t.closest('.answer');
   if(!eco&&!media.matches&&card?.animate){
@@ -1170,6 +1320,14 @@ main.onclick=e=>{
  if(b.dataset.topic!==undefined){switchTopic(Number(b.dataset.topic));render();paint();$('[data-topic="'+topic+'"]').focus({preventScroll:true});return}
  const d=data(),qs=rows(),cmd=b.dataset.do;
  if(['blank','flagged','endQuiz'].includes(cmd)){jumpQuiz(cmd,qs,d);return}
+ if(cmd==='previous'){d.index=Math.max(0,d.index-1);checkpoint();render();scrollTo(0,0);return}
+ if(cmd==='sourcePage'){go(5);return}
+ if(cmd==='probe'){
+  const id=d.review[d.index]||'recall',r=coachRecord(d,id),note=(d.notes[id]||'').trim();
+  if(!note||r.tries.some(v=>normalizeText(v)===normalizeText(note))){$('#tip').textContent='Hãy viết một lập luận mới trước khi tiếp tục.';$('#reason').focus();return}
+  if(r.tries.length<2){r.tries.push(note);d.notes[id]='';d.touched=true;checkpoint();render();enterQuiz($('.coach'));$('.coach').scrollIntoView({block:'start',behavior:eco?'instant':'smooth'})}
+  return
+ }
  if(learningAction(cmd))return;
  if(cmd==='fresh'){
   if(!confirm('Bắt đầu lượt mới và bỏ câu trả lời nháp của bài này? Nhật ký đã lưu vẫn được giữ.'))return;
@@ -1197,7 +1355,7 @@ main.onclick=e=>{
  if(cmd==='summary')go(8);
  if(cmd==='finish'){data().touched=false;snapshots.delete(lessonID());storeTab();jumps.length=0;completed.add(key());signal=topic+1;trail=[0,1,2,3];go(4,true)}
  if(cmd==='save'){
- const file=new Blob([course().name+' · '+topics[topic]+'\n'+(d.recall||'')+'\n'+(d.notes.recall||'')+'\n'+(d.memo||'')+'\n'+qs.map(q=>q.id+' · '+(d.answers[q.id]||'—')+(d.flags[q.id]?' · phân vân':'')+' '+(d.notes[q.id]||'')).join('\n')],{type:'text/plain;charset=utf-8'});
+ const file=new Blob([sheetText(d)+'\n\n'+course().name+' · '+topics[topic]+'\n'+(d.recall||'')+'\n'+(d.notes.recall||'')+'\n'+(d.memo||'')+'\n'+qs.map(q=>q.id+' · '+(d.answers[q.id]||'—')+(d.flags[q.id]?' · phân vân':'')+' '+(d.notes[q.id]||'')).join('\n')],{type:'text/plain;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='Sach-Troi-'+course().id+'-'+group().id+'-'+(topic+1)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
  }
 };
@@ -1205,5 +1363,53 @@ $('#to-map').onclick=()=>{jumps.length=0;trail=[0,1];go(2,true)};
 $('#back').onclick=()=>{if(step===2&&atlasTrail.length){backAtlas();return}if(step===5&&jumps.length){$('[data-do=undoJump]').click();return}if(trail.length)go(trail.pop(),true)};
 function motion(v){eco=v;document.body.dataset.still=v?'yes':'no';$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations({subtree:true}).forEach(a=>a.cancel());paint(true)}
 $('#eco').onclick=()=>motion(!eco);media.addEventListener('change',e=>motion(e.matches));
-$('#quality').onchange=e=>{quality=e.target.value;size()};window.onresize=size;render();fallback(!sky);size();motion(eco);
+// J.S. Bach, BWV 846, Prelude mm.1–4, Bach-Gesellschaft vol.14 (1866).
+// Soft keyboard rendering of the opening, repeated. No external recording.
+let ac,voice,gain,fileURL;
+const player=$('#userSound');
+function silence(){
+ if(voice){voice.stop();voice.disconnect();voice=null}
+ player.pause();$('#soundToggle').textContent='Phát';$('#sound').textContent='♫'
+}
+function bach(){
+ const hz=24000,beat=.25,len=64*beat,buf=ac.createBuffer(1,hz*len,hz),out=buf.getChannelData(0);
+ const bars=[[60,64,67,72,76],[60,62,69,74,77],[59,62,67,74,77],[60,64,67,72,76]];
+ let pos=0;
+ for(const bar of bars)for(let k=0;k<2;k++)for(const n of [0,1,2,3,4,2,3,4]){
+  const f=440*2**((bar[n]-69)/12),dur=n===0?2:n===1?1.75:1.15;
+  for(let i=0;i<hz*dur;i++){
+   const t=i/hz,a=2*Math.PI*f*t;
+   out[(pos+i)%out.length]+=.22*Math.min(t*80,1)*Math.min(1,(dur-t)*12)*Math.exp(-2.7*t)*(Math.sin(a)+.2*Math.sin(2*a)+.06*Math.sin(3*a))
+  }
+  pos+=hz*beat
+ }
+ return buf
+}
+function volume(){
+ const v=Number($('#vol').value)/100;player.volume=v;if(gain)gain.gain.setTargetAtTime(v,ac.currentTime,.025)
+}
+$('#sound').onclick=()=>$('#music').showModal();
+$('#musicClose').onclick=()=>$('#music').close();
+$('#vol').oninput=volume;
+$('#localSong').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;silence();if(fileURL)URL.revokeObjectURL(fileURL);
+ player.src=fileURL=URL.createObjectURL(f);$('#songName').textContent=f.name
+};
+$('#bach').onclick=()=>{silence();if(fileURL)URL.revokeObjectURL(fileURL);fileURL=null;player.removeAttribute('src');$('#localSong').value='';$('#songName').textContent='Bach · BWV 846'};
+$('#soundToggle').onclick=async()=>{
+ if(voice||!player.paused){silence();return}
+ try{
+  if(fileURL){volume();await player.play()}
+  else{
+   ac??=new AudioContext();await ac.resume();
+   if(!gain){gain=ac.createGain();gain.gain.value=Number($('#vol').value)/100;gain.connect(ac.destination)}
+   if(voice)return;
+   voice=ac.createBufferSource();voice.buffer=bach();voice.loop=true;voice.connect(gain);voice.start()
+  }
+  $('#soundToggle').textContent='Dừng';$('#sound').textContent='♫ •'
+ }catch{silence();$('#songName').textContent='Không phát được. Hãy thử tệp âm thanh khác.'}
+};
+window.addEventListener('pagehide',silence);
+
+$('#quality').onchange=e=>{quality=e.target.value;size();$('#status').textContent=quality==='cinema'?'Điện ảnh · Quầng sáng kép, đĩa nghiêng và tinh vân sâu':quality==='eco'?'Eco · Giảm hiệu ứng nền':'Cân bằng · Ánh sáng dịu'};window.onresize=size;render();fallback(!sky);size();motion(eco);
 </script></html>
