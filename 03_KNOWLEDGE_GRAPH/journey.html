@@ -112,6 +112,17 @@ body[data-still=yes] .answer:active{transform:none}
 @media(max-width:480px){header{gap:3px}#sound{min-width:30px;font-size:14px}#quality{width:70px}}
 #universePanel .courses{max-height:290px;overflow:auto}#universePanel input{max-width:100%}#universePanel small{display:block}#universePanel .courses b{color:var(--gold)}
 #libRows article{padding:12px 0}#libRows p{margin:4px 0}.libraryBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.libraryBtns button{font-size:13px;padding:6px 11px}.transfer{display:flex;gap:8px;align-items:baseline;padding:9px 0}#perfData{font-size:13px;font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+ body:is([data-scene="3"],[data-scene="4"]) main{isolation:isolate}
+ body:is([data-scene="3"],[data-scene="4"]) main:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#040815d9 0%,#04081599 37%,#04081500 59%);z-index:-1}
+ .desk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;align-items:start}
+ .desk details.light{min-width:0;padding:7px 10px;margin:0;font-size:13px}
+ .desk details.light[open]{grid-column:1/-1}
+ .desk details.light summary{padding:5px 0}
+ body[data-map=yes] .hero{font-size:16px}
+ body[data-map=yes] .levels{margin:6px 0}
+ body[data-map=yes] .search input{padding:10px}
+}
 </style>
 <!-- MIT License
 
@@ -770,9 +781,9 @@ function readSlides(){
  }).join('')+'<details><summary>Giới hạn và nguồn tài liệu</summary>'+deck.tail.map(l=>'<p>'+esc(l)+'</p>').join('')+'</details>'
 }
 const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
-function renderRatio(){
+function renderRatio(still=false){
  const budget=quality==='cinema'?2900000:quality==='eco'?510000:1070000;
- return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(quality==='cinema'?1:pixelFactor)
+ return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(quality==='cinema'||still?1:pixelFactor)
 }
 function flatSize(){const d=renderRatio();cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);flatPaint(true)}
 function scene(){
@@ -1204,12 +1215,13 @@ function createSky(canvas,T){
   ambient=requestAnimationFrame(drift)
  }
  let moonLevel=0,pinLevels=[];
- let appliedRatio=0;
- function applyRatio(){
-  const value=renderRatio();
+ let appliedRatio=0,settleTimer=0;
+ function applyRatio(still=false){
+  const value=renderRatio(still);
   if(Math.abs(value-appliedRatio)>.001){renderer.setPixelRatio(value);appliedRatio=value}
  }
  function fly(immediate=false,returning=false){
+  clearTimeout(settleTimer);
   if(!immediate)applyRatio();
   moonLevel=average(ci,gi)/4;pinLevels=topics.map((_,i)=>progress(ci,gi,i).level);
   cancelAnimationFrame(ambient);
@@ -1233,7 +1245,14 @@ function createSky(canvas,T){
     if(t>0)frameTimes.push(performance.now());
     if(t===1)reportFlight(from+1,step+1,frameTimes,mode)
    }
-   if(t<1)raf=requestAnimationFrame(tick);else if(step<=2&&!eco)ambient=requestAnimationFrame(drift)
+   if(t<1)raf=requestAnimationFrame(tick);
+   else{
+    if(step<=2&&!eco)ambient=requestAnimationFrame(drift);
+    if(step>=3&&appliedRatio<renderRatio(true)-.01)settleTimer=setTimeout(()=>{
+     if(lost||dest||move||document.hidden)return;
+     applyRatio(true);draw()
+    },200)
+   }
   }
   tick(start)
  }
@@ -1283,6 +1302,7 @@ try{if(window.THREE)sky=createSky($('#sky'),THREE)}catch(error){console.warn('We
 function size(){if(sky&&!sky.lost)sky.resize();else flatSize()}
 function paint(instant=false,returning=false){if(sky&&!sky.lost)sky.fly(instant,returning);else flatPaint(instant)}
 function updateControls(){
+ document.body.dataset.scene=String(step);
  document.body.dataset.entry=step<2?"yes":"no";document.body.dataset.map=step===2?"yes":"no";
  document.body.dataset.reading=step>=5?'yes':'no';
  $('#map-controls').hidden=step>=5;$('#orbit-zone').hidden=step>=5;
@@ -1476,8 +1496,8 @@ function render(){
  }
  if(step===5){const previous=progress().history.filter(e=>e.tutor).at(-1);if(previous)html='<details><summary>Từ khóa và lỗi lần trước</summary>'+sheetView(previous.tutor)+'</details>'+html}
  if(step===0)html+=resumePanel();
- if(step===2&&!depth)html+=resumePanel()+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
- if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div></details>';
+ if(step===2&&!depth)html+=resumePanel()+'<div class="desk">'+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
+ if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div></details></div>';
  if(step===4||step===5)html='<div id="uLesson">'+uLesson()+'</div>'+html;
  if(step===4||step===8)html+=lightPanel();if(step===5)html=lightPanel()+html;
  if(step===8){
