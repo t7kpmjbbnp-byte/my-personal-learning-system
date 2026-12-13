@@ -120,3 +120,31 @@ for(const width of [390,1366])test('RC5.2 quiz resume and feedback, keyboard and
  await page.locator('#back').click();await expect(b).toBeChecked();
  expect(errors).toEqual([]);
 });
+
+for(const width of [390,1366])test('RC5.3 review week and filtered question return '+width,async({page})=>{
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));
+ await page.setViewportSize({width,height:800});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const fixture={tests:{cls:['Q1','Q2','Q3'].map(id=>({id,stem:'Fixture '+id,options:{A:'one',B:'two',C:'three',D:'four'}}))},keys:{cls:{Q1:'B',Q2:'C',Q3:'A'}}};
+ await page.route('**/journey.html',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('/*PRIVATE*/null',JSON.stringify(fixture))});
+ });
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=selector=>page.locator(selector).click();
+ const act=cmd=>click('[data-do="'+cmd+'"]');
+ await act('next');await act('next');await click('[data-course="1"]');
+ await act('next');await act('next');await act('next');await act('study');await act('next');
+ await page.locator('#Q1 input[value="A"]').check();await page.locator('#Q1 input[type=checkbox]').check();
+ await page.locator('#Q2 input[value="C"]').check();
+ await act('review');await act('summary');await act('finish');await act('universe');
+ await click('#queue summary');await expect(page.locator('[data-day]')).toHaveCount(9);
+ await expect(page.locator('[data-open-q]')).toHaveCount(2);
+ await click('[data-issue="wrong"]');await expect(page.locator('[data-open-q]')).toHaveCount(1);
+ await click('[data-open-q]');await expect(page.locator('#Q1')).toBeFocused();
+ await click('#back');await expect(page.locator('#queue')).toHaveAttribute('open','');
+ await click('[data-issue="blank"]');await expect(page.locator('[data-open-q]')).toContainText('Q3');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_rc5_events_v1')).length)).toBe(2);
+ expect(errors).toEqual([]);
+});
