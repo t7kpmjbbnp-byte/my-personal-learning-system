@@ -242,10 +242,20 @@ test('RC6.1 isolated native Universe study round trip',async({page})=>{
  await expect(page.locator('#rcPending button')).toBeDisabled();
  const item=await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')).topics['cls.function.dau-an-u']);
  expect(item.studied).toBe(true);expect(item.level).toBe(2);expect(item.events.length).toBe(1);expect(item.history[0]).toBe('existing');
+ const verify=async(rows,msg)=>{
+  await page.route('**/v1/events?*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({events:rows,hasMore:false})}),{times:1});
+  await page.locator('[data-rc-check]').evaluate(b=>b.click());
+  await expect(page.locator('#rcMessage')).toContainText(msg);
+ };
+ const evt=item.events[0];
+ await verify([],'chưa có sự kiện');
+ await verify([{eventId:evt.eventId,payload:{appEvent:{...evt,type:'other'}}}],'khác bản');
+ await verify([{eventId:evt.eventId,payload:{appEvent:evt}}],'đã xác nhận');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')).topics['cls.function.dau-an-u'].events.length)).toBe(1);
  await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');await act('next');await act('next');
  await expect(page.locator('#universePanel')).toContainText('Đã học');
 });
-test('RC6.1 rendered flight timing',async({page},info)=>{
+test('RC6.2 rendered flight timing',async({page},info)=>{
  test.setTimeout(95000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  page.on('console',msg=>{if(/Shader Error|VALIDATE_STATUS|shader is not compiled/i.test(msg.text()))errors.push(msg.text())});
@@ -263,6 +273,22 @@ test('RC6.1 rendered flight timing',async({page},info)=>{
    console.log('RC61-FRAME',JSON.stringify(await page.evaluate(()=>metrics[0])));
    if(q==='balanced'&&[2,4].includes(step))await info.attach('screen-'+step,{body:await page.screenshot(),contentType:'image/png'})
   }
+  await page.locator('[data-do="next"]').click();
+  await page.locator('#recall').fill('Test recall');
+  await page.locator('[data-do="recall"]').click();
+  await expect(page.locator('#reason')).toBeVisible();
+  await page.locator('#reason').fill('Test explanation');
+  await page.locator('[data-do="summary"]').click();
+  await expect(page.locator('h1')).toHaveText('Tổng kết');
+  await page.locator('[data-do="finish"]').click();
+  await page.waitForFunction(()=>metrics[0]?.from===9&&metrics[0]?.to===5);
+  console.log('RC61-FRAME',JSON.stringify(await page.evaluate(()=>metrics[0])));
+  await page.locator('[data-do="universe"]').click();
+  await page.waitForFunction(()=>metrics[0]?.from===5&&metrics[0]?.to===3);
+  console.log('RC61-FRAME',JSON.stringify(await page.evaluate(()=>metrics[0])));
+  await page.locator('#perf summary').click();
+  const download=page.waitForEvent('download');await page.locator('[data-do="exportMetrics"]').click();
+  expect((await download).suggestedFilename()).toBe('RC62-frames.json');
   if(q==='balanced')await page.reload()
  }
  expect(errors).toEqual([]);
