@@ -193,6 +193,9 @@ test('RC6 delayed course bundles, capped cache and read-only Universe bridge',as
  await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
  const click=s=>page.locator(s).click(),act=c=>click('[data-do="'+c+'"]');
  await act('next');await act('next');expect(loads).toEqual([]);
+ await click('#libPanel > summary');await page.fill('#libQuery','Course cls');
+ await click('[data-lib="check"]');await expect(page.locator('#libRows')).toContainText('Đã kiểm tra 1 bài');
+ expect(loads.splice(0)).toEqual(['cls']);await click('#libPanel > summary');
  await click('#universePanel > summary');
  await expect(page.locator('#universePanel')).toContainText('1 / 2');
  await click('#universePanel [data-find]');
@@ -208,5 +211,59 @@ test('RC6 delayed course bundles, capped cache and read-only Universe bridge',as
  }
  expect(loads).toEqual(['cls','noi','tls','cls']);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')))).toEqual(state);
+ expect(errors).toEqual([]);
+});
+
+test('RC6.1 isolated native Universe study round trip',async({page})=>{
+ test.setTimeout(60000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('**/*',route=>{
+  const url=new URL(route.request().url());
+  if(['localhost','127.0.0.1','[::1]'].includes(url.hostname))return route.continue();
+  return route.fulfill({status:503,contentType:'application/json',body:'{}'})
+ });
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const click=s=>page.locator(s).click(),act=c=>click('[data-do="'+c+'"]');
+ await act('next');await act('next');
+ await page.locator('#lookup').fill('dau an u');await page.locator('#lookup').press('Enter');await act('study');await click('#to-map');
+ await click('#universePanel > summary');await click('#handoff summary');
+ await page.locator('[data-sync-id]').first().check();
+ const wait=page.waitForEvent('download');await act('exportStudy');
+ const transfer=await (await wait).path();
+ await page.evaluate(()=>{localStorage.setItem('sach_troi_session','isolated-fixture');localStorage.setItem('sach_troi_universe_v1',JSON.stringify({version:1,topics:{'cls.function.dau-an-u':{level:2,history:['existing'],studied:false}}}))});
+ await page.goto('/03_KNOWLEDGE_GRAPH/universe.html');
+ await page.locator('#rcInbox').evaluate(box=>box.open=true);
+ await page.locator('#rcInput').setInputFiles(transfer);
+ await expect(page.locator('#rcPending button')).toHaveCount(1);
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#rcPending button').evaluate(b=>b.click());
+ await expect(page.locator('#rcMessage')).toContainText('Đã lưu trên máy');
+ await page.locator('#rcInput').setInputFiles(transfer);
+ await expect(page.locator('#rcPending button')).toBeDisabled();
+ const item=await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')).topics['cls.function.dau-an-u']);
+ expect(item.studied).toBe(true);expect(item.level).toBe(2);expect(item.events.length).toBe(1);expect(item.history[0]).toBe('existing');
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');await act('next');await act('next');
+ await expect(page.locator('#universePanel')).toContainText('Đã học');
+});
+test('RC6.1 rendered flight timing',async({page},info)=>{
+ test.setTimeout(95000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',msg=>{if(/Shader Error|VALIDATE_STATUS|shader is not compiled/i.test(msg.text()))errors.push(msg.text())});
+ await page.setViewportSize({width:1366,height:768});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
+ const mode=await page.locator('body').getAttribute('data-mode');
+ console.log('RC61-RENDER',mode,await page.evaluate(()=>{const gl=document.querySelector('#sky').getContext('webgl2')||document.querySelector('#sky').getContext('webgl');const ext=gl?.getExtension('WEBGL_debug_renderer_info');return ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown'}));
+ expect(mode).toBe('3d');
+ for(const q of ['balanced','eco']){
+  await page.selectOption('#quality',q);
+  for(const step of [1,2,3,4,5]){
+   await page.locator('[data-do="next"]').click();
+   await page.waitForFunction(n=>metrics[0]?.to===n+1,step,{timeout:12000});
+   console.log('RC61-FRAME',JSON.stringify(await page.evaluate(()=>metrics[0])));
+   if(q==='balanced'&&[2,4].includes(step))await info.attach('screen-'+step,{body:await page.screenshot(),contentType:'image/png'})
+  }
+  if(q==='balanced')await page.reload()
+ }
  expect(errors).toEqual([]);
 });
