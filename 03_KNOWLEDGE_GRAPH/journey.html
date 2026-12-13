@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC6.1</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC6.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -504,7 +504,7 @@ function readUniverse(input){
  return Object.entries(data.topics).map(([id,r])=>{
   if(!r||typeof r!=='object'||Array.isArray(r)||!id||['__proto__','prototype','constructor'].includes(id)||('level'in r&&(!Number.isInteger(r.level)||r.level<0||r.level>5)))throw Error('Bản ghi Universe không hợp lệ.');
   const link=linksU.get(id);
-  const lessons=Array.isArray(r.lessons)?r.lessons.filter(l=>Number.isInteger(l?.progress?.level)&&l.progress.level>=0&&l.progress.level<=5).map(l=>({title:String(l.title||l.id||'Bài học'),level:l.progress.level})):[];return {id,name:link?.name||id,level:r.level??null,studied:r.studied===true,target:link?.target,lessons}
+  const lessons=Array.isArray(r.lessons)?r.lessons.filter(l=>Number.isInteger(l?.progress?.level)&&l.progress.level>=0&&l.progress.level<=5).map(l=>({title:String(l.title||l.id||'Bài học'),level:l.progress.level})):[];return {id,name:link?.name||id,level:r.level??null,studied:r.studied===true,received:Array.isArray(r.events)&&r.events.some(e=>e?.type==='study'&&e.topicId===id&&String(e.details?.rcId||'').startsWith('study|'+id+'|')),target:link?.target,lessons}
  })
 }
 function syncUniverse(){
@@ -514,7 +514,7 @@ function syncUniverse(){
 }
 function uLine(r){
  const level=r.level===null?'Chưa có cấp':r.level+'/5';
- return '<span>'+esc(r.name)+'<small> · '+level+(r.studied?' · Đã học':'')+'</small>'+r.lessons.map(l=>'<small>'+esc(l.title)+' · '+l.level+'/5</small>').join('')+'</span>'
+ return '<span>'+esc(r.name)+'<small> · '+level+(r.studied?' · Đã học':'')+(r.received?' · Universe đã nhận RC':'')+'</small>'+r.lessons.map(l=>'<small>'+esc(l.title)+' · '+l.level+'/5</small>').join('')+'</span>'
 }
 const libraryState=new Map();
 let libraryPage=0,libraryQuery='',libraryBusy=false;
@@ -531,7 +531,7 @@ function candidates(){
 }
 function transferHTML(){
  const list=candidates();
- return '<details id="handoff"><summary>Chuyển lượt học sang Universe · '+list.length+' chủ đề có thể chọn</summary><p class="hint">Chọn đúng phần đã học. Chỉ chuyển mã chủ đề, tên bài và thời điểm học. Không gửi điểm, ghi chú hay đáp án. Mở tệp trong Universe có mục Nhận lượt học từ RC6.1 để duyệt.</p>'+list.map((r,i)=>'<label class="transfer"><input type="checkbox" data-sync-id="'+esc(r.rcId)+'"> '+esc(r.lesson)+' → '+esc(linksU.get(r.topicId).name)+'</label>').join('')+(list.length?controls(button('Xuất lượt đã chọn','exportStudy')):'<p>Chưa có lượt mới khớp 17 mã CLS. Các môn khác vẫn nằm trong nhật ký RC.</p>')+'</details>'
+ return '<details id="handoff"><summary>Chuyển lượt học sang Universe · '+list.length+' chủ đề có thể chọn</summary><p class="hint">Chọn đúng phần đã học. Chỉ chuyển mã chủ đề, tên bài và thời điểm học. Không gửi điểm, ghi chú hay đáp án. Mở tệp trong Universe có mục Nhận lượt học từ RC6.1 / RC6.2 để duyệt. Sau khi ghi, dùng Đối chiếu Cloud để kiểm tra từng sự kiện.</p>'+list.map((r,i)=>'<label class="transfer"><input type="checkbox" data-sync-id="'+esc(r.rcId)+'"> '+esc(r.lesson)+' → '+esc(linksU.get(r.topicId).name)+'</label>').join('')+(list.length?controls(button('Xuất lượt đã chọn','exportStudy')):'<p>Chưa có lượt mới khớp 17 mã CLS. Các môn khác vẫn nằm trong nhật ký RC.</p>')+'</details>'
 }
 function exportStudy(){
  const ids=new Set([...document.querySelectorAll('[data-sync-id]:checked')].map(b=>b.dataset.syncId));
@@ -539,7 +539,7 @@ function exportStudy(){
  const status=$('#uNotice');
  if(!items.length){status.textContent='Hãy chọn ít nhất một chủ đề.';return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC_STUDY_1',items})],{type:'application/json'}));
- a.download='RC61-Universe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ a.download='RC62-Universe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  status.textContent='Đã tạo tệp chuyển '+items.length+' chủ đề. Chưa ghi vào Universe.'
 }
 function libraryRows(){
@@ -595,8 +595,14 @@ function reportFlight(start,end,frames,mode){
  const elapsed=frames.at(-1)-frames[0],p95=deltas[Math.ceil(.95*deltas.length)-1];
  const sample={from:start,to:end,mode,frames:frames.length,ms:Math.round(elapsed),fps:Math.round(1000*deltas.length/elapsed),p95:Math.round(p95),width:$('#sky').width,height:$('#sky').height};
  metrics.unshift(sample);if(metrics.length>20)metrics.pop();
- if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(mode==='eco'?.55:.6,pixelFactor*(p95>90?.72:.85));
+ if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(mode==='eco'?.74:.67,pixelFactor*(p95>90?.72:.85));
  const host=$('#perfData');if(host)host.innerHTML=perfText()
+}
+function exportMetrics(){
+ if(!metrics.length){$('#perfData').textContent='Bật chuyển động và chuyển màn 3D trước khi xuất.';return}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC62_FRAMES',viewport:[innerWidth,innerHeight],samples:metrics},null,2)],{type:'application/json'}));
+ a.download='RC62-frames.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function perfText(){
  return '<b>'+(sky&&!sky.lost?'WebGL':'2D')+' · '+innerWidth+' × '+innerHeight+'</b><p>Nhịp khung từ các lượt chuyển cảnh 3D gần nhất. P95 là thời gian mà 95% khoảng cách giữa các khung không vượt quá. Số nhỏ hơn thường mượt hơn.</p>'+
@@ -782,7 +788,7 @@ function readSlides(){
 }
 const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
 function renderRatio(still=false){
- const budget=quality==='cinema'?2900000:quality==='eco'?510000:1070000;
+ const budget=quality==='cinema'?2900000:quality==='eco'?(still?720000:345000):(still?1250000:780000);
  return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(quality==='cinema'||still?1:pixelFactor)
 }
 function flatSize(){const d=renderRatio();cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);flatPaint(true)}
@@ -861,9 +867,9 @@ function createSky(canvas,T){
   veil.material.map=rt.texture;veil.material.needsUpdate=true;sheet.geometry.dispose();mat.dispose()
  }
  bake();
- const globe=new T.SphereGeometry(1,96,64);
+ const globe=new T.SphereGeometry(1,96,64),movingGlobe=new T.SphereGeometry(1,40,28),smallGlobe=new T.SphereGeometry(1,12,8);
  function ball(pos,r,mat){
-  const obj=new T.Mesh(globe,mat);obj.position.copy(pos);obj.scale.setScalar(r);world.add(obj);return obj
+  const obj=new T.Mesh(r<.25?smallGlobe:globe,mat);obj.position.copy(pos);obj.scale.setScalar(r);world.add(obj);return obj
  }
  const voidCore=ball(hole,1.85,new T.MeshBasicMaterial({color:0x010104}));
  function shader(fragment,uniforms={}){
@@ -871,7 +877,7 @@ function createSky(canvas,T){
    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:fragment});
  }
  // Analytic, stylized lensing. The shader is attached to the black hole, not the viewport.
- voidCore.material.colorWrite=false;voidCore.material.depthWrite=false;
+ voidCore.visible=false;voidCore.material.colorWrite=false;voidCore.material.depthWrite=false;
  const disk=new T.Mesh(new T.PlaneGeometry(17.76,17.76),new T.ShaderMaterial({
   transparent:true,depthWrite:false,uniforms:{clock:{value:0},quality:{value:1}},
   vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -959,7 +965,7 @@ function createSky(canvas,T){
  }
  function glow(obj,r,color,halo=false){
   const mat=shader(`varying vec2 v;uniform vec3 tint;void main(){
-   float r=length(v-.5)*4.;float d=max(0.,r-1.);
+   float r=length(v-.5)*4.;if(r<.99||r>2.)discard;float d=max(0.,r-1.);
    float a=(.93*exp(-80.*d)+.44*exp(-8.*d)+.13*exp(-3.*d))*smoothstep(.991,1.,r)*(1.-smoothstep(1.75,2.,r));
    gl_FragColor=vec4(tint,a);
   }`,{tint:{value:new T.Color(color)}});
@@ -968,9 +974,9 @@ function createSky(canvas,T){
  const halo=glow(voidCore,1.854,0xffac62);halo.visible=false;
  const sun=new T.DirectionalLight(0xffecd0,1.2);sun.position.set(-4,3,3);world.add(sun,new T.AmbientLight(0x859dd8,.34));
  function terrain(pos,r,warm){
-  const mat=new T.ShaderMaterial({uniforms:{mastery:{value:0},warm:{value:warm?1:0},accent:{value:new T.Color()}},
+  const mat=new T.ShaderMaterial({uniforms:{moving:{value:0},mastery:{value:0},warm:{value:warm?1:0},accent:{value:new T.Color()}},
    vertexShader:`varying vec3 p;varying vec3 n;void main(){p=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`varying vec3 p;varying vec3 n;uniform float mastery;uniform float warm;uniform vec3 accent;
+   fragmentShader:`varying vec3 p;varying vec3 n;uniform float moving;uniform float mastery;uniform float warm;uniform vec3 accent;
    float hash(vec3 a){a=fract(a*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
    float noise(vec3 p0){vec3 i=floor(p0),f=fract(p0);f=f*f*(3.-2.*f);
     vec2 o=vec2(0.,1.);
@@ -985,8 +991,9 @@ function createSky(canvas,T){
     float flow=noise(2.5*q+vec3(swell*1.4,.4*swell,0.));
     float lat=p.y+.16*p.x+.18*(swell-.5)+.055*(flow-.5);
     vec3 wind=vec3(p.x*3.,lat*18.,p.z*3.);
-    float silk=noise(wind)+.32*noise(wind*2.8+flow)+.12*noise(wind*6.);
-    float land=noise(p*3.1+flow*.72)+.23*noise(p*8.+swell);
+    float silk=noise(wind)+.22;
+    if(moving<.5)silk+=.32*noise(wind*2.8+flow)+.12*noise(wind*6.)-.22;
+    float land=noise(p*3.1+flow*.72)+(moving>.5?.115:.23*noise(p*8.+swell));
     float belt=.5+.5*sin(23.*lat+2.3*silk);
     float violet=smoothstep(.01,.09,accent.r-accent.g)*(1.-warm);
     float continent=smoothstep(.59,.65,land);
@@ -1061,7 +1068,7 @@ function createSky(canvas,T){
   const tilt=new T.Group();tilt.rotation.set(.93,.24,(i-1)*.55);tilt.add(cloud);container.add(tilt);
   const core=ball(hole,1,new T.MeshBasicMaterial({color:0xffcf92}));container.add(core);
   const flare=glow(core,1,0xffbe77);container.add(flare);
-  const hit=ball(hole,1,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));container.add(hit);hit.userData.slot=i;
+  const hit=ball(hole,1,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));container.add(hit);hit.userData.slot=i;hit.visible=false;
   const ring=orbit(hole,2.1,1.9,.6,.45);container.add(ring);
   return {container,cloud,flare,core,hit,ring}
  });
@@ -1189,6 +1196,12 @@ function createSky(canvas,T){
    pos.x+=((w<=760?0:-.46)-pos.x)*brightness;pos.y+=((w<=760?.53:.08)-pos.y)*brightness;
    beam.position.copy(pos.unproject(camera));spark.position.copy(beam.position)
   }
+  const moving=!!dest&&quality!=='cinema';
+  for(const o of [...pool,sat]){
+   o.geometry=moving?movingGlobe:globe;
+   o.material.uniforms.moving.value=moving?1:0
+  }
+  if(sky)sky.group.visible=!(moving&&quality==='eco');
   renderSky();trace(chosen);
   const obj=depth?null:[voidCore,voidCore,active,sat,sat][step];
   marker.hidden=!obj||!!dest;
@@ -1222,7 +1235,7 @@ function createSky(canvas,T){
  }
  function fly(immediate=false,returning=false){
   clearTimeout(settleTimer);
-  if(!immediate)applyRatio();
+  if(!immediate&&!(step>=5&&state?.phase>=5&&state.anchor.equals(moons())))applyRatio();
   moonLevel=average(ci,gi)/4;pinLevels=topics.map((_,i)=>progress(ci,gi,i).level);
   cancelAnimationFrame(ambient);
   stop();const start=performance.now(),end=target(),origin=state||end;
@@ -1248,7 +1261,7 @@ function createSky(canvas,T){
    if(t<1)raf=requestAnimationFrame(tick);
    else{
     if(step<=2&&!eco)ambient=requestAnimationFrame(drift);
-    if(step>=3&&appliedRatio<renderRatio(true)-.01)settleTimer=setTimeout(()=>{
+    if((step>=3||quality==='eco'||eco)&&appliedRatio<renderRatio(true)-.01)settleTimer=setTimeout(()=>{
      if(lost||dest||move||document.hidden)return;
      applyRatio(true);draw()
     },200)
@@ -1256,7 +1269,7 @@ function createSky(canvas,T){
   }
   tick(start)
  }
- function resize(){applyRatio();renderer.setSize(innerWidth,innerHeight);fly(true);primeLens()}
+ function resize(){applyRatio(quality==='eco'||eco);renderer.setSize(innerWidth,innerHeight);fly(true);primeLens()}
  function adjust(amount){if(step>4)return;const v=views[step];v.zoom=Math.max(.78,Math.min(1.32,v.zoom*amount));fly(true)}
  let dragFrame=0;
  const zone=$('#orbit-zone');
@@ -1497,7 +1510,7 @@ function render(){
  if(step===5){const previous=progress().history.filter(e=>e.tutor).at(-1);if(previous)html='<details><summary>Từ khóa và lỗi lần trước</summary>'+sheetView(previous.tutor)+'</details>'+html}
  if(step===0)html+=resumePanel();
  if(step===2&&!depth)html+=resumePanel()+'<div class="desk">'+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
- if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div></details></div>';
+ if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div>'+controls(button('Tải số đo JSON','exportMetrics'))+'</details></div>';
  if(step===4||step===5)html='<div id="uLesson">'+uLesson()+'</div>'+html;
  if(step===4||step===8)html+=lightPanel();if(step===5)html=lightPanel()+html;
  if(step===8){
@@ -1581,6 +1594,7 @@ main.onclick=e=>{
  dispatchCourse(b,()=>handleAction(b))
 };
 function handleAction(b){
+ if(b.dataset.do==='exportMetrics'){exportMetrics();return}
  if(b.dataset.lib){libraryAction(b);return}
  if(b.dataset.do==='exportStudy'){exportStudy();return}
  if(b.dataset.do==='uRefresh'){syncUniverse();refreshU();return}
