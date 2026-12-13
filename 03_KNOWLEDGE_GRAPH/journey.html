@@ -584,7 +584,7 @@ function reportFlight(start,end,frames,mode){
  const elapsed=frames.at(-1)-frames[0],p95=deltas[Math.ceil(.95*deltas.length)-1];
  const sample={from:start,to:end,mode,frames:frames.length,ms:Math.round(elapsed),fps:Math.round(1000*deltas.length/elapsed),p95:Math.round(p95),width:$('#sky').width,height:$('#sky').height};
  metrics.unshift(sample);if(metrics.length>20)metrics.pop();
- if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(mode==='eco'?.55:.6,pixelFactor*(p95>90?.72:.87));
+ if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(mode==='eco'?.55:.6,pixelFactor*(p95>90?.72:.85));
  const host=$('#perfData');if(host)host.innerHTML=perfText()
 }
 function perfText(){
