@@ -234,12 +234,12 @@ test('RC6.1 isolated native Universe study round trip',async({page})=>{
  await page.goto('/03_KNOWLEDGE_GRAPH/universe.html');
  await page.locator('#rcInbox').evaluate(box=>box.open=true);
  await page.locator('#rcInput').setInputFiles(transfer);
- await expect(page.locator('#rcPending button')).toHaveCount(1);
+ await expect(page.locator('#rcPending button:not([data-rc-check])')).toHaveCount(1);
  page.once('dialog',dialog=>dialog.accept());
- await page.locator('#rcPending button').evaluate(b=>b.click());
+ await page.locator('#rcPending button:not([data-rc-check])').evaluate(b=>b.click());
  await expect(page.locator('#rcMessage')).toContainText('Đã lưu trên máy');
  await page.locator('#rcInput').setInputFiles(transfer);
- await expect(page.locator('#rcPending button')).toBeDisabled();
+ await expect(page.locator('#rcPending button:not([data-rc-check])')).toBeDisabled();
  const item=await page.evaluate(()=>JSON.parse(localStorage.getItem('sach_troi_universe_v1')).topics['cls.function.dau-an-u']);
  expect(item.studied).toBe(true);expect(item.level).toBe(2);expect(item.events.length).toBe(1);expect(item.history[0]).toBe('existing');
  const verify=async(rows,msg)=>{
