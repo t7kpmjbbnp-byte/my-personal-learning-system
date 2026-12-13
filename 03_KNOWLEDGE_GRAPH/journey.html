@@ -1154,7 +1154,7 @@ function createSky(canvas,T){
  wideOrbit.geometry.setFromPoints(Array.from({length:192},(_,i)=>equator(i*Math.PI/96)));
  const runners=slots.map(()=>ball(hole,.066,new T.MeshBasicMaterial({color:0xffdfac})));
  function spin(){
-  for(const item of atlas)if(item.container.visible)item.cloud.rotation.z=nowTime*.055;
+  for(const item of atlas)if(item.container.visible)item.cloud.rotation.z=item.arms.rotation.z=nowTime*.055;
   disk.material.uniforms.clock.value=nowTime;
   runners.forEach((o,i)=>{o.visible=wideOrbit.material.opacity>.05;o.position.copy(equator(nowTime*.35+i*Math.PI*2/3+.38));o.scale.setScalar(.09*wideOrbit.material.opacity)})
  }
@@ -1174,6 +1174,25 @@ function createSky(canvas,T){
  const galaxyGeo=new T.BufferGeometry();
  galaxyGeo.setAttribute('position',new T.Float32BufferAttribute(spiralPos,3));
  galaxyGeo.setAttribute('color',new T.Float32BufferAttribute(spiralRGB,3));
+ // A single luminous dust layer shared by the three visible spiral systems.
+ const arms83=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  uniforms:{opacity83:{value:0}},
+  vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 v;uniform float opacity83;
+  void main(){
+   float r=length(v);if(r>1.)discard;
+   float angle=atan(v.y,v.x+.00001);
+   float t=3.*(angle-6.4*r)+.32*sin(11.*angle+13.*r)+.24*sin(62.*r+3.*angle);
+   float filaments=pow(.5+.5*cos(t),4.);
+   float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   float light=(.15+filaments*(.68+.5*grain)+.19*cos(t*2.+r*33.))*exp(-1.65*r);
+   vec3 color=mix(vec3(1.,.55,.23),vec3(.35,.58,1.),smoothstep(.12,.69,r));
+   gl_FragColor=vec4(color*max(.02,light)+vec3(1.,.82,.54)*1.5*exp(-11.*r),opacity83*(1.-smoothstep(.62,1.,r)));
+  }`
+ });
+ arms83.forceSinglePass=true;
+ const armPlane83=new T.PlaneGeometry(2,2);
  const atlas=slots.map((pos,i)=>{
   const container=new T.Group();world.add(container);
   const cloud=new T.Points(galaxyGeo,new T.ShaderMaterial({
@@ -1182,25 +1201,26 @@ function createSky(canvas,T){
    vertexShader:`varying vec3 starlight;uniform float size;void main(){starlight=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size;}`,
    fragmentShader:`varying vec3 starlight;uniform float fade;void main(){vec2 q=gl_PointCoord-.5;gl_FragColor=vec4(starlight,fade*exp(-16.*dot(q,q)));}`
   }));
-  const tilt=new T.Group();tilt.rotation.set(.93,.24,(i-1)*.55);tilt.add(cloud);container.add(tilt);
+  const tilt=new T.Group();tilt.rotation.set(.93,.24,(i-1)*.55);tilt.add(cloud);container.add(tilt);const arms=new T.Mesh(armPlane83,arms83);tilt.add(arms);
   const core=ball(hole,1,new T.MeshBasicMaterial({color:0xffcf92}));container.add(core);
   const flare=glow(core,1,0xffbe77);container.add(flare);
   const hit=ball(hole,1,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}));container.add(hit);hit.userData.slot=i;hit.visible=false;
   const ring=orbit(hole,2.1,1.9,.6,.45);container.add(ring);
-  return {container,cloud,flare,core,hit,ring}
+  return {container,cloud,flare,core,hit,ring,arms}
  });
  let atlasNodes=[];
  function updateAtlas(lod){
   const strength=T.MathUtils.smoothstep(lod,0,1),gal=T.MathUtils.smoothstep(lod,1,2);
-  atlas.forEach(({container,cloud,flare,core,hit,ring},i)=>{
+  arms83.uniforms.opacity83.value=.32+.63*gal;
+  atlas.forEach(({container,cloud,flare,core,hit,ring,arms},i)=>{
    const node=atlasNodes[i];container.visible=!!node&&strength>.001;
    if(!container.visible)return;
    container.position.copy(slots[i]);container.scale.setScalar(strength);
    const solo=atlasNodes.length===1&&gal>.001;
    if(solo)container.position.multiplyScalar(1-gal);
-   const radius=2.7+gal*(solo?9:1.7);
+   const radius=2.7+gal*(solo?9:1.7);arms.scale.setScalar(radius);arms.rotation.z=nowTime*.055;
    cloud.scale.setScalar(radius);cloud.material.uniforms.fade.value=.14+.67*gal;
-   cloud.material.uniforms.size.value=quality==='eco'?1.5:innerWidth<760?2:3.3;
+   cloud.material.uniforms.size.value=quality==='eco'?2.5:innerWidth<760?2.3:3.3;
    core.scale.setScalar(.68-.42*gal);core.material.color.set(node.color);
    flare.scale.setScalar(.73-.41*gal);flare.quaternion.copy(camera.quaternion);
    hit.scale.setScalar(radius*.74);ring.visible=gal<.99;ring.material.opacity=.64*(1-gal)
