@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC6</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · RC6.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -111,6 +111,7 @@ body[data-still=yes] .answer:active{transform:none}
 #sound{font-size:18px;min-width:36px;padding:4px 7px;color:var(--gold)}
 @media(max-width:480px){header{gap:3px}#sound{min-width:30px;font-size:14px}#quality{width:70px}}
 #universePanel .courses{max-height:290px;overflow:auto}#universePanel input{max-width:100%}#universePanel small{display:block}#universePanel .courses b{color:var(--gold)}
+#libRows article{padding:12px 0}#libRows p{margin:4px 0}.libraryBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.libraryBtns button{font-size:13px;padding:6px 11px}.transfer{display:flex;gap:8px;align-items:baseline;padding:9px 0}#perfData{font-size:13px;font-variant-numeric:tabular-nums}
 </style>
 <!-- MIT License
 
@@ -277,9 +278,9 @@ function activate(i){
  pack=cache.get(id)||null;bank=pack?.rows||[];
  if(pack){cache.delete(id);cache.set(id,pack)}
 }
-function fetchCourse(i){
+function fetchCourse(i,verify=false){
  const id=catalog[i].id;
- if(cache.has(id))return Promise.resolve(cache.get(id));
+ if(!verify&&cache.has(id))return Promise.resolve(cache.get(id));
  if(pendingPacks.has(id))return pendingPacks.get(id);
  if(!/^[a-z0-9-]+$/.test(id))return Promise.reject(Error('Mã môn không hợp lệ.'));
  const p=new Promise((resolve,reject)=>{
@@ -502,12 +503,99 @@ function uLine(r){
  const level=r.level===null?'Chưa có cấp':r.level+'/5';
  return '<span>'+esc(r.name)+'<small> · '+level+(r.studied?' · Đã học':'')+'</small>'+r.lessons.map(l=>'<small>'+esc(l.title)+' · '+l.level+'/5</small>').join('')+'</span>'
 }
+const libraryState=new Map();
+let libraryPage=0,libraryQuery='',libraryBusy=false;
+function candidates(){
+ const out=[];
+ for(const [topicId,link] of linksU){
+  const x=link.target;if(!x)continue;
+  const p=records.get(lessonID(x.i,x.j,x.k));
+  const study=p?.history.filter(e=>e.kind==='study').at(-1);
+  if(!study||!p.studied||universe.some(r=>r.id===topicId&&r.studied))continue;
+  out.push({topicId,lesson:x.t,at:study.at,rcId:'study|'+topicId+'|'+study.at})
+ }
+ return out
+}
+function transferHTML(){
+ const list=candidates();
+ return '<details id="handoff"><summary>Chuyển lượt học sang Universe · '+list.length+' chủ đề có thể chọn</summary><p class="hint">Chọn đúng phần đã học. Chỉ chuyển mã chủ đề, tên bài và thời điểm học. Không gửi điểm, ghi chú hay đáp án. Mở tệp trong Universe có mục Nhận lượt học từ RC6.1 để duyệt.</p>'+list.map((r,i)=>'<label class="transfer"><input type="checkbox" data-sync-id="'+esc(r.rcId)+'"> '+esc(r.lesson)+' → '+esc(linksU.get(r.topicId).name)+'</label>').join('')+(list.length?controls(button('Xuất lượt đã chọn','exportStudy')):'<p>Chưa có lượt mới khớp 17 mã CLS. Các môn khác vẫn nằm trong nhật ký RC.</p>')+'</details>'
+}
+function exportStudy(){
+ const ids=new Set([...document.querySelectorAll('[data-sync-id]:checked')].map(b=>b.dataset.syncId));
+ const items=candidates().filter(x=>ids.has(x.rcId));
+ const status=$('#uNotice');
+ if(!items.length){status.textContent='Hãy chọn ít nhất một chủ đề.';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC_STUDY_1',items})],{type:'application/json'}));
+ a.download='RC61-Universe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ status.textContent='Đã tạo tệp chuyển '+items.length+' chủ đề. Chưa ghi vào Universe.'
+}
+function libraryRows(){
+ const matches=catalog.map((c,i)=>({c,i})).filter(({c})=>normalize([c.name,c.system,c.field,c.id].join(' ')).includes(normalize(libraryQuery.trim())));
+ const pages=Math.max(1,Math.ceil(matches.length/6));libraryPage=Math.min(libraryPage,pages-1);
+ return '<div class="bar"><small>'+matches.length+' môn · '+cache.size+'/2 gói trong bộ nhớ</small><small>Trang '+(libraryPage+1)+'/'+pages+'</small></div>'+
+ matches.slice(6*libraryPage,6*libraryPage+6).map(({c,i})=>'<article><b>'+esc(c.name)+'</b><p class="hint">'+esc(c.field)+' · '+esc(c.system)+' · '+c.groups.reduce((v,g)=>v+g.lessons.length,0)+' bài</p><small>'+esc(libraryState.get(c.id)||'Chưa kiểm tra')+(cache.has(c.id)?' · Đang giữ':'')+'</small><div class="libraryBtns"><button data-lib="open" data-i="'+i+'">Mở môn</button>'+(modular?'<button data-lib="check" data-i="'+i+'" '+(libraryBusy?'disabled':'')+'>Kiểm tra</button>'+(cache.has(c.id)?'<button data-lib="free" data-i="'+i+'">Giải phóng</button>':''):'')+'</div></article>').join('')+
+ (pages>1?'<div class="bar"><button data-lib="prev" '+(libraryPage?'':'disabled')+'>← Trước</button><button data-lib="after" '+(libraryPage+1<pages?'':'disabled')+'>Sau →</button></div>':'')
+}
+function libraryHTML(){
+ return '<details id="libPanel" class="light"><summary>Kho học liệu · '+catalog.length+' môn</summary><input id="libQuery" type="search" value="'+esc(libraryQuery)+'" aria-label="Lọc kho" placeholder="Tìm môn hoặc lĩnh vực"><div id="libRows">'+libraryRows()+'</div><p class="hint">'+(modular?'Kiểm tra mở riêng một gói và ảnh của môn. Giải phóng chỉ bỏ gói trong bộ nhớ, giữ tệp và tiến độ.':'Đây là giao diện web. Các gói học liệu cá nhân nằm trong bản ZIP.')+'</p></details>'
+}
+function refreshLibrary(){const el=$('#libRows');if(el)el.innerHTML=libraryRows()}
+async function verifyCourse(i){
+ if(libraryBusy)return;
+ const c=catalog[i];libraryBusy=true;libraryState.set(c.id,'Đang kiểm tra…');refreshLibrary();
+ try{
+  const p=await fetchCourse(i,true);
+  let count=0;
+  c.groups.forEach((g,j)=>g.lessons.forEach((t,k)=>{
+   const qs=p.byLesson?.[g.id]?.[k]??(p.rows?p.rows.filter(q=>q.topic===t):p.tests?.[c.id]||[]);
+   const expected=c.quizIndex?.[j]?.[k];
+   if(expected&&(!qs.length||fingerprint(qs)!==expected.hash))throw Error('Sai chỉ mục câu hỏi');
+   if(expected?.scored&&qs.some(q=>!['A','B','C','D'].includes(p.keys?.[c.id]?.[q.id])))throw Error('Thiếu khóa đáp án');
+   const slides=g.pages?.[k]||[];
+   if(slides.some(n=>!Array.isArray(p.slides?.[c.id]?.[n])))throw Error('Thiếu trang bài học');
+   if(!qs.length&&!slides.length&&!p.lessons?.[g.id]?.[k])throw Error('Thiếu nội dung bài');
+   count++
+  }));
+  const images=(p.images||[]).flat();
+  for(const src of images){
+   if(typeof src!=='string'||!src.startsWith('./courses/'+c.id+'/')||src.includes('..'))throw Error('Đường dẫn ảnh không hợp lệ');
+   const img=new Image();img.src=src;await img.decode()
+  }
+  libraryState.set(c.id,'Đã kiểm tra '+count+' bài · '+images.length+' ảnh')
+ }catch(e){libraryState.set(c.id,'Cần kiểm tra lại · '+e.message)}
+ finally{libraryBusy=false;refreshLibrary()}
+}
+function libraryAction(b){
+ const action=b.dataset.lib,i=Number(b.dataset.i);
+ if(action==='check'){verifyCourse(i);return}
+ if(action==='open'){withCourse(i,()=>{choose(i);go(3)});return}
+ if(action==='free'){cache.delete(catalog[i].id);if(i===ci)activate(ci)}
+ if(action==='prev')libraryPage=Math.max(0,libraryPage-1);
+ if(action==='after')libraryPage++;
+ refreshLibrary()
+}
+const metrics=[];
+let pixelFactor=1;
+function reportFlight(start,end,frames,mode){
+ const deltas=frames.slice(1).map((x,i)=>x-frames[i]).filter(t=>t>0).sort((a,b)=>a-b);
+ if(!deltas.length)return;
+ const elapsed=frames.at(-1)-frames[0],p95=deltas[Math.ceil(.95*deltas.length)-1];
+ const sample={from:start,to:end,mode,frames:frames.length,ms:Math.round(elapsed),fps:Math.round(1000*deltas.length/elapsed),p95:Math.round(p95),width:$('#sky').width,height:$('#sky').height};
+ metrics.unshift(sample);if(metrics.length>20)metrics.pop();
+ if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(.68,pixelFactor*.85);
+ const host=$('#perfData');if(host)host.innerHTML=perfText()
+}
+function perfText(){
+ return '<b>'+(sky&&!sky.lost?'WebGL':'2D')+' · '+innerWidth+' × '+innerHeight+'</b><p>Nhịp khung từ các lượt chuyển cảnh 3D gần nhất. P95 là thời gian mà 95% khoảng cách giữa các khung không vượt quá. Số nhỏ hơn thường mượt hơn.</p>'+
+ (metrics.length?metrics.slice(0,6).map(m=>'<p>'+m.from+' → '+m.to+' · '+m.mode+' · '+m.width+'×'+m.height+'<br><b>'+m.fps+' FPS</b> · P95 '+m.p95+' ms · '+m.frames+' khung</p>').join(''):'<p>Hãy bật chuyển động và đi qua các màn để đo.</p>')
+}
+
 function uDetails(){
  const linked=universe.filter(r=>r.target),other=universe.filter(r=>!r.target);
  return '<summary>Universe · '+linked.length+' / '+universe.length+' chủ đề có liên kết</summary><p class="hint">'+esc(uMessage)+'</p><p>Chỉ đọc · Giữ thang 0–5 của Universe. Mở bài liên quan không chuyển điểm sang RC.</p>'+
  '<div class="courses">'+linked.map(r=>'<button data-find="'+[r.target.i,r.target.j,r.target.k].join(',')+'">'+uLine(r)+'<b>→</b></button>').join('')+'</div>'+
  (other.length?'<details><summary>Chưa ghép · '+other.length+'</summary>'+other.map(r=>'<p>'+uLine(r)+'</p>').join('')+'</details>':'')+
- '<label>Đọc bản sao Universe v2 trong tab này<input type="file" id="universeFile" accept=".json"></label>'+controls(button('Đọc lại từ trình duyệt','uRefresh'))+'<p role="status" id="uNotice"></p>'
+ '<label>Đọc bản sao Universe v2 trong tab này<input type="file" id="universeFile" accept=".json"></label>'+controls(button('Đọc lại từ trình duyệt','uRefresh'))+transferHTML()+'<p role="status" id="uNotice"></p>'
 }
 function refreshU(){const box=$('#universePanel');if(box)box.innerHTML=uDetails()}
 function uLesson(){
@@ -682,7 +770,7 @@ function readSlides(){
 const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
 function renderRatio(){
  const budget=quality==='cinema'?2900000:quality==='eco'?680000:1250000;
- return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))
+ return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(quality==='cinema'?1:pixelFactor)
 }
 function flatSize(){const d=renderRatio();cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);flatPaint(true)}
 function scene(){
@@ -1086,40 +1174,52 @@ function createSky(canvas,T){
  function drift(now){
   ambient=0;
   if(eco||quality==='eco'||step>2||lost||document.hidden||dest)return;
-  if(now-lastTime>(quality==='cinema'?32:62)){
+  if(now-lastTime>(quality==='cinema'?32:pixelFactor<.9?90:62)){
    advanceClock(now);spin();renderer.render(world,camera)
   }
   ambient=requestAnimationFrame(drift)
  }
  let moonLevel=0,pinLevels=[];
+ let appliedRatio=0;
+ function applyRatio(){
+  const value=renderRatio();
+  if(Math.abs(value-appliedRatio)>.001){renderer.setPixelRatio(value);appliedRatio=value}
+ }
  function fly(immediate=false,returning=false){
+  if(!immediate)applyRatio();
   moonLevel=average(ci,gi)/4;pinLevels=topics.map((_,i)=>progress(ci,gi,i).level);
   cancelAnimationFrame(ambient);
   stop();const start=performance.now(),end=target(),origin=state||end;
-  const light=quality==='eco';dust.setDrawRange(0,light?900:quality==='cinema'?3400:2100);
+  const light=quality==='eco'||(quality==='balanced'&&pixelFactor<.85);dust.setDrawRange(0,light?900:quality==='cinema'?3400:2100);
   galaxyGeo.setDrawRange(0,light?1800:quality==='cinema'?5200:3600);
   const duration=immediate||eco||document.hidden?0:returning?850:origin.phase>=5&&step>=5&&origin.anchor.equals(end.anchor)?0:Math.abs(origin.phase-end.phase)>1?940:step>=5?480:760;
+  const frameTimes=[],mode=quality,from=origin.screen??step;
   dest=end;marker.hidden=true;
   function tick(now){
    const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
    const u=t*t*t*(10+t*(-15+6*t));
-   state={center:origin.center.clone().lerp(end.center,u),anchor:origin.anchor.clone().lerp(end.anchor,u),tint:origin.tint.clone().lerp(end.tint,u)};
+   state={screen:step,center:origin.center.clone().lerp(end.center,u),anchor:origin.anchor.clone().lerp(end.anchor,u),tint:origin.tint.clone().lerp(end.tint,u)};
    for(const key of ['yaw','pitch','x','y','phase','lod'])state[key]=origin[key]+(end[key]-origin[key])*u;
    state.d=Math.exp(Math.log(origin.d)*(1-u)+Math.log(end.d)*u);
    if(Math.min(origin.phase,end.phase)<4&&Math.abs(origin.phase-end.phase)>=1)state.d*=1+.10*Math.sin(Math.PI*u);
    flight=u;showBeam=returning&&t<1;brightness=showBeam?1-u:0;
    if(t===1){dest=null;raf=0}
-   advanceClock(now);draw();if(t<1)raf=requestAnimationFrame(tick);else if(step<=2&&!eco)ambient=requestAnimationFrame(drift)
+   advanceClock(now);draw();
+   if(duration&&from!==step&&!document.hidden){
+    frameTimes.push(performance.now());
+    if(t===1)reportFlight(from+1,step+1,frameTimes,mode)
+   }
+   if(t<1)raf=requestAnimationFrame(tick);else if(step<=2&&!eco)ambient=requestAnimationFrame(drift)
   }
   tick(start)
  }
- function resize(){renderer.setPixelRatio(renderRatio());renderer.setSize(innerWidth,innerHeight);fly(true)}
+ function resize(){applyRatio();renderer.setSize(innerWidth,innerHeight);fly(true)}
  function adjust(amount){if(step>4)return;const v=views[step];v.zoom=Math.max(.78,Math.min(1.32,v.zoom*amount));fly(true)}
  let dragFrame=0;
  const zone=$('#orbit-zone');
  zone.onpointerdown=e=>{if(step>4)return;zone.setPointerCapture(e.pointerId);move={x:e.clientX,y:e.clientY,id:e.pointerId,drag:false}};
  zone.onpointermove=e=>{
-  if(!move||move.id!==e.pointerId||step>4)return;
+  if(!move||move.id!==e.pointerId||step>4||dest)return;
   const dx=e.clientX-move.x,dy=e.clientY-move.y;
   if(!move.drag&&Math.hypot(dx,dy)<4)return;
   move.drag=true;move.x=e.clientX;move.y=e.clientY;
@@ -1352,7 +1452,8 @@ function render(){
  }
  if(step===5){const previous=progress().history.filter(e=>e.tutor).at(-1);if(previous)html='<details><summary>Từ khóa và lỗi lần trước</summary>'+sheetView(previous.tutor)+'</details>'+html}
  if(step===0)html+=resumePanel();
- if(step===2&&!depth)html+=resumePanel()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
+ if(step===2&&!depth)html+=resumePanel()+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
+ if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div></details>';
  if(step===4||step===5)html='<div id="uLesson">'+uLesson()+'</div>'+html;
  if(step===4||step===8)html+=lightPanel();if(step===5)html=lightPanel()+html;
  if(step===8){
@@ -1374,6 +1475,7 @@ main.oninput=e=>{
   if(t.id==='cause'){r.cause=Number(t.value);$('#tip').textContent=guides[r.cause]}else r.keyword=t.value;
   d.touched=true;checkpoint();return
  }
+ if(t.id==='libQuery'){libraryQuery=t.value;libraryPage=0;refreshLibrary();return}
  if(t.id==='lookup'){findLessons(t.value);return}
  if(t.id==='recall'||t.type==='radio'||t.dataset.flag)d.recorded=false;
  if(t.id==='recall')d.recall=t.value;
@@ -1435,6 +1537,8 @@ main.onclick=e=>{
  dispatchCourse(b,()=>handleAction(b))
 };
 function handleAction(b){
+ if(b.dataset.lib){libraryAction(b);return}
+ if(b.dataset.do==='exportStudy'){exportStudy();return}
  if(b.dataset.do==='uRefresh'){syncUniverse();refreshU();return}
  if(b.dataset.day){calendarFilter=b.dataset.day;$('#weekPanel').innerHTML=scheduleHTML(insights());$('#weekPanel [aria-pressed=true]').focus({preventScroll:true});return}
  if(b.dataset.issue){issueFilter=b.dataset.issue;$('#errorsPanel').innerHTML=issuesHTML(insights());$('#errorsPanel [aria-pressed=true]').focus({preventScroll:true});return}
@@ -1550,5 +1654,5 @@ $('#soundToggle').onclick=async()=>{
 };
 window.addEventListener('pagehide',silence);
 
-$('#quality').onchange=e=>{quality=e.target.value;size();$('#status').textContent=quality==='cinema'?'Điện ảnh · Quầng sáng kép, đĩa nghiêng và tinh vân sâu':quality==='eco'?'Eco · Giảm hiệu ứng nền':'Cân bằng · Ánh sáng dịu'};window.onresize=size;render();fallback(!sky);size();motion(eco);
+$('#quality').onchange=e=>{pixelFactor=1;quality=e.target.value;size();$('#status').textContent=quality==='cinema'?'Điện ảnh · Quầng sáng kép, đĩa nghiêng và tinh vân sâu':quality==='eco'?'Eco · Giảm hiệu ứng nền':'Cân bằng · Ánh sáng dịu'};window.onresize=size;render();fallback(!sky);size();motion(eco);
 </script></html>
