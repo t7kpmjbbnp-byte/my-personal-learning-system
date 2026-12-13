@@ -1924,7 +1924,7 @@ if(sessionStorage.getItem("sach_troi_restore_fullscreen")==="1"){sessionStorage.
  if(!toolbar)return;
  const panel=document.createElement('details');
  panel.id='rcInbox';panel.style.cssText='flex-basis:100%;padding:8px;max-width:100%;overflow-wrap:anywhere';
- panel.innerHTML='<summary style="cursor:pointer">Nhận lượt học từ RC6.1</summary><p>Chọn bản chuyển từ RC. Kiểm tra từng chủ đề rồi xác nhận. Giữ nguyên cấp sáng và lịch sử đánh giá.</p><input type="file" accept=".json" id="rcInput"><div id="rcPending"></div><p role="status" id="rcMessage"></p>';
+ panel.innerHTML='<summary style="cursor:pointer">Nhận lượt học từ RC6.1 / RC6.2</summary><p>Chọn bản chuyển từ RC. Kiểm tra từng chủ đề rồi xác nhận. Giữ nguyên cấp sáng và lịch sử đánh giá.</p><input type="file" accept=".json" id="rcInput"><div id="rcPending"></div><p role="status" id="rcMessage"></p>';
  toolbar.append(panel);
  const pending=document.getElementById('rcPending'),out=document.getElementById('rcMessage'),input=document.getElementById('rcInput');
 const crosswalk=[
@@ -1947,8 +1947,31 @@ function universeId(g,name){return 'cls.'+g+'.'+name.normalize('NFD').replace(/[
    const r=rec(t.id),done=r.studied||r.events?.some(e=>e?.details?.rcId===row.rcId);
    const b=document.createElement('button');b.type='button';b.className='btn';b.disabled=!!done||busy;
    b.textContent=row.lesson+' → '+t.name+' · '+new Date(row.at).toLocaleString('vi-VN')+(done?' · Đã có':' · Ghi đã học');
-   b.onclick=()=>accept(row,t);pending.append(b)
+   b.onclick=()=>accept(row,t);pending.append(b);
+   const evt=r.events?.find(e=>e?.type==='study'&&e.details?.rcId===row.rcId);
+   if(evt?.eventId){
+    const check=document.createElement('button');check.type='button';check.className='btn';check.textContent='Đối chiếu Cloud · '+t.name;
+    check.disabled=busy;check.dataset.rcCheck=t.id;check.onclick=()=>verifyStudy(row,t,evt);pending.append(check)
+   }
   }
+ }
+ async function verifyStudy(row,t,evt){
+  if(busy||!items.includes(row))return;
+  if(!syncAccessToken){out.textContent='Hãy đăng nhập Universe trước khi đối chiếu.';return}
+  busy=true;input.disabled=true;show();out.textContent='Đang kiểm tra sự kiện trên Cloud…';
+  try{
+   if(localStorage.getItem(KEY)!==observedProgressRaw)throw Error('Tab khác vừa ghi. Tải lại Universe.');
+   const remote=await getCloudActivityEvents(t.id);
+   assertUniqueEventIds(remote,'Cloud',true);
+   const hit=remote.find(r=>r.eventId===evt.eventId);
+   if(localStorage.getItem(KEY)!==observedProgressRaw)throw Error('Tiến độ vừa đổi. Hãy kiểm tra lại.');
+   if(!hit){out.textContent='Cloud chưa có sự kiện này. Kiểm tra hàng đợi Universe, không nhập lại.';return}
+   if(hit.payloadValid===false||!hit.payload?.appEvent||stableJson(hit.payload.appEvent)!==stableJson(globalThis.SachTroiEventScope.normalizeEvent(evt))){
+    out.textContent='Sự kiện Cloud khác bản trên máy. Giữ nguyên cả hai để đối chiếu.';return
+   }
+   out.textContent='Cloud đã xác nhận sự kiện · '+t.name+' · '+new Date(row.at).toLocaleString('vi-VN')
+  }catch(error){out.textContent='Chưa xác nhận Cloud · '+String(error.message||error).slice(0,140)}
+  finally{busy=false;input.disabled=false;show()}
  }
  async function accept(row,t){
   if(busy||!items.includes(row))return;
