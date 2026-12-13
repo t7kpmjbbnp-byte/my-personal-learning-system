@@ -260,7 +260,9 @@ function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\
 const index=catalog.flatMap((c,i)=>c.groups.flatMap((g,j)=>g.lessons.map((t,k)=>({i,j,k,t,label:c.name+' / '+g.name,terms:normalize([c.name,c.system,c.field,g.name,t].join(' '))}))));
 function findLessons(value,limit=18){
  const words=normalize(value.trim()).split(/\s+/);
- const matches=index.filter(x=>words.every(w=>x.terms.includes(w)));
+ const phrase=words.join(' ');
+ const rank=x=>{const title=normalize(x.t);return title===phrase?0:title.startsWith(phrase)?1:title.includes(phrase)?2:x.terms.includes(phrase)?3:4};
+ const matches=index.filter(x=>words.every(w=>x.terms.includes(w))).sort((a,b)=>rank(a)-rank(b));
  $('#matches').innerHTML=value.trim()?(matches.length?matches.slice(0,limit).map(x=>'<button data-find="'+[x.i,x.j,x.k].join(',')+'"><b>'+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join('')+(matches.length>limit?'<button data-more="'+(limit+18)+'">Xem thêm · '+(matches.length-limit)+' bài</button>':''):'<p>Chưa có bài khớp từ khóa.</p>'):'';
 }
 function courseCards(){
@@ -582,7 +584,7 @@ function reportFlight(start,end,frames,mode){
  const elapsed=frames.at(-1)-frames[0],p95=deltas[Math.ceil(.95*deltas.length)-1];
  const sample={from:start,to:end,mode,frames:frames.length,ms:Math.round(elapsed),fps:Math.round(1000*deltas.length/elapsed),p95:Math.round(p95),width:$('#sky').width,height:$('#sky').height};
  metrics.unshift(sample);if(metrics.length>20)metrics.pop();
- if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(.68,pixelFactor*.85);
+ if(mode!=='cinema'&&p95>48&&sample.fps<27)pixelFactor=Math.max(mode==='eco'?.55:.6,pixelFactor*(p95>90?.72:.87));
  const host=$('#perfData');if(host)host.innerHTML=perfText()
 }
 function perfText(){
@@ -769,7 +771,7 @@ function readSlides(){
 }
 const stars=Array.from({length:660},(_,i)=>[Math.sin(i*128.73)*.86,Math.cos(i*78.43)*.94,(i%91)/91]);
 function renderRatio(){
- const budget=quality==='cinema'?2900000:quality==='eco'?680000:1250000;
+ const budget=quality==='cinema'?2900000:quality==='eco'?510000:1070000;
  return Math.min(devicePixelRatio,quality==='cinema'?1.75:quality==='eco'?1:1.35,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight)))*(quality==='cinema'?1:pixelFactor)
 }
 function flatSize(){const d=renderRatio();cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);flatPaint(true)}
@@ -922,6 +924,28 @@ function createSky(canvas,T){
  }));
  // The disk composites its opaque shadow after dust and orbit lines.
  disk.renderOrder=20;world.add(disk);
+ // Reuse the lens texture on the moving plane. Depth testing and all orbital geometry stay live.
+ const lens=disk.material;
+ let cachedLens=null,cacheMode='';
+ function primeLens(){
+  if(!renderer.setRenderTarget||quality==='cinema'||cacheMode===quality)return;
+  const side=quality==='eco'?512:768;
+  const rt=new T.WebGLRenderTarget(side,side,{depthBuffer:false});
+  const mat=new T.ShaderMaterial({uniforms:lens.uniforms,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:lens.fragmentShader});
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;
+  const color=renderer.getClearColor(new T.Color()).clone(),alpha=renderer.getClearAlpha();
+  renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);
+  try{renderer.render(quad,new T.Camera())}
+  finally{renderer.setRenderTarget(null);renderer.setClearColor(color,alpha);mat.dispose();quad.geometry.dispose()}
+  if(cachedLens){cachedLens.rt.dispose();cachedLens.mat.dispose()}
+  cachedLens={rt,mat:new T.MeshBasicMaterial({map:rt.texture,transparent:true,depthWrite:false})};
+  cacheMode=quality
+ }
+ function renderSky(){
+  const reuse=dest&&disk.visible&&quality!=='cinema'&&cachedLens&&cacheMode===quality;
+  if(reuse)disk.material=cachedLens.mat;
+  try{renderer.render(world,camera)}finally{disk.material=lens}
+ }
  function glow(obj,r,color,halo=false){
   const mat=shader(`varying vec2 v;uniform vec3 tint;void main(){
    float r=length(v-.5)*4.;float d=max(0.,r-1.);
@@ -1154,7 +1178,7 @@ function createSky(canvas,T){
    pos.x+=((w<=760?0:-.46)-pos.x)*brightness;pos.y+=((w<=760?.53:.08)-pos.y)*brightness;
    beam.position.copy(pos.unproject(camera));spark.position.copy(beam.position)
   }
-  renderer.render(world,camera);trace(chosen);
+  renderSky();trace(chosen);
   const obj=depth?null:[voidCore,voidCore,active,sat,sat][step];
   marker.hidden=!obj||!!dest;
   if(obj&&!dest){
@@ -1168,7 +1192,7 @@ function createSky(canvas,T){
  function stop(){cancelAnimationFrame(raf);raf=0;dest=null;showBeam=false;brightness=0}
  let nowTime=0,ambient=0,lastTime=0;
  function advanceClock(now){
-  if(!eco&&quality!=='eco')nowTime+=Math.min(85,Math.max(0,now-lastTime))*.00087;
+  if(!eco&&quality!=='eco'&&(!dest||quality==='cinema'))nowTime+=Math.min(85,Math.max(0,now-lastTime))*.00087;
   lastTime=now
  }
  function drift(now){
@@ -1193,7 +1217,7 @@ function createSky(canvas,T){
   const light=quality==='eco'||(quality==='balanced'&&pixelFactor<.85);dust.setDrawRange(0,light?900:quality==='cinema'?3400:2100);
   galaxyGeo.setDrawRange(0,light?1800:quality==='cinema'?5200:3600);
   const duration=immediate||eco||document.hidden?0:returning?850:origin.phase>=5&&step>=5&&origin.anchor.equals(end.anchor)?0:Math.abs(origin.phase-end.phase)>1?940:step>=5?480:760;
-  const frameTimes=[],mode=quality,from=origin.screen??step;
+  const frameTimes=[start],mode=quality,from=origin.screen??step;
   dest=end;marker.hidden=true;
   function tick(now){
    const t=duration?Math.min(1,Math.max(0,(now-start)/duration)):1;
@@ -1206,14 +1230,14 @@ function createSky(canvas,T){
    if(t===1){dest=null;raf=0}
    advanceClock(now);draw();
    if(duration&&from!==step&&!document.hidden){
-    frameTimes.push(performance.now());
+    if(t>0)frameTimes.push(performance.now());
     if(t===1)reportFlight(from+1,step+1,frameTimes,mode)
    }
    if(t<1)raf=requestAnimationFrame(tick);else if(step<=2&&!eco)ambient=requestAnimationFrame(drift)
   }
   tick(start)
  }
- function resize(){applyRatio();renderer.setSize(innerWidth,innerHeight);fly(true)}
+ function resize(){applyRatio();renderer.setSize(innerWidth,innerHeight);fly(true);primeLens()}
  function adjust(amount){if(step>4)return;const v=views[step];v.zoom=Math.max(.78,Math.min(1.32,v.zoom*amount));fly(true)}
  let dragFrame=0;
  const zone=$('#orbit-zone');
@@ -1245,7 +1269,7 @@ function createSky(canvas,T){
  $('#home').onclick=()=>{Object.assign(views[step],{yaw:0,pitch:0,zoom:1});fly()};
  marker.onclick=()=>{if(step<5)go(step+1)};
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;stop();fallback(true)});
- canvas.addEventListener('webglcontextrestored',()=>{lost=false;bake();fallback(false);resize()});
+ canvas.addEventListener('webglcontextrestored',()=>{lost=false;cacheMode='';bake();fallback(false);resize()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else resize()});
  return {resize,fly,get lost(){return lost},get moving(){return !!dest},camera,world,views,renderer}
 }
