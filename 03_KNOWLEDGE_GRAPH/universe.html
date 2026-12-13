@@ -1969,6 +1969,7 @@ function universeId(g,name){return 'cls.'+g+'.'+name.normalize('NFD').replace(/[
    if(hit.payloadValid===false||!hit.payload?.appEvent||stableJson(hit.payload.appEvent)!==stableJson(globalThis.SachTroiEventScope.normalizeEvent(evt))){
     out.textContent='Sự kiện Cloud khác bản trên máy. Giữ nguyên cả hai để đối chiếu.';return
    }
+   if(peer&&linkedIds.has(row.rcId))peer.postMessage({type:'ST_CHECKED_81',nonce,rcId:row.rcId},location.origin);
    out.textContent='Cloud đã xác nhận sự kiện · '+t.name+' · '+new Date(row.at).toLocaleString('vi-VN')
   }catch(error){out.textContent='Chưa xác nhận Cloud · '+String(error.message||error).slice(0,140)}
   finally{busy=false;input.disabled=false;show()}
@@ -1995,8 +1996,12 @@ function universeId(g,name){return 'cls.'+g+'.'+name.normalize('NFD').replace(/[
   }catch(error){out.textContent=error.message}
   finally{busy=false;input.disabled=false;show()}
  }
- input.onchange=async()=>{
-  const f=input.files?.[0];if(!f||busy)return;
+ const nonce=location.hash.slice(6);
+ const peer=location.protocol==='https:'&&/^#rc81-[0-9a-f-]{36}$/.test(location.hash)?window.opener:null;
+ let delivered=false,linkedIds=new Set();
+ input.onchange=()=>{linkedIds.clear();return loadReceipt81(input.files?.[0])};
+ async function loadReceipt81(f){
+  if(!f||busy)return;
   items=[];show();out.textContent='';input.disabled=true;
   try{
    if(f.size>1000000)throw Error();
@@ -2010,7 +2015,18 @@ function universeId(g,name){return 'cls.'+g+'.'+name.normalize('NFD').replace(/[
    items=payload.items;show();out.textContent=items.length+' chủ đề. Chỉ xác nhận nội dung bạn đã học.'
   }catch{out.textContent='Tệp chuyển RC không hợp lệ. Không ghi tiến độ.'}
   finally{input.disabled=false}
- };
+ }
+ if(peer){
+  panel.open=true;
+  window.addEventListener('message',async e=>{
+   const m=e.data;
+   if(delivered||busy||e.source!==peer||e.origin!==location.origin||m?.type!=='ST_SEND_81'||m.nonce!==nonce)return;
+   delivered=true;
+   await loadReceipt81(new Blob([JSON.stringify(m.payload)]));
+   linkedIds=new Set(items.map(x=>x.rcId));panel.scrollIntoView({block:'center'})
+  });
+  peer.postMessage({type:'ST_READY_81',nonce},location.origin)
+ }
 })();
 
 load();renderStars();renderMap();renderReviewQueue();renderJourney();loadSourceNoteMap();initUniverse3D();updateSceneNavigationControls();
