@@ -40,11 +40,21 @@ for (const width of [390,1366]) test('RC2 live Three.js camera, same world, redu
  await page.goto('/03_KNOWLEDGE_GRAPH/journey.html');
  await expect(page.locator('body')).toHaveAttribute('data-mode','3d');
  const id=await page.evaluate(()=>[sky.world.uuid,sky.camera.uuid,sky.renderer.info.render.triangles]);
- expect(id[2]).toBeGreaterThan(1000);
+ // The entry lens is a shader on a plane. Check its pixels instead of counting a hidden picking sphere.
+ expect(await page.evaluate(()=>{
+  const gl=sky.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  sky.renderer.render(sky.world,sky.camera);
+  const row=new Uint8Array(w*4);
+  gl.readPixels(0,Math.round(h*(innerWidth<=760?.724:.525)),w,1,gl.RGBA,gl.UNSIGNED_BYTE,row);
+  let bright=0,dark=0;
+  for(let i=0;i<row.length;i+=4){if(row[i]>95)bright++;if(row[i]<18)dark++}
+  return bright>2&&dark>10&&gl.getError()===gl.NO_ERROR
+ })).toBe(true);
  await page.locator('#marker').click();
  await page.waitForFunction(()=>!sky.moving);
  await page.locator('#marker').click();
  await page.waitForFunction(()=>!sky.moving);
+ expect(await page.evaluate(()=>sky.renderer.info.render.triangles)).toBeGreaterThan(1000);
  await page.locator('#near').click();
  const zoom=await page.evaluate(()=>sky.views[2].zoom);
  expect(zoom).toBeGreaterThan(1);
