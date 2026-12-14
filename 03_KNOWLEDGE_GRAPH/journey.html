@@ -232,17 +232,33 @@ function writeStores(names,write){
  })
 }
 const originalCourses=window.ST_CATALOG.slice();
+const profilePrefix9='st-recovery-copy-v1@';
+const profileID9=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const backupProfile9=new URL(location.href).searchParams.get('st-profile')||'';
+const scope9=(name,id=backupProfile9)=>id?name+'@'+id:name;
+if(backupProfile9){
+ let marker;
+ try{if(profileID9.test(backupProfile9))marker=JSON.parse(localStorage.getItem(profilePrefix9+backupProfile9))}catch{}
+ if(marker?.version!==1){
+  const u=new URL(location.href);u.searchParams.delete('st-profile');u.hash='';
+  main.textContent='Bản khôi phục này không có trên trình duyệt hiện tại. ';
+  const a=document.createElement('a');a.href=u.href;a.textContent='Mở bộ đang học';main.append(a);return
+ }
+}
+function openLibrary9(name=scope9('sach-troi-course-library-v3')){
+ return new Promise((resolve,reject)=>{
+  const q=indexedDB.open(name,3);
+  q.onupgradeneeded=()=>{for(const n of ['courses','bundles','notes','studyPlans','quizDrafts','quizDrills'])if(!q.result.objectStoreNames.contains(n))q.result.createObjectStore(n)};
+  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);q.onblocked=()=>reject(Error('Đóng tab cũ rồi thử lại.'))
+ })
+}
 try{
- libraryDB=await new Promise((resolve,reject)=>{
-  const q=indexedDB.open('sach-troi-course-library-v3',3);
-  q.onupgradeneeded=()=>{for(const name of ['courses','bundles','notes','studyPlans','quizDrafts','quizDrills'])if(!q.result.objectStoreNames.contains(name))q.result.createObjectStore(name)};
-  q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)
- });
+ libraryDB=await openLibrary9();
  const added=await readStore('courses');
  window.ST_CATALOG=originalCourses.map(c=>added.find(a=>a.id===c.id)||c).concat(added.filter(c=>!originalCourses.some(x=>x.id===c.id)))
 }catch(e){libraryDB=null}
 let filter3='',page3=0;
-const pinsKey='st3-pinned-subjects';
+const pinsKey=scope9('st3-pinned-subjects');
 let favorites=new Set();
 try{favorites=new Set(JSON.parse(localStorage.getItem(pinsKey)||'[]'))}catch{}
 function saveFavorites(id){
@@ -411,6 +427,201 @@ function backupView() {
  })
 }
 
+// A9 pilot: create an isolated browser copy. Do not overwrite the active learning stores.
+const fullFormat9='SACH_TROI_PROFILE_BACKUP_1',domains9=['warehouse','ledger','drafts','approvals'];
+const source9='7be5bb12a7a1529c896395edfe39dd0b49bdef52';
+function recoveryLink9(id=''){
+ const u=new URL(location.href);u.hash='';
+ if(id)u.searchParams.set('st-profile',id);else u.searchParams.delete('st-profile');
+ return u.pathname+u.search
+}
+function copies9(){
+ const out=[];
+ for(let i=0;i<localStorage.length;i++){
+  const name=localStorage.key(i);
+  if(!name?.startsWith(profilePrefix9))continue;
+  const id=name.slice(profilePrefix9.length);
+  if(!profileID9.test(id))continue;
+  try{
+   const x=JSON.parse(localStorage.getItem(name));
+   if(x?.version===1&&Number.isFinite(x.created)&&/^[a-f0-9]{64}$/.test(x.manifest))out.push({id,created:x.created,manifest:x.manifest})
+  }catch{}
+ }
+ return out.sort((a,b)=>b.created-a.created)
+}
+function require9(ok,message){if(!ok)throw Error(message)}
+function obj9(x){return x&&typeof x==='object'&&!Array.isArray(x)}
+function readRows9(tx,store){
+ const s=tx.objectStore(store);
+ return Promise.all([request8(s.getAllKeys()),request8(s.getAll())]).then(([ids,v])=>ids.map((id,i)=>({id,value:v[i]})))
+}
+async function collect9(){
+ require9(libraryDB&&db8&&!lock,'Chưa mở được kho hoặc nhật ký trên máy.');
+ await draftWrites34;
+ require9(!draftWarning||draftWarning==='Nháp chỉ có trong phiên trình duyệt này.','Nháp chưa lưu được. Hãy tải lại và kiểm tra nháp trước khi sao lưu.');
+ const ledgerTx=db8.transaction(['events','meta']);
+ const es=ledgerTx.objectStore('events'),ms=ledgerTx.objectStore('meta');
+ const ds=libraryDB.transaction(['quizDrafts','quizDrills'],'readonly');
+ const pins=localStorage.getItem(pinsKey),approvalRaw=localStorage.getItem(storage8);
+ const [warehouse,total,events,sent,qd,drills]=await Promise.all([
+  backupSnapshot(),request8(ms.get('total')),request8(es.getAll(undefined,100001)),request8(ms.get('sent')),
+  readRows9(ds,'quizDrafts'),readRows9(ds,'quizDrills')
+ ]);
+ require9(events.length<=100000&&events.length===(total??0),'Nhật ký không khớp hoặc vượt 100.000 lượt cho bản sao một tệp.');
+ require9((await request8(db8.transaction('meta').objectStore('meta').get('total'))??0)===(total??0)&&pins===localStorage.getItem(pinsKey)&&approvalRaw===localStorage.getItem(storage8),'Dữ liệu thay đổi trong lúc sao lưu. Dừng ghi ở các tab khác và thử lại.');
+ warehouse.pins=JSON.parse(pins||'[]');
+ return {warehouse,ledger:{events,sent:sent??[]},drafts:{quizzes:qd.filter(r=>r.value?.snapshot).map(r=>({id:r.id,snapshot:r.value.snapshot})),drills},approvals:approvalRaw?parse8(approvalRaw):null}
+}
+function validateAll9(data){
+ const {warehouse,ledger,drafts,approvals}=data;
+ require9(obj9(ledger)&&Array.isArray(ledger.events)&&ledger.events.length<=100000&&Array.isArray(ledger.sent)&&obj9(drafts)&&Array.isArray(drafts.quizzes)&&Array.isArray(drafts.drills),'Thiếu nhóm dữ liệu hoặc vượt giới hạn.');
+ const plan=readRestoreInput(warehouse);
+ const imports=new Map(plan.courses.map(x=>[x.meta.id,x]));
+ const courses=originalCourses.map(x=>imports.get(x.id)?.meta??x).concat(plan.courses.filter(x=>!originalCourses.some(c=>c.id===x.meta.id)).map(x=>x.meta));
+ const allowed=new Map();
+ for(const c of courses)for(const g of c.groups)g.lessons.forEach((title,i)=>{
+  const id=JSON.stringify([c.id,g.id,title]),rows=imports.get(c.id)?.data.byLesson?.[g.id]?.[i]??[];
+  allowed.set(id,{rows,hash:fingerprint(rows)})
+ });
+ require9(plan.notes.every(r=>allowed.has(r.id))&&plan.studyPlans.every(r=>allowed.has(r.id))&&plan.pins.every(id=>courses.some(c=>c.id===id)),'Có mục không thuộc kho học liệu được sao lưu.');
+ const prepared=prepareAppend8(ledger.events,new Map(),allowed);
+ if(ledger.sent.length)compareReceipt({format:'ST_RC_STUDY_1',items:ledger.sent});
+ const review=approvals===null?null:parse8(JSON.stringify(approvals));
+ function uniqueRows(rows,match){
+  const seen=new Set();
+  for(const row of rows){require9(row&&allowed.has(row.id)&&!seen.has(row.id)&&match(row,allowed.get(row.id)),'Nháp không khớp với gói bài trong bản sao. Hãy nạp đúng gói đề đã lưu, không chỉ đề mở tạm trong tab.');seen.add(row.id)}
+ }
+ const sigOK=(value,hash)=>typeof value==='string'&&value.split('.')[0]===hash&&/^\d+(\.(\d+|none))?$/.test(value);
+ const abcd=['A','B','C','D'];
+ uniqueRows(drafts.quizzes,({snapshot:s},{rows,hash})=>{
+  if(!s||![5,6,7,8].includes(s.screen)||!sigOK(s.signature,hash)||!obj9(s.draft))return false;
+  const d=s.draft,ids=new Set(rows.map(q=>q.id));
+  return obj9(d.answers)&&Object.entries(d.answers).every(([k,v])=>ids.has(k)&&abcd.includes(v))&&
+   obj9(d.flags)&&Object.entries(d.flags).every(([k,v])=>ids.has(k)&&typeof v==='boolean')&&
+   obj9(d.notes)&&Object.entries(d.notes).every(([k,v])=>(k==='recall'||ids.has(k))&&typeof v==='string'&&v.length<=4000)&&
+   Array.isArray(d.review)&&d.review.every(k=>ids.has(k))&&Number.isSafeInteger(d.index)&&d.index>=0&&
+   ['memo','recall','cursor'].every(k=>d[k]===undefined||(typeof d[k]==='string'&&d[k].length<=4000))
+ });
+ uniqueRows(drafts.drills,({value},{rows,hash})=>{
+  const ids=new Set(rows.map(x=>x.id));
+  return Array.isArray(value)&&value.length<=20&&value.every(r=>r&&sigOK(r.hash,hash)&&Number.isSafeInteger(r.at)&&r.at>0&&Array.isArray(r.items)&&r.items.every(x=>Array.isArray(x)&&x.length===2&&ids.has(x[0])&&['',...abcd].includes(x[1])))
+ });
+ return {plan,ledger,prepared,drafts,review}
+}
+async function serialize9(){
+ const data=await collect9();
+ const valid=validateAll9(data);
+ data.warehouse.notes=valid.plan.notes;
+ const parts={};
+ for(const k of domains9)parts[k]={data:data[k],sha256:await digestSnapshot(JSON.stringify(data[k]))};
+ const raw=JSON.stringify({format:fullFormat9,source:source9,created:Date.now(),parts});
+ require9(new Blob([raw]).size<=backupSizeLimit,'Bản sao vượt 160 MiB. Dùng xuất từng môn và bản xuất nhật ký riêng; chưa hỗ trợ chia một gói lớn.');
+ return raw
+}
+async function inspect9(raw){
+ const info=JSON.parse(raw),parts=info?.parts;
+ require9(info?.format===fullFormat9&&info.source===source9&&obj9(parts)&&Object.keys(parts).length===4,'Sai phiên bản hoặc thiếu một trong bốn phần.');
+ const data={};
+ for(const k of domains9){
+  const part=parts[k];
+  require9(obj9(part)&&Object.hasOwn(part,'data'),'Thiếu phần '+k+'.');
+  require9(part.sha256===await digestSnapshot(JSON.stringify(part.data)),'Mã kiểm tra không khớp ở phần '+k+'. Chưa ghi gì.');
+  data[k]=part.data
+ }
+ const built=validateAll9(data);
+ return {...built,manifest:await digestSnapshot(domains9.map(k=>parts[k].sha256).join('|'))}
+}
+function tx9(db,stores,write){
+ return new Promise((ok,fail)=>{
+  const tx=db.transaction(stores,'readwrite');let reason;
+  tx.oncomplete=ok;tx.onabort=()=>fail(reason||tx.error||Error('Trình duyệt không lưu được dữ liệu.'));
+  try{write(tx)}catch(e){reason=e;tx.abort()}
+ })
+}
+function stage9(check){
+ return navigator.locks?.request?navigator.locks.request('st-recovery-stage-v1',()=>stageUnlocked9(check)):stageUnlocked9(check)
+}
+async function stageUnlocked9(check){
+ const existing=copies9();
+ const match=existing.find(x=>x.manifest===check.manifest);if(match)return match.id;
+ require9(existing.length<5,'Đã có 5 bản sao ở trình duyệt này. Hãy xuất phần cần giữ rồi dùng hồ sơ trình duyệt riêng để nhập thêm.');
+ const id=crypto.randomUUID(),libName=scope9('sach-troi-course-library-v3',id),logName=scope9('sach-troi-rc8',id);
+ let a,b;
+ try{
+  const {plan,ledger,prepared,drafts,review}=check;
+  a=await openLibrary9(libName);
+  b=await dbOpen(logName);
+  await tx9(a,['courses','bundles','notes','studyPlans','quizDrafts','quizDrills'],tx=>{
+   for(const x of plan.courses){
+    tx.objectStore('courses').add(x.meta,x.meta.id);
+    tx.objectStore('bundles').add({source:x.source,data:x.data},x.meta.id)
+   }
+   for(const r of plan.notes)tx.objectStore('notes').add(r.entries,r.id);
+   for(const r of plan.studyPlans)tx.objectStore('studyPlans').add(r.plan,r.id);
+   for(const r of drafts.quizzes)tx.objectStore('quizDrafts').add({revision:crypto.randomUUID(),snapshot:r.snapshot},r.id);
+   for(const r of drafts.drills)tx.objectStore('quizDrills').add(r.value,r.id)
+  });
+  await tx9(b,['events','state','meta','notes'],tx=>{
+   ledger.events.forEach((e,i)=>tx.objectStore('events').add(e,i+1));
+   for(const [k,v] of prepared.delta)tx.objectStore('state').add(v,k);
+   for(const k of prepared.proofs.keys())tx.objectStore('notes').add(true,k);
+   tx.objectStore('meta').add(ledger.events.length,'total');
+   tx.objectStore('meta').add(ledger.sent,'sent')
+  });
+  const la=a.transaction(['bundles','notes','studyPlans','quizDrafts','quizDrills']),lb=b.transaction('events');
+  const [nc,nn,np,nq,nd,ne]=await Promise.all(['bundles','notes','studyPlans','quizDrafts','quizDrills'].map(k=>request8(la.objectStore(k).count())).concat(request8(lb.objectStore('events').count())));
+  require9(nc===plan.courses.length&&nn===plan.notes.length&&np===plan.studyPlans.length&&nq===drafts.quizzes.length&&nd===drafts.drills.length&&ne===ledger.events.length,'Số bản ghi đọc lại không khớp. Bản đang học vẫn nguyên.');
+  localStorage.setItem(scope9('st3-pinned-subjects',id),JSON.stringify(plan.pins));
+  if(review)localStorage.setItem(scope9('st-hh-review-8',id),JSON.stringify(review));
+  // Publish the link only after both isolated databases and scoped settings are committed.
+  localStorage.setItem(profilePrefix9+id,JSON.stringify({version:1,created:Date.now(),manifest:check.manifest}));
+  return id
+ }catch(e){
+  a?.close();b?.close();
+  indexedDB.deleteDatabase(libName);indexedDB.deleteDatabase(logName);
+  try{localStorage.removeItem(scope9('st3-pinned-subjects',id));localStorage.removeItem(scope9('st-hh-review-8',id))}catch{}
+  throw e
+ }finally{a?.close();b?.close()}
+}
+function recovery9(){
+ setShelf('Sao lưu toàn bộ trên máy','<p>Gồm học liệu và ghi chú, nhật ký, nháp và lượt ôn nhanh, quyết định duyệt khóa. Không gồm dữ liệu Universe hay thông tin đăng nhập.</p><p>Đóng các tab SÁCH TRỜI khác trước khi xuất. Giữ tệp riêng: có thể chứa đề, ghi chú và đáp án. Khôi phục tạo bản riêng, không nhập đè và không đồng bộ Cloud.</p><button type="button" class="go" id="export9">Xuất một tệp sao lưu</button><label>Kiểm tra tệp trước khi khôi phục<input type="file" id="inspect9" accept=".json"></label><div id="result9" role="status"></div><div id="copies9"></div>');
+ const exp=byId('export9'),input=byId('inspect9'),result=byId('result9'),list=byId('copies9'),closer=byId('close3');
+ let pending;
+ function links(){
+  list.innerHTML=(backupProfile9?'<p><a href="'+esc(recoveryLink9())+'">← Về bộ đang học ban đầu</a></p>':'')+
+   copies9().map(x=>'<p><a href="'+esc(recoveryLink9(x.id))+'">Bản khôi phục · '+esc(new Date(x.created).toLocaleString('vi-VN'))+(x.id===backupProfile9?' (đang mở)':'')+'</a></p>').join('')
+ }
+ function openLink(id,text){
+  result.innerHTML='<p>'+text+'</p><a class="go" id="open9" href="'+esc(recoveryLink9(id))+'">Mở bản khôi phục</a>'
+ }
+ async function once(fn,keep=false){
+  exp.disabled=input.disabled=closer.disabled=true;shelf.oncancel=e=>e.preventDefault();
+  const prior=keep?result.innerHTML:'';
+  result.textContent='Đang kiểm tra dữ liệu trên máy…';
+  try{
+   await fn();
+   if(keep&&prior.includes('id="open9"')){result.innerHTML=prior;result.insertAdjacentHTML('beforeend','<p>Đã xuất tệp sao lưu.</p>')}
+  }catch(e){result.textContent=e.message}
+  finally{exp.disabled=input.disabled=closer.disabled=false;shelf.oncancel=null}
+ }
+ exp.onclick=()=>once(async()=>{
+  const payload=await serialize9();saveLocal('SACH-TROI-Sao-luu-'+new Date().toISOString().slice(0,10)+'.json',payload);
+  result.textContent='Đã xuất tệp sao lưu.'
+ },true);
+ input.onchange=()=>once(async()=>{
+  pending=null;const f=input.files[0];if(!f)return;
+  require9(f.size<=backupSizeLimit,'Bản sao vượt 160 MiB.');
+  pending=await inspect9(await f.text());
+  const match=copies9().find(x=>x.manifest===pending.manifest);
+  if(match){openLink(match.id,'Đã nhập bản này trước đó. Không tạo bản trùng.');return}
+  const approved=pending.review?.items.filter(x=>x.approved).length??0;
+  result.innerHTML='<p>'+pending.plan.courses.length+' môn · '+pending.plan.notes.length+' bài có ghi chú · '+pending.ledger.events.length+' sự kiện · '+pending.drafts.quizzes.length+' nháp · '+approved+' quyết định duyệt</p><button type="button" class="go" id="apply9">Tạo bản khôi phục riêng</button>';
+  byId('apply9').onclick=()=>once(async()=>{
+   const id=await stage9(pending);pending=null;openLink(id,'Bốn phần đã được kiểm tra. Bản đang học không đổi.');links()
+  })
+ });
+ links()
+}
 function libraryHome(){
  setShelf('Kho học liệu','<div class="totals"><div><b>'+fields.length+'</b>Lĩnh vực</div><div><b>'+catalog.length+'</b>Môn</div><div><b>'+index.length+'</b>Bài học</div></div><div class="actions"><button class="go" id="make3">＋ Tạo môn</button><button id="upload3">Nạp bài / môn</button><button id="note3">Ghi bài</button><button id="backup3">Sao lưu kho</button></div><p class="hint">Dữ liệu nhập lưu trong trình duyệt này. Xuất bản sao trước khi đổi máy.</p><input type="search" id="query3" placeholder="Tìm tên môn, nhóm hoặc mã…" aria-label="Tìm trong kho"><div id="list3"></div>');
  byId('make3').onclick=()=>importView(true);byId('upload3').onclick=()=>importView(false);
@@ -583,7 +794,7 @@ function importView(make){
      await commit5(row);
      preview.textContent='Đã lưu '+(++n)+' / '+accepted.length
     }
-    try{sessionStorage.setItem('st3focus',accepted[0].id)}catch{}location.reload()
+    try{sessionStorage.setItem(scope9('st3focus'),accepted[0].id)}catch{}location.reload()
    }catch(err){preview.textContent='Đã lưu '+n+' môn. Tải lại trang để cập nhật kho. '+err.message}
    finally{byId('close3').disabled=false;shelf.oncancel=null;form.inert=false;byId('back3').disabled=false}
   }
@@ -932,7 +1143,7 @@ function questionsFor(c,g,k){
 }
 const rows=()=>questionsFor(course(),group(),topic);
 // RC5 local event ledger. Never mutate the legacy Universe or infer a grade from practice.
-const storageKey='sach_troi_rc5_events_v1',days=[1,3,7,14,30],levels=['Chưa sáng','Khởi sáng','Đang củng cố','Vững','Thành thạo'];
+const storageKey=scope9('sach_troi_rc5_events_v1'),days=[1,3,7,14,30],levels=['Chưa sáng','Khởi sáng','Đang củng cố','Vững','Thành thạo'];
 const namesByType={study:'Đã học',practice:'Luyện tập',pass:'Kiểm tra đạt',fail:'Chưa đạt',forget:'Quên',recall:'Nhớ tốt'};
 const lessonID=(i=ci,j=gi,k=topic)=>JSON.stringify([catalog[i].id,catalog[i].groups[j].id,catalog[i].groups[j].lessons[k]]);
 const lookupID=new Map(index.map(x=>[lessonID(x.i,x.j,x.k),x]));
@@ -942,8 +1153,8 @@ const empty=()=>({level:0,studied:false,forgot:0,stage:0,due:0,history:[],tested
 const progress=(i=ci,j=gi,k=topic)=>records.get(lessonID(i,j,k))||empty();
 const dateText=t=>new Date(t).toLocaleDateString('vi-VN');
 const normalizeText=s=>s.trim().toLocaleLowerCase('vi').replace(/\s+/g,' ');
-function applyEvent(map,e){
- if(!e||!lookupID.has(e.id)||!Object.hasOwn(namesByType,e.kind)||!Number.isSafeInteger(e.at)||e.at<=0||e.at>Date.now()+60000||typeof e.note!=='string'||e.note.length>4000||typeof e.by!=='string'||e.by.length>150||typeof e.method!=='string'||e.method.length>150)throw Error('Bản ghi không hợp lệ hoặc không thuộc danh mục này.');
+function applyEvent(map,e,allowed=lookupID){
+ if(!e||!allowed.has(e.id)||!Object.hasOwn(namesByType,e.kind)||!Number.isSafeInteger(e.at)||e.at<=0||e.at>Date.now()+60000||typeof e.note!=='string'||e.note.length>4000||typeof e.by!=='string'||e.by.length>150||typeof e.method!=='string'||e.method.length>150)throw Error('Bản ghi không hợp lệ hoặc không thuộc danh mục này.');
  const p=map.get(e.id)||empty(),kind=e.kind;
  if(kind==='study'){
   if(!p.studied){p.forgot=0;p.stage=0;p.due=e.at+86400000}
@@ -978,9 +1189,9 @@ function validate8(e){
 let db8,total8=0,busy8=false,sent8=[];
 const readyText='Đang mở nhật ký IndexedDB…';
 lock=readyText;
-function dbOpen(){
+function dbOpen(name=scope9('sach-troi-rc8')){
  return new Promise((resolve,reject)=>{
-  const req=indexedDB.open('sach-troi-rc8',1);
+  const req=indexedDB.open(name,1);
   req.onupgradeneeded=()=>{
    for(const name of ['events','state','meta','notes'])req.result.createObjectStore(name)
   };
@@ -993,15 +1204,14 @@ function request8(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r
 function page8(first,last){
  return request8(db8.transaction('events').objectStore('events').getAll(IDBKeyRange.bound(first,last)))
 }
-async function append8(batch){
- if(!batch.length)return;
+function prepareAppend8(batch,current=records,allowed=lookupID){
  const delta=new Map(),proofs=new Map(),checks=[];
  for(const e of batch){
   validate8(e);
-  if(!delta.has(e.id)&&records.has(e.id)){
-   const old=records.get(e.id);delta.set(e.id,{...old,history:old.history.slice()})
+  if(!delta.has(e.id)&&current.has(e.id)){
+   const old=current.get(e.id);delta.set(e.id,{...old,history:old.history.slice()})
   }
-  applyEvent(delta,e);
+  applyEvent(delta,e,allowed);
   const p=delta.get(e.id);
   p.count=(p.count||0)+1;
   if(e.kind==='practice'){p.attempts=(p.attempts||0)+1;p.lastPractice=p.history.at(-1)}
@@ -1018,6 +1228,11 @@ async function append8(batch){
    proofs.set(key,true);if(evidence)proofs.set('v'+key,true)
   }
  }
+ return {delta,proofs,checks}
+}
+async function append8(batch){
+ if(!batch.length)return;
+ const {delta,proofs,checks}=prepareAppend8(batch);
  const base=total8;
  await new Promise((ok,no)=>{
   const tx=db8.transaction(['events','state','meta','notes'],'readwrite');
@@ -1139,7 +1354,7 @@ function average(i,j){
  catalog[i].groups.forEach((g,n)=>{if(j!==undefined&&j!==n)return;g.lessons.forEach((_,k)=>{sum+=progress(i,n,k).level;total++})});
  return total?sum/total:0
 }
-const storage8='st-hh-review-8';
+const storage8=scope9('st-hh-review-8');
 function parse8(raw){
  const obj=JSON.parse(raw);
  if(obj.format!=='ST-HH-8'||obj.items?.length!==144||!Array.isArray(obj.items))throw Error('Chọn đúng tệp HH-144-A8.json hoặc bản xuất Chờ duyệt.');
@@ -1335,6 +1550,7 @@ function audit8(){
 }
 let libraryPage=0,libraryQuery='',libraryBusy=false;
 function candidates(){
+ if(backupProfile9)return [];
  const out=[];
  for(const [topicId,link] of linksU){
   const x=link.target;if(!x)continue;
@@ -2439,7 +2655,7 @@ function question(q,d,editable,num){
  (editable?'<label class="flag"><input type="checkbox" data-flag="'+id+'" '+(d.flags[q.id]?'checked':'')+'>Phân vân · ôn lại</label>':'')+'</article>'
 }
 // The assessment ledger and local drafts are independent.
-const tabKey='sach_troi_52_drafts';
+const tabKey=scope9('sach_troi_52_drafts');
 let snapshots=new Map(),draftWarning='';
 try{
  const saved=JSON.parse(sessionStorage.getItem(tabKey)||'[]');
@@ -2800,7 +3016,7 @@ function render(){
  if([6,8].includes(step)&&qs.length)html='<button data-do="coach7">Ôn cùng ChatGPT</button>'+html;
  if(step===6&&qs.length&&libraryDB)html='<button data-do="sync7">Chuyển nháp · Laptop ⇄ iPhone</button>'+html;
  if([0,3,8].includes(step))html+='<button data-do="review8">Chờ duyệt · Hô hấp</button>';
- if(step===0)html+='<button data-do="load7">Nạp tệp từ ChatGPT</button><button class="go" data-direct6="1">Tự học · Nội cơ sở</button>'+resumePanel();
+ if(step===0)html+=(backupProfile9?'<p>Bản khôi phục riêng · <a href="'+esc(recoveryLink9())+'">Về bộ đang học</a></p>':'')+'<button data-do="recovery9">Sao lưu và khôi phục</button><button data-do="load7">Nạp tệp từ ChatGPT</button><button class="go" data-direct6="1">Tự học · Nội cơ sở</button>'+resumePanel();
  if(step>=3){
   const parts=[['Vũ trụ',2],[course().name,3],[group().name,4],[topics[topic],5]];
   html='<nav class="crumbs3" aria-label="Vị trí học">'+parts.filter(([,n])=>n<step).map(([label,n])=>'<button data-crumb3="'+n+'">'+esc(label)+'</button>').join('<span>›</span>')+'</nav>'+html
@@ -2951,6 +3167,7 @@ function handleAction(b){
   byId('copy7').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);byId('copy7').textContent='Đã sao chép'}catch{box.focus();box.select()}};return
  }
 
+ if(b.dataset.do==='recovery9'){recovery9();return}
  if(b.dataset.do==='review8'){review8();return}
  if(b.dataset.do==='sync7'){handoff7();return}
  if(b.dataset.do==='load7'){
@@ -3104,10 +3321,10 @@ await loadDrafts34();
 render();
 installQuizShortcuts34();
 await boot8();
-let focus;try{focus=sessionStorage.getItem('st3focus')}catch{}
+let focus;try{focus=sessionStorage.getItem(scope9('st3focus'))}catch{}
 const position=catalog.findIndex(c=>c.id===focus);
 if(position>=0){
- sessionStorage.removeItem('st3focus');
+ sessionStorage.removeItem(scope9('st3focus'));
  choose(position);field=fields.indexOf(course().field);cluster=systems.indexOf(course().system);
  trail=[0,1];go(2,true)
 }
