@@ -259,12 +259,12 @@ test("conflict diff reports nested changed fields and preserves array values as 
 
 
 test("Cloud hydration applies verified downward corrections but protects unsynced local progress", async () => {
-  const start = html.indexOf("async function hydrateCloudTopic(topicId){");
+  const start = html.indexOf("const hydratedTopicRevisions=new Map();");
   const end = html.indexOf("async function getCloudActivityEvents(topicId){", start);
   assert.ok(start >= 0 && end > start, "cloud hydration function exists");
   const source = html.slice(start, end) + "\nthis.runHydrate = hydrateCloudTopic;";
 
-  async function runCase({ localEventId, cloudEvents, pending, automaticPending = false, localLevel = 5, localCompleted = true, remoteLevel = 3, remoteCompleted = false }) {
+  async function runCase({ localEventId, cloudEvents, pending, automaticPending = false, localLevel = 5, localCompleted = true, remoteLevel = 3, remoteCompleted = false, interleave }) {
     const remoteRecord = {
       level: 0, studied: false, forgets: 0, history: ["remote correction"],
       lessons: [{ id: "sat-1", progress: { level: remoteLevel, completed: remoteCompleted, history: [{ eventId: "remote-assessment", to: remoteLevel }] } }, { id: "cloud-only", progress: { level: 1, completed: false } }]
@@ -274,27 +274,41 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       events: localEventId ? [{ eventId: localEventId }] : [],
       lessons: [{ id: "sat-1", progress: { level: localLevel, completed: localCompleted, history: [{ eventId: "local-assessment", to: localLevel }] } }]
     };
-    let saves = 0, mapRenders = 0, motherSystemRefreshes = 0;
+    let saves = 0, mapRenders = 0, motherSystemRefreshes = 0, panelRenders = 0;
+    let acknowledgedRevision = 0;
+    let inFlight = false;
+    let releaseEvents;
+    let reads = 0;
+    const eventsResponse = interleave ? new Promise(resolve => { releaseEvents = resolve; }) : cloudEvents;
     const sandbox = {
       syncAccessToken: "session",
       SYNC_API: "https://sync.test",
       ACTIVITY_QUEUE_KEY: "activity",
       SYNC_QUEUE_KEY: "snapshot",
+      SYNC_META_KEY: "meta",
       state: { topics: { topic: localRecord } },
       activeTopic: "topic",
       mapScene: "galaxy",
       activeGalaxy: "topic",
-      readAutomaticActivity: () => automaticPending ? [{}] : [],
+      readAutomaticActivity: () => automaticPending || inFlight ? [{}] : [],
       disposeMotherSystem3D: () => { motherSystemRefreshes++; },
       showMotherSystem3D: () => { motherSystemRefreshes++; },
       rec: () => localRecord,
       stableJson: function stable(value) { if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]"; if (value && typeof value === "object") return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + stable(value[key])).join(",") + "}"; return JSON.stringify(value); },
-      readSyncJson: key => key === "activity" ? (pending ? { topic: { eventId: "pending" } } : {}) : {},
-      getCloudActivityEvents: async () => cloudEvents,
-      fetch: async () => ({ status: 200, ok: true, json: async () => ({ state: { payloadValid: true, revision: 9, payload: { appRecord: remoteRecord } } }) }),
+      readSyncJson: key => {
+        if (key === "meta") return { revisions: { topic: acknowledgedRevision } };
+        return key === "activity" && pending ? { topic: { eventId: "pending" } } : {};
+      },
+      getCloudActivityEvents: async () => reads === 1 ? eventsResponse : cloudEvents,
+      SachTroiEventScope: { restoreCloudEvent: row => row },
+      fetch: async () => {
+        const newer = ++reads === 2 && interleave?.newerSnapshot;
+        const appRecord = newer ? { ...remoteRecord, level: 2 } : remoteRecord;
+        return { status: 200, ok: true, json: async () => ({ state: { payloadValid: true, revision: newer ? 10 : 9, payload: { appRecord } } }) };
+      },
       save: () => { saves++; },
       renderMap: () => { mapRenders++; },
-      renderPlanetPanel: () => {},
+      renderPlanetPanel: () => { panelRenders++; },
       renderDetail: () => {},
       initPlanet3D: () => {},
       levelColor: () => "#fff",
@@ -302,9 +316,44 @@ test("Cloud hydration applies verified downward corrections but protects unsynce
       $: () => ({ classList: { contains: () => false } })
     };
     runInNewContext(source, sandbox);
-    await sandbox.runHydrate("topic");
+    const hydration = sandbox.runHydrate("topic");
+    if (interleave) {
+      inFlight = true;
+      localRecord.level = interleave.level;
+      localRecord.lessons[0].progress.level = interleave.level;
+      localRecord.events.push({ eventId: "late-event" });
+      acknowledgedRevision = interleave.ack;
+      inFlight = false;
+      sandbox.activeTopic = "another-topic";
+      if (interleave.newerSnapshot) await sandbox.runHydrate("topic");
+      releaseEvents(cloudEvents);
+    }
+    await hydration;
+    if (interleave) {
+      const whileAway = panelRenders;
+      sandbox.activeTopic = "topic";
+      await sandbox.runHydrate("topic");
+      assert.equal(whileAway, 0, "an old request cannot render over the newly selected topic");
+    }
     return { localRecord, saves, mapRenders, motherSystemRefreshes };
   }
+
+  for (const interleave of [{ level: 3, ack: 10, baseRevision: 8 }, { level: 2, ack: 0, baseRevision: 9 }]) {
+    const stale = await runCase({
+      cloudEvents: [{ eventId: "late-event", payload: { baseRevision: interleave.baseRevision } }],
+      interleave,
+      remoteLevel: 4
+    });
+    assert.equal(stale.localRecord.level, interleave.level, "stale snapshot must preserve the local level");
+    assert.equal(stale.localRecord.lessons[0].progress.level, interleave.level, "stale snapshot must preserve satellite progress");
+    assert.deepEqual(Array.from(stale.localRecord.events, e => e.eventId), ["late-event"]);
+  }
+
+  const overlapped = await runCase({
+    cloudEvents: [{ eventId: "late-event", payload: { baseRevision: 8 } }],
+    interleave: { level: 3, ack: 0, newerSnapshot: true }
+  });
+  assert.equal(overlapped.localRecord.level, 2, "revision 10 can lower progress and cannot be overwritten by revision 9");
 
   const automaticQueuedLocal = await runCase({ cloudEvents: [], automaticPending: true });
   assert.equal(automaticQueuedLocal.localRecord.lessons.length, 1, "hydration leaves the queued snapshot intact");
