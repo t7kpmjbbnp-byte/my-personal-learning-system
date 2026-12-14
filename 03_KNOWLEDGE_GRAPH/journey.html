@@ -1727,6 +1727,24 @@ function enterQuiz(el,reverse=false){
  if(eco||media.matches||!el?.animate)return;
  el.animate([{opacity:.45,transform:'translateX('+(reverse?-10:10)+'px)'},{opacity:1,transform:'none'}],{duration:245,easing:'cubic-bezier(.2,.8,.2,1)'})
 }
+// One catalog and one local bank: expose the existing routes without duplicating lessons.
+function respiratoryImport(){
+ return '<label for="load">Nạp đề HH-144 cho cả 8 nhóm</label><input type="file" id="load" accept=".json" aria-describedby="loadHelp"><p class="hint" id="loadHelp">Chọn tệp ho-hap-de.json của Hub V7. Tệp chỉ được đọc trên máy này và dùng chung trong tab; mở lại trang cần chọn lại tệp. Đề OCR chưa mặc định có đáp án xác minh.</p>'
+}
+function studyBrowse(id,onlyResp=false){
+ const entries=index.filter(r=>catalog[r.i].id===id&&(!onlyResp||catalog[r.i].groups[r.j].id==='hh'));
+ const label=id==='noi'?'Hệ hô hấp':'CLS Tiêu hóa';
+ const buttons=entries.map(({i,j,k,t})=>{
+  const total=id==='noi'&&bank.length?bank.filter(q=>q.topic===t).length:0;
+  return '<button data-find="'+[i,j,k].join(',')+'">'+esc(t)+(total?'<small>'+total+' câu</small>':'')+'</button>'
+ }).join('');
+ return '<div class="topics" aria-label="'+label+'">'+buttons+'</div>'
+}
+function respiratoryBrowse(){
+ return '<div class="light" id="studyBrowse"><strong>Ôn Hô hấp · '+respiratory.length+' nhóm</strong><p>Chọn chuyên đề để vào thẳng bài; không cần đi qua bản đồ.</p>'+
+ (bank.length?'<p role="status">'+bank.length+' câu đã nạp cho cả '+respiratory.length+' nhóm trong tab.</p>':respiratoryImport())+
+ studyBrowse('noi',true)+'</div>'
+}
 function render(){
  document.body.style.setProperty('--accent',step<3?'var(--gold)':course().color);
  updateControls();
@@ -1735,11 +1753,12 @@ function render(){
  if(step===2&&depth)html='<p class="hero">'+(depth===2?'Chọn thiên hà để xem các hệ sao.':'Chọn hệ sao để đến các môn học.')+'</p>'+atlasHTML();
  else if(step<4)html='<p class="hero">'+intro[step]+'</p>'+(step===2?atlasHTML():step===3?'<div class="topics">'+course().groups.map((g,i)=>'<button data-group="'+i+'" aria-pressed="'+(gi===i)+'">'+esc(g.name)+'<small>'+average(ci,i).toFixed(1)+'/4</small></button>').join('')+'</div>':'')+controls(button(['Tiến vào chân trời sự kiện','Mở rộng không gian','' + 'Đến '+course().name,'Tiếp cận '+group().name][step]+' →','next',true));
  if(step===4)html=(signal===topic+1?'<p role="status">Đã trở về đúng bài vừa ôn.</p>':'<p>Chọn một ngôi sao để mở chuyên đề. Đường vàng nối các bài liền kề.</p>')+'<div class="topics">'+topics.map((t,i)=>'<button data-topic="'+i+'" aria-pressed="'+(i===topic)+'">'+esc(t)+'<small>'+progress(ci,gi,i).level+'/4 · '+(course().id==='noi'&&group().id==='hh'&&bank.length?bank.filter(q=>q.topic===t).length+' câu':'')+'</small></button>').join('')+'</div>'+controls(button('Mở bài học','next',true),button('Thu nhỏ về Vũ trụ','universe'));
+ if(step===4&&course().id==='noi'&&group().id==='hh'&&!bank.length)html+='<div class="light">'+respiratoryImport()+'</div>';
  if(step===5){
  const imgs=course().id==='noi'&&group().id==='hh'?pack?.images?.[topic]||[]:[];
  html=((course().id!=='noi'||group().id!=='hh')?readSlides():imgs.length?imgs.map((src,i)=>'<button class="sheetZoom" data-sheet="'+i+'" aria-label="Xem lớn trang '+(i+1)+'"><img decoding="async" loading="'+(i?'lazy':'eager')+'" '+(pack?.dimensions?.[topic]?.[i]||'')+' src="'+src+'" alt="Học liệu '+esc(topics[topic])+' · trang '+(i+1)+'"></button>').join(''):'<p>Trước khi làm đề, hãy tự nhớ lại dấu hiệu chính và cách phân biệt với biểu hiện tương tự.</p>')+
  '<label>Điều cần kiểm tra lại<textarea id="memo" rows="3" maxlength="2000">'+esc(d.memo)+'</textarea></label>'+
- (course().id==='noi'&&group().id==='hh'&&!qs.length?'<p>Chọn tệp ho-hap-de.json của Hub V7 để dùng đề gốc trong phiên này. Dữ liệu chỉ được đọc tại máy.</p><input type="file" id="load" accept=".json">':'')+
+ (course().id==='noi'&&group().id==='hh'&&!qs.length?respiratoryImport():'')+
  controls(qs.length?button((course().id==='cls'?'Ôn cả môn · ':'Làm ')+qs.length+' câu →','next',true):button('Tự kiểm tra →','next',true),button('Về vệ tinh','sat'));
  }
  if(step===5)html+=bridges();
@@ -1762,7 +1781,7 @@ function render(){
  }
  if(step===5){const previous=progress().history.filter(e=>e.tutor).at(-1);if(previous)html='<details><summary>Từ khóa và lỗi lần trước</summary>'+sheetView(previous.tutor)+'</details>'+html}
  if(step===8&&qs.some(needsSource))html+='<p class="hint">Cần đối chiếu bản gốc · '+qs.filter(needsSource).map(q=>esc(q.id)).join(', ')+'</p>';
- if(step===0)html+=resumePanel();
+ if(step===0)html+=resumePanel()+respiratoryBrowse()+'<details class="light" id="studyCls"><summary>CLS Tiêu hóa · '+index.filter(r=>catalog[r.i].id==='cls').length+' bài</summary><p>Danh mục riêng với Triệu chứng học. Tài liệu không công khai vẫn nằm trong gói ngoại tuyến.</p>'+studyBrowse('cls')+'</details>';
  if(step===2&&!depth)html+=resumePanel()+'<div class="desk">'+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
  if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div>'+controls(button('Tải số đo JSON','exportMetrics'))+'</details></div>';
  if(step===4||step===5)html='<div id="uLesson">'+uLesson()+'</div>'+html;
