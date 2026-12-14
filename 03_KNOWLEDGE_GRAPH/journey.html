@@ -8,7 +8,7 @@
 #orbit-zone{position:fixed;inset:12% 0 15% 50%;touch-action:none;cursor:grab;z-index:2}
 #orbit-zone:active{cursor:grabbing}
 #marker,#map-controls{position:fixed;z-index:3}
-#marker{transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;color:#ffe3bf;border-color:#ffc58c80;background:#091123cf}
+#marker{left:var(--marker-x,50vw);transform:translate(-50%,-50%);white-space:nowrap;font-size:13px;color:#ffe3bf;border-color:#ffc58c80;background:#091123cf}
 #map-controls{bottom:13%;left:73.2%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 #map-controls button{font-size:13px;min-width:44px}
 #map-controls button:not(#home){font-size:20px;padding:0}
@@ -124,6 +124,27 @@ body[data-still=yes] .answer:active{transform:none}
  body[data-map=yes] .search input{padding:10px}
 }
 .qcode{flex-wrap:wrap}.qcode .sourceWarning{display:inline-block;background:#39291b;color:#ffda9d;border:1px solid #986843;border-radius:12px;padding:4px 9px}.libProgress{color:#ffda9d;min-height:22px}
+/* Lucian #046 via the SÁCH TRỜI #322 adapter; no external runtime. */
+#quickbox{width:min(620px,94vw);max-height:min(88dvh,630px);padding:16px;border:1px solid #8e684c;border-radius:21px;background:#0e1626;color:#f7f4ee}
+#quickbox::backdrop{background:#03070bd9}
+#quickbox h2{margin:0;font:650 20px system-ui;color:#ffd4a5}
+#quickQuery{width:100%;font:inherit;font-size:max(16px,1em);margin:10px 0 0;padding:11px;border:1px solid #746045;border-radius:11px;background:#070e19;color:#fff}
+#quickQuery:focus-visible,#quickbox button:focus-visible,.quickTool:focus-visible{outline:2px solid #ffce9b;outline-offset:3px}
+#quickResults{display:grid;max-height:min(46dvh,340px);overflow:auto;overscroll-behavior:contain;gap:4px}
+#quickResults button{width:100%;min-height:44px;justify-content:space-between;text-align:left;gap:8px;padding:8px 10px;border-radius:9px;overflow-wrap:anywhere;transition:background-color .16s}
+#quickResults button[aria-selected=true]{background:#302922;box-shadow:inset 3px 0 #ffc489}
+#quickResults mark{background:transparent;color:#ffcf9f;font-weight:750}
+#quickResults small{font-size:12px;color:#cbd6e7;text-align:right}
+#quickStatus,.quickHints{color:#cbd6e7;font-size:12px;margin:8px 0}
+#quickFeedback:not(:empty){position:fixed;right:3%;bottom:18px;max-width:min(94%,440px);z-index:35;background:#1b2536;color:#fff;border:1px solid #ffc48977;padding:10px 14px;border-radius:12px}
+.quickTool{min-width:44px;min-height:44px;gap:6px;padding:6px 9px}
+.quickTool svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;flex:none}
+.quickTool[aria-pressed=true]{color:#251709;background:#ffc489}
+.quickTool small{font-size:12px}
+@media(max-width:760px){.quickTool small{display:none}}
+@media(max-width:480px){header{justify-content:flex-start}.quickTool{padding:4px 6px}main{grid-template-columns:minmax(0,1fr)}#libQuery{max-width:100%}#marker{left:clamp(25vw,var(--marker-x,50vw),75vw);max-width:48vw;display:block;overflow:hidden;text-overflow:ellipsis}}
+body[data-still=yes] #quickResults button{transition:none}
+@media(prefers-reduced-motion:reduce){#quickResults button{transition:none}}
 </style>
 <!-- MIT License
 
@@ -153,8 +174,8 @@ SOFTWARE.
 <div id="orbit-zone" aria-hidden="true"></div>
 <button id="marker" hidden></button>
 <div id="map-controls" role="group" aria-label="Điều khiển bản đồ">
-<button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><button id="to-map" hidden>Vũ trụ</button><div id="track" aria-hidden="true"></div><select id="quality" aria-label="Chất lượng đồ họa"><option value="lite">Eco nhẹ</option><option value="eco">Eco</option><option value="balanced" selected>Cân bằng</option><option value="cinema">Điện ảnh</option></select><button id="eco" aria-pressed="false">Giảm chuyển động</button><button id="sound" aria-label="Nhạc nền">♫</button></header><dialog id="music" aria-label="Nhạc nền"><div class="bar"><b>Nhạc nền</b><button id="musicClose">Đóng ×</button></div><p id="songName">Bach · BWV 846</p><button id="soundToggle" class="go">Phát</button><label>Âm lượng<input id="vol" type="range" min="0" max="100" value="18"></label><button id="bach">Chọn bản Bach</button><p class="hint">Prelude cung Đô trưởng, 4 ô nhịp đầu lặp lại. Bản diễn tấu tổng hợp theo Bach-Gesellschaft, tập 14, 1866.</p><label>Hoặc chọn tệp nhạc bạn có quyền phát trên máy<input type="file" id="localSong" accept="audio/*"></label><audio loop id="userSound"></audio></dialog>
-<dialog id="viewer" aria-label="Xem học liệu"><div class="bar"><button id="magnify">Phóng to</button><button id="closeView" autofocus>Đóng ×</button></div><div class="scroll" tabindex="0"><img alt=""></div></dialog><dialog id="grid" aria-label="Bản đồ câu hỏi"><div class="bar"><strong>Bản đồ câu hỏi</strong><small id="gridCount" role="status"></small><button id="quitGrid">Đóng ×</button></div><input id="findQ" type="search" aria-label="Tìm câu" placeholder="Số câu, mã câu hoặc từ khóa" autofocus><nav aria-label="Lọc câu hỏi"><button data-mode-q="all">Tất cả</button><button data-mode-q="blank">Bỏ trống</button><button data-mode-q="flag">Phân vân</button><button data-mode-q="done">Đã chọn</button><button data-mode-q="source">Cần đối chiếu</button></nav><div id="tiles"></div></dialog><main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
+<button id="far" aria-label="Thu nhỏ">−</button><button id="home">Đặt lại góc</button><button id="near" aria-label="Phóng to">+</button></div><header><strong>SÁCH TRỜI</strong><button id="to-map" hidden>Vũ trụ</button><div id="track" aria-hidden="true"></div><select id="quality" aria-label="Chất lượng đồ họa"><option value="lite">Eco nhẹ</option><option value="eco">Eco</option><option value="balanced" selected>Cân bằng</option><option value="cinema">Điện ảnh</option></select><button id="eco" aria-pressed="false">Giảm chuyển động</button><button id="sound" aria-label="Nhạc nền">♫</button><button type="button" id="quickfind" class="quickTool" aria-label="Tìm nhanh" aria-keyshortcuts="Control+K Meta+K" title="Tìm nhanh · Ctrl/⌘+K"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><small>Tìm nhanh</small></button><button type="button" id="fullscreen" class="quickTool" aria-label="Toàn màn hình" aria-pressed="false" title="Toàn màn hình"><svg aria-hidden="true" viewBox="0 0 24 24"><path id="fullscreenIcon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><small id="fullscreenText">Toàn màn hình</small></button></header><div id="quickFeedback" role="status"></div><dialog id="music" aria-label="Nhạc nền"><div class="bar"><b>Nhạc nền</b><button id="musicClose">Đóng ×</button></div><p id="songName">Bach · BWV 846</p><button id="soundToggle" class="go">Phát</button><label>Âm lượng<input id="vol" type="range" min="0" max="100" value="18"></label><button id="bach">Chọn bản Bach</button><p class="hint">Prelude cung Đô trưởng, 4 ô nhịp đầu lặp lại. Bản diễn tấu tổng hợp theo Bach-Gesellschaft, tập 14, 1866.</p><label>Hoặc chọn tệp nhạc bạn có quyền phát trên máy<input type="file" id="localSong" accept="audio/*"></label><audio loop id="userSound"></audio></dialog>
+<dialog id="quickbox" aria-labelledby="quickTitle"><div class="bar"><h2 id="quickTitle">Tìm nhanh SÁCH TRỜI</h2><button id="quickClose" type="button" aria-label="Đóng tìm nhanh">Đóng ×</button></div><input id="quickQuery" aria-label="Tìm theo tên bài hoặc mã câu" role="combobox" aria-autocomplete="list" aria-controls="quickResults" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="Ví dụ: ho ra mau, HH-008" autofocus><p id="quickStatus" role="status"></p><div id="quickResults" role="listbox" aria-label="Kết quả tìm nhanh"></div><p class="quickHints">↑ ↓ Chọn · Enter Mở · Esc Đóng. Tìm trong danh mục của Hành trình. Không gửi từ khóa ra ngoài.</p></dialog><dialog id="viewer" aria-label="Xem học liệu"><div class="bar"><button id="magnify">Phóng to</button><button id="closeView" autofocus>Đóng ×</button></div><div class="scroll" tabindex="0"><img alt=""></div></dialog><dialog id="grid" aria-label="Bản đồ câu hỏi"><div class="bar"><strong>Bản đồ câu hỏi</strong><small id="gridCount" role="status"></small><button id="quitGrid">Đóng ×</button></div><input id="findQ" type="search" aria-label="Tìm câu" placeholder="Số câu, mã câu hoặc từ khóa" autofocus><nav aria-label="Lọc câu hỏi"><button data-mode-q="all">Tất cả</button><button data-mode-q="blank">Bỏ trống</button><button data-mode-q="flag">Phân vân</button><button data-mode-q="done">Đã chọn</button><button data-mode-q="source">Cần đối chiếu</button></nav><div id="tiles"></div></dialog><main></main><footer><button id="back">← Quay lại</button><span id="path"></span><span id="num"></span></footer>
 <script src="./vendor/three-r149.min.js"></script><script src="./universe-cosmic-backdrop.js"></script><script>
 'use strict';
 let pack=/*PRIVATE*/null;
@@ -283,19 +304,26 @@ function choose(c,g,t){
 function switchTopic(i){topic=i;signal=completed.has(key())?topic+1:0}
 function normalize(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 const index=catalog.flatMap((c,i)=>c.groups.flatMap((g,j)=>g.lessons.map((t,k)=>({i,j,k,t,label:c.name+' / '+g.name,terms:normalize([c.name,c.system,c.field,g.name,t].join(' '))}))));
-function findLessons(value,limit=18){
+function findLessonRows(value){
+ const raw=value.trim();
+ if(!raw)return {rows:[],exact:false,code:''};
  const code=value.trim().toUpperCase().replace(/^HH[ -]?(\d{1,3})$/,(_,digits)=>'HH-'+digits.padStart(3,'0'));
  if(/^[A-Z][A-Z0-9-]*\d$/.test(code)){
   const refs=index.filter(x=>catalog[x.i].quizIndex?.[x.j]?.[x.k]?.ids?.includes(code));
-  if(refs.length){
-   $('#matches').innerHTML=refs.map(x=>'<button data-search-q="1" data-open-q="'+[x.i,x.j,x.k].join(',')+'" data-code="'+esc(code)+'"><b>'+esc(code)+' · '+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join('');
-   return
-  }
+  if(refs.length)return {rows:refs,exact:true,code}
  }
  const words=normalize(value.trim()).split(/\s+/);
  const phrase=words.join(' ');
  const rank=x=>{const title=normalize(x.t);return title===phrase?0:title.startsWith(phrase)?1:title.includes(phrase)?2:x.terms.includes(phrase)?3:4};
  const matches=index.filter(x=>words.every(w=>x.terms.includes(w))).sort((a,b)=>rank(a)-rank(b));
+ return {rows:matches,exact:false,code:''}
+}
+function findLessons(value,limit=18){
+ const {rows:matches,exact,code}=findLessonRows(value);
+ if(exact){
+  $('#matches').innerHTML=matches.map(x=>'<button data-search-q="1" data-open-q="'+[x.i,x.j,x.k].join(',')+'" data-code="'+esc(code)+'"><b>'+esc(code)+' · '+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join('');
+  return
+ }
  $('#matches').innerHTML=value.trim()?(matches.length?matches.slice(0,limit).map(x=>'<button data-find="'+[x.i,x.j,x.k].join(',')+'"><b>'+esc(x.t)+'</b><small>'+esc(x.label)+'</small></button>').join('')+(matches.length>limit?'<button data-more="'+(limit+18)+'">Xem thêm · '+(matches.length-limit)+' bài</button>':''):'<p>Chưa có bài khớp từ khóa.</p>'):'';
 }
 function courseCards(){
@@ -1405,7 +1433,7 @@ function createSky(canvas,T){
   marker.hidden=!obj||!!dest;
   if(obj&&!dest){
    const p=obj.position.clone().project(camera);
-   marker.style.left=(p.x+1)*w/2+'px';marker.style.top=(1-p.y)*h/2+'px';
+   marker.style.setProperty('--marker-x',(p.x+1)*w/2+'px');marker.style.top=(1-p.y)*h/2+'px';
    marker.textContent=['Event Horizon','Mở vũ trụ',course().name,group().name,topics[topic]][step]+' →';
    const offset=obj===sat&&step===4?.22:step===3?.05:step<2?(step===0?.195:.255):.07;
    marker.style.marginTop=Math.min(h*offset,Math.max(0,h*.75-(1-p.y)*h/2))+'px';
@@ -1890,6 +1918,88 @@ function handleAction(b){
  }
 };
 $('#to-map').onclick=()=>{jumps.length=0;trail=[0,1];go(2,true)};
+// Adapted from Lucian #046 (MIT) via SÁCH TRỜI #322, upstream Seokwoooo/lucian-uxui-prompt@8749838ddc0987a0f7356ba9e2968fe419e7e06a.
+// The active-row logic is retained; results use the app's existing index and router.
+const quickDlg=$('#quickbox'),quickQ=$('#quickQuery'),quickRes=$('#quickResults'),quickStatus=$('#quickStatus');
+let quickHits=[],quickActive=-1,quickOpener=null,quickNavigating=false;
+function markQuick(i,scroll=false){
+ if(!quickHits.length){quickActive=-1;quickQ.removeAttribute('aria-activedescendant');return}
+ quickActive=(i+quickHits.length)%quickHits.length;
+ Array.from(quickRes.children).forEach((b,k)=>b.setAttribute('aria-selected',String(k===quickActive)));
+ const option=quickRes.children[quickActive];quickQ.setAttribute('aria-activedescendant',option.id);
+ if(scroll)option.scrollIntoView({block:'nearest',behavior:'instant'})
+}
+function clickQuick(i){
+ const item=quickHits[i];if(!item)return;
+ quickNavigating=true;quickDlg.close();
+ if(item.action==='map'){$('#to-map').onclick();return}
+ if(item.action){
+  $('#to-map').onclick();const target=item.action==='library'?$('#libPanel'):$('#queue');if(target){target.open=true;target.scrollIntoView({block:'start'});(target.querySelector('input')||target.querySelector('summary')).focus({preventScroll:true})}return
+ }
+ const coords=[item.row.i,item.row.j,item.row.k].join(',');
+ const target={dataset:item.code?{openQ:coords,searchQ:'1',code:item.code}:{find:coords}};
+ ++routeSerial;dispatchCourse(target,()=>handleAction(target))
+}
+function renderQuick(){
+ quickRes.replaceChildren();
+ const needle=normalize(quickQ.value.trim()),words=needle.split(/\s+/).filter(Boolean);
+ const actions=[{label:'Về Vũ trụ',action:'map'},{label:'Kho học liệu',action:'library'},{label:'Tiến độ và lịch ôn',action:'progress'}];
+ const {rows,exact,code}=findLessonRows(quickQ.value);
+ const list=needle?rows.slice(0,18).map(row=>({label:(exact?code+' · ':'')+row.t,detail:row.label,row,code:exact?code:''})):[];
+ quickHits=[...actions.filter(a=>words.every(w=>normalize(a.label).includes(w))),...list];
+ quickStatus.textContent=quickHits.length?quickHits.length+' kết quả'+(rows.length>18?' đang hiển thị · Hãy gõ cụ thể hơn.':''):'Không tìm thấy. Thử tên bài hoặc mã câu khác.';
+ quickHits.forEach((item,i)=>{
+  const b=document.createElement('button');b.type='button';b.id='quick-option-'+i;
+  b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.tabIndex=-1;
+  const label=document.createElement('span'),n=item.label.normalize('NFC'),j=needle?normalize(n).indexOf(needle):-1;
+  if(j>=0){const mark=document.createElement('mark');mark.textContent=n.slice(j,j+needle.length);label.append(n.slice(0,j),mark,n.slice(j+needle.length))}
+  else label.textContent=n;
+  const detail=document.createElement('small');detail.textContent=item.detail||'Lối tắt';b.append(label,detail);
+  b.onclick=()=>clickQuick(i);quickRes.append(b)
+ });
+ markQuick(0)
+}
+function openQuick(){
+ if(quickDlg.open||document.querySelector('dialog[open]'))return;
+ quickOpener=document.activeElement;quickNavigating=false;quickQ.value='';renderQuick();
+ quickDlg.showModal();quickQ.setAttribute('aria-expanded','true');quickQ.focus()
+}
+$('#quickfind').onclick=openQuick;$('#quickClose').onclick=()=>quickDlg.close();quickQ.oninput=renderQuick;
+quickQ.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();markQuick(quickActive+(e.key==='ArrowDown'?1:-1),true)}
+ else if(e.key==='Enter'){e.preventDefault();clickQuick(quickActive)}
+});
+quickDlg.addEventListener('close',()=>{
+ quickQ.setAttribute('aria-expanded','false');quickQ.removeAttribute('aria-activedescendant');
+ if(!quickNavigating&&quickOpener?.isConnected)quickOpener.focus()
+});
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||e.repeat||e.altKey||e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k')return;
+ if(!quickDlg.open&&document.querySelector('dialog[open]'))return;
+ e.preventDefault();if(quickDlg.open)quickDlg.close();else openQuick()
+});
+const fullBtn=$('#fullscreen'),fullOn='M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',fullOff='M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5';
+let screenTimer;
+function quickMessage(msg){
+ const feedback=$('#quickFeedback');clearTimeout(screenTimer);feedback.textContent=msg;
+ if(msg)screenTimer=setTimeout(()=>{feedback.textContent=''},7000)
+}
+fullBtn.onclick=async()=>{
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();return}
+  if(!document.fullscreenEnabled||!document.documentElement.requestFullscreen)throw Error('Unavailable');
+  await document.documentElement.requestFullscreen()
+ }catch{quickMessage('Trình duyệt không mở được toàn màn hình. Trên Windows có thể thử phím F11.')}
+};
+document.addEventListener('fullscreenchange',()=>{
+ const active=!!document.fullscreenElement,label=active?'Thoát toàn màn hình':'Toàn màn hình';
+ fullBtn.setAttribute('aria-pressed',String(active));fullBtn.setAttribute('aria-label',label);fullBtn.title=label;
+ $('#fullscreenText').textContent=label;$('#fullscreenIcon').setAttribute('d',active?fullOff:fullOn);
+ quickMessage('');requestAnimationFrame(()=>{size();paint(true)})
+});
+
+
 $('#back').onclick=()=>{if(step===2&&atlasTrail.length){backAtlas();return}if(step===5&&jumps.length){$('[data-do=undoJump]').click();return}if(trail.length)go(trail.pop(),true)};
 function motion(v){eco=v;document.body.dataset.still=v?'yes':'no';$('#eco').setAttribute('aria-pressed',String(eco));$('section')?.getAnimations({subtree:true}).forEach(a=>a.cancel());paint(true)}
 $('#eco').onclick=()=>motion(!eco);media.addEventListener('change',e=>motion(e.matches));
