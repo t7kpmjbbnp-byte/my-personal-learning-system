@@ -1,4 +1,4 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · V3 Alpha 4</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SÁCH TRỜI · Vũ trụ đa môn · V3 Alpha 5</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050711;color:#f7f4ee;font:16px/1.55 system-ui,sans-serif;--gold:#ffc489;color-scheme:dark}canvas{position:fixed;inset:0;pointer-events:none}header,footer,main{position:relative;width:min(1160px,94%);margin:auto}header,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{min-height:82px;border-bottom:1px solid #ffffff24}header strong{letter-spacing:.19em}button,a,label.pick{display:inline-flex;align-items:center;justify-content:center;border:1px solid #ffffff34;background:#0b1325cc;color:inherit;min-height:44px;padding:9px 16px;border-radius:14px;cursor:pointer;font:inherit;text-decoration:none}button:disabled{opacity:.4;cursor:default}button:hover,a:hover,button[aria-pressed=true],label:has(:checked){border-color:var(--gold);background:#332433}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold)}.go{background:#ffcc98;color:#20120e;font-weight:700}.go:hover{background:#ffe0bf}.tag,small{color:var(--gold);font-weight:600}.tag{font-size:12px;text-transform:uppercase;letter-spacing:.18em}h1{font:500 clamp(40px,6vw,84px)/1.12 Georgia,serif;letter-spacing:-.04em;margin:18px 0}h2{font-size:22px}p{color:#c4ccdb}main{min-height:calc(100svh - 169px);display:grid;align-items:center;padding:28px 0}section{width:min(45%,510px);text-shadow:0 2px 15px #030611}section.wide{margin-left:auto;width:min(75%,860px);border:1px solid #ffffff24;background:linear-gradient(145deg,#151c30f7,#090e1dfc);border-radius:28px;padding:clamp(18px,3vw,40px);text-shadow:none}section.wide h1{font-size:clamp(32px,4vw,53px)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}footer{border-top:1px solid #ffffff24;padding:15px 0;font-size:13px;color:#bdc8df}#track{display:flex;gap:5px}#track i{display:block;width:clamp(12px,2vw,28px);height:4px;background:#39445b;border-radius:6px}#track .on{background:#ffbf83;box-shadow:0 0 10px #fc974788}.topics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.topics button{font-size:14px;justify-content:space-between;text-align:left;gap:8px;padding:10px}.topics small{white-space:nowrap}article{border-top:1px solid #ffffff28;padding:16px 0}article label{display:flex;align-items:baseline;gap:10px;margin:6px 0;border-radius:10px;border:1px solid #ffffff18;padding:10px;cursor:pointer}input{accent-color:#ffc489}textarea{width:100%;background:#080d19;color:white;padding:14px;border:1px solid #ffffff38;border-radius:12px;font:inherit}img{display:block;width:100%;border-radius:12px;margin:16px 0}.hint{font-size:14px;color:#aebcd3}.hero{font-size:clamp(16px,1.65vw,20px)}.sticky{position:sticky;top:0;background:#12192cf7;padding:12px 0;z-index:2}summary{cursor:pointer;padding:12px 0;color:var(--gold)}#status{color:#ffd2a4}h1:focus{outline:none}button,textarea{touch-action:manipulation}
 @media(max-width:760px){header{min-height:68px;font-size:12px}button{font-size:14px;padding:9px 11px}main{align-items:end;min-height:calc(100svh - 155px)}section{width:100%;margin-top:32vh;padding:16px;background:#060916d9;border-radius:22px}section.wide{width:100%;margin-top:14vh}section.wide.quiz{margin-top:0}.topics{grid-template-columns:1fr}h1{font-size:38px}footer{font-size:12px}}
@@ -213,7 +213,7 @@ window.ST_CATALOG=[
 ]
 ;
 // Catalog metadata stays independent of course payloads and scene rendering.
-if(!Array.isArray(window.ST_CATALOG)){main.textContent='Thiếu catalog.js. Giải nén toàn bộ gói V3 Alpha 4 và mở lại index.html.';throw Error('Missing catalog')}
+if(!Array.isArray(window.ST_CATALOG)){main.textContent='Thiếu catalog.js. Giải nén toàn bộ gói V3 Alpha 5 và mở lại index.html.';throw Error('Missing catalog')}
 const byId=id=>document.getElementById(id);
 const shelf=byId('shelf'),body3=byId('shelfBody');
 let libraryDB;
@@ -239,7 +239,7 @@ try{
   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)
  });
  const added=await readStore('courses');
- window.ST_CATALOG=originalCourses.concat(added.filter(c=>!originalCourses.some(x=>x.id===c.id)))
+ window.ST_CATALOG=originalCourses.map(c=>added.find(a=>a.id===c.id)||c).concat(added.filter(c=>!originalCourses.some(x=>x.id===c.id)))
 }catch(e){libraryDB=null}
 let filter3='',page3=0;
 const pinsKey='st3-pinned-subjects';
@@ -289,8 +289,8 @@ function readRestoreInput(payload) {
  const courses = payload.courses.map(source=>{
   const bundle = prepareCourse(source);
   const {id,groups} = bundle.meta;
-  if(imported.has(id)||originalCourses.some(c=>c.id===id))throw Error('Bản sao có mã môn trùng hoặc dành riêng · '+id);
-  imported.add(id);knownCourses.add(id);
+  if(imported.has(id))throw Error('Bản sao có mã môn trùng hoặc dành riêng · '+id);
+  const builtin=originalCourses.find(c=>c.id===id);if(builtin)combine5(seed5(builtin),source);imported.add(id);knownCourses.add(id);
   for(const group of groups)for(const title of group.lessons)validLesson.add(JSON.stringify([id,group.id,title]));
   return bundle
  });
@@ -412,7 +412,7 @@ function backupView() {
 }
 
 function libraryHome(){
- setShelf('Kho học liệu','<div class="totals"><div><b>'+fields.length+'</b>Lĩnh vực</div><div><b>'+catalog.length+'</b>Môn</div><div><b>'+index.length+'</b>Bài học</div></div><div class="actions"><button class="go" id="make3">＋ Tạo môn</button><button id="upload3">Nạp từ ChatGPT / JSON</button><button id="note3">Ghi bài</button><button id="backup3">Sao lưu kho</button></div><p class="hint">Dữ liệu nhập lưu trong trình duyệt này. Xuất bản sao trước khi đổi máy.</p><input type="search" id="query3" placeholder="Tìm tên môn, nhóm hoặc mã…" aria-label="Tìm trong kho"><div id="list3"></div>');
+ setShelf('Kho học liệu','<div class="totals"><div><b>'+fields.length+'</b>Lĩnh vực</div><div><b>'+catalog.length+'</b>Môn</div><div><b>'+index.length+'</b>Bài học</div></div><div class="actions"><button class="go" id="make3">＋ Tạo môn</button><button id="upload3">Nạp bài / môn</button><button id="note3">Ghi bài</button><button id="backup3">Sao lưu kho</button></div><p class="hint">Dữ liệu nhập lưu trong trình duyệt này. Xuất bản sao trước khi đổi máy.</p><input type="search" id="query3" placeholder="Tìm tên môn, nhóm hoặc mã…" aria-label="Tìm trong kho"><div id="list3"></div>');
  byId('make3').onclick=()=>importView(true);byId('upload3').onclick=()=>importView(false);
  byId('note3').onclick=()=>notesView();byId('backup3').onclick=backupView;
  byId('query3').value=filter3;byId('query3').oninput=e=>{filter3=e.target.value;page3=0;listCourses()};listCourses()
@@ -422,7 +422,7 @@ function listCourses(){
  matches.sort((a,b)=>Number(favorites.has(b.c.id))-Number(favorites.has(a.c.id)));
  const pages=Math.max(1,Math.ceil(matches.length/8));page3=Math.min(page3,pages-1);
  const target=byId('list3');
- target.innerHTML='<div class="bar"><small>'+matches.length+' môn · '+(page3+1)+' / '+pages+'</small><button id="prev3" '+(page3?'':'disabled')+'>Trước</button><button id="next3" '+(page3+1<pages?'':'disabled')+'>Sau</button></div>'+matches.slice(page3*8,page3*8+8).map(({c,i})=>'<div class="row3"><button data-open3="'+i+'"><i style="background:'+c.color+'"></i><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.field+' › '+c.system)+' · '+c.groups.reduce((n,g)=>n+g.lessons.length,0)+' bài · '+counts[i]+' câu</small><small>'+esc(c.id)+' · '+(c.personal?'Đã nhập trên máy':'Có sẵn')+'</small></span></button><button data-pin3="'+i+'" aria-label="Ghim '+esc(c.name)+'" aria-pressed="'+favorites.has(c.id)+'">'+(favorites.has(c.id)?'★':'☆')+'</button>'+(c.personal?'<button data-out3="'+i+'">Xuất</button>':'')+'</div>').join('')+'<p role="status" id="libraryMsg"></p>';
+ target.innerHTML='<div class="bar"><small>'+matches.length+' môn · '+(page3+1)+' / '+pages+'</small><button id="prev3" '+(page3?'':'disabled')+'>Trước</button><button id="next3" '+(page3+1<pages?'':'disabled')+'>Sau</button></div>'+matches.slice(page3*8,page3*8+8).map(({c,i})=>'<div class="row3"><button data-open3="'+i+'"><i style="background:'+c.color+'"></i><span><strong>'+esc(c.name)+'</strong><small>'+esc(c.field+' › '+c.system)+' · '+c.groups.reduce((n,g)=>n+g.lessons.length,0)+' bài · '+counts[i]+' câu</small><small>'+esc(c.id)+' · '+(c.personal?'Đã nhập trên máy':'Có sẵn')+'</small></span></button><button data-pin3="'+i+'" aria-label="Ghim '+esc(c.name)+'" aria-pressed="'+favorites.has(c.id)+'">'+(favorites.has(c.id)?'★':'☆')+'</button>'+(c.personal?'<button data-out3="'+i+'">Xuất môn</button>':'')+'</div>').join('')+'<p role="status" id="libraryMsg"></p>';
  byId('prev3').onclick=()=>{page3--;listCourses()};byId('next3').onclick=()=>{page3++;listCourses()};
  target.onclick=async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -441,6 +441,44 @@ function listCourses(){
 function saveLocal(name,text){
  const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+function seed5(c){
+ return {id:c.id,name:c.name,field:c.field,system:c.system,color:c.color,groups:c.groups.map(g=>({id:g.id,name:g.name,lessons:g.lessons.map(title=>({title,text:'[Mục lục Sách Trời]',questions:[]}))}))}
+}
+function combine5(old,part){
+ const out=structuredClone(old);let added=0,skip=0;
+ if(old.id!==part.id||old.name.trim()!==part.name.trim())throw Error('Tên hoặc mã môn khác kho. Hãy kiểm tra môn đích.');
+ for(const g of part.groups){
+  let dest=out.groups.find(x=>x.id===g.id);
+  if(!dest){
+   if(out.groups.some(x=>x.name.trim()===g.name.trim()))throw Error('Chuyên đề đã có mã khác · '+g.name);
+   dest={id:g.id,name:g.name,lessons:[]};out.groups.push(dest)
+  }
+  if(dest.name.trim()!==g.name.trim())throw Error('Trùng mã chuyên đề · '+g.id);
+  for(const l of g.lessons){
+   const pos=dest.lessons.findIndex(x=>x.title.trim()===l.title.trim());
+   if(pos<0){dest.lessons.push(l);added++;continue}
+   const prev=dest.lessons[pos];
+   const empty=x=>x.text==='[Mục lục Sách Trời]'&&!x.questions?.length;
+   const canon=x=>JSON.stringify([x.text,(x.questions||[]).map(q=>[q.id,q.stem,...['A','B','C','D'].map(k=>q.options[k]),q.key,q.source])]);
+   if(empty(l)||canon(prev)===canon(l)){skip++;continue}
+   if(!empty(prev)||prev.title!==l.title)throw Error('Bài đã có nội dung khác · '+l.title+' · Đổi tên bài để giữ cả hai.');
+   dest.lessons[pos]=l;added++
+  }
+ }
+ return {out,added,skip}
+}
+function commit5(row){
+ return new Promise((resolve,reject)=>{
+  const tx=libraryDB.transaction(['courses','bundles'],'readwrite'),bs=tx.objectStore('bundles'),q=bs.get(row.id);
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(Error('Kho vừa thay đổi hoặc hết dung lượng. Tải lại và kiểm tra.'));
+  q.onsuccess=()=>{
+   if(JSON.stringify(q.result?.source)!==row.before){tx.abort();return}
+   const x=row.x;
+   tx.objectStore('courses').put(x.meta,row.id);bs.put({source:x.source,data:x.data},row.id)
+  }
+ })
+}
+
 function prepareCourse(input){
  const check=(ok,reason)=>{if(!ok)throw Error(reason)};
  const valid=x=>typeof x==='string'&&x.trim().length>0;
@@ -479,8 +517,17 @@ function prepareCourse(input){
 function importView(make){
  if(!libraryDB){setShelf('Kho trên thiết bị','Trình duyệt đang chặn IndexedDB. Hãy kiểm tra quyền lưu dữ liệu.');return}
  const fields3=[['field','Lĩnh vực','Y khoa'],['system','Nhóm môn','Lâm sàng'],['name','Tên môn','Ngoại cơ sở'],['id','Mã môn','ngoai-co-so'],['group','Chuyên đề','Hệ tiêu hóa'],['title','Tên bài đầu tiên','Tên bài']];
- setShelf(make?'Tạo môn học':'Nạp học liệu','<button id="back3">← Kho học liệu</button><form id="form3">'+(make?fields3.map(([id,title,hint])=>'<label>'+title+'<input required name="'+id+'" placeholder="'+hint+'"></label>').join('')+'<label>Nội dung bài<textarea name="text" required></textarea></label>':'<p>Dán một môn từ ChatGPT hoặc chọn nhiều tệp JSON. Dữ liệu chỉ lưu trên trình duyệt này. Hãy sao lưu kho sau khi nhập.</p><details><summary>Hướng dẫn cho ChatGPT</summary><textarea readonly rows="6" onclick="this.select()">Chuyển ghi chú đính kèm thành đúng một đối tượng JSON thuần theo mẫu sau. Dùng mã môn mới dạng chu-thuong-01, mã chuyên đề không dấu. Giữ nguyên câu hỏi và mã, chỉ đưa câu đủ A–D, tối đa 80 câu mỗi bài, không tự đặt câu. Nếu có đáp án xác minh, thêm key và source cho từng câu, tách riêng bài chưa có đáp án. Nếu chỉ có ghi chú dùng questions trống. {"id":"mon-01","name":"Tên môn","field":"Y khoa","system":"Lâm sàng","groups":[{"id":"cd-01","name":"Chuyên đề","lessons":[{"title":"Tên bài","text":"Ghi chú","questions":[]}]}]}</textarea></details><label>Dán JSON<textarea id="pasteJSON" rows="5" placeholder="Dán nội dung ở đây"></textarea></label><p>Hoặc chọn tệp</p><p></p><button type="button" id="sample3">Tải mẫu JSON</button><input type="file" id="files3" multiple accept=".json">')+'<button class="go">Kiểm tra trước khi lưu</button></form><div id="preview3" role="status"></div>');
+ setShelf(make?'Tạo môn học':'Nạp học liệu','<button id="back3">← Kho học liệu</button><form id="form3">'+(make?fields3.map(([id,title,hint])=>'<label>'+title+'<input required name="'+id+'" placeholder="'+hint+'"></label>').join('')+'<label>Nội dung bài<textarea name="text" required></textarea></label>':'<p>Dùng lại mã môn để thêm bài. Bài giống nhau được bỏ qua. Bài khác nội dung cùng tên sẽ bị chặn.</p><label>Chọn môn để lấy mẫu ChatGPT<select id="dest5"><option value="">Tạo môn mới hoặc tự nhận theo mã</option></select></label><p> Dữ liệu chỉ lưu trên trình duyệt này. Chuyển thiết bị qua Kho môn → Xuất môn → lưu vào iCloud Drive hoặc Dropbox riêng → mở Nạp bài / môn trên máy kia và chọn tệp. Chỉ chuyển bài và câu hỏi. Sao lưu kho riêng để giữ ghi chú.</p><details><summary>Hướng dẫn cho ChatGPT</summary><textarea readonly rows="6" onclick="this.select()">Chuyển ghi chú đính kèm thành đúng một đối tượng JSON thuần theo mẫu sau. Với môn mới dùng mã dạng chu-thuong-01, mã chuyên đề không dấu. Giữ nguyên câu hỏi và mã, chỉ đưa câu đủ A–D, tối đa 80 câu mỗi bài, không tự đặt câu. Nếu có đáp án xác minh, thêm key và source cho từng câu, tách riêng bài chưa có đáp án. Nếu chỉ có ghi chú dùng questions trống. {"id":"mon-01","name":"Tên môn","field":"Y khoa","system":"Lâm sàng","groups":[{"id":"cd-01","name":"Chuyên đề","lessons":[{"title":"Tên bài","text":"Ghi chú","questions":[]}]}]}</textarea></details><label>Dán JSON<textarea id="pasteJSON" rows="5" placeholder="Dán nội dung ở đây"></textarea></label><p>Hoặc chọn tệp</p><p></p><button type="button" id="sample3">Tải mẫu JSON</button><input type="file" id="files3" multiple accept=".json">')+'<button class="go">Kiểm tra trước khi lưu</button></form><div id="preview3" role="status"></div>');
  byId('back3').onclick=libraryHome;
+ if(!make){
+ const pick=byId('dest5'),guide=byId('form3').querySelector('textarea[readonly]'),base=guide.value;
+ catalog.forEach(c=>pick.add(new Option(c.name+' · '+c.id,c.id)));
+ pick.onchange=()=>{
+  const c=catalog.find(x=>x.id===pick.value);
+  guide.value=c?base.split('Với môn mới')[0]+'Chỉ xuất bài bổ sung. Giữ đúng mã môn, tên môn, mã và tên chuyên đề tương ứng trong mẫu. Bỏ chuyên đề không dùng. Giữ câu hỏi gốc, tối đa 80 câu mỗi bài. Nếu thiếu đáp án xác minh thì bỏ key và source. Không tạo câu mới. '+JSON.stringify({...seed5(c),groups:c.groups.map(g=>({id:g.id,name:g.name,lessons:[{title:'Tên bài',text:'Nội dung',questions:[]}]}))}):base;
+  guide.closest('details').open=!!c
+ }
+}
  if(!make)byId('sample3').onclick=()=>saveLocal('mon-mau.json',JSON.stringify({id:'mon-mau',field:'Y khoa',system:'Nhóm môn',name:'Môn mẫu',groups:[{id:'nhom-a',name:'Chuyên đề',lessons:[{title:'Tên bài',text:'Nội dung',questions:[{id:'MAU-001',stem:'Nội dung câu hỏi',options:{A:'A',B:'B',C:'C',D:'D'}}]}]}]},null,2));
  const form=byId('form3'),preview=byId('preview3');let version=0;
  form.oninput=()=>{version++;preview.replaceChildren()};
@@ -499,23 +546,28 @@ function importView(make){
    if(v!==version||!preview.isConnected)return;
    try{
     const x=await read(file);
-    if(existing.has(x.meta.id))throw Error('Mã đã có · '+x.meta.id);
-    existing.add(x.meta.id);accepted.push({file,id:x.meta.id,name:x.meta.name});count+=x.count;lessons+=x.meta.groups.reduce((n,g)=>n+g.lessons.length,0)
+    const id=x.meta.id,selected=make?'':byId('dest5').value;
+    if(selected&&selected!==id)throw Error('Mã trong JSON khác môn đã chọn');
+    if(accepted.some(r=>r.id===id))throw Error('Mỗi lần chỉ chọn một tệp cho mã '+id);
+    if(make&&existing.has(id))throw Error('Mã môn đã có');
+    const prior=(await readStore('bundles',id))?.source,builtin=originalCourses.find(c=>c.id===id);
+    const old=prior||(builtin&&seed5(builtin));
+    const merged=old?combine5(old,x.source):{out:x.source,added:x.meta.groups.reduce((n,g)=>n+g.lessons.length,0),skip:0};
+    if(!merged.added)throw Error('Không có bài mới · '+id);
+    const full=prepareCourse(merged.out);
+    accepted.push({id,x:full,before:JSON.stringify(prior),name:x.meta.name+' · '+id+' · thêm '+merged.added+' bài · bỏ qua '+merged.skip});
+    count+=full.count;lessons+=merged.added
    }catch(err){errors.push((file?.name||'Môn mới')+' — '+err.message)}
   }
   if(v!==version||!preview.isConnected)return;
-  preview.innerHTML='<h3>'+accepted.length+' môn · '+lessons+' bài · '+count+' câu</h3><p>'+accepted.slice(0,6).map(x=>esc(x.name)).join(' · ')+'</p>'+errors.map(t=>'<p>'+esc(t)+'</p>').join('')+(accepted.length?'<button class="go" id="save3">Lưu các môn hợp lệ vào máy</button>':'');
+  preview.innerHTML='<h3>'+accepted.length+' môn · '+lessons+' bài mới · '+count+' câu sau khi nhập</h3><p>'+accepted.map(x=>esc(x.name)).join(' · ')+'</p>'+errors.map(t=>'<p>'+esc(t)+'</p>').join('')+(accepted.length?'<button class="go" id="save3">Lưu các môn hợp lệ vào máy</button>':'');
   if(!accepted.length)return;
   byId('save3').onclick=async()=>{
    form.inert=true;byId('back3').disabled=true;byId('close3').disabled=true;shelf.oncancel=e=>e.preventDefault();
    let n=0;
    try{
     for(const row of accepted){
-     const x=await read(row.file);
-     await writeStores(['courses','bundles'],tx=>{
-      tx.objectStore('courses').add(x.meta,x.meta.id);
-      tx.objectStore('bundles').add({source:x.source,data:x.data},x.meta.id)
-     });
+     await commit5(row);
      preview.textContent='Đã lưu '+(++n)+' / '+accepted.length
     }
     try{sessionStorage.setItem('st3focus',accepted[0].id)}catch{}location.reload()
@@ -1003,7 +1055,7 @@ async function backup8(){
  let stream,parts=[header];
  if(window.showSaveFilePicker){
   let handle;
-  try{handle=await showSaveFilePicker({suggestedName:'Sach-Troi-V3 Alpha 4.ndjson'})}catch(e){if(e.name==='AbortError')return}
+  try{handle=await showSaveFilePicker({suggestedName:'Sach-Troi-V3 Alpha 5.ndjson'})}catch(e){if(e.name==='AbortError')return}
   if(handle)stream=await handle.createWritable()
  }
  try{
@@ -1017,7 +1069,7 @@ async function backup8(){
   }
   if(stream)await stream.close();
   else{
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/x-ndjson'}));a.download='Sach-Troi-V3 Alpha 4.ndjson';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:'application/x-ndjson'}));a.download='Sach-Troi-V3 Alpha 5.ndjson';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   }
   $('#status').textContent='Đã tạo bản xuất '+n+' sự kiện. Kiểm tra tệp trước khi chuyển máy.'
  }catch(e){if(stream)await stream.abort().catch(()=>{});throw e}
@@ -1042,7 +1094,7 @@ async function* chunks8(file){
   if(header?.total!==n)throw Error('Bản sao thiếu lượt.');
   if(batch.length)yield batch
  }else{
-  if(file.size>10000000)throw Error('Chọn tệp NDJSON V3 Alpha 4 hoặc JSON cũ dưới 10 MB.');
+  if(file.size>10000000)throw Error('Chọn tệp NDJSON V3 Alpha 5 hoặc JSON cũ dưới 10 MB.');
   const x=JSON.parse(await file.text());if(x.format!=='ST_RC5_1'||!Array.isArray(x.events))throw Error('Sai tệp nhật ký.');
   for(let i=0;i<x.events.length;i+=500)yield x.events.slice(i,i+500)
  }
@@ -1197,7 +1249,7 @@ const libraryEntries=catalog.map((c,i)=>({c,i,search:normalize([c.name,c.system,
 let filter8='all',sort8='default';
 function audit8(){
  const rows=libraryEntries.map(({c,i})=>({id:c.id,name:c.name,revision:c.revision,lessons:c.groups.reduce((n,g)=>n+g.lessons.length,0),questions:counts[i],status:libraryState.get(c.id)||'Chưa kiểm tra'}));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({date:new Date().toISOString(),courses:rows},null,2)],{type:'application/json'}));a.download='V3 Alpha 4-Kho.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({date:new Date().toISOString(),courses:rows},null,2)],{type:'application/json'}));a.download='V3 Alpha 5-Kho.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 let libraryPage=0,libraryQuery='',libraryBusy=false;
 function candidates(){
@@ -1272,7 +1324,7 @@ async function exportStudy(){
  const status=$('#uNotice');
  if(!items.length){status.textContent='Hãy chọn ít nhất một chủ đề.';return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC_STUDY_1',items})],{type:'application/json'}));
- a.download='V3 Alpha 4-Universe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ a.download='V3 Alpha 5-Universe.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
  try{
   if(lock)throw Error(lock);
   await new Promise((resolve,reject)=>{
@@ -1379,7 +1431,7 @@ function exportMetrics(){
  if(!metrics.length&&!response83.length){$('#perfData').textContent='Bật chuyển động và chuyển màn 3D trước khi xuất.';return}
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC62_FRAMES',viewport:[innerWidth,innerHeight],samples:metrics,levelChanges:response83},null,2)],{type:'application/json'}));
- a.download='V3 Alpha 4-frames.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ a.download='V3 Alpha 5-frames.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function perfText(){
  const ui=response83[0];
@@ -1389,7 +1441,7 @@ function perfText(){
 
 function resend81(){
  if(!sent8.length)return;
- const a=document.createElement('a');a.download='V3 Alpha 4-Phieu-da-tao.json';
+ const a=document.createElement('a');a.download='V3 Alpha 5-Phieu-da-tao.json';
  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'ST_RC_STUDY_1',items:sent8})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
 }
 function online81(){
@@ -1434,7 +1486,7 @@ function journalHint(attempts){
 function dashboard(){
  let studied=0,due=0,attempts=0;const now=Date.now();
  for(const p of records.values()){if(p.studied)studied++;if(p.due&&(!p.studied||p.due<=now))due++;attempts+=p.attempts||0}
- return '<details class="light" id="queue"><summary>Tiến độ RC · '+studied+'/'+index.length+' đã học · '+due+' cần ôn</summary>'+journalHint(attempts)+'<div id="weekPanel"></div><div id="errorsPanel"></div><p class="hint">Nhật ký RC lưu riêng trên trình duyệt. Tệp sao lưu có thể chứa bằng chứng cá nhân. Không nhập tệp Universe cũ.</p>'+controls(button('Sao lưu RC','backup'))+'<label>Khôi phục nhật ký RC5–V3 Alpha 4<input id="restore" type="file" accept=".json,.ndjson"></label></details>'
+ return '<details class="light" id="queue"><summary>Tiến độ RC · '+studied+'/'+index.length+' đã học · '+due+' cần ôn</summary>'+journalHint(attempts)+'<div id="weekPanel"></div><div id="errorsPanel"></div><p class="hint">Nhật ký RC lưu riêng trên trình duyệt. Tệp sao lưu có thể chứa bằng chứng cá nhân. Không nhập tệp Universe cũ.</p>'+controls(button('Sao lưu RC','backup'))+'<label>Khôi phục nhật ký RC5–V3 Alpha 5<input id="restore" type="file" accept=".json,.ndjson"></label></details>'
 }
 main.addEventListener('toggle',event=>{
  const q=event.target;
@@ -2624,7 +2676,7 @@ function render(){
   html='<nav class="crumbs3" aria-label="Vị trí học">'+parts.filter(([,n])=>n<step).map(([label,n])=>'<button data-crumb3="'+n+'">'+esc(label)+'</button>').join('<span>›</span>')+'</nav>'+html
  }
  if(step===5)html='<div id="notes3"></div>'+html;
- if([0,2,3,4,5].includes(step))html='<nav class="dock3" aria-label="Học liệu"><button data-shelf="library">Kho môn</button><button data-shelf="import">＋ Nạp môn</button><button data-shelf="note">Ghi bài</button></nav>'+html;
+ if([0,2,3,4,5].includes(step))html='<nav class="dock3" aria-label="Học liệu"><button data-shelf="library">Kho môn</button><button data-shelf="import">＋ Nạp bài / môn</button><button data-shelf="note">Ghi bài</button></nav>'+html;
  if(step===2&&!depth)html+=resumePanel()+'<div class="desk">'+libraryHTML()+'<details class="light" id="universePanel">'+uDetails()+'</details>'+dashboard();
  if(step===2&&!depth)html+='<details class="light" id="perf"><summary>Hiệu năng chuyển cảnh</summary><div id="perfData">'+perfText()+'</div>'+controls(button('Tải số đo JSON','exportMetrics'))+'</details></div>';
  if(step===4||step===5)html='<div id="uLesson">'+uLesson()+'</div>'+html;
