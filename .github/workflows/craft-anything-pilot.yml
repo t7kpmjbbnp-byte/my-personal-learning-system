@@ -1,0 +1,55 @@
+name: Craft Anything isolated CLI smoke
+on:
+  push:
+    branches: [pilot/craft-anything-smoke-20261216]
+    paths: [.github/workflows/craft-anything-pilot.yml]
+permissions: {}
+jobs:
+  native-cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resolve pinned upstream release and verify asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --max-time 30 https://api.github.com/repos/storytold/craft-anything/releases/tags/v0.7.0 -o release.json
+          python3 - <<'PY'
+          import json, re, pathlib
+          r=json.load(open('release.json'))
+          assert r['tag_name']=='v0.7.0'
+          assets=r['assets']
+          print('Release assets:', [a['name'] for a in assets])
+          candidates=[a for a in assets if re.search(r'(linux|amd64|x86_64)',a['name'],re.I) and re.search(r'(amd64|x86_64|x64)',a['name'],re.I) and a['name'].endswith(('.deb','.tar.gz','.tgz','.AppImage')) and re.fullmatch(r'sha256:[a-f0-9]{64}',a.get('digest') or '')]
+          candidates.sort(key=lambda a:(not ('cli' in a['name'].lower()), not a['name'].endswith('.deb'), not a['name'].endswith('.tar.gz')))
+          if not candidates: raise SystemExit('No suitable Linux asset with upstream digest; stop before execution')
+          a=candidates[0]
+          assert a['browser_download_url'].startswith('https://github.com/storytold/craft-anything/releases/download/v0.7.0/')
+          assert re.fullmatch(r'[A-Za-z0-9._-]+',a['name'])
+          pathlib.Path('asset-name').write_text(a['name'])
+          pathlib.Path('asset-url').write_text(a['browser_download_url'])
+          pathlib.Path('asset-check').write_text(a['digest'][7:]+'  '+a['name']+'\n')
+          print('Selected:',a['name'],a['digest'])
+          PY
+          curl --fail --silent --show-error --location --max-time 90 --max-filesize 536870912 "$(cat asset-url)" -o "$(cat asset-name)"
+          sha256sum -c asset-check
+          mkdir craft-extract
+          asset="$(cat asset-name)"
+          case "$asset" in
+            *.deb) dpkg-deb -x "$asset" craft-extract ;;
+            *.tar.gz|*.tgz) tar -xzf "$asset" -C craft-extract --no-same-owner --no-same-permissions ;;
+            *.AppImage) chmod +x "$asset"; (cd craft-extract; timeout 45 "../$asset" --appimage-extract >/dev/null) ;;
+          esac
+          cli="$(find "$RUNNER_TEMP/craft-extract" -type f -name craft-anything-cli -print -quit)"
+          test -n "$cli" || { echo 'CLI not included in selected package'; exit 1; }
+          printf '%s\n' "$cli" > cli-path
+      - name: Run real upstream CLI (no checkout, no API keys, no build agent)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$(cat "$RUNNER_TEMP/cli-path")"
+          mkdir -p "$RUNNER_TEMP/craft-home"
+          export HOME="$RUNNER_TEMP/craft-home"
+          timeout 25 "$cli" --help
+          timeout 25 "$cli" doctor
