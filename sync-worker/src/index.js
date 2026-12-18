@@ -311,6 +311,21 @@ function statePayload(page) {
     payloadValid: storedPayload.valid
   };
 }
+// Legacy routes must preserve server-owned FSRS; never silently merge a stale client.
+function checkProtectedFsrs(current, requestedState) {
+  if (current && current.payloadValid === false) return "invalid_current_payload";
+  // Preserve legacy top-level FSRS if it exists; do not silently migrate it.
+  const oldPayload = current?.payload || {};
+  const newPayload = requestedState?.payload || {};
+  if (Object.hasOwn(oldPayload, "fsrs") !== Object.hasOwn(newPayload, "fsrs") ||
+      (Object.hasOwn(oldPayload, "fsrs") && !sameJson(oldPayload.fsrs, newPayload.fsrs))) return "protected_fsrs_conflict";
+  const before = current?.payload?.appRecord;
+  const next = requestedState?.payload?.appRecord;
+  const hasBefore = !!before && Object.hasOwn(before, "fsrs");
+  const hasNext = !!next && Object.hasOwn(next, "fsrs");
+  if (hasBefore !== hasNext || (hasBefore && !sameJson(before.fsrs, next.fsrs))) return "protected_fsrs_conflict";
+  return null;
+}
 function makeSnapshot(input, current, revision) {
   const next = input.state;
   return {
@@ -493,6 +508,8 @@ async function handle(request, env) {
       return json({ error: "revision_conflict", currentRevision, currentState: current }, 409);
     }
 
+    const protectedError = checkProtectedFsrs(current, input.state);
+    if (protectedError) return json({ error: protectedError }, 409);
     const revision = currentRevision + 1;
     const next = {
       ...input.state,
@@ -587,6 +604,8 @@ async function handle(request, env) {
       }
       const targetRevision = Number(saved.baseRevision || 0) + 1;
       if (currentRevision === Number(saved.baseRevision || 0)) {
+        const protectedError = checkProtectedFsrs(current, saved.state);
+        if (protectedError) return json({ error: protectedError }, 409);
         const reconciledProperties = makeSnapshot(saved, current, targetRevision);
         if (oversizedRichText(reconciledProperties).length) {
           return json({ error: "stored_payload_too_large" }, 409);
@@ -605,6 +624,8 @@ async function handle(request, env) {
       return json({ error: "revision_conflict", currentRevision, currentState: current }, 409);
     }
 
+    const protectedError = checkProtectedFsrs(current, next);
+    if (protectedError) return json({ error: protectedError }, 409);
     const revision = currentRevision + 1;
     const eventPayload = {
       userPayload: input.payload || {},
