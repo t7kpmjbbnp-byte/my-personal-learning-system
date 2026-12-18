@@ -96,3 +96,19 @@ test('candidate review endpoint is not exposed, even to owner session',async t=>
  const r=await a.send('/v1/reviews','POST',{reviewId:'synthetic'},tok);
  assert.equal(r.status,404);assert.equal(a.statePages.length,0);assert.equal(a.events.length,0);
 });
+
+test('scoped read adapter against Worker returns only schedule and revision',async t=>{
+ const {readMemory}=await import('../src/learning-core.js');
+ const a=setup(t),tok=await a.login();await seed(a,tok);
+ // Notion returns plain_text on read, absent in the mocked write body.
+ const title=a.statePages[0].properties["Topic ID"].title[0];
+ title.plain_text=title.text.content;
+ const before=copy(a.statePages);
+ const info=await readMemory({topicId:'synthetic-topic'},{
+   allowed:(scope,id)=>scope==='memory:read' && id==='synthetic-topic',
+   get:path=>a.send(path,'GET',undefined,tok)
+ });
+ assert.deepEqual(info,{topicId:'synthetic-topic',revision:1,
+   due:[{id:'synthetic-card-1',due:new Date(schedule.cards['synthetic-card-1'].due).toISOString()}]});
+ assert.deepEqual(a.statePages,before);assert.equal(a.events.length,0);
+});
