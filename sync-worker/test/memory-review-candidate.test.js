@@ -1,3 +1,4 @@
+import {encodeReview,recoverReview} from '../src/review-delta.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createReviewCandidate} from '../src/memory-review-candidate.js';
@@ -94,4 +95,17 @@ test('cross-topic permission denied; oversized snapshot cannot produce journal e
  const a=setup();assert.equal((await commit(a,{...input,topicId:'unrelated-topic'})).status,403);
  const s=a.state();s.payload.other='x'.repeat(150000);a.replace(s);
  assert.equal((await commit(a)).status,413);assert.equal(a.events.size,0);
+});
+test('compact journal restores only selected card and detects replay or corruption',async()=>{
+ const a=setup();await commit(a);const event=a.events.get(input.reviewId);
+ const json=await encodeReview(event);
+ assert(!json.includes('history'));
+ const restored=await recoverReview(json,original);
+ assert.deepEqual(restored.state,a.state());
+ assert.equal((await recoverReview(json,restored.state)).duplicate,true);
+ await assert.rejects(recoverReview(json,{...original,lightLevel:4}),/reconciliation/);
+ const edited=JSON.parse(json);edited.input.rating=1;
+ await assert.rejects(recoverReview(JSON.stringify(edited),original),/invalid journal/);
+ event.next.forgetCount++;
+ await assert.rejects(encodeReview(event),/invalid projection/);
 });
