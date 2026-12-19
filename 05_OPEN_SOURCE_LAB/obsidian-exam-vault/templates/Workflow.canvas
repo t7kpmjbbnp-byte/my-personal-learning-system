@@ -1,0 +1,47 @@
+{
+  "nodes": [
+    {
+      "id": "source",
+      "type": "text",
+      "text": "Nguồn đã được phép sử dụng",
+      "x": 0,
+      "y": 0,
+      "width": 260,
+      "height": 90
+    },
+    {
+      "id": "review",
+      "type": "text",
+      "text": "Kiểm chứng nguồn và phân loại",
+      "x": 340,
+      "y": 0,
+      "width": 260,
+      "height": 90
+    },
+    {
+      "id": "tutor",
+      "type": "text",
+      "text": "Socratic Tutor: giải thích và kiểm tra vận dụng",
+      "x": 680,
+      "y": 0,
+      "width": 300,
+      "height": 90
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "source",
+      "fromSide": "right",
+      "toNode": "review",
+      "toSide": "left"
+    },
+    {
+      "id": "e2",
+      "fromNode": "review",
+      "fromSide": "right",
+      "toNode": "tutor",
+      "toSide": "left"
+    }
+  ]
+}
