@@ -1,0 +1,274 @@
+name: JCode native Swarm smoke test (read-only)
+
+on:
+  push:
+    branches:
+      - feat/jcode-cloud-swarm-control-plane
+    paths:
+      - ".github/workflows/jcode-swarm-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jcode-native-swarm-smoke
+  cancel-in-progress: false
+
+jobs:
+  swarm-smoke:
+    name: Upstream JCode + Ollama two-worker smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      DO_NOT_TRACK: "1"
+      JCODE_NO_TELEMETRY: "1"
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      OLLAMA_NUM_PARALLEL: "1"
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Create isolated runner-local homes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jcode-home" "$RUNNER_TEMP/jcode-config" "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/jcode-bin" "$RUNNER_TEMP/swarm-evidence"
+          echo "HOME=$RUNNER_TEMP/jcode-home" >> "$GITHUB_ENV"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/jcode-config" >> "$GITHUB_ENV"
+          echo "JCODE_HOME=$RUNNER_TEMP/jcode-home/.jcode" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP/tmp" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jcode-bin" >> "$GITHUB_PATH"
+
+      - name: Install Ollama and pull Qwen3 4B
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama.service || true
+          pkill -x ollama || true
+          nohup env OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT_LENGTH" OLLAMA_NUM_PARALLEL="$OLLAMA_NUM_PARALLEL" ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null && break
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen3:4b
+          ollama list > "$RUNNER_TEMP/swarm-evidence/ollama-models.txt"
+
+      - name: Install upstream JCode from pinned installer source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/1jehuang/jcode/57ef87ac5efc7c53a1b66b5b884ef4104798623e/scripts/install.sh \
+            | env JCODE_VERSION=v1.4.0 JCODE_INSTALL_DIR="$RUNNER_TEMP/jcode-bin" JCODE_NO_TELEMETRY=1 DO_NOT_TRACK=1 bash -s
+          jcode --quiet --no-update --no-selfdev version --json | tee "$RUNNER_TEMP/swarm-evidence/jcode-version.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "jcode-version.json"
+          version = json.loads(p.read_text(encoding="utf-8"))
+          if version.get("semver") != "1.4.0" or version.get("git_hash") != "bd3c2a497":
+              raise SystemExit(f"Unexpected JCode binary build: {version}")
+          print("Pinned JCode release binary verified:", version["semver"], version["git_hash"])
+          PY
+
+      - name: Install compact runner-local JCode system prompt
+        shell: bash
+        run: |
+          set -euo pipefail
+          # JCode's default base prompt is large for CPU-only hosted runners.
+          # This ephemeral override keeps the smoke test focused; it does not touch the repo or user config.
+          cat > "$JCODE_HOME/system-prompt.md" <<'PROMPT'
+          You are JCode's root coordinator. This test requires native Swarm tool calls, not a prose simulation.
+          When a task requires two workers: call swarm spawn once, wait for its tool_done result, then spawn the second worker and wait. Save both exact server-generated session_ IDs. Call await_members with those exact IDs; it returns asynchronously with a dependency ID, not worker results. Put that exact dependency ID in a todo item's waiting_on.ids with a reason, so the coordinator pauses and wakes. After waking, call await_members again with the same IDs and inspect the completed reports. Never use labels as IDs or claim success without both reports.
+          Emit at most one tool call per assistant response and wait for its result before the next call. Never batch tool calls.
+          Never claim an action succeeded unless tool output verifies it. Do not invent files, facts, worker IDs, or test results. This test is read-only; never edit files, run shell, access secrets, or use external services.
+          PROMPT
+          wc -c "$JCODE_HOME/system-prompt.md" | tee "$RUNNER_TEMP/swarm-evidence/system-prompt-bytes.txt"
+
+      - name: Configure local Ollama provider without authentication
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Ollama's local OpenAI-compatible endpoint is unauthenticated by default.
+          # Do not add a fake key: it can hide a routing/auth-header defect.
+          jcode provider add ollama-local \
+            --base-url http://127.0.0.1:11434/v1 \
+            --model qwen3:4b \
+            --no-api-key \
+            --auth none \
+            --set-default \
+            --json | tee "$RUNNER_TEMP/swarm-evidence/provider-setup.json"
+
+      - name: Verify Ollama OpenAI-compatible endpoint directly
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Bypass all proxies for loopback; test the endpoint in its default no-auth mode.
+          code="$(curl --noproxy '*' --silent --show-error --output "$RUNNER_TEMP/swarm-evidence/ollama-models-no-auth.json" --write-out '%{http_code}' http://127.0.0.1:11434/v1/models)"
+          echo "Ollama /v1/models without auth: HTTP $code"
+          test "$code" = "200"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "ollama-models-no-auth.json"
+          data = json.loads(p.read_text())
+          assert isinstance(data.get("data"), list) and data["data"], "Ollama returned no model catalog"
+          print("Direct Ollama model catalog verified; model count:", len(data["data"]))
+          PY
+
+      - name: Verify upstream JCode can call the local model
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=10s 360s \
+            jcode --quiet --no-update --no-selfdev --tool-profile none --provider-profile ollama-local --model qwen3:4b \
+            run --json "/no_think\\nReply briefly to confirm that the model is ready." \
+            | tee "$RUNNER_TEMP/swarm-evidence/model-smoke.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ["RUNNER_TEMP"]) / "swarm-evidence" / "model-smoke.json"
+          data = json.loads(p.read_text(encoding="utf-8"))
+          if not data.get("session_id") or not str(data.get("text", "")).strip():
+              raise SystemExit("JCode model connectivity failed: no session ID or completion text.")
+          print("JCode model connectivity verified; instruction-following is evaluated by the Swarm task, not this preflight.")
+          PY
+
+      - name: Run bounded two-worker native Swarm smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/swarm-prompt.template" <<'PROMPT'
+          /no_think
+          /effort swarm
+          ROOT COORDINATOR. Perform a real two-worker native Swarm test. One tool call per assistant response; after each call, wait for its tool_done result. Do not batch calls.
+          READ-ONLY: no shell, edits, external browsing, MCP, secrets, GitHub writes, commits, push, merge, or deploy.
+
+          1. Spawn worker A (label worker-a; working_dir __WORKSPACE__). Prompt: "Use your read tool on README.md only. Return the exact H1 and the first five section headings with their 1-based line numbers. Do not read another file."
+          2. Wait for A's result and save its exact server-generated session_ ID.
+          3. Spawn worker B (label worker-b; same working_dir). Prompt: "Use your read tool on 00_SYSTEM/LEARNING_RULES.md only. Return the exact two bullets under '1. Learner control' with 1-based line numbers. Do not read another file."
+          4. Wait for B's result and save its different server-generated session_ ID.
+          5. Create one todo named "Wait for both worker reports", status in_progress, priority high, confidence validated, phase 1, lane "coordination". Description: "Pause until both spawned workers finish and their independent read-only reports are collected."
+          6. Call swarm await_members with mode all, session_ids set to the two exact IDs, timeout_minutes 5, notify true, wake true. It returns a dependency ID immediately; it does NOT mean workers finished.
+          7. Update the todo by name, setting waiting_on to {"ids":["EXACT_DEPENDENCY_ID"],"reason":"Waiting for both spawned workers to finish."}. Use the exact dependency ID returned by the previous call. This must pause the coordinator and wake it on completion.
+          8. After waking, call await_members again with the same two exact worker IDs. Inspect the completed reports. If either is absent or failed, report FAIL.
+          9. Return PASS only if both distinct worker reports are present and contain the requested file findings with line numbers. Include both actual session IDs and the exact evidence. Root must not read either worker file itself.
+          PROMPT
+          sed "s|__WORKSPACE__|$GITHUB_WORKSPACE|g" "$RUNNER_TEMP/swarm-prompt.template" > "$RUNNER_TEMP/swarm-prompt.txt"
+          PROMPT="$(cat "$RUNNER_TEMP/swarm-prompt.txt")"
+          timeout --signal=TERM --kill-after=10s 25m \
+            jcode --quiet --no-update --no-selfdev --disable-base-tools --tool-profile none --tools swarm,todo --provider-profile ollama-local --model qwen3:4b \
+            run --ndjson --socket "$RUNNER_TEMP/jcode-swarm.sock" "$PROMPT" \
+            | tee "$RUNNER_TEMP/swarm-evidence/jcode-swarm.ndjson"
+          python - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          evidence_dir = Path(os.environ['RUNNER_TEMP']) / 'swarm-evidence'
+          events = []
+          for line in (evidence_dir / 'jcode-swarm.ndjson').read_text(encoding='utf-8', errors='replace').splitlines():
+              try:
+                  events.append(json.loads(line))
+              except json.JSONDecodeError:
+                  continue
+
+          # NDJSON tool_input events carry no id; associate each input with the
+          # immediately preceding tool_start event instead of assuming an id.
+          input_by_id = {}
+          current_id = None
+          tool_names = {}
+          for event in events:
+              if event.get('type') == 'tool_start':
+                  current_id = event.get('id')
+                  tool_names[current_id] = event.get('name')
+              elif event.get('type') == 'tool_input' and current_id:
+                  input_by_id[current_id] = input_by_id.get(current_id, '') + str(event.get('delta', ''))
+
+          spawn_labels, await_calls, worker_ids, tool_errors = set(), [], set(), []
+          swarm_call_ids, todo_call_ids = set(), set()
+          todo_waiting_ids, dependency_ids = set(), set()
+          for call_id, raw in input_by_id.items():
+              try:
+                  args = json.loads(raw)
+              except json.JSONDecodeError:
+                  continue
+              if tool_names.get(call_id) == 'swarm':
+                  if args.get('action') == 'spawn' and args.get('label'):
+                      spawn_labels.add(args['label'])
+                      swarm_call_ids.add(call_id)
+                  if args.get('action') == 'await_members':
+                      await_calls.append(args)
+                      swarm_call_ids.add(call_id)
+              if tool_names.get(call_id) == 'todo':
+                  todo_call_ids.add(call_id)
+                  for item in args.get('todos', []) + args.get('add', []) + args.get('update', []):
+                      waiting = item.get('waiting_on') or {}
+                      if isinstance(waiting, dict):
+                          todo_waiting_ids.update(waiting.get('ids', []))
+
+          for event in events:
+              if event.get('type') != 'tool_done':
+                  continue
+              if event.get('id') in swarm_call_ids:
+                  if event.get('error'):
+                      tool_errors.append(str(event['error']))
+                  output = str(event.get('output', ''))
+                  worker_ids.update(re.findall(r'Spawned new agent: (session_[A-Za-z0-9_-]+)', output))
+                  dependency_ids.update(re.findall(r'(await-session_[A-Za-z0-9_-]+)', output))
+              if event.get('id') in todo_call_ids and event.get('error'):
+                  tool_errors.append(str(event['error']))
+
+          done = [e for e in events if e.get('type') == 'done']
+          final_text = '\n'.join(str(e.get('text', '')) for e in done)
+          lower = final_text.lower()
+          required = [
+              'worker-a', 'worker-b', 'readme.md', '00_system/learning_rules.md',
+              'learning design', 'source & knowledge', 'learning experience',
+              'progress', 'infrastructure', 'learner may choose any branch',
+              'do not force a linear learning order'
+          ]
+          missing = [item for item in required if item not in lower]
+          await_ids_match = all(len(call.get('session_ids', [])) == 2 and set(call.get('session_ids', [])) == worker_ids for call in await_calls)
+          evidence = {
+              'event_count': len(events),
+              'successful_spawn_labels': sorted(spawn_labels),
+              'distinct_worker_session_ids': sorted(worker_ids),
+              'await_members_call_count': len(await_calls),
+              'await_members_session_ids_match': bool(await_calls) and await_ids_match,
+              'await_dependency_ids': sorted(dependency_ids),
+              'todo_waiting_on_dependency_match': bool(dependency_ids & todo_waiting_ids),
+              'root_done_event_count': len(done),
+              'missing_substantive_findings': missing,
+              'tool_errors': tool_errors,
+          }
+          (evidence_dir / 'swarm-validation.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+          print(json.dumps(evidence, indent=2))
+          if len(spawn_labels) != 2 or len(worker_ids) != 2 or len(await_calls) != 2 or not evidence['await_members_session_ids_match'] or not evidence['todo_waiting_on_dependency_match'] or not done or missing or tool_errors:
+              raise SystemExit('Native Swarm evidence incomplete: require two distinct workers, exact session IDs in await_members, resumed worker reports, and actual file findings.')
+          PY
+
+      - name: Verify repository checkout remained unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::The smoke test modified the checkout; inspect evidence."
+            git status --short
+            exit 1
+          fi
+          echo "Read-only checkout verification passed."
+
+      - name: Upload Swarm evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jcode-native-swarm-smoke-evidence
+          path: |
+            ${{ runner.temp }}/swarm-evidence/
+            ${{ runner.temp }}/ollama.log
+          if-no-files-found: warn
+          retention-days: 7
