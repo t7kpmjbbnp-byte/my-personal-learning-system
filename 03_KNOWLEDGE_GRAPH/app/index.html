@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081426">
+  <meta name="description" content="Không gian học tập cá nhân SÁCH TRỜI.">
+  <title>SÁCH TRỜI · Không gian học tập</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+  <div class="shell">
+    <header class="topbar">
+      <div class="identity"><div class="emblem" aria-hidden="true">✦</div><div><h1>SÁCH TRỜI</h1><p>Không gian học tập</p></div></div>
+      <div class="network" data-network role="status" aria-live="polite">Đang kiểm tra</div>
+    </header>
+    <main id="main-content">
+      <section data-panel="home" aria-labelledby="home-title">
+        <div class="hero glass">
+          <div class="orbital" aria-hidden="true"><span></span><span></span><i>✦</i></div>
+          <div class="hero-content">
+            <p class="eyebrow">HÔM NAY</p>
+            <h2 id="home-title">Tiếp tục<br>hành trình học.</h2>
+            <p>Trở lại vũ trụ tri thức và chọn bài học tiếp theo.</p>
+            <a class="primary" href="../index.html">Mở sảnh học tập <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="section-heading"><h2>Công cụ học tập</h2></div>
+        <div class="cards">
+          <a class="tile glass" href="#library"><span class="tile-icon" aria-hidden="true">▤</span><div><h3>Học liệu</h3><p>Giáo trình, nguồn và đề thi</p></div><span class="arrow" aria-hidden="true">›</span></a>
+          <a class="tile glass" href="#study"><span class="tile-icon lavender" aria-hidden="true">◎</span><div><h3>Vũ trụ tri thức</h3><p>Khám phá và ôn tập</p></div><span class="arrow" aria-hidden="true">›</span></a>
+          <a class="tile glass" href="https://chatgpt.com/"><span class="tile-icon gold" aria-hidden="true">✧</span><div><h3>AI trợ giảng</h3><p>Mở ChatGPT</p></div><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="tile glass" href="#progress"><span class="tile-icon teal" aria-hidden="true">▥</span><div><h3>Tiến độ</h3><p>Quay lại hồ sơ học</p></div><span class="arrow" aria-hidden="true">›</span></a>
+        </div>
+        <details class="install-help glass"><summary>Cài lên iPhone</summary><p>Trong Safari, mở menu Chia sẻ, chọn Thêm vào màn hình chính và bật Mở dưới dạng ứng dụng web nếu có.</p><p>Chỉ giao diện này có thể mở ngoại tuyến sau khi tải thành công; công cụ học tập vẫn cần mạng.</p></details>
+      </section>
+      <section data-panel="library" aria-labelledby="library-title" hidden>
+        <div class="page-heading"><p class="eyebrow">THƯ VIỆN</p><h2 id="library-title">Học liệu của bạn</h2><p>Truy cập nguồn gốc qua công cụ hiện có.</p></div>
+        <div class="cards">
+          <a class="tile glass" href="../source-intake.html"><span class="tile-icon" aria-hidden="true">＋</span><div><h3>Nạp học liệu</h3><p>Nhập và đối chiếu nguồn</p></div><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="tile glass" href="https://chatgpt.com/library"><span class="tile-icon lavender" aria-hidden="true">▤</span><div><h3>Thư viện ChatGPT</h3><p>Mở học liệu đã lưu</p></div><span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="tile glass" href="../index.html"><span class="tile-icon gold" aria-hidden="true">◎</span><div><h3>Chỉ mục tri thức</h3><p>Mở nguồn theo từng chủ đề</p></div><span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+        <p class="note">Các công cụ mở qua dịch vụ gốc, cần kết nối mạng và quyền truy cập tương ứng.</p>
+      </section>
+      <section data-panel="study" aria-labelledby="study-title" hidden>
+        <div class="page-heading"><p class="eyebrow">HỌC TẬP</p><h2 id="study-title">Chọn vùng kiến thức</h2><p>Học, truy hồi và kết nối kiến thức theo nhịp của bạn.</p></div>
+        <div class="feature glass"><span class="feature-mark" aria-hidden="true">◎</span><h3>Vũ trụ tri thức</h3><p>Mở hệ thống hiện có để học theo bản đồ, chủ đề và nguồn.</p><a class="primary" href="../index.html">Mở sảnh học tập <span aria-hidden="true">↗</span></a></div>
+        <div class="feature glass"><span class="feature-mark gold" aria-hidden="true">✧</span><h3>AI trợ giảng</h3><p>Tiếp tục hội thoại SÁCH TRỜI hoặc yêu cầu ChatGPT giải đáp, phân tích đề và kiểm tra lại.</p><a class="secondary" href="https://chatgpt.com/">Mở ChatGPT</a><p class="note">Trợ giảng hoạt động trong ChatGPT; chưa có AI nhúng trong app.</p></div>
+      </section>
+      <section data-panel="progress" aria-labelledby="progress-title" hidden>
+        <div class="page-heading"><p class="eyebrow">TIẾN ĐỘ</p><h2 id="progress-title">Hành trình của bạn</h2><p>Xem và tiếp tục từ hệ thống ghi nhận tiến độ hiện hành.</p></div>
+        <div class="feature glass"><span class="feature-mark teal" aria-hidden="true">▥</span><h3>Tiến trình học tập</h3><p>Xem trạng thái chủ đề và lịch sử đã lưu trong Vũ trụ tri thức.</p><a class="primary" href="../index.html">Mở hồ sơ qua sảnh <span aria-hidden="true">↗</span></a></div>
+        <p class="note">V1 không đọc, chỉnh sửa hay tạo số liệu tiến độ. Dữ liệu vẫn ở nguồn hiện có.</p>
+      </section>
+    </main>
+    <nav class="tabbar glass" aria-label="Điều hướng chính">
+      <a data-tab="home" href="#home" aria-current="page"><span aria-hidden="true">⌂</span>Hôm nay</a>
+      <a data-tab="library" href="#library"><span aria-hidden="true">▤</span>Học liệu</a>
+      <a data-tab="study" href="#study"><span aria-hidden="true">◎</span>Học tập</a>
+      <a data-tab="progress" href="#progress"><span aria-hidden="true">▥</span>Tiến độ</a>
+    </nav>
+  </div>
+</body>
+</html>
